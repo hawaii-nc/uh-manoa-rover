@@ -18,6 +18,13 @@ tiles, and the frames look it.
 On a PC with an NVIDIA card Chromium uses the GPU and a frame takes about a second; on a CPU-only
 machine it takes about ten.
 
+`playwright install chromium` downloads the browser. On a machine that already has one — a container
+image, a CI runner — point at it instead and skip the download:
+
+```bash
+CAMPUS_ROVER_CHROMIUM=/path/to/chromium campus-rover build-dataset ...
+```
+
 ## The camera
 
 `sites/uh_manoa/camera.yaml` holds the rover's camera: height, tilt, horizontal field of view, resolution,

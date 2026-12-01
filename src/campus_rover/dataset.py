@@ -31,6 +31,7 @@ import http.server
 import io
 import json
 import math
+import os
 import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -217,10 +218,15 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     rows, skipped = [], 0
+    # A machine that already has a Chromium (a container image, a CI runner) can point at it
+    # with CAMPUS_ROVER_CHROMIUM instead of downloading playwright's own copy.
+    chromium = os.environ.get("CAMPUS_ROVER_CHROMIUM")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
                                            "--enable-unsafe-swiftshader",
-                                           "--ignore-gpu-blocklist"])
+                                           "--ignore-gpu-blocklist",
+                                           "--no-sandbox", "--disable-dev-shm-usage"],
+                                     executable_path=chromium or None)
         page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
         page.set_default_timeout(600_000)
         port = server.server_address[1]
