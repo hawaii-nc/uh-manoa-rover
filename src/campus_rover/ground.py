@@ -173,7 +173,10 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
             if part.geom_type != "Polygon" or part.area < 1e-3:
                 continue
             if paint in PAINT:
-                mat = scene.material(f"paint_{paint}", PAINT[paint], roughness=0.7)
+                # Painted concrete, not plastic: the paint colour goes over the surface the
+                # class is made of, so the grain and the relief stay.
+                mat = scene.material(f"paint_{paint}_{texture or 'flat'}", PAINT[paint],
+                                     roughness=0.7, texture=texture, paint=True)
             else:
                 mat = scene.material(f"ground_{cls.replace(':', '_')}", tint, roughness=1.0,
                                      texture=texture)
@@ -201,7 +204,8 @@ def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox
     x0, y0, x1, y1 = bbox
     n = 0
     for coords, colour in lines:
-        mat = scene.material(f"paint_{colour}", PAINT.get(colour, PAINT["white"]), roughness=0.7)
+        mat = scene.material(f"paint_{colour}_asphalt", PAINT.get(colour, PAINT["white"]),
+                             roughness=0.7, texture="asphalt", paint=True)
         mesh = scene.mesh("ground", "road_marking", mat)
         for p, q in zip(coords, coords[1:], strict=False):
             if not (x0 < p[0] < x1 and y0 < p[1] < y1 and x0 < q[0] < x1 and y0 < q[1] < y1):
@@ -225,7 +229,8 @@ def add_crosswalk_paint(scene: Scene, crossings: list, rasters, bbox, width: flo
     paint: a crossing that is only suggested by ramps or the shape of the road gets none.
     The bar size is an assumption (a common US pattern), not a measurement."""
     x0, y0, x1, y1 = bbox
-    mat = scene.material("paint_white", PAINT["white"], roughness=0.7)
+    mat = scene.material("paint_white_asphalt", PAINT["white"], roughness=0.7,
+                         texture="asphalt", paint=True)
     mesh = scene.mesh("ground", "road_marking", mat)
     n = 0
     for a, b in crossings:
@@ -256,8 +261,10 @@ def add_accessible_stalls(scene: Scene, points: list, rasters, bbox, lines=()) -
     """A blue square with a white centre (the accessible-parking symbol, simplified) at each
     surveyed accessible stall. Turned to match the nearest painted stall line."""
     x0, y0, x1, y1 = bbox
-    blue = scene.mesh("ground", "road_marking", scene.material("paint_blue", PAINT["blue"], 0.7))
-    white = scene.mesh("ground", "road_marking", scene.material("paint_white", PAINT["white"], 0.7))
+    blue = scene.mesh("ground", "road_marking", scene.material(
+        "paint_blue_asphalt", PAINT["blue"], 0.7, texture="asphalt", paint=True))
+    white = scene.mesh("ground", "road_marking", scene.material(
+        "paint_white_asphalt", PAINT["white"], 0.7, texture="asphalt", paint=True))
     segs = [(p, q) for coords, _c in lines for p, q in zip(coords, coords[1:], strict=False)]
     n = 0
     for x, y in points:

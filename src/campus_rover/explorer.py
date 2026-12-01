@@ -79,17 +79,25 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
 
 
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
-                   max_file_mb: float = 20, hosted: bool = False) -> dict:
+                   max_file_mb: float = 20, hosted: bool = False,
+                   assets: Path | None = None, texture_px: int = 1024) -> dict:
     """Write the explorer bundle for a built (ideally `lite`) world. Returns the files.
     A file over `max_file_mb` (the page host's limit is 20 MiB) is an error. `hosted` stores
-    the 3D files as base64 text chunks, for hosts that cannot serve binary files."""
+    the 3D files as base64 text chunks, for hosts that cannot serve binary files.
+
+    `assets` is the site's asset cache: with it the page gets the same photographed ground
+    materials and leaf cards as the Isaac Sim stage, so what you check here — and what
+    `build-dataset` renders training images from — is the world the rover will be trained
+    on. They are shrunk to `texture_px`, because this bundle is downloaded before anyone
+    can look at it."""
     out_dir.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     for name, keep in split_files().items():
         progress(f"writing {name}")
         files[name] = out_dir / name
         export_glb(world.scene, files[name], lite=True, only=keep,
-                   instances=name == "world_objects.glb")
+                   instances=name == "world_objects.glb",
+                   assets=assets, max_texture_px=texture_px)
     sizes = {n: p.stat().st_size for n, p in files.items()}
     over = {n: s for n, s in sizes.items() if s > max_file_mb * 2**20}
     if over:
@@ -98,7 +106,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     agents_file = None
     if world.agents is not None:
         agents_file = f"agents_{world.agents.meta.get('scenario', 'scenario')}.glb"
-        export_glb(world.agents, out_dir / agents_file, lite=True)
+        export_glb(world.agents, out_dir / agents_file, lite=True, assets=assets,
+                   max_texture_px=texture_px)
         files[agents_file] = out_dir / agents_file
 
     progress("collecting the network, routes and checks")

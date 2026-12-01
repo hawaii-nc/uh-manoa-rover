@@ -1,5 +1,6 @@
 """The explorer bundle: data the page reads, and the split into shareable files."""
 
+import io
 import json
 import struct
 
@@ -98,3 +99,65 @@ def test_a_crossing_nobody_mapped_becomes_one_check_per_stretch_of_road():
     assert sorted(c["title"].split("crossing of ")[1].split(",")[0] for c in checks) == [
         "Campus Rd", "Campus Rd", "Farrington Rd"]
     assert all(c["sev"] == 3 and c["marks"] for c in checks)
+
+
+def _fake_pbr(folder, name="concrete", px=256):
+    """A tiny stand-in for what `fetch-pbr` downloads, so the binding can be tested offline."""
+    import json as _json
+
+    from PIL import Image
+
+    out = folder / "pbr"
+    out.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (px, px), (160, 150, 140)).save(out / f"{name}_albedo.jpg")
+    Image.new("RGB", (px, px), (128, 128, 255)).save(out / f"{name}_normal.jpg")
+    (out / f"{name}.json").write_text(_json.dumps(
+        {"name": name, "source": "https://example.invalid", "licence": "CC0", "tile_m": 3.0,
+         "maps": {"albedo": f"{name}_albedo.jpg", "normal": f"{name}_normal.jpg"}}))
+    return folder
+
+
+def _materials(path):
+    raw = path.read_bytes()
+    return json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
+
+
+def test_explorer_gets_the_photographed_materials_and_shrinks_them(demo, tmp_path):
+    """The page the owner checks the model on — and that `build-dataset` renders training
+    images through — must show the same materials as the Isaac stage, not the old tiles."""
+    from PIL import Image
+
+    site, world = demo
+    assets = _fake_pbr(tmp_path / "assets", px=512)
+    files = build_explorer(site, world, tmp_path / "x", max_file_mb=64, assets=assets,
+                           texture_px=128)
+    meta = _materials(files["world_ground.glb"])
+    photo = [m for m in meta["materials"] if "normalTexture" in m]
+    assert photo, "the fetched set did not reach the explorer"
+    for m in photo:
+        assert m["pbrMetallicRoughness"]["baseColorFactor"][:3] == [1.0, 1.0, 1.0]
+    for image in meta["images"]:
+        view = meta["bufferViews"][image["bufferView"]]
+        start = 20 + struct.unpack("<I", files["world_ground.glb"].read_bytes()[12:16])[0] + 8
+        raw = files["world_ground.glb"].read_bytes()
+        data = raw[start + view["byteOffset"]:start + view["byteOffset"] + view["byteLength"]]
+        assert max(Image.open(io.BytesIO(data)).size) <= 128
+
+
+def test_paint_keeps_its_own_colour_over_the_surface_relief(demo, tmp_path):
+    """A red kerb is painted concrete: the paint colour, not concrete's, but concrete's
+    relief. Multiplying the paint by the surface photo would darken white road paint."""
+    from campus_rover.meshkit import Scene
+
+    _, world = demo
+    scene = Scene()
+    mat = scene.material("paint_white_concrete", (0.93, 0.93, 0.90), texture="concrete",
+                         paint=True)
+    mesh = scene.mesh("ground", "road_marking", mat)
+    mesh.quad((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0))
+    out = tmp_path / "paint.glb"
+    export_glb(scene, out, assets=_fake_pbr(tmp_path / "assets"))
+    m = _materials(out)["materials"][0]
+    assert "baseColorTexture" not in m["pbrMetallicRoughness"]
+    assert m["pbrMetallicRoughness"]["baseColorFactor"][:3] == pytest.approx([0.93, 0.93, 0.90])
+    assert "normalTexture" in m, "paint should still take the surface's relief"

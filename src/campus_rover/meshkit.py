@@ -218,11 +218,15 @@ class Scene:
         return self.parts.setdefault((group, cls, material), Mesh())
 
     def material(self, name: str, color, roughness: float = 0.9, metallic: float = 0.0,
-                 opacity: float = 1.0, texture: str | None = None) -> str:
-        """`texture` names a tiling detail map in campus_rover/textures; `color` tints it."""
+                 opacity: float = 1.0, texture: str | None = None, paint: bool = False) -> str:
+        """`texture` names a tiling detail map in campus_rover/textures; `color` tints it.
+
+        `paint` says the colour is paint over that surface, not a stand-in for its own
+        colour: a red kerb is painted concrete and keeps concrete's grain and relief, so
+        the tint is kept even once a photographed material carries the real colour."""
         self.materials.setdefault(name, {
             "color": tuple(float(c) for c in color), "roughness": roughness,
-            "metallic": metallic, "opacity": opacity, "texture": texture,
+            "metallic": metallic, "opacity": opacity, "texture": texture, "paint": paint,
         })
         return name
 

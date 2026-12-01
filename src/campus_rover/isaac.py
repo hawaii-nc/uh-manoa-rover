@@ -155,11 +155,14 @@ def add_sky(stage, UsdLux, UsdGeom, Gf, Sdf, when: _dt.datetime, sky: str = "par
 
 
 def bind_pbr(stage, material_path: str, pbr: dict, tint, out_dir: Path, UsdShade, Sdf, Gf,
-             copied: set) -> bool:
+             copied: set, paint: bool = False) -> bool:
     """Replace a flat tinted tile with the fetched photographic set. Returns True when bound.
 
     The albedo already carries the material's own colour, so the tint that stood in for it is
-    dropped; anything the set is missing keeps the old behaviour."""
+    dropped; anything the set is missing keeps the old behaviour. With `paint` the tint is
+    paint over that surface (a red kerb is painted concrete): paint covers the colour but
+    not the relief, so the tint stays flat and only the normal and roughness maps are
+    bound."""
     import shutil
 
     files = pbr.get("files") or {}
@@ -191,9 +194,12 @@ def bind_pbr(stage, material_path: str, pbr: dict, tint, out_dir: Path, UsdShade
         tex.CreateOutput(out, kind)
         return tex
 
-    albedo = texture("albedo", "rgb", Sdf.ValueTypeNames.Float3)
-    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
-        albedo.ConnectableAPI(), "rgb")
+    if paint:
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*tint))
+    else:
+        albedo = texture("albedo", "rgb", Sdf.ValueTypeNames.Float3)
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
+            albedo.ConnectableAPI(), "rgb")
     if "normal" in files:
         nor = texture("normal", "rgb", Sdf.ValueTypeNames.Float3)
         nor.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("raw")

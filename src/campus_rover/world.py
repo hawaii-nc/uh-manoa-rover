@@ -966,15 +966,41 @@ def _glb_scale(scale) -> list:
     return [float(sx), float(sz), float(sy)]
 
 
+def shrink(data: bytes, max_px: int | None, alpha: bool = False) -> bytes:
+    """The same image, no wider or taller than `max_px`. Tiling textures halve cleanly, so
+    the material keeps its scale and joints; only the detail the viewer cannot resolve goes.
+    A cut-out card (`alpha`) stays a PNG, because its transparency is what shapes it."""
+    if not max_px:
+        return data
+    import io
+
+    from PIL import Image
+
+    img = Image.open(io.BytesIO(data))
+    if max(img.size) <= max_px:
+        return data
+    scale = max_px / max(img.size)
+    size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
+    img = img.convert("RGBA" if alpha else "RGB").resize(size, Image.LANCZOS)
+    out = io.BytesIO()
+    if alpha:
+        img.save(out, "PNG", optimize=True)
+    else:
+        img.save(out, "JPEG", quality=85, optimize=True)
+    return out.getvalue()
+
+
 def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
-               instances: bool = True, assets: Path | None = None) -> None:
+               instances: bool = True, assets: Path | None = None,
+               max_texture_px: int | None = None) -> None:
     """Binary glTF with embedded textures. glTF is Y-up, so (x, y, z) is written as
     (x, z, -y). Node names are "group|class|material", which the viewer reads back.
 
     `lite` keeps textures on the ground only (walls and roofs become flat colour, which
     also lets their vertices be shared: the file is far smaller). `only(key)` keeps just
     the parts whose (group, class, material) key it accepts; `instances=False` leaves out
-    shared models."""
+    shared models. `max_texture_px` shrinks the photographed maps to that longest side, for
+    a file that has to be downloaded before anyone can look at it."""
     import struct
 
     from .pbr import load_pbr
@@ -1019,27 +1045,32 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
 
             def image_for(label: str, data: bytes) -> int:
                 if label not in texture_index:
-                    images.append({"bufferView": view(data), "mimeType": "image/jpeg",
-                                   "name": label})
+                    images.append({"bufferView": view(shrink(data, max_texture_px)),
+                                   "mimeType": "image/jpeg", "name": label})
                     textures.append({"source": len(images) - 1, "sampler": 0})
                     texture_index[label] = len(textures) - 1
                 return texture_index[label]
 
             photo = pbr_sets.get(tex)
-            if photo and "albedo" in photo["files"]:
-                # The photographed set already carries the material's own colour, so the tint
-                # that stood in for it is dropped. glTF has a normal map slot but no ambient
-                # occlusion/roughness packing like USD's, so the relief is what crosses over.
+            # Paint covers the surface's colour but not its relief: it keeps its own flat
+            # colour and takes only the normal map, so white road paint stays white instead
+            # of being multiplied down by the asphalt under it. Everything else takes the
+            # photographed colour, which already carries what the tint stood in for. glTF
+            # has a normal map slot but no ambient occlusion/roughness packing like USD's,
+            # so the relief is what crosses over.
+            if m.get("paint"):
+                pass
+            elif photo and "albedo" in photo["files"]:
                 pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
-                pbr["baseColorTexture"] = {
-                    "index": image_for(f"{tex}_albedo", photo["files"]["albedo"].read_bytes())}
-                if "normal" in photo["files"]:
-                    entry["normalTexture"] = {
-                        "index": image_for(f"{tex}_normal",
-                                           photo["files"]["normal"].read_bytes())}
+                pbr["baseColorTexture"] = {"index": image_for(
+                    f"{tex}_albedo", photo["files"]["albedo"].read_bytes())}
             else:
                 pbr["baseColorTexture"] = {
                     "index": image_for(tex, (TEXTURE_DIR / f"{tex}.jpg").read_bytes())}
+            if photo and "normal" in photo["files"]:
+                entry["normalTexture"] = {
+                    "index": image_for(f"{tex}_normal",
+                                       photo["files"]["normal"].read_bytes())}
         materials.append(entry)
         material_index[key] = len(materials) - 1
         return material_index[key]
@@ -1082,7 +1113,9 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                     attributes["TEXCOORD_0"] = accessor(uv, "VEC2", 5126, 34962)
                     key = hashlib.sha1(p.image).hexdigest()      # one copy of a shared texture
                     if key not in shared_tex:
-                        images.append({"bufferView": view(p.image), "name": key[:8],
+                        images.append({"bufferView": view(shrink(p.image, max_texture_px,
+                                                                 p.alpha)),
+                                       "name": key[:8],
                                        "mimeType": "image/png" if p.alpha else "image/jpeg"})
                         textures.append({"source": len(images) - 1, "sampler": 0})
                         shared_tex[key] = len(textures) - 1
@@ -1177,7 +1210,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         mat = UsdShade.Material.Define(stage, base)
         pbr = pbr_sets.get(m.get("texture") or "")
         if pbr and isaac.bind_pbr(stage, base, pbr, m["color"], path.parent, UsdShade, Sdf, Gf,
-                                  copied_maps):
+                                  copied_maps, paint=bool(m.get("paint"))):
             looks[name] = mat
             used_pbr.append(m["texture"])
             continue

@@ -444,7 +444,10 @@ def test_wall_height_is_measured_or_left_flat():
     assert report["walls"] == {"measured": 1, "flat": 1}
     assert report["polygons"] == {"wall": 2, "walkway": 1, "curb": 1}
     classes = {(cls, mat) for (_, cls, mat), m in scene.parts.items() if m.count}
-    assert ("curb", "paint_red") in classes and ("walkway", "ground_walkway") in classes
+    assert ("curb", "paint_red_concrete") in classes and ("walkway", "ground_walkway") in classes
+    # a red kerb is painted concrete: the paint colour, over concrete's own grain and relief
+    red = scene.materials["paint_red_concrete"]
+    assert red["paint"] and red["texture"] == "concrete"
     wall_top = max(m.arrays()[0][:, 2].max() for (_, c, _), m in scene.parts.items() if c == "wall")
     assert wall_top == pytest.approx(100.9)
 
@@ -461,7 +464,8 @@ def test_coarse_grid_and_painted_lines():
     scene = Scene()
     n = add_painted_lines(scene, [([(5, 5), (15, 5), (15, 9)], "white"),
                                   ([(500, 500), (510, 500)], "orange")], rasters, rasters.bounds)
-    assert n == 2 and ("ground", "road_marking", "paint_white") in scene.parts
+    assert n == 2 and ("ground", "road_marking", "paint_white_asphalt") in scene.parts
+    assert scene.materials["paint_white_asphalt"]["paint"]
 
 
 def test_landcover_config_maps_source_types_to_classes(tmp_path):
