@@ -528,6 +528,32 @@ def cmd_build_isaac(args) -> int:
     return 0
 
 
+def cmd_build_rover(args) -> int:
+    """Write the rover as a USD articulation that can be driven in Isaac Sim."""
+    from .dataset import CameraSpec
+    from .rover_usd import RoverSpec, build_rover
+
+    site = load_site(args.site, args.sites_dir) if args.site else None
+    camera_file = Path(args.camera) if args.camera else (
+        site.root / "camera.yaml" if site else None)
+    camera = CameraSpec.load(camera_file)
+    spec = RoverSpec()
+    if args.mass:
+        spec.total_mass_kg, spec.mass_is_measured = args.mass, True
+    out = Path(args.out)
+    report = build_rover(out, spec, camera=camera)
+    print(f"  top speed {report['top_speed_m_s']} m/s, push {report['max_wheel_force_n']} N")
+    print(f"  {len(report['joints'])} joints, {len(report['wheels'])} wheels "
+          f"({sum(1 for w in report['wheels'] if w['driven'])} driven)")
+    if not spec.mass_is_measured:
+        print(f"  note: mass {spec.total_mass_kg} kg is an estimate; weigh it and pass --mass")
+    if camera.placeholder:
+        print("  note: camera.yaml is still a placeholder")
+    out.with_suffix(".json").write_text(json.dumps(report, indent=1))
+    print(f"rover: {out}  (what it assumes is in {out.with_suffix('.json').name})")
+    return 0
+
+
 def cmd_fetch_pbr(args) -> int:  # pragma: no cover - network
     """Download the colour material sets and the sky image the Isaac Sim export binds."""
     from .isaac import fetch_hdri
@@ -862,6 +888,14 @@ def build_parser() -> argparse.ArgumentParser:
     isa.add_argument("--camera", help="camera file (default: sites/<site>/camera.yaml)")
     isa.add_argument("--lite", action="store_true", help="textures on the ground only")
     isa.set_defaults(func=cmd_build_isaac)
+
+    rov = sub.add_parser("build-rover",
+                         help="write the rover as a USD articulation for Isaac Sim")
+    rov.add_argument("--out", required=True, help="output .usda or .usdc file")
+    rov.add_argument("--site", help="site whose camera.yaml to use")
+    rov.add_argument("--camera", help="camera file (overrides --site)")
+    rov.add_argument("--mass", type=float, help="measured mass in kg, once you have weighed it")
+    rov.set_defaults(func=cmd_build_rover)
 
     pbr = sub.add_parser(
         "fetch-pbr",

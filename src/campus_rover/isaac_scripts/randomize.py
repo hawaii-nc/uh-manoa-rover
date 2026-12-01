@@ -59,7 +59,11 @@ def draw_conditions(rng: random.Random, earliest: float, latest: float) -> dict:
             # Manoa valley gets frequent brief showers; the ground stays wet after one.
             "wet": rng.random() < (0.45 if overcast else 0.15),
             "people_share": rng.uniform(0.2, 1.0),
-            "exposure": rng.uniform(0.85, 1.15)}
+            "exposure": rng.uniform(0.85, 1.15),
+            # Surface wear. WORLD.md keeps joints, cracks and polish OUT of the baked world
+            # because no data set records them: they are varied here instead, so a policy
+            # cannot learn one particular worn pavement as if it were the campus.
+            "wear": rng.uniform(0.0, 1.0)}
 
 
 def apply(stage, conditions: dict, site: dict) -> dict:
@@ -96,8 +100,11 @@ def apply(stage, conditions: dict, site: dict) -> dict:
         if not shader:
             continue
         rough = shader.GetInput("roughness")
+        # Worn pavement is polished smoother by footfall; wet pavement much more so. The
+        # roughness range is the one physics.py records for these surfaces.
+        dry_rough = 0.95 - 0.25 * conditions["wear"]
         if rough and not rough.HasConnectedSource():
-            rough.Set(0.18 if conditions["wet"] else 0.85)
+            rough.Set(0.18 if conditions["wet"] else dry_rough)
             wet_count += 1
         elif rough:
             # roughness comes from a texture: scale it down instead of overwriting it
@@ -120,6 +127,7 @@ def apply(stage, conditions: dict, site: dict) -> dict:
     return {"when": conditions["when"].isoformat(timespec="minutes"),
             "sun_elevation_deg": round(elevation, 2), "sun_azimuth_deg": round(azimuth, 2),
             "overcast": overcast, "wet": conditions["wet"],
+            "wear": round(conditions["wear"], 3),
             "materials_touched": wet_count, "people_shown": shown, "people_hidden": hidden}
 
 
