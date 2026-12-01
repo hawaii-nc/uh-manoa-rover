@@ -990,6 +990,21 @@ def shrink(data: bytes, max_px: int | None, alpha: bool = False) -> bytes:
     return out.getvalue()
 
 
+def gltf_normals(pos: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """One normal per vertex, in glTF's Y-up axes, leaving the index buffer alone.
+
+    glTF has no face-varying normals as USD does, so where a surface is meant to break it
+    has to repeat the vertex — which is exactly how every mesh here is already built: a box,
+    a stair tread, a kerb and a scanned leaf card each carry their own corners, so the edge
+    stays sharp without splitting anything, while a tube's shared ring shades smoothly.
+    Welding the corners instead, on position and normal, more than doubled the UH objects
+    file, because a scanned tree is mostly disconnected triangles already."""
+    from .isaac import smooth_normals
+
+    n = smooth_normals(np.asarray(pos, dtype=float), faces)[0]
+    return np.c_[n[:, 0], n[:, 2], -n[:, 1]].astype(np.float32)
+
+
 def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                instances: bool = True, assets: Path | None = None,
                max_texture_px: int | None = None) -> None:
@@ -1084,7 +1099,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         if len(faces) == 0:
             continue
         yup = np.c_[pos[:, 0], pos[:, 2], -pos[:, 1]].astype(np.float32)
-        attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True)}
+        attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
+                      "NORMAL": accessor(gltf_normals(pos, faces), "VEC3", 5126, 34962)}
         if uv is not None:
             attributes["TEXCOORD_0"] = accessor(uv.astype(np.float32), "VEC2", 5126, 34962)
         indices = accessor(faces.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
@@ -1104,7 +1120,9 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             prims = []
             for i, p in enumerate(asset.prims):
                 yup = np.c_[p.verts[:, 0], p.verts[:, 2], -p.verts[:, 1]].astype(np.float32)
-                attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True)}
+                attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
+                              "NORMAL": accessor(gltf_normals(p.verts, p.faces),
+                                                 "VEC3", 5126, 34962)}
                 pbr = {"baseColorFactor": [*p.color, 1.0], "roughnessFactor": 0.85,
                        "metallicFactor": 0.0}
                 extra = {}

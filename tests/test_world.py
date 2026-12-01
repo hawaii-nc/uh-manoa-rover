@@ -514,6 +514,7 @@ def test_textures_are_shared_and_carried_by_both_exports(tmp_path):
     assert doc["accessors"][wall["POSITION"]]["count"] == 36           # one vertex per corner
     ground = by_name["ground|walkway|ground_walkway"]["primitives"][0]["attributes"]
     assert doc["accessors"][ground["POSITION"]]["count"] == 4          # ground keeps its 4
+    assert "NORMAL" in wall and "NORMAL" in ground
 
     export_usd(scene, tmp_path / "t.usda")
     assert (tmp_path / "textures" / "plaster.jpg").exists()
@@ -772,6 +773,41 @@ def test_normals_smooth_curves_but_keep_the_curb_edge_sharp():
     assert np.allclose(cn[:, 2], 0.0, atol=1e-6)              # side normals point outward
     flat = vertex_normals(cyl_pts, np.array(side), 1.0)       # a tiny angle = flat shading
     assert not np.allclose(cn, flat)
+
+
+def test_gltf_normals_keep_an_edge_sharp_without_splitting_vertices():
+    """glTF has no face-varying normals, so a surface that must break repeats the vertex —
+    which is how these meshes are already built. Writing one normal per vertex therefore
+    keeps a box sharp and a tube smooth, and adds no vertices: welding by normal instead
+    more than doubled the UH objects file, because a scanned tree is mostly loose triangles.
+    Before this, nothing in the glTF carried normals at all and the viewer flat-shaded the
+    whole campus."""
+    from campus_rover.world import gltf_normals
+
+    # A box as `Mesh.box` builds one: its own four corners per face.
+    quads = [((0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)),
+             ((0, 0, 1), (0, 1, 1), (1, 1, 1), (1, 0, 1)),
+             ((0, 0, 0), (0, 0, 1), (1, 0, 1), (1, 0, 0))]
+    pts = np.array([p for q in quads for p in q], dtype=float)
+    faces = np.array([[i * 4 + a, i * 4 + b, i * 4 + c]
+                      for i in range(len(quads)) for a, b, c in ([0, 1, 2], [0, 2, 3])])
+    n = gltf_normals(pts, faces)
+    assert len(n) == len(pts), "no vertex may be added or removed"
+    assert np.allclose(np.linalg.norm(n, axis=1), 1.0)
+    # Every normal stays on an axis: no corner was averaged into a diagonal.
+    assert np.allclose(np.sort(np.abs(n), axis=1)[:, 2], 1.0, atol=1e-6)
+
+    k = 24                           # a tube with a shared ring must shade smoothly instead
+    ang = np.linspace(0, 2 * np.pi, k, endpoint=False)
+    ring = np.c_[np.cos(ang), np.sin(ang)]
+    cyl = np.vstack([np.c_[ring, np.zeros(k)], np.c_[ring, np.ones(k)]])
+    side = np.array([t for i in range(k)
+                     for t in ([i, (i + 1) % k, k + (i + 1) % k],
+                               [i, k + (i + 1) % k, k + i])])
+    cn = gltf_normals(cyl, side)
+    assert np.allclose(cn[:, 1], 0.0, atol=1e-6)        # glTF is Y up: the side faces out
+    # each ring normal points at its own vertex, so the facets disappear
+    assert np.allclose(np.c_[cn[:k, 0], -cn[:k, 2]], ring, atol=1e-6)
 
 
 def test_usd_is_isaac_ready(tmp_path):

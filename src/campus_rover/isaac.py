@@ -75,20 +75,18 @@ def sun_rotation(elevation_deg: float, azimuth_deg: float) -> tuple[float, float
 # ---- normals -----------------------------------------------------------------------------
 
 
-def vertex_normals(points: np.ndarray, faces: np.ndarray, angle_deg: float = 45.0):
-    """Per-face-corner normals: smooth across edges gentler than `angle_deg`, sharp across the
-    rest. Returns (n_faces * 3, 3), matching USD's faceVarying order.
+def smooth_normals(points: np.ndarray, faces: np.ndarray):
+    """(one normal per point, one per face). A point's normal is the average of the faces
+    that use it, each weighted by the angle it actually occupies there.
 
-    Flat shading makes a tree trunk or a lamp post look like a cut gem. Smoothing everything
-    instead rounds off the curbs and stair nosings the rover has to see, so the angle decides
-    per edge: a cylinder's facets are gentle and get smoothed, a curb's 90 degrees does not."""
+    Weighting by triangle count or by area instead lets the way a quad happens to be split
+    decide the shading, which rounds off box corners that should stay sharp (a curb, a stair
+    nosing). Where the geometry already repeats a point per face — which is how a box, a
+    stair tread and a leaf card are built — this leaves that edge sharp on its own."""
     tri = points[faces]
     raw = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     lens = np.linalg.norm(raw, axis=1, keepdims=True)
     face_n = np.divide(raw, np.where(lens == 0, 1.0, lens))
-    # Each face is weighted by the angle it actually occupies at the vertex. Weighting by
-    # triangle count or by area instead lets the way a quad happens to be split decide the
-    # shading, which rounds off box corners that should stay sharp (a curb, a stair nosing).
     summed = np.zeros_like(points, dtype=float)
     for k in range(3):
         a = tri[:, (k + 1) % 3] - tri[:, k]
@@ -98,7 +96,17 @@ def vertex_normals(points: np.ndarray, faces: np.ndarray, angle_deg: float = 45.
         angle = np.arccos(np.clip((a * b).sum(axis=1), -1.0, 1.0))
         np.add.at(summed, faces[:, k], face_n * angle[:, None])
     lens = np.linalg.norm(summed, axis=1, keepdims=True)
-    smooth = np.divide(summed, np.where(lens == 0, 1.0, lens))
+    return np.divide(summed, np.where(lens == 0, 1.0, lens)), face_n
+
+
+def vertex_normals(points: np.ndarray, faces: np.ndarray, angle_deg: float = 45.0):
+    """Per-face-corner normals: smooth across edges gentler than `angle_deg`, sharp across the
+    rest. Returns (n_faces * 3, 3), matching USD's faceVarying order.
+
+    Flat shading makes a tree trunk or a lamp post look like a cut gem. Smoothing everything
+    instead rounds off the curbs and stair nosings the rover has to see, so the angle decides
+    per edge: a cylinder's facets are gentle and get smoothed, a curb's 90 degrees does not."""
+    smooth, face_n = smooth_normals(points, faces)
     corner_smooth = smooth[faces]                                  # (n, 3, 3)
     corner_face = np.repeat(face_n[:, None, :], 3, axis=1)
     agree = (corner_smooth * corner_face).sum(axis=2)

@@ -5,9 +5,15 @@ segmentation model and a planner need. It is the first thing to run once the rov
 
 ```bash
 pip install -e ".[world,dataset]"          # playwright drives the browser
+campus-rover fetch-assets --site uh_manoa && campus-rover fetch-pbr --site uh_manoa
 campus-rover build-explorer --site uh_manoa --out out/explorer --scenario class_change
 campus-rover build-dataset --site uh_manoa --explorer out/explorer --out out/dataset --frames 400
 ```
+
+Run `fetch-assets` and `fetch-pbr` first: the explorer the frames are drawn from then carries the
+same photographed ground materials, leaf cards and CC0 models as the Isaac Sim stage, so a model
+trained here meets the same surfaces there. Without them the build still works, on flat tinted
+tiles, and the frames look it.
 
 On a PC with an NVIDIA card Chromium uses the GPU and a frame takes about a second; on a CPU-only
 machine it takes about ten.
