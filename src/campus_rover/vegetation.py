@@ -85,11 +85,47 @@ def _png(img) -> bytes:
     return buf.getvalue()
 
 
+_PHOTO_DIR: list = []            # set by use_photo_leaves(); a list so the cache key stays simple
+
+
+def use_photo_leaves(folder=None) -> int:
+    """Use the photographed CC0 leaf cards in `folder` (written by `fetch-assets`) instead of
+    the drawn ones. Returns how many kinds were found; 0 leaves everything drawn."""
+    texture.cache_clear()
+    _PHOTO_DIR.clear()
+    if folder is None or not folder.is_dir():
+        return 0
+    found = sorted(p.stem[5:] for p in folder.glob("leaf_*.png"))
+    if found:
+        _PHOTO_DIR.append(folder)
+    return len(found)
+
+
+def photo_leaf_sources(folder=None) -> dict:
+    """kind -> {source, licence} for every photographed leaf card in use."""
+    import json as _json
+
+    folder = folder or (_PHOTO_DIR[0] if _PHOTO_DIR else None)
+    if folder is None:
+        return {}
+    out = {}
+    for meta in sorted(folder.glob("leaf_*.json")):
+        d = _json.loads(meta.read_text())
+        out[d["kind"]] = {"source": d["source"], "licence": d["licence"]}
+    return out
+
+
 @functools.cache
 def texture(kind: str, size: int = 384) -> bytes:
     """An RGBA leaf texture. Cut-outs are hard-edged (alpha-tested), so the edges stay clean at
-    any distance."""
+    any distance. A photographed CC0 card is used when one was fetched for this kind
+    (`use_photo_leaves`), otherwise the card is drawn here."""
     from PIL import Image, ImageDraw
+
+    if _PHOTO_DIR:
+        shot = _PHOTO_DIR[0] / f"leaf_{kind}.png"
+        if shot.exists():
+            return shot.read_bytes()
 
     rng = np.random.default_rng(sum(map(ord, kind)))
     s = size * 2                                    # draw big, shrink for smooth edges
@@ -395,11 +431,36 @@ def trunk_shape(archetype: str, height: float, radius: float, trunk_r: float, rn
     return tubes, np.array([0, 0, top])
 
 
+def scaled_model(scene, asset, group: str, x, y, z, yaw: float, height: float,
+                 radius: float | None = None) -> None:
+    """Place a scanned model stretched to the size the survey recorded for this plant:
+    its own height, and its own crown width when the survey gives one."""
+    size = asset.size
+    sv = float(height) / max(float(size[2]), 1e-3)
+    if radius:
+        sh = (2.0 * float(radius)) / max(float(max(size[0], size[1])), 1e-3)
+        sh = min(max(sh, sv * 0.45), sv * 2.2)        # keep it a plant, not a pancake
+    else:
+        sh = sv
+    scene.place(asset, group, x, y, z, yaw, scale=(sh, sh, sv))
+
+
 def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, family, habit,
-               seed: int, lod: int) -> str:
+               seed: int, lod: int, library: dict | None = None) -> str:
     """A tree of the right shape: trunk and limbs in the scene, the crown a shared prototype.
+    With `library`, a scanned CC0 model is used for the archetypes that have an honest
+    stand-in (see assets.PLANT_ASSETS / TREE_ASSETS); the rest keep the procedural shape.
     Returns the archetype used."""
     arch = archetype_for(species, family, habit)
+    if library:
+        from .assets import stand_ins
+
+        asset = library.get(stand_ins().get(arch, ""))
+        if asset is not None:
+            rng = np.random.default_rng(seed)
+            scaled_model(scene, asset, "trees", x, y, z, rng.uniform(0, 6.283),
+                         max(float(height), 2.0), radius)
+            return arch
     rng = np.random.default_rng(seed)
     palm = arch in ("coconut", "feather_palm", "fan_palm")
     trunk_r = min(max(trunk_d / 2, 0.12 if palm else 0.08), 0.32 if palm else 1.1)
@@ -435,7 +496,21 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     return arch
 
 
-def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int) -> None:
+# Typical heights of the planted ground cover at UH, from the route photos (docs/ROUTE_PHOTOS.md).
+GROUND_COVER_HEIGHT_M = {"ti": 1.5, "fern": 0.7, "grass": 0.4, "bush": 0.9}
+
+
+def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
+                       library: dict | None = None) -> None:
+    if library:
+        from .assets import stand_ins
+
+        asset = library.get(stand_ins().get(kind, ""))
+        if asset is not None:
+            rng = np.random.default_rng(seed)
+            height = GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
+            scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283), height)
+            return
     key = (kind, lod, seed % 3)
     if key not in cache:
         cache[key] = shrub(kind, lod, seed % 3)

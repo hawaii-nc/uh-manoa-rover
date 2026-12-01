@@ -27,6 +27,73 @@ ASSETS = {
     "street_light": {"source": "polyhaven", "id": "street_lamp_01", "cls": "street_light",
                      "max_tris": 800},
 }
+
+# Scanned plants and trees (Poly Haven, CC0). `stands_for` is the UH archetype each one is
+# drawn for and `match` says how close the real species is, because UH's tree survey gives the
+# species but no free scan of it exists. Honest labels: "species" = the same plant, "shape" =
+# a different plant of the same shape and size class, used as a stand-in. Anything with no
+# honest stand-in keeps the procedural shape built in vegetation.py.
+# Triangle budgets keep a few thousand instances affordable; the raw scans run to millions.
+PLANT_ASSETS = {
+    "plant_fern": {"id": "fern_02", "stands_for": "fern", "match": "species", "max_tris": 3000,
+                   "note": "four fern clumps; UH's beds are fern-heavy"},
+    "plant_bush": {"id": "shrub_02", "stands_for": "bush", "match": "shape", "max_tris": 1500,
+                   "note": "low spreading ground-cover shrub"},
+    "plant_grass": {"id": "grass_medium_02", "stands_for": "grass", "match": "shape",
+                    "max_tris": 800, "note": "grass tuft"},
+    "plant_ti": {"id": "calathea_orbifolia_01", "stands_for": "ti", "match": "shape",
+                 "max_tris": 2000,
+                 "note": "broad upright strap leaves, the ti plant's silhouette"},
+}
+TREE_ASSETS = {
+    "tree_spreading": {"id": "jacaranda_tree", "stands_for": "spreading", "match": "shape",
+                       "max_tris": 9000,
+                       "note": "broad open canopy; jacaranda is itself planted on campus"},
+    "tree_dome": {"id": "island_tree_02", "stands_for": "dome", "match": "shape",
+                  "max_tris": 9000, "note": "dense rounded canopy"},
+    "tree_umbrella": {"id": "island_tree_01", "stands_for": "umbrella", "match": "shape",
+                      "max_tris": 12000, "note": "wide umbrella canopy, monkeypod-like"},
+    "tree_narrow": {"id": "searsia_lucida", "stands_for": "narrow", "match": "shape",
+                    "max_tris": 6000, "note": "upright narrow crown"},
+}
+# Palms (coconut, feather, fan), plumeria and screwpine have no free scan: they keep the
+# species-shaped procedural models in vegetation.py. Do not substitute a temperate tree.
+for _n, _s in {**PLANT_ASSETS, **TREE_ASSETS}.items():
+    ASSETS[_n] = {"source": "polyhaven", "cls": "tree", "alpha_leaves": True, **_s}
+PROP_ASSETS = {
+    "trash_can_metal": {"id": "metal_trash_can", "cls": "trash_can", "max_tris": 3000},
+    "street_seating": {"id": "modular_street_seating", "cls": "bench", "max_tris": 4000},
+}
+for _n, _s in PROP_ASSETS.items():
+    ASSETS[_n] = {"source": "polyhaven", **_s}
+
+
+# Photographic leaf and bark textures (Poly Haven, CC0), downloaded as the cut-out cards the
+# procedural trees in vegetation.py are built from. Using the textures rather than the scanned
+# meshes keeps the species-correct silhouettes that UH's tree survey gives us (palms included,
+# where no free scan exists) and keeps thousands of trees affordable: the heavy scans run to
+# millions of triangles each.
+# kind -> (asset id, diffuse map, alpha map, crop). These sheets are scan atlases: some carry a
+# strip of bark or twigs beside the leaves, which would show up as a slab on a leaf card, so
+# `crop` keeps only the leafy part (left, top, right, bottom as fractions; None keeps it all).
+LEAF_TEXTURES = {
+    "broad": ("pachira_aquatica_01", "leaves_diff", "leaves_alpha", (0.0, 0.0, 0.88, 1.0)),
+    "pale": ("island_tree_02", "leaves_diff", "leaves_alpha", None),
+    "fine": ("searsia_lucida", "Diffuse", "Alpha", (0.0, 0.0, 0.52, 1.0)),
+    "fine_flower": ("jacaranda_tree", "leaves_diff", "leaves_alpha", None),
+    "fern": ("fern_02", "Diffuse", "Alpha", None),
+    "ti": ("calathea_orbifolia_01", "Diffuse", "Alpha", (0.0, 0.0, 0.9, 1.0)),
+    "strap": ("grass_medium_02", "Diffuse", "Alpha", None),
+}
+# Palm fronds and fan palms: no CC0 photo of a frond exists, so those keep the drawn card.
+# Their trunks are the big thing in view, and a real palm bark texture does exist.
+BARK_TEXTURES = {"palm": "palm_tree_bark"}
+
+
+def stand_ins() -> dict:
+    """archetype -> asset name, for the kinds that have a real scanned model."""
+    return {spec["stands_for"]: name
+            for name, spec in ASSETS.items() if "stands_for" in spec}
 # Kenney's Car Kit (CC0): low-poly, toy-proportioned cars. They face +Z and are about
 # 2.6 units long, so they are turned to face +X and enlarged to roughly car size.
 for _car in ("sedan", "hatchback-sports", "suv", "van", "truck", "delivery"):
@@ -217,6 +284,42 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
                     z.extract(member, target)
         return target
 
+    def leaf_texture(pid: str, diff: str, alpha: str, crop=None) -> bytes:
+        """Diffuse + alpha map combined into one RGBA PNG: the cut-out leaf card."""
+        from PIL import Image
+
+        files = json.loads(get(f"https://api.polyhaven.com/files/{pid}"))
+        res = "1k" if "1k" in files[diff] else sorted(files[diff])[0]
+
+        def one(key: str):
+            entry = files[key][res]
+            fmt = "png" if "png" in entry else sorted(entry)[0]
+            return Image.open(io.BytesIO(get(entry[fmt]["url"])))
+
+        rgb = one(diff).convert("RGB")
+        a = one(alpha).convert("L").resize(rgb.size)
+        rgba = rgb.copy()
+        rgba.putalpha(a)
+        if crop:
+            w, h = rgba.size
+            rgba = rgba.crop((int(crop[0] * w), int(crop[1] * h),
+                              int(crop[2] * w), int(crop[3] * h)))
+        rgba.thumbnail((1024, 1024))
+        buf = io.BytesIO()
+        rgba.save(buf, "PNG", optimize=True)
+        return buf.getvalue()
+
+    for kind, (pid, diff, alpha, crop) in LEAF_TEXTURES.items():
+        out = folder / f"leaf_{kind}.png"
+        if out.exists() and not force:
+            continue
+        folder.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(leaf_texture(pid, diff, alpha, crop))
+        (folder / f"leaf_{kind}.json").write_text(json.dumps(
+            {"kind": kind, "source": f"https://polyhaven.com/a/{pid}", "licence": "CC0",
+             "maps": [diff, alpha]}, indent=1))
+        progress(f"leaf_{kind:<16}{out.stat().st_size // 1024:>5} kB  <- {pid} (CC0)")
+
     done, kits = {}, {}
     for name, spec in ASSETS.items():
         if (folder / f"{name}.npz").exists() and not force:
@@ -248,7 +351,8 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
             meshes = scene.dump(concatenate=False) if hasattr(scene, "dump") else [scene]
             asset = from_trimesh(name, spec["cls"], list(meshes), spec.get("max_tris"), meta={
                 "source": f"https://polyhaven.com/a/{pid}", "licence": "CC0",
-                "authors": sorted((info.get("authors") or {}).keys())})
+                "authors": sorted((info.get("authors") or {}).keys()),
+                **{k: spec[k] for k in ("stands_for", "match", "note") if k in spec}})
         asset.save(folder)
         done[name] = asset.triangles
         progress(f"{name:<14}{asset.triangles:>7} triangles, "

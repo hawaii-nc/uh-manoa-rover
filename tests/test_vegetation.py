@@ -128,3 +128,61 @@ def test_drawn_furniture_has_the_classes_physics_and_labels_expect():
     lamp, can = drum_lamp(), slotted_trash_can()
     assert lamp.cls == "street_light" and 4.5 < lamp.size[2] < 5.5
     assert can.cls == "trash_can" and 0.9 < can.size[2] < 1.1 and len(can.prims) == 2
+
+
+def test_photo_leaf_cards_replace_the_drawn_ones_when_fetched(tmp_path):
+    """A fetched CC0 leaf card is used instead of the drawn one, and only for its own kind."""
+    from campus_rover.vegetation import photo_leaf_sources, texture, use_photo_leaves
+
+    assert use_photo_leaves(tmp_path) == 0            # nothing fetched: everything stays drawn
+    drawn = texture("broad")
+    card = b"\x89PNG\r\n\x1a\n" + b"not a real png, but its bytes must come straight through"
+    (tmp_path / "leaf_broad.png").write_bytes(card)
+    (tmp_path / "leaf_broad.json").write_text(json.dumps(
+        {"kind": "broad", "source": "https://polyhaven.com/a/pachira_aquatica_01",
+         "licence": "CC0", "maps": ["leaves_diff", "leaves_alpha"]}))
+
+    assert use_photo_leaves(tmp_path) == 1
+    assert texture("broad") == card
+    assert texture("fine") != card                    # no card for this kind: still drawn
+    assert photo_leaf_sources(tmp_path)["broad"]["licence"] == "CC0"
+
+    assert use_photo_leaves(None) == 0                # turning it off restores the drawn card
+    assert texture("broad") == drawn
+
+
+def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
+    """Ground cover and trees use a scanned CC0 model when the library has one, and keep their
+    procedural shape when it does not (palms have no free scan)."""
+    from campus_rover.assets import ASSETS, Asset, Primitive, stand_ins
+    from campus_rover.meshkit import Scene
+    from campus_rover.vegetation import place_ground_cover, place_tree
+
+    kinds = stand_ins()
+    assert {"fern", "bush", "grass", "ti"} <= set(kinds)
+    assert not {"coconut", "feather_palm", "fan_palm"} & set(kinds)   # never fake a palm
+    for name, spec in ASSETS.items():
+        if "stands_for" in spec:
+            assert spec["match"] in ("species", "shape"), name
+
+    verts = np.array([[0, 0, 0], [1, 0, 0], [0, 0, 2.0]], dtype=float)
+    model = Asset("plant_fern", "tree", [Primitive(verts, np.array([[0, 1, 2]]), None,
+                                                   (0.2, 0.5, 0.2))])
+    library = {"plant_fern": model}
+
+    scene = Scene(origin=(0, 0, 0))
+    place_ground_cover(scene, {}, "fern", 5.0, 6.0, 1.0, seed=2, lod=0, library=library)
+    assert [i.asset for i in scene.instances] == ["plant_fern"]
+    assert not scene.parts                                  # nothing drawn by hand
+    inst = scene.instances[0]
+    assert (inst.x, inst.y, inst.z) == (5.0, 6.0, 1.0)
+    assert inst.scale[2] * 2.0 == pytest.approx(0.7 * 1.0, abs=0.35)   # scaled to a fern's height
+
+    other = Scene(origin=(0, 0, 0))
+    place_ground_cover(other, {}, "ti", 0.0, 0.0, 0.0, seed=2, lod=0, library=library)
+    assert not other.instances or other.instances[0].asset != "plant_fern"
+
+    palm = Scene(origin=(0, 0, 0))
+    arch = place_tree(palm, {}, 0, 0, 0, 12.0, 2.0, 0.3, "Coconut palm", "Arecaceae", "palm",
+                      seed=1, lod=0, library=library)
+    assert arch == "coconut" and palm.parts                 # drawn, not swapped for a fern

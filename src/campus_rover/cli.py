@@ -479,8 +479,11 @@ def cmd_fetch_assets(args) -> int:  # pragma: no cover - network
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
-    done = fetch_assets(site.root / (cfg.assets or "cache/assets"), force=args.force)
+    folder = site.root / (cfg.assets or "cache/assets")
+    done = fetch_assets(folder, force=args.force)
+    cards = len(list(folder.glob("leaf_*.png")))
     print(f"{len(done)} model(s) prepared" if done else "all models already in the cache")
+    print(f"{cards} photographed leaf card(s) in {folder}")
     return 0
 
 
@@ -781,7 +784,9 @@ def build_parser() -> argparse.ArgumentParser:
     plans.add_argument("--only", nargs="*", help="building numbers to do (default: all cached)")
     plans.set_defaults(func=cmd_build_plans)
 
-    models = sub.add_parser("fetch-assets", help="download the free 3D models (benches, lights)")
+    models = sub.add_parser(
+        "fetch-assets",
+        help="download the free CC0 models and photographed leaf cards (plants, benches, lights)")
     models.add_argument("--site", required=True)
     models.add_argument("--force", action="store_true")
     models.set_defaults(func=cmd_fetch_assets)

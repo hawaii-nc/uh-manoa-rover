@@ -324,6 +324,14 @@ def add_prop(scene: Scene, cls: str, x, y, z, seed: int) -> bool:
     return True
 
 
+def _scan_name(library: dict, kind: str) -> str | None:
+    """The scanned CC0 model used for this archetype, or None when it kept its procedural shape."""
+    from .assets import stand_ins
+
+    name = stand_ins().get(kind)
+    return name if name and name in library else None
+
+
 def _seed(*parts) -> int:
     return zlib.crc32("|".join(str(p) for p in parts).encode())
 
@@ -623,6 +631,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
         n_background += 1
 
     progress("trees and props")
+    from .assets import load_assets
+    from .vegetation import photo_leaf_sources, use_photo_leaves
+
+    asset_dir = site.root / cfg.assets if cfg.assets else None
+    library = load_assets(asset_dir)
+    n_photo_leaves = use_photo_leaves(asset_dir)
     n_trees = 0
     veg_cache: dict = {}
     tree_shapes: dict = {}
@@ -646,8 +660,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         arch = place_tree(scene, veg_cache, x, y, z, height, radius,
                           float(p.get("trunk_diameter_m") or 0.3), p.get("species"),
                           str(p.get("family") or ""), str(p.get("habit") or ""),
-                          _seed(round(x, 1), round(y, 1)), lod=0 if near else 1)
+                          _seed(round(x, 1), round(y, 1)), lod=0 if near else 1,
+                          library=library)
         scene.record("tree", arch, x, y, z, (_seed(round(x, 1), round(y, 1)) % 360) * math.pi / 180,
+                     model=_scan_name(library, arch),
                      species=p.get("species"), family=p.get("family"), habit=p.get("habit"),
                      height_m=round(height, 2), crown_radius_m=round(radius, 2),
                      trunk_diameter_m=float(p.get("trunk_diameter_m") or 0.3),
@@ -676,16 +692,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 kind = prng.choice(["ti", "fern", "grass", "bush"], p=[0.35, 0.3, 0.25, 0.1])
                 place_ground_cover(scene, veg_cache, str(kind), float(x), float(y),
                                    float(rasters.ground_z(x, y)), _seed(round(x, 1), round(y, 1)),
-                                   lod=0 if d_route < 45 else 1)
+                                   lod=0 if d_route < 45 else 1, library=library)
                 scene.record("plant", str(kind), x, y, float(rasters.ground_z(x, y)),
                              (_seed(round(x, 1), round(y, 1)) % 360) * math.pi / 180,
+                             model=_scan_name(library, str(kind)),
                              source="planter bed, mix from UH photos")
                 n_plants += 1
 
-    from .assets import load_assets
     from .campus_model import inside_any_building
 
-    library = load_assets(site.root / cfg.assets if cfg.assets else None)
     n_props: dict[str, int] = {}
     n_models: dict[str, int] = {}
     prop_models = {a.cls: a for a in library.values() if a.cls not in ("car", "street_light")}
@@ -710,7 +725,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                         a = 2 * math.pi * k / 36
                         hx, hy = x + 7.4 * math.cos(a), y + 7.4 * math.sin(a)
                         place_ground_cover(scene, veg_cache, "bush", hx, hy,
-                                           float(rasters.ground_z(hx, hy)), k, lod=0)
+                                           float(rasters.ground_z(hx, hy)), k, lod=0,
+                                           library=library)
                         scene.record("plant", "bush", hx, hy, float(rasters.ground_z(hx, hy)),
                                      a, source="Varney fountain hedge, UH photo")
             continue
@@ -787,6 +803,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                         round(float(np.nanmax(rasters.dtm)), 1)],
         "surface_share": share, "background_buildings": n_background, "trees": n_trees,
         "tree_shapes": tree_shapes, "ground_cover": n_plants,
+        "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
+        "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
