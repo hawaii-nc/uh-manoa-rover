@@ -2,6 +2,7 @@
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -865,6 +866,56 @@ def test_usd_is_isaac_ready(tmp_path):
         assert proto.IsValid(), target
         assert UsdGeom.Imageable(proto).ComputeVisibility() == UsdGeom.Tokens.inherited
     assert total == report["instances"] == len(world.scene.instances)
+
+
+def test_usd_textures_resolve_beside_the_stage(tmp_path):
+    """A texture path that does not resolve renders as plain grey in Isaac Sim and says
+    nothing about it, so every file a shader asks for has to be there after an export."""
+    pytest.importorskip("pxr")
+    import json as _json
+
+    from PIL import Image
+    from pxr import Sdf, Usd, UsdShade
+
+    from campus_rover.meshkit import Scene
+    from campus_rover.world import export_usd
+
+    pbr = tmp_path / "assets" / "pbr"
+    pbr.mkdir(parents=True)
+    for suffix, colour in (("albedo", (160, 150, 140)), ("normal", (128, 128, 255)),
+                           ("arm", (255, 200, 0))):
+        Image.new("RGB", (16, 16), colour).save(pbr / f"concrete_{suffix}.jpg")
+    (pbr / "concrete.json").write_text(_json.dumps(
+        {"name": "concrete", "source": "https://example.invalid", "licence": "CC0",
+         "tile_m": 3.0, "maps": {k: f"concrete_{k}.jpg" for k in ("albedo", "normal", "arm")}}))
+
+    scene = Scene()
+    walk = scene.material("ground_walkway", (0.8, 0.78, 0.73), texture="concrete")
+    scene.mesh("ground", "walkway", walk).quad((0, 0, 0), (6, 0, 0), (6, 6, 0), (0, 6, 0))
+    kerb = scene.material("paint_red_concrete", (0.72, 0.12, 0.10), texture="concrete",
+                          paint=True)
+    scene.mesh("ground", "curb", kerb).box((0, 0, 0), (6, 0.3, 0.15))
+
+    out = tmp_path / "world.usdc"
+    export_usd(scene, out, assets=tmp_path / "assets")
+    stage = Usd.Stage.Open(str(out))
+    asked = []
+    for prim in stage.Traverse():
+        if not prim.IsA(UsdShade.Shader):
+            continue
+        file_input = UsdShade.Shader(prim).GetInput("file")
+        if file_input:
+            asked.append(file_input.Get())
+    assert asked, "the fetched set was never bound"
+    for path in asked:
+        resolved = Sdf.ComputeAssetPathRelativeToLayer(stage.GetRootLayer(), path.path)
+        assert Path(resolved).exists(), f"{path.path} does not resolve beside the stage"
+
+    # The kerb is painted: a flat colour, but still concrete's relief underneath.
+    shader = UsdShade.Shader(stage.GetPrimAtPath("/World/Looks/paint_red_concrete/Shader"))
+    assert not shader.GetInput("diffuseColor").HasConnectedSource()
+    assert tuple(shader.GetInput("diffuseColor").Get()) == pytest.approx((0.72, 0.12, 0.10))
+    assert shader.GetInput("normal").HasConnectedSource()
 
 
 def test_camera_prim_matches_the_rover_camera_file(tmp_path):
