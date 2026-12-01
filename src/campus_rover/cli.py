@@ -487,6 +487,21 @@ def cmd_fetch_assets(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_pbr(args) -> int:  # pragma: no cover - network
+    """Download the colour material sets and the sky image the Isaac Sim export binds."""
+    from .isaac import fetch_hdri
+    from .pbr import fetch_pbr
+    from .world import WorldConfig
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    folder = site.root / (cfg.assets or "cache/assets")
+    sets = fetch_pbr(folder, res=args.res, force=args.force)
+    fetch_hdri(folder, args.sky, res="2k")
+    print(f"{len(sets)} material set(s) and the {args.sky} sky are in {folder}")
+    return 0
+
+
 def cmd_view(args) -> int:  # pragma: no cover - serves files until interrupted
     import functools
     import http.server
@@ -790,6 +805,16 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--site", required=True)
     models.add_argument("--force", action="store_true")
     models.set_defaults(func=cmd_fetch_assets)
+
+    pbr = sub.add_parser(
+        "fetch-pbr",
+        help="download the CC0 colour material sets and sky image used by the Isaac Sim export")
+    pbr.add_argument("--site", required=True)
+    pbr.add_argument("--res", default="2k", choices=["1k", "2k", "4k"])
+    pbr.add_argument("--sky", default="partly_cloudy",
+                     choices=["partly_cloudy", "clear", "overcast"])
+    pbr.add_argument("--force", action="store_true")
+    pbr.set_defaults(func=cmd_fetch_pbr)
 
     view = sub.add_parser("view", help="open a built world in the browser viewer")
     view.add_argument("--dir", required=True, help="the folder build-world wrote")

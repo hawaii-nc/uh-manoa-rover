@@ -1100,16 +1100,27 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         f.write(struct.pack("<I4s", len(blob), b"BIN\x00") + bytes(blob))
 
 
-def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
-    """OpenUSD for Isaac Sim: Z up, meters, a semantic label and a preview material
-    (with its texture) on every mesh, collision on the static world. Textures are
-    copied to a `textures` folder next to the file."""
+def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | None = None,
+               when=None, sky: str = "partly_cloudy", smooth_deg: float = 45.0) -> dict:
+    """OpenUSD for Isaac Sim: Z up, meters, a semantic label and a material on every mesh,
+    collision on the static world, a physics scene, and a sky and sun over Manoa.
+
+    `assets` is the site's asset cache. When it holds material sets fetched by `fetch-pbr`
+    they replace the flat tinted tiles with colour, relief and roughness, and a sky image
+    fetched by `fetch-sky` lights the scene. Without them the export is what it always was.
+    Returns a note of what was used, for the build report."""
     import shutil
 
+    from . import isaac
+    from .pbr import load_pbr
     from .usd_export import _require_usd
 
     Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdSemantics, Vt = _require_usd()
-    from pxr import UsdShade
+    from pxr import UsdLux, UsdShade
+
+    pbr_sets = load_pbr(assets)
+    copied_maps: set = set()
+    used_pbr: list[str] = []
 
     tiles = texture_info()
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1118,6 +1129,16 @@ def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
     world = UsdGeom.Xform.Define(stage, "/World")
     stage.SetDefaultPrim(world.GetPrim())
+    isaac.add_physics_scene(stage, UsdPhysics, Gf)
+    if when is None:
+        import datetime as _dt
+
+        when = _dt.datetime(2026, 3, 21, 10, 30)      # equinox mid-morning: a neutral default
+    hdri = isaac.hdri_for(assets, sky)
+    if hdri is not None:
+        (path.parent / "skies").mkdir(parents=True, exist_ok=True)
+        shutil.copy(hdri, path.parent / "skies" / hdri.name)
+    lighting = isaac.add_sky(stage, UsdLux, UsdGeom, Gf, Sdf, when, sky, hdri)
     ox, oy, oz = scene.origin
     stage.GetRootLayer().customLayerData = {
         "campus:site": str(scene.meta.get("site", "")),
@@ -1129,6 +1150,12 @@ def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
     for name, m in scene.materials.items():
         base = f"/World/Looks/{_usd_name(name)}"
         mat = UsdShade.Material.Define(stage, base)
+        pbr = pbr_sets.get(m.get("texture") or "")
+        if pbr and isaac.bind_pbr(stage, base, pbr, m["color"], path.parent, UsdShade, Sdf, Gf,
+                                  copied_maps):
+            looks[name] = mat
+            used_pbr.append(m["texture"])
+            continue
         shader = UsdShade.Shader.Define(stage, f"{base}/Shader")
         shader.CreateIdAttr("UsdPreviewSurface")
         diffuse = shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f)
@@ -1169,6 +1196,10 @@ def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
         m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.astype(np.int32).ravel()))
         m.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
         m.CreateDoubleSidedAttr().Set(cls in ("tree",))
+        if smooth_deg:
+            m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(
+                isaac.vertex_normals(local, faces, smooth_deg).astype(np.float32)))
+            m.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
         m.CreateDisplayColorPrimvar().Set(
             Vt.Vec3fArray([Gf.Vec3f(*scene.materials[material]["color"])]))
         m.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*local.min(axis=0).tolist()),
@@ -1201,6 +1232,10 @@ def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
             m.CreateDisplayColorPrimvar().Set(Vt.Vec3fArray([Gf.Vec3f(*p.color)]))
             m.CreateExtentAttr(Vt.Vec3fArray([Gf.Vec3f(*pts.min(axis=0).tolist()),
                                               Gf.Vec3f(*pts.max(axis=0).tolist())]))
+            if smooth_deg:
+                m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(
+                    isaac.vertex_normals(p.verts, p.faces, smooth_deg).astype(np.float32)))
+                m.SetNormalsInterpolation(UsdGeom.Tokens.faceVarying)
             UsdSemantics.LabelsAPI.Apply(m.GetPrim(), "class").CreateLabelsAttr().Set([asset.cls])
             mat = UsdShade.Material.Define(stage, f"{proto}/Looks/part_{i}")
             shader = UsdShade.Shader.Define(stage, f"{proto}/Looks/part_{i}/Shader")
@@ -1255,6 +1290,12 @@ def export_usd(scene: Scene, path: Path, collision: bool = True) -> None:
         UsdSemantics.LabelsAPI.Apply(prim, "class").CreateLabelsAttr().Set([asset.cls])
         _tag_traversability(prim, asset.cls, Sdf)
     stage.GetRootLayer().Save()
+    return {"lighting": lighting, "physics_scene": "/World/PhysicsScene",
+            "gravity_m_s2": isaac.GRAVITY, "smooth_normals_deg": smooth_deg,
+            "pbr_materials": sorted(set(used_pbr)),
+            "pbr_sources": {k: {kk: v.get(kk) for kk in ("source", "licence", "authors",
+                                                         "measured_size_m")}
+                            for k, v in pbr_sets.items() if k in set(used_pbr)}}
 
 
 def _tag_traversability(prim, cls: str, Sdf) -> None:
@@ -1288,20 +1329,23 @@ def _usd_name(text: str) -> str:
     return name if name and not name[0].isdigit() else f"_{name}"
 
 
-def write_world(world: World, out_dir: Path, usd: bool = True) -> dict[str, Path]:
+def write_world(world: World, out_dir: Path, usd: bool = True, assets: Path | None = None,
+                when=None, sky: str = "partly_cloudy") -> dict[str, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {"world.glb": out_dir / "world.glb"}
     export_glb(world.scene, files["world.glb"])
     if usd:
         files["world.usd"] = out_dir / "world.usdc"
-        export_usd(world.scene, files["world.usd"])
+        world.report["isaac"] = export_usd(world.scene, files["world.usd"], assets=assets,
+                                           when=when, sky=sky)
     if world.agents is not None:
         name = world.agents.meta.get("scenario", "scenario")
         files["agents.glb"] = out_dir / f"agents_{name}.glb"
         export_glb(world.agents, files["agents.glb"])
         if usd:
             files["agents.usd"] = out_dir / f"agents_{name}.usdc"
-            export_usd(world.agents, files["agents.usd"], collision=False)
+            export_usd(world.agents, files["agents.usd"], collision=False, assets=assets,
+                       when=when, sky=sky)
     if "agents.glb" in files:
         world.report["agents_file"] = files["agents.glb"].name
     from .traversal import save_lut

@@ -76,6 +76,10 @@
   "tile_m": 1.6,
   "source": "drawn for this project",
   "licence": "own work (no third-party content)",
-  "note": "Running-bond pavers, 20 x 10 cm. Used where UH photos show brick pavers (Campus Center plaza); colour comes from the material tint."
+  "note": "Running-bond pavers, 20 x 10 cm. Used where UH photos show brick pavers (Campus Center plaza); colour comes from the material tint.",
+  "pbr_polyhaven_id": "brick_pavement_02",
+  "pbr_source": "https://polyhaven.com/a/brick_pavement_02",
+  "pbr_licence": "CC0",
+  "pbr_note": "The committed tile stays drawn (and is the offline fallback); the colour PBR set fetched for Isaac Sim is this CC0 brick paving, 2 x 2 m measured."
  }
 }

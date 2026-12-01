@@ -686,3 +686,73 @@ def test_uh_sheets_cite_a_floor_plan_where_one_exists():
                                                     for u in s.sources)]
     assert len(from_plans) >= 60 and all(s.floors for s in from_plans)
     assert styles["holmes_hall"].floors == 5 and styles["kuykendall_hall"].floors == 7
+
+
+def test_sun_matches_honolulu_and_the_light_points_the_right_way():
+    """The sun's angle comes from the date and Manoa's latitude, not from a guess."""
+    import datetime as dt
+
+    from campus_rover.isaac import SITE_LAT, solar_position, sun_rotation
+
+    # Summer solstice noon: Manoa is inside the tropics, so the sun is nearly overhead.
+    el, _ = solar_position(dt.datetime(2026, 6, 21, 12, 30))
+    assert 80.0 < el < 90.0
+    # Winter solstice noon is lower by about twice the tilt of the Earth's axis.
+    el_dec, _ = solar_position(dt.datetime(2026, 12, 21, 12, 30))
+    assert 40.0 < el_dec < 50.0
+
+    def highest(date):
+        return max(solar_position(dt.datetime(date.year, date.month, date.day, h, m))[0]
+                   for h in range(24) for m in (0, 30))
+
+    # Highest point of each day. Manoa sits inside the tropics, so in June the sun passes
+    # NORTH of straight up and the elevation folds back below 90 instead of reaching it:
+    # 90 - |latitude - declination| on each solstice, not a full 2 x 23.44 swing.
+    tilt = 23.44
+    assert highest(dt.date(2026, 6, 21)) == pytest.approx(90 - abs(SITE_LAT - tilt), abs=1.0)
+    assert highest(dt.date(2026, 12, 21)) == pytest.approx(90 - abs(SITE_LAT + tilt), abs=1.0)
+    # Morning sun in the east, afternoon sun in the west.
+    _, az_am = solar_position(dt.datetime(2026, 3, 21, 8, 0))
+    _, az_pm = solar_position(dt.datetime(2026, 3, 21, 16, 0))
+    assert 60 < az_am < 120 and 240 < az_pm < 300
+    # At night the elevation goes negative, which is what silences the sun light.
+    el_night, _ = solar_position(dt.datetime(2026, 3, 21, 23, 0))
+    assert el_night < 0
+    assert sun_rotation(90.0, 0.0)[0] == pytest.approx(0.0)   # overhead: shining straight down
+    assert SITE_LAT == pytest.approx(21.3, abs=0.1)
+
+
+def test_normals_smooth_curves_but_keep_the_curb_edge_sharp():
+    """Authored normals stop everything looking faceted, without rounding off a curb."""
+    from campus_rover.isaac import vertex_normals
+
+    # A box, wound consistently outward: every edge is 90 degrees, so no corner may be
+    # smoothed away or the curbs and stair nosings would lose their edge.
+    pts = np.array([(x, y, z) for x in (0, 1) for y in (0, 1) for z in (0, 1)], dtype=float)
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1),
+             (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    faces = np.array([t for a, b, c, d in quads for t in ([a, b, c], [a, c, d])])
+    centre = pts.mean(axis=0)
+    for f in faces:                        # make every triangle face outward
+        tri = pts[f]
+        if np.dot(np.cross(tri[1] - tri[0], tri[2] - tri[0]), tri.mean(axis=0) - centre) < 0:
+            f[1], f[2] = f[2], f[1]
+    n = vertex_normals(pts, faces, 45.0)
+    assert n.shape == (len(faces) * 3, 3)
+    assert np.allclose(np.linalg.norm(n, axis=1), 1.0)
+    # Every normal stays axis-aligned: the corners were not averaged into diagonals.
+    assert np.allclose(np.sort(np.abs(n), axis=1)[:, 2], 1.0, atol=1e-6)
+
+    # A many-sided cylinder: its facets are gentle, so the sides must shade smoothly.
+    k = 24
+    ang = np.linspace(0, 2 * np.pi, k, endpoint=False)
+    ring = np.c_[np.cos(ang), np.sin(ang)]
+    cyl_pts = np.vstack([np.c_[ring, np.zeros(k)], np.c_[ring, np.ones(k)]])
+    side = []
+    for i in range(k):
+        j = (i + 1) % k
+        side += [[i, j, k + j], [i, k + j, k + i]]
+    cn = vertex_normals(cyl_pts, np.array(side), 45.0)
+    assert np.allclose(cn[:, 2], 0.0, atol=1e-6)              # side normals point outward
+    flat = vertex_normals(cyl_pts, np.array(side), 1.0)       # a tiny angle = flat shading
+    assert not np.allclose(cn, flat)
