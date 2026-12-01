@@ -1101,7 +1101,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
 
 
 def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | None = None,
-               when=None, sky: str = "partly_cloudy", smooth_deg: float = 45.0) -> dict:
+               when=None, sky: str = "partly_cloudy", smooth_deg: float = 45.0,
+               camera=None, camera_start=None) -> dict:
     """OpenUSD for Isaac Sim: Z up, meters, a semantic label and a material on every mesh,
     collision on the static world, a physics scene, and a sky and sun over Manoa.
 
@@ -1139,6 +1140,8 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         (path.parent / "skies").mkdir(parents=True, exist_ok=True)
         shutil.copy(hdri, path.parent / "skies" / hdri.name)
     lighting = isaac.add_sky(stage, UsdLux, UsdGeom, Gf, Sdf, when, sky, hdri)
+    cam_info = (isaac.add_camera(stage, UsdGeom, Gf, Sdf, camera, camera_start)
+                if camera is not None else None)
     ox, oy, oz = scene.origin
     stage.GetRootLayer().customLayerData = {
         "campus:site": str(scene.meta.get("site", "")),
@@ -1273,24 +1276,55 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
                 UsdPhysics.MeshCollisionAPI.Apply(m.GetPrim()).CreateApproximationAttr().Set(
                     MODEL_COLLISION[asset.cls])
         UsdGeom.Imageable(stage.GetPrimAtPath(proto)).MakeInvisible()
+    # Thousands of plants and props: one UsdGeomPointInstancer per (group, prototype) rather
+    # than a prim each. That is how a renderer wants to be given a crowd of identical things,
+    # and it keeps the stage small enough to open. The per-instance `ids` survive into
+    # Replicator, so instance segmentation still tells one tree from the next.
+    by_group: dict[tuple, list] = {}
     for n, inst in enumerate(scene.instances):
-        asset = scene.assets[inst.asset]
-        parent = "/World/" + "/".join(_usd_name(p) for p in inst.group.split("/"))
+        by_group.setdefault((inst.group, inst.asset), []).append((n, inst))
+    instancer_count = 0
+    for (group, asset_name), items in sorted(by_group.items()):
+        asset = scene.assets[asset_name]
+        parent = "/World/" + "/".join(_usd_name(p) for p in group.split("/"))
         for depth in range(2, parent.count("/") + 1):
             UsdGeom.Xform.Define(stage, "/".join(parent.split("/")[:depth + 1]))
-        xf = UsdGeom.Xform.Define(stage, f"{parent}/{_usd_name(inst.asset)}_{n}")
-        prim = xf.GetPrim()
-        prim.GetReferences().AddInternalReference(f"/World/Prototypes/{_usd_name(inst.asset)}")
-        UsdGeom.Imageable(prim).MakeVisible()
-        xf.AddTranslateOp().Set(Gf.Vec3d(inst.x - ox, inst.y - oy, inst.z - oz))
-        xf.AddRotateZOp().Set(math.degrees(inst.yaw))
-        sx, sy, sz = (inst.scale,) * 3 if np.isscalar(inst.scale) else inst.scale
-        xf.AddScaleOp().Set(Gf.Vec3f(float(sx), float(sy), float(sz)))
-        prim.SetInstanceable(True)
+        pi_path = f"{parent}/{_usd_name(asset_name)}_group"
+        pi = UsdGeom.PointInstancer.Define(stage, pi_path)
+        # The prototype is a child of the instancer that references the shared geometry under
+        # /World/Prototypes. A PointInstancer's children are not drawn on their own, so the
+        # model does not also appear sitting at the origin; and because it is a reference, the
+        # mesh is still stored once however many instancers use it. Visibility is set back to
+        # inherited here: the shared original is hidden, and an invisible prototype would make
+        # every instance invisible too.
+        proto_path = f"{pi_path}/Proto"
+        proto = UsdGeom.Xform.Define(stage, proto_path)
+        proto.GetPrim().GetReferences().AddInternalReference(
+            f"/World/Prototypes/{_usd_name(asset_name)}")
+        UsdGeom.Imageable(proto.GetPrim()).MakeVisible()
+        pi.CreatePrototypesRel().AddTarget(proto_path)
+        positions, orients, scales, ids = [], [], [], []
+        for n, inst in items:
+            positions.append(Gf.Vec3f(float(inst.x - ox), float(inst.y - oy),
+                                      float(inst.z - oz)))
+            half = inst.yaw / 2.0
+            orients.append(Gf.Quath(math.cos(half), 0.0, 0.0, math.sin(half)))
+            sx, sy, sz = (inst.scale,) * 3 if np.isscalar(inst.scale) else inst.scale
+            scales.append(Gf.Vec3f(float(sx), float(sy), float(sz)))
+            ids.append(n)
+        pi.CreateProtoIndicesAttr(Vt.IntArray([0] * len(items)))
+        pi.CreatePositionsAttr(Vt.Vec3fArray(positions))
+        pi.CreateOrientationsAttr(Vt.QuathArray(orients))
+        pi.CreateScalesAttr(Vt.Vec3fArray(scales))
+        pi.CreateIdsAttr(Vt.Int64Array(ids))
+        prim = pi.GetPrim()
         UsdSemantics.LabelsAPI.Apply(prim, "class").CreateLabelsAttr().Set([asset.cls])
         _tag_traversability(prim, asset.cls, Sdf)
+        instancer_count += 1
     stage.GetRootLayer().Save()
     return {"lighting": lighting, "physics_scene": "/World/PhysicsScene",
+            "point_instancers": instancer_count, "instances": len(scene.instances),
+            "camera": cam_info,
             "gravity_m_s2": isaac.GRAVITY, "smooth_normals_deg": smooth_deg,
             "pbr_materials": sorted(set(used_pbr)),
             "pbr_sources": {k: {kk: v.get(kk) for kk in ("source", "licence", "authors",
@@ -1330,14 +1364,21 @@ def _usd_name(text: str) -> str:
 
 
 def write_world(world: World, out_dir: Path, usd: bool = True, assets: Path | None = None,
-                when=None, sky: str = "partly_cloudy") -> dict[str, Path]:
+                when=None, sky: str = "partly_cloudy", camera=None) -> dict[str, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {"world.glb": out_dir / "world.glb"}
     export_glb(world.scene, files["world.glb"])
     if usd:
         files["world.usd"] = out_dir / "world.usdc"
+        route_xy = (world.report.get("route") or {}).get("xy") or []
+        start = None
+        if route_xy:
+            rx, ry = route_xy[0]
+            ox, oy, oz = world.scene.origin
+            start = (rx - ox, ry - oy, float(world.rasters.ground_z(rx, ry)) - oz)
         world.report["isaac"] = export_usd(world.scene, files["world.usd"], assets=assets,
-                                           when=when, sky=sky)
+                                           when=when, sky=sky, camera=camera,
+                                           camera_start=start)
     if world.agents is not None:
         name = world.agents.meta.get("scenario", "scenario")
         files["agents.glb"] = out_dir / f"agents_{name}.glb"

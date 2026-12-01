@@ -756,3 +756,118 @@ def test_normals_smooth_curves_but_keep_the_curb_edge_sharp():
     assert np.allclose(cn[:, 2], 0.0, atol=1e-6)              # side normals point outward
     flat = vertex_normals(cyl_pts, np.array(side), 1.0)       # a tiny angle = flat shading
     assert not np.allclose(cn, flat)
+
+
+def test_usd_is_isaac_ready(tmp_path):
+    """The exported stage carries what a physics renderer needs: units, gravity, lights,
+    labelled geometry, collision, and crowds as point instancers rather than a prim each."""
+    pytest.importorskip("pxr")
+    import datetime as dt
+
+    from pxr import Usd, UsdGeom, UsdLux, UsdPhysics, UsdSemantics
+
+    from campus_rover.site import load_site
+    from campus_rover.world import build_world, export_usd
+
+    world = build_world(load_site("demo_campus"), lite=True)
+    out = tmp_path / "world.usdc"
+    report = export_usd(world.scene, out, when=dt.datetime(2026, 6, 21, 14, 0))
+    stage = Usd.Stage.Open(str(out))
+
+    assert UsdGeom.GetStageUpAxis(stage) == "Z"
+    assert UsdGeom.GetStageMetersPerUnit(stage) == 1.0
+
+    scene = UsdPhysics.Scene(stage.GetPrimAtPath(report["physics_scene"]))
+    assert scene.GetGravityMagnitudeAttr().Get() == pytest.approx(9.80665)
+    assert tuple(scene.GetGravityDirectionAttr().Get()) == (0, 0, -1)
+
+    # A stage with no lights renders black, so both must be there, and the sun must be up.
+    assert UsdLux.DomeLight(stage.GetPrimAtPath("/World/Lighting/Sky")).GetPrim().IsValid()
+    sun = UsdLux.DistantLight(stage.GetPrimAtPath("/World/Lighting/Sun"))
+    assert sun.GetIntensityAttr().Get() > 0
+    assert report["lighting"]["sun_elevation_deg"] > 0
+
+    meshes = [p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh)]
+    assert meshes
+    for m in meshes:
+        assert UsdGeom.Mesh(m).GetNormalsAttr().HasAuthoredValue(), m.GetPath()
+    labelled = [m for m in meshes
+                if UsdSemantics.LabelsAPI(m, "class").GetLabelsAttr().Get()]
+    assert len(labelled) == len(meshes)
+    assert any(p.HasAPI(UsdPhysics.CollisionAPI) for p in meshes)
+
+    # Crowds: one instancer per prototype, every instance accounted for, ids for Replicator,
+    # and a prototype that actually resolves and is visible (an invisible one hides them all).
+    instancers = [p for p in stage.Traverse() if p.IsA(UsdGeom.PointInstancer)]
+    assert len(instancers) == report["point_instancers"] > 0
+    total = 0
+    for prim in instancers:
+        pi = UsdGeom.PointInstancer(prim)
+        positions = pi.GetPositionsAttr().Get()
+        total += len(positions)
+        assert len(pi.GetIdsAttr().Get()) == len(positions)
+        assert len(pi.GetOrientationsAttr().Get()) == len(positions)
+        assert UsdSemantics.LabelsAPI(prim, "class").GetLabelsAttr().Get()
+        target = pi.GetPrototypesRel().GetTargets()[0]
+        proto = stage.GetPrimAtPath(target)
+        assert proto.IsValid(), target
+        assert UsdGeom.Imageable(proto).ComputeVisibility() == UsdGeom.Tokens.inherited
+    assert total == report["instances"] == len(world.scene.instances)
+
+
+def test_camera_prim_matches_the_rover_camera_file(tmp_path):
+    """The camera in the stage is the one the dataset uses: same height and field of view."""
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdGeom
+
+    from campus_rover.dataset import CameraSpec
+    from campus_rover.site import load_site
+    from campus_rover.world import build_world, export_usd
+
+    camera = CameraSpec(height_m=0.45, hfov_deg=78.0, width=1280, height=720, placeholder=False)
+    world = build_world(load_site("demo_campus"), lite=True)
+    out = tmp_path / "world.usdc"
+    report = export_usd(world.scene, out, camera=camera, camera_start=(3.0, 4.0, 1.0))
+    stage = Usd.Stage.Open(str(out))
+    prim = stage.GetPrimAtPath(report["camera"]["path"])
+    assert prim.IsValid()
+    cam = UsdGeom.Camera(prim)
+
+    # Focal length and aperture have to reproduce the field of view the dataset renders with.
+    import math
+
+    aperture = cam.GetHorizontalApertureAttr().Get()
+    focal = cam.GetFocalLengthAttr().Get()
+    hfov = 2 * math.degrees(math.atan((aperture / 2) / focal))
+    assert hfov == pytest.approx(camera.hfov_deg, abs=0.1)
+    assert cam.GetVerticalApertureAttr().Get() / aperture == pytest.approx(720 / 1280, abs=1e-3)
+
+    # The lens sits at the rover's eye height above the point it was placed at.
+    pos = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(0).ExtractTranslation()
+    assert pos[2] == pytest.approx(1.0 + camera.height_m, abs=1e-5)
+    assert (pos[0], pos[1]) == pytest.approx((3.0, 4.0), abs=1e-5)
+    assert prim.GetAttribute("campus:placeholder").Get() is False
+    assert tuple(prim.GetAttribute("campus:resolution").Get()) == (1280, 720)
+
+
+def test_the_isaac_randomiser_agrees_with_the_exporter_about_the_sun():
+    """The Replicator script carries its own copy of the solar maths, because it runs inside
+    Isaac Sim where this package is not installed. The two must not drift apart."""
+    import datetime as dt
+    import importlib.util
+    from pathlib import Path
+
+    from campus_rover import isaac
+
+    path = Path(isaac.__file__).parent / "isaac_scripts" / "randomize.py"
+    spec = importlib.util.spec_from_file_location("campus_randomize", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    for when in (dt.datetime(2026, 1, 15, 8, 0), dt.datetime(2026, 6, 21, 12, 30),
+                 dt.datetime(2026, 9, 2, 17, 45), dt.datetime(2026, 12, 21, 6, 30)):
+        mine = isaac.solar_position(when)
+        theirs = module.solar_position(when, isaac.SITE_LAT, isaac.SITE_LON,
+                                       isaac.SITE_UTC_OFFSET)
+        assert mine[0] == pytest.approx(theirs[0], abs=0.05), when
+        assert mine[1] == pytest.approx(theirs[1], abs=0.05), when

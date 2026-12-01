@@ -255,3 +255,42 @@ def hdri_for(folder: Path | None, sky: str) -> Path | None:
     pid = SKIES.get(sky)
     hits = sorted((folder / "skies").glob(f"{pid}_*.*")) if pid else []
     return next((p for p in hits if p.suffix in (".hdr", ".exr")), None)
+
+
+# ---- camera ------------------------------------------------------------------------------
+
+
+def add_camera(stage, UsdGeom, Gf, Sdf, camera, start=None, parent: str = "/World/RoverCamera",
+               sensor_width_mm: float = 6.4) -> dict:
+    """A camera prim at the rover's own eye height and field of view.
+
+    Isaac describes a lens in millimetres, so the horizontal field of view is converted into a
+    focal length against an assumed sensor width: the pair gives the same picture as the field
+    of view on its own, which is what the dataset and the real camera agree on. A camera marked
+    `placeholder` is still written, so the scene opens, but it says so in the stage."""
+    cam = UsdGeom.Camera.Define(stage, parent)
+    focal = (sensor_width_mm / 2.0) / math.tan(math.radians(camera.hfov_deg) / 2.0)
+    aperture_v = sensor_width_mm * camera.height / camera.width
+    cam.CreateFocalLengthAttr(float(focal))
+    cam.CreateHorizontalApertureAttr(float(sensor_width_mm))
+    cam.CreateVerticalApertureAttr(float(aperture_v))
+    cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 2000.0))
+    x, y, z = start or (0.0, 0.0, 0.0)
+    xf = UsdGeom.Xformable(cam.GetPrim())
+    xf.AddTranslateOp().Set(Gf.Vec3d(float(x), float(y), float(z) + camera.height_m))
+    # A USD camera looks down its own -Z. Stand it up to look along +Y (north) and level,
+    # then apply the rover's tilt.
+    xf.AddRotateXYZOp().Set(Gf.Vec3f(90.0 + camera.tilt_deg, 0.0, 0.0))
+    prim = cam.GetPrim()
+    for key, value in (("campus:cameraHeightM", camera.height_m),
+                       ("campus:hfovDeg", camera.hfov_deg),
+                       ("campus:tiltDeg", camera.tilt_deg)):
+        prim.CreateAttribute(key, Sdf.ValueTypeNames.Float).Set(float(value))
+    prim.CreateAttribute("campus:resolution", Sdf.ValueTypeNames.Int2).Set(
+        Gf.Vec2i(int(camera.width), int(camera.height)))
+    prim.CreateAttribute("campus:placeholder", Sdf.ValueTypeNames.Bool).Set(
+        bool(getattr(camera, "placeholder", True)))
+    return {"path": parent, "height_m": camera.height_m, "hfov_deg": camera.hfov_deg,
+            "resolution": [camera.width, camera.height],
+            "focal_length_mm": round(focal, 2), "sensor_width_mm": sensor_width_mm,
+            "placeholder": bool(getattr(camera, "placeholder", True))}

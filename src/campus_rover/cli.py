@@ -487,6 +487,47 @@ def cmd_fetch_assets(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_build_isaac(args) -> int:
+    """Build the world and write it as a USD stage ready to open in Isaac Sim."""
+    import datetime as dt
+
+    import yaml
+
+    from .agents import Scenario
+    from .dataset import CameraSpec
+    from .world import WorldConfig, build_world, write_world
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    assets = site.root / (cfg.assets or "cache/assets")
+    scenario = None
+    if args.scenario:
+        path = site.root / "scenarios" / f"{args.scenario}.yaml"
+        scenario = Scenario.from_dict(yaml.safe_load(path.read_text())) if path.exists() \
+            else Scenario(name=args.scenario)
+    camera = CameraSpec.load(Path(args.camera) if args.camera else site.root / "camera.yaml")
+    when = dt.datetime.fromisoformat(args.time)
+    world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
+                        lite=args.lite, focus_m=args.focus or None)
+    out = Path(args.out)
+    files = write_world(world, out, usd=True, assets=assets, when=when, sky=args.sky,
+                        camera=camera)
+    info = world.report["isaac"]
+    print(f"  sun {info['lighting']['sun_elevation_deg']}° up, "
+          f"{info['lighting']['sun_azimuth_deg']}° from north; sky {args.sky}"
+          f"{'' if info['lighting']['hdri'] else ' (no sky image: run fetch-pbr)'}")
+    print(f"  materials with colour/normal/roughness: "
+          f"{len(info['pbr_materials'])}{'' if info['pbr_materials'] else ' (run fetch-pbr)'}")
+    print(f"  {info['instances']} placements in {info['point_instancers']} point instancer(s)")
+    if camera.placeholder:
+        print("  note: camera.yaml is still a placeholder; the camera prim uses those numbers")
+    for name, path in files.items():
+        if path.exists() and path.is_file():
+            print(f"  {name:<16}{path.stat().st_size / 1e6:>7.1f} MB")
+    print(f"isaac: open {files['world.usd']} in Isaac Sim")
+    return 0
+
+
 def cmd_fetch_pbr(args) -> int:  # pragma: no cover - network
     """Download the colour material sets and the sky image the Isaac Sim export binds."""
     from .isaac import fetch_hdri
@@ -805,6 +846,22 @@ def build_parser() -> argparse.ArgumentParser:
     models.add_argument("--site", required=True)
     models.add_argument("--force", action="store_true")
     models.set_defaults(func=cmd_fetch_assets)
+
+    isa = sub.add_parser("build-isaac",
+                         help="build the world as a USD stage for Isaac Sim (lights, physics)")
+    isa.add_argument("--site", required=True)
+    isa.add_argument("--out", required=True, help="output folder")
+    isa.add_argument("--scenario", help="add people/bikes/cars from scenarios/<name>.yaml")
+    isa.add_argument("--route", help="route key that defines the corridor (default: last)")
+    isa.add_argument("--focus", type=float, default=260.0,
+                     help="keep only what lies within this many meters of the route (0 = all)")
+    isa.add_argument("--time", default="2026-03-21T10:30",
+                     help="local Honolulu date and time, for the sun's angle")
+    isa.add_argument("--sky", default="partly_cloudy",
+                     choices=["partly_cloudy", "clear", "overcast"])
+    isa.add_argument("--camera", help="camera file (default: sites/<site>/camera.yaml)")
+    isa.add_argument("--lite", action="store_true", help="textures on the ground only")
+    isa.set_defaults(func=cmd_build_isaac)
 
     pbr = sub.add_parser(
         "fetch-pbr",
