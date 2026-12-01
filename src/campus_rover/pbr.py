@@ -41,6 +41,16 @@ JOINTS = {
     "building_slab": (3.0, 12.0, 0.72),
 }
 DEFAULT_RES = "2k"
+# Some materials are better served by ambientCG than by Poly Haven. Poly Haven's only lawn,
+# `leafy_grass`, photographs dry and tan (mean RGB 151,131,89): the old greyscale pipeline hid
+# that behind a flat green tint, but a colour photo shows it, and Manoa's lawns are not tan.
+# `override` is the ambientCG asset id to use instead, with why.
+AMBIENTCG = {
+    "grass": {"id": "Grass005", "why": "a clean, short, green lawn; Poly Haven's leafy_grass "
+                                       "photographs dry and tan, which Manoa's lawns are not"},
+}
+ACG_MAPS = {"albedo": ("Color",), "normal": ("NormalGL", "NormalDX"),
+            "rough": ("Roughness",), "ao": ("AmbientOcclusion",)}
 
 
 def _api(url: str) -> dict:
@@ -107,6 +117,35 @@ def draw_joints(img, kind: str, spacing_m: float, size_m: float, width_mm: float
     return Image.fromarray(blended.astype(np.uint8))
 
 
+def _fetch_ambientcg(asset_id: str, res: str):  # pragma: no cover - network
+    """One ambientCG material as {our map name: PIL image}, plus its measured size in metres.
+
+    ambientCG ships a zip of separate maps and gives the real-world size its photo covers, so
+    a lawn can be laid at its true scale rather than a guessed one."""
+    import io
+    import zipfile
+
+    from PIL import Image
+
+    info = _api("https://ambientcg.com/api/v2/full_json?type=Material&limit=1"
+                f"&include=dimensionsData,downloadData&id={asset_id}")["foundAssets"][0]
+    dims = [info.get("dimensionX") or 0, info.get("dimensionY") or 0]
+    real_m = [round(v / 100.0, 3) for v in dims] if all(dims) else None
+    downloads = (info["downloadFolders"]["default"]["downloadFiletypeCategories"]["zip"]
+                 ["downloads"])
+    want = f"{res.upper()}-JPG"
+    entry = next((d for d in downloads if d["attribute"] == want), downloads[0])
+    blob = _download(entry["downloadLink"])
+    images = {}
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        names = z.namelist()
+        for our, keys in ACG_MAPS.items():
+            hit = next((n for k in keys for n in names if n.endswith(f"_{k}.jpg")), None)
+            if hit:
+                images[our] = Image.open(io.BytesIO(z.read(hit))).convert("RGB")
+    return images, real_m
+
+
 def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
               progress=print) -> dict:  # pragma: no cover - network
     """Download the colour PBR set for every textured material and write it into `folder/pbr`.
@@ -126,10 +165,27 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
         if meta_path.exists() and not force:
             written[name] = json.loads(meta_path.read_text(encoding="utf-8"))
             continue
+        tile_m = float(spec.get("tile_m") or 2.0)
+        # A few materials come from ambientCG instead, where its photo is the better likeness
+        # of what is actually on campus (see AMBIENTCG for which, and why).
+        if name in AMBIENTCG:
+            acg = AMBIENTCG[name]
+            images, real_m = _fetch_ambientcg(acg["id"], res)
+            if images:
+                maps = _write_set(out_dir, name, images, tile_m, real_m, JOINTS.get(name))
+                meta = {"name": name, "ambientcg_id": acg["id"],
+                        "source": f"https://ambientcg.com/view?id={acg['id']}",
+                        "licence": "CC0", "authors": ["ambientCG"],
+                        "measured_size_m": real_m, "tile_m": tile_m, "maps": maps,
+                        "resolution": res, "instead_of_polyhaven": acg["why"]}
+                meta_path.write_text(json.dumps(meta, indent=1))
+                written[name] = meta
+                progress(f"{name:<14}{', '.join(sorted(maps)):<24} tile {tile_m} m  "
+                         f"<- {acg['id']} (CC0, ambientCG)")
+                continue
         # `pbr_polyhaven_id` lets a material whose committed tile is drawn still get a
         # photographic set (the brick pavers), without rewriting the tile's own provenance.
         pid = spec.get("pbr_polyhaven_id") or spec.get("polyhaven_id")
-        tile_m = float(spec.get("tile_m") or 2.0)
         maps: dict[str, str] = {}
         if pid:
             files = _api(f"https://api.polyhaven.com/files/{pid}")
@@ -184,6 +240,43 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
         progress(f"{name:<14}{', '.join(sorted(maps)):<24} tile {tile_m} m  "
                  f"{'<- ' + pid + ' (CC0)' if pid else '<- committed tile'}")
     return written
+
+
+def _write_set(out_dir: Path, name: str, images: dict, tile_m: float, real_m, joints):
+    """Retile each map to the tile the mesh repeats at, draw any joints, and save."""
+    from PIL import Image
+
+    maps = {}
+    for our, img in images.items():
+        if real_m and real_m[0] and abs(real_m[0] - tile_m) > 0.01:
+            reps = max(1, round(tile_m / real_m[0]))
+            if reps > 1:
+                w, h = img.size
+                sheet = Image.new("RGB", (w, h))
+                sw, sh = w // reps, h // reps
+                small = img.resize((sw, sh), Image.LANCZOS)
+                for i in range(reps):
+                    for j in range(reps):
+                        sheet.paste(small, (i * sw, j * sh))
+                img = sheet
+        if joints:
+            spacing, width_mm, dark = joints
+            img = draw_joints(img, name, spacing, tile_m, width_mm, dark,
+                              normal=(our == "normal"))
+        path = out_dir / f"{name}_{our}.jpg"
+        img.save(path, "JPEG", quality=88, optimize=True)
+        maps[our] = path.name
+    # USD wants ambient occlusion, roughness and metal packed into one image's channels.
+    if "rough" in maps and "ao" in maps:
+        ao = Image.open(out_dir / maps["ao"]).convert("L")
+        rough = Image.open(out_dir / maps["rough"]).convert("L").resize(ao.size)
+        black = Image.new("L", ao.size, 0)
+        arm = Image.merge("RGB", (ao, rough, black))
+        arm.save(out_dir / f"{name}_arm.jpg", "JPEG", quality=88, optimize=True)
+        maps["arm"] = f"{name}_arm.jpg"
+        for key in ("rough", "ao"):
+            (out_dir / maps.pop(key)).unlink(missing_ok=True)
+    return maps
 
 
 def load_pbr(folder: Path | None) -> dict:

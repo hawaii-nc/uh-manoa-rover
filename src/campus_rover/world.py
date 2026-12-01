@@ -967,7 +967,7 @@ def _glb_scale(scale) -> list:
 
 
 def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
-               instances: bool = True) -> None:
+               instances: bool = True, assets: Path | None = None) -> None:
     """Binary glTF with embedded textures. glTF is Y-up, so (x, y, z) is written as
     (x, z, -y). Node names are "group|class|material", which the viewer reads back.
 
@@ -977,7 +977,10 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     shared models."""
     import struct
 
+    from .pbr import load_pbr
+
     tiles = texture_info()
+    pbr_sets = load_pbr(assets)          # colour + relief, when fetch-pbr has run
     blob = bytearray()
     views, accessors, meshes, nodes, materials, images, textures = [], [], [], [], [], [], []
     material_index: dict[str, int] = {}
@@ -1010,15 +1013,34 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         m = scene.materials[name]
         pbr = {"baseColorFactor": [*m["color"], m["opacity"]],
                "roughnessFactor": m["roughness"], "metallicFactor": m["metallic"]}
+        entry = {"name": name, "pbrMetallicRoughness": pbr}
         if m.get("texture") and textured:
             tex = m["texture"]
-            if tex not in texture_index:
-                data = (TEXTURE_DIR / f"{tex}.jpg").read_bytes()
-                images.append({"bufferView": view(data), "mimeType": "image/jpeg", "name": tex})
-                textures.append({"source": len(images) - 1, "sampler": 0})
-                texture_index[tex] = len(textures) - 1
-            pbr["baseColorTexture"] = {"index": texture_index[tex]}
-        materials.append({"name": name, "pbrMetallicRoughness": pbr})
+
+            def image_for(label: str, data: bytes) -> int:
+                if label not in texture_index:
+                    images.append({"bufferView": view(data), "mimeType": "image/jpeg",
+                                   "name": label})
+                    textures.append({"source": len(images) - 1, "sampler": 0})
+                    texture_index[label] = len(textures) - 1
+                return texture_index[label]
+
+            photo = pbr_sets.get(tex)
+            if photo and "albedo" in photo["files"]:
+                # The photographed set already carries the material's own colour, so the tint
+                # that stood in for it is dropped. glTF has a normal map slot but no ambient
+                # occlusion/roughness packing like USD's, so the relief is what crosses over.
+                pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
+                pbr["baseColorTexture"] = {
+                    "index": image_for(f"{tex}_albedo", photo["files"]["albedo"].read_bytes())}
+                if "normal" in photo["files"]:
+                    entry["normalTexture"] = {
+                        "index": image_for(f"{tex}_normal",
+                                           photo["files"]["normal"].read_bytes())}
+            else:
+                pbr["baseColorTexture"] = {
+                    "index": image_for(tex, (TEXTURE_DIR / f"{tex}.jpg").read_bytes())}
+        materials.append(entry)
         material_index[key] = len(materials) - 1
         return material_index[key]
 
@@ -1367,7 +1389,7 @@ def write_world(world: World, out_dir: Path, usd: bool = True, assets: Path | No
                 when=None, sky: str = "partly_cloudy", camera=None) -> dict[str, Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     files = {"world.glb": out_dir / "world.glb"}
-    export_glb(world.scene, files["world.glb"])
+    export_glb(world.scene, files["world.glb"], assets=assets)
     if usd:
         files["world.usd"] = out_dir / "world.usdc"
         route_xy = (world.report.get("route") or {}).get("xy") or []
@@ -1382,7 +1404,7 @@ def write_world(world: World, out_dir: Path, usd: bool = True, assets: Path | No
     if world.agents is not None:
         name = world.agents.meta.get("scenario", "scenario")
         files["agents.glb"] = out_dir / f"agents_{name}.glb"
-        export_glb(world.agents, files["agents.glb"])
+        export_glb(world.agents, files["agents.glb"], assets=assets)
         if usd:
             files["agents.usd"] = out_dir / f"agents_{name}.usdc"
             export_usd(world.agents, files["agents.usd"], collision=False, assets=assets,

@@ -225,11 +225,17 @@ def export_unity(site, world: World, out_dir: Path, progress=lambda m: None,
     geo.mkdir(exist_ok=True)
     scene = world.scene
     files: dict[str, Path] = {}
+    # The photographic material sets, when `fetch-pbr` has run: Unity gets the same colour and
+    # relief the Isaac stage does, so the two engines show the same campus.
+    from .world import WorldConfig
+
+    cfg = WorldConfig.from_site(site)
+    asset_dir = site.root / (cfg.assets or "cache/assets")
     progress("geometry")
     for name, keep in GEOMETRY_FILES.items():
         if not any(keep(k) for k in scene.parts):
             continue
-        export_glb(scene, geo / name, only=keep, instances=False)
+        export_glb(scene, geo / name, only=keep, instances=False, assets=asset_dir)
         files[f"geometry/{name}"] = geo / name
 
     # Texture scale per mesh node: UV units are metres / uv_tile_m, so an engine material that
@@ -259,7 +265,7 @@ def export_unity(site, world: World, out_dir: Path, progress=lambda m: None,
     progress("fallback models")
     protos, proto_info = build_prototypes(_merged_assets(scene, world.agents), placements)
     if protos.parts or protos.instances:
-        export_glb(protos, out_dir / "prototypes.glb", instances=True)
+        export_glb(protos, out_dir / "prototypes.glb", instances=True, assets=asset_dir)
         files["prototypes.glb"] = out_dir / "prototypes.glb"
 
     progress("placements")
