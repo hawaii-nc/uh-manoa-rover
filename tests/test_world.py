@@ -604,9 +604,21 @@ def test_instances_share_one_mesh_in_glb_and_one_prototype_in_usd(tmp_path):
 
     export_usd(scene, tmp_path / "t.usda")
     stage = Usd.Stage.Open(str(tmp_path / "t.usda"))
-    inst = stage.GetPrimAtPath("/World/props/bench_1")
-    assert inst.IsInstanceable() and inst.HasAuthoredReferences()
-    assert UsdSemantics.LabelsAPI(inst, "class").GetLabelsAttr().Get() == ["bench"]
+    from pxr import Gf, UsdGeom
+
+    # In USD the three placements are one point instancer over one shared prototype.
+    pi = UsdGeom.PointInstancer(stage.GetPrimAtPath("/World/props/bench_group"))
+    assert pi.GetPrim().IsValid()
+    assert UsdSemantics.LabelsAPI(pi.GetPrim(), "class").GetLabelsAttr().Get() == ["bench"]
+    positions = pi.GetPositionsAttr().Get()
+    assert len(positions) == 3
+    assert tuple(positions[1]) == pytest.approx((5.0, 0.0, 0.0))
+    assert tuple(pi.GetScalesAttr().Get()[1]) == pytest.approx((2.0, 2.0, 2.0))
+    assert pi.GetOrientationsAttr().Get()[1] == Gf.Quath(
+        math.cos(math.pi / 4), 0.0, 0.0, math.sin(math.pi / 4))
+    # The geometry is stored once: the instancer's prototype only references the shared mesh.
+    target = pi.GetPrototypesRel().GetTargets()[0]
+    assert stage.GetPrimAtPath(target).HasAuthoredReferences()
     assert stage.GetPrimAtPath("/World/Prototypes/bench/part_0").IsValid()
     assert list((tmp_path / "textures").glob("*.jpg"))      # shared textures are written once
 
