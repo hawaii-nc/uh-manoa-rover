@@ -673,7 +673,8 @@ def cmd_build_explorer(args) -> int:
                         lite=True, focus_m=args.focus)
     files = build_explorer(site, world, Path(args.out), progress=lambda m: print(f"  {m}..."),
                            max_file_mb=args.max_file_mb or (64 if args.hosted else 20),
-                           hosted=args.hosted, assets=assets, texture_px=args.texture_px)
+                           hosted=args.hosted, assets=assets, texture_px=args.texture_px,
+                           wall_texture=not args.plain_walls)
     total = 0.0
     for name, path in files.items():
         size = path.stat().st_size / 1e6
@@ -834,6 +835,9 @@ def build_parser() -> argparse.ArgumentParser:
     expl.add_argument("--max-file-mb", type=float,
                       help="largest 3D file to allow (default 20, the page host's limit; 64 "
                            "with --hosted). Raise it for a page you only open locally")
+    expl.add_argument("--plain-walls", action="store_true",
+                      help="flat colour on the buildings instead of plaster and roof tiles: "
+                           "about 30 MB smaller on the UH corridor, for a page to publish")
     expl.add_argument("--texture-px", type=int, default=1024,
                       help="shrink the photographed materials and leaf cards to this many "
                            "pixels on the longest side (default 1024)")

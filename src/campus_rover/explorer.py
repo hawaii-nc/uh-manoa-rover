@@ -25,7 +25,7 @@ import networkx as nx
 
 from .planner import NoRouteError, RoutePlanner, landmark_goals
 from .traversal import CODE, LEVELS
-from .world import PLANAR_GROUPS, World, export_glb
+from .world import LITE_TEXTURED_WALLS, PLANAR_GROUPS, World, export_glb
 
 KINDS = ["walkway", "ramp", "stairs", "crosswalk"]
 FLAG_GAP, FLAG_CLOSED, FLAG_CUT_UNKNOWN, FLAG_CUT_YES, FLAG_CUT_NO = 1, 2, 4, 8, 16
@@ -80,7 +80,8 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
 
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_file_mb: float = 20, hosted: bool = False,
-                   assets: Path | None = None, texture_px: int = 1024) -> dict:
+                   assets: Path | None = None, texture_px: int = 1024,
+                   wall_texture: bool = True) -> dict:
     """Write the explorer bundle for a built (ideally `lite`) world. Returns the files.
     A file over `max_file_mb` (the page host's limit is 20 MiB) is an error. `hosted` stores
     the 3D files as base64 text chunks, for hosts that cannot serve binary files.
@@ -89,7 +90,9 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     materials and leaf cards as the Isaac Sim stage, so what you check here — and what
     `build-dataset` renders training images from — is the world the rover will be trained
     on. They are shrunk to `texture_px`, because this bundle is downloaded before anyone
-    can look at it."""
+    can look at it. `wall_texture` keeps plaster and roof tiles on the buildings, which is
+    what the camera sees when the rover passes one, at about 30 MB on the UH corridor: turn
+    it off for a page you want to publish."""
     out_dir.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     for name, keep in split_files().items():
@@ -97,7 +100,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
         files[name] = out_dir / name
         export_glb(world.scene, files[name], lite=True, only=keep,
                    instances=name == "world_objects.glb",
-                   assets=assets, max_texture_px=texture_px)
+                   assets=assets, max_texture_px=texture_px,
+                   lite_textured=LITE_TEXTURED_WALLS if wall_texture else ("tree",))
     sizes = {n: p.stat().st_size for n, p in files.items()}
     over = {n: s for n, s in sizes.items() if s > max_file_mb * 2**20}
     if over:

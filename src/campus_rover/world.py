@@ -922,10 +922,15 @@ def _int(value) -> int | None:
 TEXTURE_DIR = Path(__file__).parent / "textures"
 PLANAR_GROUPS = ("ground", "terrain")     # textured straight down; everything else per face
 VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-down texture streaks
-# Classes that keep their texture even in a `lite` world. A trunk is one of the things the
-# rover's camera is nearest to and has to recognise, and a smooth grey one does not read as
-# a tree; the bark map is a single shared image, so it costs one texture.
+# Classes that keep their texture in a `lite` world even though `lite` means "drop them".
+# A trunk is one of the things the rover's camera is nearest to and has to recognise, and a
+# smooth grey one does not read as a tree; bark is a single shared image.
 LITE_TEXTURED = ("tree",)
+# Walls and roofs as well, for a world the camera works in rather than one to share: at
+# close range flat colour does not read as plaster. It is not the default because a
+# textured face cannot share its vertices with its neighbours, which on the UH corridor
+# costs about 30 MB — most of what `lite` saves.
+LITE_TEXTURED_WALLS = ("tree", "building", "roof")
 
 
 def texture_info() -> dict:
@@ -1009,7 +1014,7 @@ def gltf_normals(pos: np.ndarray, faces: np.ndarray) -> np.ndarray:
 
 def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                instances: bool = True, assets: Path | None = None,
-               max_texture_px: int | None = None) -> None:
+               max_texture_px: int | None = None, lite_textured=LITE_TEXTURED) -> None:
     """Binary glTF with embedded textures. glTF is Y-up, so (x, y, z) is written as
     (x, z, -y). Node names are "group|class|material", which the viewer reads back.
 
@@ -1017,7 +1022,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     also lets their vertices be shared: the file is far smaller). `only(key)` keeps just
     the parts whose (group, class, material) key it accepts; `instances=False` leaves out
     shared models. `max_texture_px` shrinks the photographed maps to that longest side, for
-    a file that has to be downloaded before anyone can look at it."""
+    a file that has to be downloaded before anyone can look at it. `lite_textured` names the
+    classes that keep their texture anyway."""
     import struct
 
     from .pbr import load_pbr
@@ -1095,7 +1101,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     for key in sorted(scene.parts):
         if only is not None and not only(key):
             continue
-        textured = (not lite) or key[1] in LITE_TEXTURED or (
+        textured = (not lite) or key[1] in lite_textured or (
             key[0].split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES)
         pos, faces, uv = part_arrays(scene, key, tiles, textured)
         if len(faces) == 0:
