@@ -93,6 +93,12 @@ HIDE_PAGE_UI = (
     "() => { for (const id of ['top', 'side', 'mini', 'hud', 'ask', 'pad', 'help', 'loading']) "
     "{ const e = document.getElementById(id); if (e) e.style.display = 'none'; } }")
 
+# The page draws itself continuously for a person looking at it. Nobody is, and on a machine
+# with no GPU one of those frames takes minutes, so every call here queues behind one and the
+# build crawls. This runs before the page's own script, so its draw loop never starts and the
+# dataset's render() calls are the only draws. The page sets window.__ready on its own.
+STOP_PAGE_ANIMATION = "window.requestAnimationFrame = () => 0;"
+
 
 # ---- pure parts (tested offline) -----------------------------------------------------------
 
@@ -229,6 +235,7 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
                                      executable_path=chromium or None)
         page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
         page.set_default_timeout(600_000)
+        page.add_init_script(STOP_PAGE_ANIMATION)
         port = server.server_address[1]
         page.goto(f"http://127.0.0.1:{port}/index.html?shot=1&aa=0&shadows=1")
         page.wait_for_function("window.__ready === true")
