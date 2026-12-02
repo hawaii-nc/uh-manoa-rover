@@ -13,6 +13,7 @@ they stay in the site's cache; only the floor counts are kept in the repo.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 _LEVEL = re.compile(r"^(\d{1,2})00(M?)[A-Z]{0,3}$")
 
@@ -83,3 +84,52 @@ def fetch_floor_counts(numbers: list[str], folder, url: str,
             out[number] = {**summary, "source": url.format(number=number)}
     progress(f"floor plans: {len(out)} of {len(numbers)} buildings")
     return out
+
+
+# UH Mānoa's planning office publishes one PDF per building, named by building number.
+PLAN_URL = "https://manoa.hawaii.edu/planning/Public/PDF/{number}.pdf"
+
+
+def fetch_plans(numbers, folder, force: bool = False, pause_s: float = 0.4,
+                progress=print) -> dict:  # pragma: no cover - network
+    """Download the Space Inventory Drawing for each building number into `folder`.
+
+    They are the source of the floor counts and of the layouts `build-plans` fits, and UH
+    asks that they are not passed on, so they live in the site's cache and are never
+    committed. A building with no published plan simply has no file."""
+    import time
+    import urllib.error
+    import urllib.request
+
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    got, missing, failed = [], [], []
+    for number in numbers:
+        out = folder / f"{number}.pdf"
+        if out.exists() and out.stat().st_size > 0 and not force:
+            got.append(number)
+            continue
+        url = PLAN_URL.format(number=number)
+        try:
+            with urllib.request.urlopen(url, timeout=90) as r:
+                data = r.read()
+        except urllib.error.HTTPError as e:
+            (missing if e.code == 404 else failed).append(number)
+            progress(f"{number:<8} {'no plan published' if e.code == 404 else f'HTTP {e.code}'}")
+            time.sleep(pause_s)
+            continue
+        except OSError as e:
+            failed.append(number)
+            progress(f"{number:<8} {e}")
+            time.sleep(pause_s)
+            continue
+        if not data.startswith(b"%PDF"):
+            missing.append(number)
+            progress(f"{number:<8} not a PDF")
+            time.sleep(pause_s)
+            continue
+        out.write_bytes(data)
+        got.append(number)
+        progress(f"{number:<8} {len(data) / 1e6:5.1f} MB")
+        time.sleep(pause_s)
+    return {"fetched": got, "no_plan": missing, "failed": failed, "folder": str(folder)}

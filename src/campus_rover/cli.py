@@ -425,6 +425,28 @@ def cmd_blockers(args) -> int:
     return 0
 
 
+def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
+    """Download the published floor-plan PDF for every building on the site."""
+    from .floorplans import fetch_plans
+
+    site = load_site(args.site, args.sites_dir)
+    model = site.load_model()
+    numbers, seen = [], set()
+    for b in model.buildings:
+        number = str(b.props.get("PROP_NUM") or "").strip()
+        if number and number not in seen and (not args.only or number in args.only):
+            seen.add(number)
+            numbers.append(number)
+    folder = site.root / "cache" / "floorplans"
+    done = fetch_plans(numbers, folder, force=args.force)
+    print(f"{len(done['fetched'])} plan(s) in {folder}, "
+          f"{len(done['no_plan'])} building(s) with none published")
+    if done["failed"]:
+        print(f"  {len(done['failed'])} failed: {', '.join(done['failed'][:12])}")
+    print(f"  next: campus-rover build-plans --site {args.site}")
+    return 0
+
+
 def cmd_build_plans(args) -> int:
     """Fit every cached floor-plan PDF onto its building and save the layouts."""
     import json
@@ -867,6 +889,13 @@ def build_parser() -> argparse.ArgumentParser:
     walk.add_argument("--min-width", type=float, default=1.0,
                       help="narrowest strip counted as a path, meters (the rover's width + margin)")
     walk.set_defaults(func=cmd_build_walknet)
+
+    fp = sub.add_parser("fetch-floorplans",
+                        help="download UH's published floor-plan PDF for every building")
+    fp.add_argument("--site", required=True)
+    fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
+    fp.add_argument("--force", action="store_true", help="download again even when cached")
+    fp.set_defaults(func=cmd_fetch_floorplans)
 
     plans = sub.add_parser("build-plans",
                            help="fit the cached floor-plan PDFs onto their buildings")

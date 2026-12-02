@@ -98,12 +98,28 @@ def stand_ins() -> dict:
     """archetype -> asset name, for the kinds that have a real scanned model."""
     return {spec["stands_for"]: name
             for name, spec in ASSETS.items() if "stands_for" in spec}
-# Kenney's Car Kit (CC0): low-poly, toy-proportioned cars. They face +Z and are about
-# 2.6 units long, so they are turned to face +X and enlarged to roughly car size.
+# Kenney's Car Kit (CC0): low-poly, toy-proportioned cars. They face +Z, so they are
+# turned to face +X, and each is fitted to the published size of the kind of vehicle it
+# stands for. Fitting matters: at the kit's own proportions a "sedan" is 3.3 m long, and
+# UH's parking-lot lines put a stall at about 5.5 m deep (the 5-6 m population of 1,020
+# segments in the basemap), so the cars sat in their stalls with 2 m to spare. Length,
+# width and height are fitted separately, because the silhouette is what the rover's
+# camera has to recognise and the kit is uniformly stubby.
+# length x width x height in metres, from the manufacturer's published figures for a
+# common example of each kind on US roads.
+CAR_SIZE_M = {
+    "car_sedan": (4.88, 1.84, 1.45),              # Toyota Camry
+    "car_hatchback_sports": (4.33, 1.80, 1.44),   # Honda Civic hatchback
+    "car_suv": (4.60, 1.86, 1.69),                # Toyota RAV4
+    "car_van": (5.17, 1.99, 1.80),                # Toyota Sienna
+    "car_truck": (5.39, 1.90, 1.80),              # Toyota Tacoma double cab
+    "car_delivery": (5.59, 2.06, 2.54),           # Ford Transit, medium roof
+}
 for _car in ("sedan", "hatchback-sports", "suv", "van", "truck", "delivery"):
-    ASSETS[f"car_{_car.replace('-', '_')}"] = {
+    _name = f"car_{_car.replace('-', '_')}"
+    ASSETS[_name] = {
         "source": "kenney", "kit": "car-kit", "file": f"Models/GLB format/{_car}.glb",
-        "cls": "car", "scale": 1.3, "turn_deg": 90.0}
+        "cls": "car", "size_m": CAR_SIZE_M[_name], "turn_deg": 90.0}
 
 
 @dataclass
@@ -354,11 +370,12 @@ def load_assets(folder: Path | None) -> dict[str, Asset]:
 
 def from_trimesh(name: str, cls: str, meshes: list, max_tris: int | None = None,
                  texture_px: int = 512, meta: dict | None = None, scale: float = 1.0,
-                 turn_deg: float = 0.0) -> Asset:
+                 turn_deg: float = 0.0, size_m=None) -> Asset:
     """Prepare Y-up trimesh meshes: turn Z up, stand on z = 0, shrink textures.
 
     Over `max_tris` the model is simplified and painted with its texture's
-    average colour, since simplifying drops texture coordinates."""
+    average colour, since simplifying drops texture coordinates. `size_m` fits the result
+    to a real (length, width, height) in metres, axis by axis."""
     prims = []
     for mesh in meshes:
         verts = np.asarray(mesh.vertices, dtype=float)
@@ -396,6 +413,17 @@ def from_trimesh(name: str, cls: str, meshes: list, max_tris: int | None = None,
         x, y = p.verts[:, 0].copy(), p.verts[:, 1].copy()
         p.verts[:, 0], p.verts[:, 1] = x * c - y * s, x * s + y * c     # face +X
         p.verts *= scale
+    if size_m:
+        # Fit the model to a real size, axis by axis. A kit model is drawn to look right,
+        # not to measure right, and what the rover's camera has to recognise is the shape
+        # the real thing makes.
+        pts = np.vstack([p.verts for p in prims])
+        span = np.maximum(pts.max(axis=0) - pts.min(axis=0), 1e-6)
+        mid = (pts.max(axis=0) + pts.min(axis=0)) / 2
+        mid[2] = pts[:, 2].min()
+        factor = np.asarray(size_m, dtype=float) / span
+        for p in prims:
+            p.verts = (p.verts - mid) * factor + mid
     return Asset(name, cls, prims, meta or {})
 
 
@@ -493,9 +521,11 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
             scene = trimesh.load(kits[spec["kit"]] / spec["file"])
             asset = from_trimesh(name, spec["cls"], list(scene.dump(concatenate=False)),
                                  scale=spec.get("scale", 1.0),
-                                 turn_deg=spec.get("turn_deg", 0.0), meta={
+                                 turn_deg=spec.get("turn_deg", 0.0),
+                                 size_m=spec.get("size_m"), meta={
                 "source": f"https://kenney.nl/assets/{spec['kit']}", "licence": "CC0",
-                "authors": ["Kenney"], "note": "low-poly, toy proportions"})
+                "authors": ["Kenney"], "note": "low-poly shape, fitted to a real size",
+                "size_m": list(spec["size_m"]) if spec.get("size_m") else None})
             asset.save(folder)
             done[name] = asset.triangles
             progress(f"{name:<22}{asset.triangles:>6} triangles, "
