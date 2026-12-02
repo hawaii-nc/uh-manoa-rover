@@ -104,6 +104,8 @@ campus-rover view --dir out/uh_manoa
 - `build-plans` fits UH's floor-plan PDFs (cached in `cache/floorplans/` by earlier floor-count runs) onto their buildings and saves the layouts to `cache/plans/`. Run it before `build-world` to build from plans.
 - `build-walknet`, `build-traversal` and `measure-curbs` build the rover's network and labels from the cached survey (see "For the rover" below).
 - `fetch-assets` downloads the free 3D models listed in `assets.py`. Without them the build still works and uses simple stand-in shapes.
+  - A plant scan from Poly Haven is a *tray* of four to six plants, not one, so `split_specimens` cuts it into the plants it holds and keeps the result in `cache/assets/specimens/`. Placing the tray whole, then scaling its own height to the height a plant of that kind has, made a ti plant about 9 m across.
+  - A scan is used for vegetation only while it still carries its own photograph and can reach that height within 0.6-1.4x its own size. Over `max_tris` a model is simplified, which drops the texture coordinates and leaves an average colour: at the range the rover's camera works at that is a pale blob, so the three big tree scans (jacaranda and the two island trees, millions of triangles at source) are not used and the species-shaped procedural trees with photographed leaf cards are.
 - `build-world` takes about 40 seconds and writes:
 
 | File | For |
