@@ -177,7 +177,7 @@ Each step ends in something you can look at.
 | **P6** | Training data: Isaac Sim Replicator export with randomised light, weather, materials and camera | A labelled dataset of Route A, and a first model scored on real frames (M5) | Small (scripts) | **An NVIDIA RTX GPU on your side** |
 | **P7** | Photo-real upgrade with splats | Later, when footage exists | n/a | Footage |
 
-### Progress (2026-11-15)
+### Progress (2026-12-02)
 
 | Step | State |
 |---|---|
@@ -187,8 +187,12 @@ Each step ends in something you can look at.
 | P3 Style sheets | Done for all 95 campus buildings in the corridor, each from UH's photo. No look is guessed from the year built; buildings with no evidence stay plain grey. Needs your review. |
 | P3b Floor plans | Done for six buildings (Holmes, Architecture, IT Center, Geophysics, Watanabe, POST): real floor outlines, open galleries, room blocks and columns fitted from UH's plans. 34 of 75 plans fit; 28 more wait for a photo-backed corridor statement. See [WORLD.md](WORLD.md). |
 | P4 Ground detail | Done for the corridor: surfaces, painted curbs, 1,518 stair treads, walls, ramps and painted lines from UH's land-cover layer, with CC0 textures. Light poles and wall heights under trees still to do. |
-| P5 Agents | First pass: procedural stand-ins placed by the crowd model, two scenarios. Rigged assets still to do. |
-| P6 Training data | Not started. Needs Isaac Sim on an RTX GPU. |
+| P5 Agents | Done as procedural stand-ins placed by the crowd model, in two scenarios, and no longer only walkers: knots of people standing still, people seated on UH's mapped outdoor seating, wheelchair users, riders, parked bikes, cars, carts, chickens and cats. Rigged and animated people still to do (Rocketbox is MIT and still the plan). |
+| P6 Training data | `build-dataset` runs end to end: camera image, class, traversability and depth per frame, with the pose, lighting and class shares in `metadata.jsonl`, split by place. Run on the real UH route. The camera is still `camera.yaml`'s placeholder, so the frames say so. |
+| P7 Isaac Sim | Done: `build-isaac` writes a Z-up metre stage with a physics scene, collision and friction per class, semantic labels on every prim, crowds as point instancers, photographed materials, Mānoa's own sun and sky for the date and time, and a camera prim at the rover's height; `build-rover` writes the v5 articulation beside it, and `isaac_scripts/randomize.py` varies hour, cloud, rain, wear and crowd per episode. Running it needs an RTX GPU, which this container has not got. |
+| P8 Unity | Done: `build-unity` writes labelled geometry, placements, fallback models and a Dress Map the editor package imports; any free model may dress a placement, and its licence is logged. |
+
+**Realism pass (2026-12-02).** Ground materials are photographed CC0 sets from Poly Haven and ambientCG, retiled to their measured real-world size, with relief and roughness; tree leaves are photographed cut-out cards on species-shaped crowns; every mesh carries vertex normals in both exports, so nothing is flat-shaded. The explorer and the training frames now use the same materials as the Isaac stage — until this pass they did not, and only Isaac had them.
 
 **Sourcing rule (2026-11-16).** Nothing in the corridor is guessed; see [WORLD.md](WORLD.md). Official Honolulu, State and PacIOOS data are now queried, and they showed the lidar heights were 21.8 m off the official height reference, which is corrected.
 
