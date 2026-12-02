@@ -238,7 +238,9 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
         page.add_init_script(STOP_PAGE_ANIMATION)
         port = server.server_address[1]
         page.goto(f"http://127.0.0.1:{port}/index.html?shot=1&aa=0&shadows=1")
-        page.wait_for_function("window.__ready === true")
+        # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
+        # frames away, and playwright's default polling waits for one of them.
+        page.wait_for_function("window.__ready === true", polling=200)
         if not page.evaluate("!!window.__dataset"):
             raise SystemExit(
                 "this explorer folder is from an older build: run build-explorer again")
