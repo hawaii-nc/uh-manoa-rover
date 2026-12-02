@@ -12,8 +12,14 @@ window_ratio: 0.5
 shading: lanai
 ground_floor: solid
 confidence: medium
-notes: 1974. Seven-storey, five-sided grey concrete with open corridors. Floor plans show 8 floors.
+notes: '1974. Seven-storey, five-sided grey concrete with open corridors. Floor plans show 8 floors.
+  Corridors: enclosed (photos 1014_01, 1014_02, 1014_03, 1014_04 show the deep concrete grid is a sunshade
+  with glazing set back behind it on every floor, not an open gallery.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1014_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1014.pdf
+- https://map.hawaii.edu/images/MA/building_images/1014_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1014_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1014_04.jpg
+corridors: enclosed

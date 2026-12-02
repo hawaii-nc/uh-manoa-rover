@@ -12,9 +12,13 @@ window_ratio: 0.2
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1963 single storey: cream panels, dark fascia, patterned screen-block wall. Floor plans show 1
-  floor.'
+notes: '1963 single storey: cream panels, dark fascia, patterned screen-block wall. Floor plans show
+  1 floor. Corridors: enclosed (photos 1190_01, 1190_02, 1190_03 show solid walls and concrete-block
+  screens around a glazed entrance lobby.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1190_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1190.pdf
+- https://map.hawaii.edu/images/MA/building_images/1190_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1190_03.jpg
+corridors: enclosed

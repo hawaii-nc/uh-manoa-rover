@@ -12,8 +12,14 @@ window_ratio: 0.4
 shading: none
 ground_floor: solid
 confidence: medium
-notes: Grey-green stucco with green doors and window frames around a courtyard. Floor plans show 1 floor.
+notes: 'Grey-green stucco with green doors and window frames around a courtyard. Floor plans show 1
+  floor. Corridors: open (photos 1046_01, 1046_02, 1046_03 show an open breezeway running straight through
+  the building to the courtyard.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1046_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1046.pdf
+- https://map.hawaii.edu/images/MA/building_images/1046_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046_03.jpg
+corridors: open

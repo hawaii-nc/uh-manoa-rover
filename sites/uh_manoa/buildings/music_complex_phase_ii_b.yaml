@@ -12,8 +12,13 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: Windowless grey block with rounded corners. Floor plans show 4 floors.
+notes: 'Windowless grey block with rounded corners. Floor plans show 4 floors. Corridors: enclosed (photos
+  1091_01, 1091_02, 1091_03 show a closed windowless concrete mass, as a concert hall and studios are.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1091_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1091.pdf
+- https://map.hawaii.edu/images/MA/building_images/1091_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1091_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1091_03.jpg
+corridors: enclosed

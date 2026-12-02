@@ -12,9 +12,13 @@ window_ratio: 0.5
 shading: lanai
 ground_floor: solid
 confidence: medium
-notes: 1964. Beige concrete classroom wing with open corridors and louvres, plus an office tower. Floor
-  plans show 7 floors.
+notes: '1964. Beige concrete classroom wing with open corridors and louvres, plus an office tower. Floor
+  plans show 7 floors. Corridors: open (photos 1192_01, 1192_02, 1192_03 show daylight through
+  the floors behind the louvers, with an open stair and an open ground level.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1192_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf
+- https://map.hawaii.edu/images/MA/building_images/1192_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1192_03.jpg
+corridors: open

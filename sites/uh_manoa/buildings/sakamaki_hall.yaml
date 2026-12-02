@@ -12,9 +12,14 @@ window_ratio: 0.5
 shading: lanai
 ground_floor: solid
 confidence: medium
-notes: 1977. Beige concrete wings with open corridors around an open centre. Floor plans show 5 floors
-  plus basement.
+notes: '1977. Beige concrete wings with open corridors around an open centre. Floor plans show 5 floors
+  plus basement. Corridors: open (photos 1047_01, 1047_02, 1047_03, 1047_04 show, on the end elevation,
+  daylight straight through between the floor slabs, with railings: open-air galleries.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1047_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1047.pdf
+- https://map.hawaii.edu/images/MA/building_images/1047_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1047_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
+corridors: open

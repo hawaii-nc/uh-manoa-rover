@@ -466,6 +466,7 @@ def cmd_build_plans(args) -> int:
     out.mkdir(parents=True, exist_ok=True)
     x0, y0, x1, y1 = rasters.bounds
     done = good = 0
+    best: dict = {}
     for b in model.buildings:
         number = str(b.props.get("PROP_NUM") or "")
         pdf = pdfs / f"{number}.pdf"
@@ -482,11 +483,19 @@ def cmd_build_plans(args) -> int:
         if layout is None:
             print(f"{number:<7}{b.name[:34]:<36}no layout")
             continue
-        done += 1
-        ok = layout_ok(layout.quality)
-        good += ok
+        # One building can be mapped as several polygons (wings, annexes) that share a
+        # number, and each is fitted on its own. Keep the best fit, not the last one: the
+        # last was overwriting good layouts for Kuykendall Hall and the Music Complex with
+        # a 60-80 m miss on a fragment of the same building.
         q = layout.quality
-        print(f"{number:<7}{(b.name or '')[:34]:<36}{'OK ' if ok else 'no '} levels {q['levels']}"
+        rank = (layout_ok(q), q["min_score"])
+        if number not in best or rank > best[number][0]:
+            best[number] = (rank, layout, b.name or "")
+    for number, (rank, layout, name) in sorted(best.items()):
+        done += 1
+        good += bool(rank[0])
+        q = layout.quality
+        print(f"{number:<7}{name[:34]:<36}{'OK ' if rank[0] else 'no '} levels {q['levels']}"
               f" score {q['min_score']:.2f} agree {q['min_agreement']:.2f}"
               f" extent {q['extent_error_m']:.0f}m angle {q['angle_deg']:.0f}"
               f" cols {q['column_aligned_sheets']}/{q['column_alignment_needed']}")
