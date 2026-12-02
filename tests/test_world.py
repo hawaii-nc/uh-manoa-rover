@@ -713,8 +713,10 @@ def test_the_crowd_is_not_only_people_walking_along_the_path(demo_world):
         x, y, z = seat["xyz"]
         assert min(math.dist((x, y), b) for b in benches) < 1.2
         assert seat["on"] == "bench"
-        # Nothing drifts off the ground: a sitter's origin is the ground under them.
-        assert abs(z - float(demo_world.rasters.ground_z(x, y))) < 0.01
+        # A sitter stands on the bench's own ground height, not the ground under the seat:
+        # on a slope those differ and the person would float above the bench or sink into it.
+        bench = min(benches, key=lambda b: math.dist((x, y), b))
+        assert z == pytest.approx(float(demo_world.rasters.ground_z(*bench)), abs=1e-3)
 
 
 # ---- floor counts from published floor plans ------------------------------------------

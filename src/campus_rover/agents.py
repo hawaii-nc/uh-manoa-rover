@@ -457,9 +457,12 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 if not inside(sx, sy):
                     continue
                 face = bench_yaw + math.pi / 2 + turn
-                add_person(scene, "agents/people", sx, sy, z_at(sx, sy), face, rng,
+                # The bench sits at the ground under its own centre, so a sitter has to use
+                # that height too: on a slope the ground under the seat is not the same.
+                bz = z_at(bx, by)
+                add_person(scene, "agents/people", sx, sy, bz, face, rng,
                            seated=0.43 if not table else 0.44)
-                scene.record("agent", "person", sx, sy, z_at(sx, sy), face, cls="person",
+                scene.record("agent", "person", sx, sy, bz, face, cls="person",
                              activity="seated", on="picnic_table" if table else "bench")
                 counts["person"] += 1
                 seated += 1
