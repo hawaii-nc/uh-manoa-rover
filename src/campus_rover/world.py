@@ -922,6 +922,10 @@ def _int(value) -> int | None:
 TEXTURE_DIR = Path(__file__).parent / "textures"
 PLANAR_GROUPS = ("ground", "terrain")     # textured straight down; everything else per face
 VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-down texture streaks
+# Classes that keep their texture even in a `lite` world. A trunk is one of the things the
+# rover's camera is nearest to and has to recognise, and a smooth grey one does not read as
+# a tree; the bark map is a single shared image, so it costs one texture.
+LITE_TEXTURED = ("tree",)
 
 
 def texture_info() -> dict:
@@ -1091,8 +1095,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     for key in sorted(scene.parts):
         if only is not None and not only(key):
             continue
-        textured = (not lite) or (key[0].split("/")[0] in PLANAR_GROUPS
-                                  and key[1] not in VERTICAL_CLASSES)
+        textured = (not lite) or key[1] in LITE_TEXTURED or (
+            key[0].split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES)
         pos, faces, uv = part_arrays(scene, key, tiles, textured)
         if len(faces) == 0:
             continue

@@ -39,8 +39,14 @@ def test_lite_export_is_smaller_and_keeps_ground_textures(demo, tmp_path):
                 and not m["name"].startswith(("crown_", "shrub_"))}      # shared plant models
 
     assert textured(lite) <= textured(full)
-    assert all(name.startswith(("ground_", "walkway", "road", "grass")) or "ground" in name
-               for name in textured(lite))
+    # The ground keeps its texture, and so does bark: a trunk is one of the things the
+    # rover's camera is nearest to, and a smooth grey one does not read as a tree.
+    assert all(name.startswith(("ground_", "walkway", "road", "grass", "bark_"))
+               or "ground" in name for name in textured(lite))
+    assert any(name.startswith("bark_") for name in textured(lite))
+    # ...but an upright wall does not: a texture laid on straight down would streak it.
+    assert not any(name.startswith(("wall_", "ground_curb", "ground_wall"))
+                   for name in textured(lite))
 
 
 def test_data_describes_the_network_routes_and_checks(demo):
