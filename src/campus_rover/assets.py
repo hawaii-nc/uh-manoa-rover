@@ -179,13 +179,162 @@ def of_class(library: dict, cls: str) -> list:
     return [library[name] for name in sorted(library) if library[name].cls == cls]
 
 
+SPLIT_MAX_TRIS = 150_000        # above this a scan is one big specimen, not a tray of them
+
+
+def split_specimens(asset: Asset, gap_frac: float = 0.03,
+                    min_share: float = 0.02) -> list[Asset]:
+    """One Asset per plant in a scan that holds several.
+
+    Poly Haven photographs plants a tray at a time: `shrub_02` is five shrubs in a row,
+    `fern_02` four ferns in a square. Placed whole, one "bush" is five bushes, and scaling
+    the tray's own height to the height the survey gives a plant multiplies its width by the
+    same factor — a 1.5 m ti plant came out about 9 m across, wide enough to swallow the
+    rover's camera.
+
+    Pieces are grouped when their footprints are within `gap_frac` of the scan's width of
+    each other, which separates trays laid out with air between them and leaves a single
+    specimen alone. A group holding less than `min_share` of the triangles is dropped as
+    debris. Returns [asset] unchanged when it does not split."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    pieces = []                       # (prim index, vertex ids, face ids, xy bounds)
+    for pi, prim in enumerate(asset.prims):
+        n = len(prim.verts)
+        f = prim.faces
+        rows = np.r_[f[:, 0], f[:, 1], f[:, 2]]
+        cols = np.r_[f[:, 1], f[:, 2], f[:, 0]]
+        g = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(n, n))
+        count, label = connected_components(g, directed=False)
+        for k in range(count):
+            vs = np.flatnonzero(label == k)
+            fs = np.flatnonzero(label[f[:, 0]] == k)
+            if not len(fs):
+                continue
+            xy = prim.verts[vs][:, :2]
+            pieces.append((pi, vs, fs, (xy[:, 0].min(), xy[:, 1].min(),
+                                        xy[:, 0].max(), xy[:, 1].max())))
+    if len(pieces) < 2:
+        return [asset]
+
+    # Join pieces whose footprints come within `eps` of each other. A grid of `eps` cells
+    # proposes the pairs worth testing — a scanned tree is tens of thousands of separate
+    # leaves, so testing every pair is out — and the exact overlap test decides.
+    eps = max(gap_frac * float(max(asset.size[0], asset.size[1])), 1e-4)
+    n = len(pieces)
+    cells: dict = {}
+    for i, (_, _, _, (x0, y0, x1, y1)) in enumerate(pieces):
+        cx0, cy0 = int(np.floor((x0 - eps) / eps)), int(np.floor((y0 - eps) / eps))
+        cx1, cy1 = int(np.floor((x1 + eps) / eps)), int(np.floor((y1 + eps) / eps))
+        if (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > 10_000:      # one sprawling piece: its centre
+            cx0 = cx1 = (cx0 + cx1) // 2
+            cy0 = cy1 = (cy0 + cy1) // 2
+        for cx in range(cx0, cx1 + 1):
+            for cy in range(cy0, cy1 + 1):
+                cells.setdefault((cx, cy), []).append(i)
+    pairs = set()
+    for here in cells.values():
+        if len(here) > 400:                 # that dense is one specimen, not a tray of them
+            pairs.update((here[0], j) for j in here[1:])
+            continue
+        for a in range(len(here)):
+            for b in range(a + 1, len(here)):
+                pairs.add((here[a], here[b]))
+    link_r, link_c = [], []
+    for i, j in pairs:
+        ax0, ay0, ax1, ay1 = pieces[i][3]
+        bx0, by0, bx1, by1 = pieces[j][3]
+        if ax0 - eps <= bx1 and bx0 - eps <= ax1 and ay0 - eps <= by1 and by0 - eps <= ay1:
+            link_r.append(i)
+            link_c.append(j)
+    graph = coo_matrix((np.ones(len(link_r)), (link_r, link_c)), shape=(n, n))
+    groups, which = connected_components(graph, directed=False)
+    if groups < 2:
+        return [asset]
+
+    total = asset.triangles
+    out = []
+    for g in range(groups):
+        members = [pieces[i] for i in range(n) if which[i] == g]
+        if sum(len(m[2]) for m in members) < min_share * total:
+            continue
+        prims = []
+        for pi, prim in enumerate(asset.prims):
+            vs = np.unique(np.concatenate([m[1] for m in members if m[0] == pi] or [[]]))
+            fs = np.unique(np.concatenate([m[2] for m in members if m[0] == pi] or [[]]))
+            if not len(fs):
+                continue
+            vs = vs.astype(int)
+            remap = np.full(len(prim.verts), -1, dtype=np.int64)
+            remap[vs] = np.arange(len(vs))
+            prims.append(Primitive(prim.verts[vs].copy(), remap[prim.faces[fs.astype(int)]],
+                                   None if prim.uv is None else prim.uv[vs].copy(),
+                                   prim.color, prim.image, prim.alpha))
+        if not prims:
+            continue
+        pts = np.vstack([p.verts for p in prims])
+        centre = np.r_[(pts[:, 0].min() + pts[:, 0].max()) / 2,
+                       (pts[:, 1].min() + pts[:, 1].max()) / 2, pts[:, 2].min()]
+        for p in prims:
+            p.verts = p.verts - centre
+        out.append(Asset(asset.name if not out else f"{asset.name}#{len(out) + 1}",
+                         asset.cls, prims, {**asset.meta, "specimen": len(out) + 1,
+                                            "of_specimens": None}))
+    if len(out) < 2:
+        return [asset]
+    for a in out:
+        a.meta["of_specimens"] = len(out)
+    return out
+
+
+def variants(library: dict, base: str) -> list:
+    """The specimens a scan split into, newest naming first: `base`, `base#2`, ..."""
+    if base in library:
+        return [library[base]] + [library[k] for k in sorted(library)
+                                  if k.startswith(f"{base}#")]
+    return []
+
+
+def _specimens(cache: Path, name: str) -> list[Asset]:
+    """The specimens a scan was already split into, if the split has been done before."""
+    first = Asset.load(cache, name)
+    if first is None:
+        return []
+    got, k = [first], 2
+    while (more := Asset.load(cache, f"{name}#{k}")) is not None:
+        got.append(more)
+        k += 1
+    return got
+
+
 def load_assets(folder: Path | None) -> dict[str, Asset]:
-    out = {}
-    if folder is not None and folder.is_dir():
-        for name in ASSETS:
-            asset = Asset.load(folder, name)
-            if asset is not None:
-                out[name] = asset
+    """Every prepared model, with plant scans split into the specimens they hold.
+
+    Splitting a scan takes a few seconds, so the result is kept beside it in `specimens/`
+    and the work is done once. Delete that folder to redo it."""
+    out: dict[str, Asset] = {}
+    if folder is None or not folder.is_dir():
+        return out
+    cache = Path(folder) / "specimens"
+    for name in ASSETS:
+        done = _specimens(cache, name)
+        if done:
+            out.update({a.name: a for a in done})
+            continue
+        asset = Asset.load(folder, name)
+        if asset is None:
+            continue
+        if asset.cls not in ("plant", "tree") or asset.triangles > SPLIT_MAX_TRIS:
+            out[name] = asset
+            continue
+        parts = split_specimens(asset)
+        out.update({a.name: a for a in parts})
+        for a in parts:
+            try:
+                a.save(cache)            # so a scan that does not split is not retried either
+            except OSError:
+                pass
     return out
 
 

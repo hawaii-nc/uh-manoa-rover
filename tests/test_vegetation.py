@@ -165,22 +165,41 @@ def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
         if "stands_for" in spec:
             assert spec["match"] in ("species", "shape"), name
 
-    verts = np.array([[0, 0, 0], [1, 0, 0], [0, 0, 2.0]], dtype=float)
-    model = Asset("plant_fern", "tree", [Primitive(verts, np.array([[0, 1, 2]]), None,
-                                                   (0.2, 0.5, 0.2))])
-    library = {"plant_fern": model}
+    def fern(height: float, name: str = "plant_fern") -> Asset:
+        verts = np.array([[0, 0, 0], [0.5, 0, 0], [0, 0, height]], dtype=float)
+        return Asset(name, "plant", [Primitive(verts, np.array([[0, 1, 2]]), None,
+                                               (0.2, 0.5, 0.2))])
 
+    library = {"plant_fern": fern(0.62)}
     scene = Scene(origin=(0, 0, 0))
     place_ground_cover(scene, {}, "fern", 5.0, 6.0, 1.0, seed=2, lod=0, library=library)
     assert [i.asset for i in scene.instances] == ["plant_fern"]
     assert not scene.parts                                  # nothing drawn by hand
     inst = scene.instances[0]
     assert (inst.x, inst.y, inst.z) == (5.0, 6.0, 1.0)
-    assert inst.scale[2] * 2.0 == pytest.approx(0.7 * 1.0, abs=0.35)   # scaled to a fern's height
+    assert inst.scale[2] * 0.62 == pytest.approx(0.7, abs=0.25)   # scaled to a fern's height
+
+    # A scan that would have to be stretched to reach the height this kind of plant has is
+    # the wrong plant: stretching it widens it to match, and a bed of them swallows a camera
+    # 0.7 m off the ground. The species-shaped procedural one is used instead.
+    tiny = Scene(origin=(0, 0, 0))
+    place_ground_cover(tiny, {}, "fern", 0.0, 0.0, 0.0, seed=2, lod=0,
+                       library={"plant_fern": fern(0.08)})
+    assert [i.asset for i in tiny.instances] == ["shrub_fern_0_2"]   # the procedural shape
 
     other = Scene(origin=(0, 0, 0))
     place_ground_cover(other, {}, "ti", 0.0, 0.0, 0.0, seed=2, lod=0, library=library)
     assert not other.instances or other.instances[0].asset != "plant_fern"
+
+    # Every specimen a scan split into is in play, so a bed is not one plant repeated.
+    many = {"plant_fern": fern(0.62), "plant_fern#2": fern(0.6, "plant_fern#2"),
+            "plant_fern#3": fern(0.66, "plant_fern#3")}
+    picked = set()
+    for seed in range(40):
+        one = Scene(origin=(0, 0, 0))
+        place_ground_cover(one, {}, "fern", 0.0, 0.0, 0.0, seed=seed, lod=0, library=many)
+        picked.update(i.asset for i in one.instances)
+    assert set(many) <= picked      # some heights fall outside the band and go procedural
 
     palm = Scene(origin=(0, 0, 0))
     arch = place_tree(palm, {}, 0, 0, 0, 12.0, 2.0, 0.3, "Coconut palm", "Arecaceae", "palm",

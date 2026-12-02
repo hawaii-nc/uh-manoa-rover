@@ -453,11 +453,12 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     Returns the archetype used."""
     arch = archetype_for(species, family, habit)
     if library:
-        from .assets import stand_ins
+        from .assets import stand_ins, variants
 
-        asset = library.get(stand_ins().get(arch, ""))
-        if asset is not None:
+        got = variants(library, stand_ins().get(arch, ""))
+        if got:
             rng = np.random.default_rng(seed)
+            asset = got[int(rng.integers(len(got)))]     # one specimen, not the whole tray
             scaled_model(scene, asset, "trees", x, y, z, rng.uniform(0, 6.283),
                          max(float(height), 2.0), radius)
             return arch
@@ -500,17 +501,27 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
 GROUND_COVER_HEIGHT_M = {"ti": 1.5, "fern": 0.7, "grass": 0.4, "bush": 0.9}
 
 
+# How far a scan may be scaled to reach the height this kind of ground cover should be.
+# Outside it the scan is the wrong plant for the job and the species-shaped procedural one
+# is used instead: stretching a 0.4 m potted calathea to a 1.5 m ti plant widens it to match,
+# and a bed of them then swallows a camera 0.7 m off the ground.
+SCAN_SCALE_BAND = (0.6, 1.4)
+
+
 def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
                        library: dict | None = None) -> None:
     if library:
-        from .assets import stand_ins
+        from .assets import stand_ins, variants
 
-        asset = library.get(stand_ins().get(kind, ""))
-        if asset is not None:
-            rng = np.random.default_rng(seed)
-            height = GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
-            scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283), height)
-            return
+        rng = np.random.default_rng(seed)
+        height = GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
+        got = variants(library, stand_ins().get(kind, ""))
+        if got:
+            asset = got[int(rng.integers(len(got)))]
+            want = height / max(float(asset.size[2]), 1e-3)
+            if SCAN_SCALE_BAND[0] <= want <= SCAN_SCALE_BAND[1]:
+                scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283), height)
+                return
     key = (kind, lod, seed % 3)
     if key not in cache:
         cache[key] = shrub(kind, lod, seed % 3)
