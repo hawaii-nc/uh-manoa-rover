@@ -124,6 +124,24 @@ def _limb(mesh: Mesh, p0, p1, r0: float, r1: float, seg: int = 6, stretch: float
     mesh.add(np.asarray(verts), faces)
 
 
+def person_models(library: dict | None, pose: str) -> list:
+    """The posed Rocketbox people for one pose, in a stable order."""
+    return [a for name, a in sorted((library or {}).items())
+            if a.cls == "person" and a.meta.get("pose") == pose]
+
+
+def put_person(scene: Scene, group: str, x, y, z, yaw, rng, pose: str = "walk",
+               seated: float = 0.0, library: dict | None = None) -> str:
+    """One person, from a photographed rigged avatar if the library has one for this pose,
+    else the procedural stand-in. Returns which was used."""
+    models = person_models(library, pose)
+    if models:
+        scene.place(models[int(rng.integers(len(models)))], group, x, y, z, yaw)
+        return "model"
+    add_person(scene, group, x, y, z, yaw, rng, seated=seated)
+    return "procedural"
+
+
 def add_person(scene: Scene, group: str, x, y, z, yaw, rng, seated: float = 0.0) -> None:
     """A standing, walking or seated person: head with hair, neck, torso, arms with elbows, legs
     with knees, shoes, often a backpack. About 300 triangles, so a crowd stays light.
@@ -410,7 +428,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     if not inside(gx, gy):
                         continue
                     face = a + math.pi + rng.normal(0, 0.2)     # turned in, towards the others
-                    add_person(scene, "agents/people", gx, gy, z_at(gx, gy), face, rng)
+                    put_person(scene, "agents/people", gx, gy, z_at(gx, gy), face,
+                               rng, pose="stand", library=library)
                     scene.record("agent", "person", gx, gy, z_at(gx, gy), face, cls="person",
                                  activity="standing", group=groups, path=data.get("kind"))
                     counts["person"] += 1
@@ -427,7 +446,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 counts["skateboard"] += 1
                 counts["person"] += 1
             else:
-                add_person(scene, "agents/people", px, py, z_at(px, py), heading, rng)
+                put_person(scene, "agents/people", px, py, z_at(px, py), heading, rng,
+                           pose="walk", library=library)
                 scene.record("agent", "person", px, py, z_at(px, py), heading, cls="person",
                              activity="walking", path=data.get("kind"))
                 counts["person"] += 1
@@ -460,8 +480,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 # The bench sits at the ground under its own centre, so a sitter has to use
                 # that height too: on a slope the ground under the seat is not the same.
                 bz = z_at(bx, by)
-                add_person(scene, "agents/people", sx, sy, bz, face, rng,
-                           seated=0.43 if not table else 0.44)
+                put_person(scene, "agents/people", sx, sy, bz, face, rng,
+                           pose="sit", seated=0.43 if not table else 0.44, library=library)
                 scene.record("agent", "person", sx, sy, bz, face, cls="person",
                              activity="seated", on="picnic_table" if table else "bench")
                 counts["person"] += 1

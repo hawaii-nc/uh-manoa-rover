@@ -643,10 +643,17 @@ def test_pole_height_comes_from_lidar_or_is_refused():
 
 
 def test_listed_models_have_a_permitted_source():
+    """CC0, or a licence the project allows: Rocketbox's people are MIT."""
     from campus_rover.assets import ASSETS
+    from campus_rover.people import LICENCE
 
     for name, spec in ASSETS.items():
-        assert spec["source"] in ("polyhaven", "kenney") and spec["cls"], name   # CC0 only
+        assert spec["source"] in ("polyhaven", "kenney", "rocketbox"), name
+        assert spec["cls"], name
+    assert LICENCE["licence"] == "MIT" and "microsoft" in LICENCE["source"].lower()
+    # every person model says which pose it is in, so the crowd can ask for one
+    people = [s for s in ASSETS.values() if s["source"] == "rocketbox"]
+    assert people and all(s["pose"] in ("walk", "stand", "sit") for s in people)
 
 
 def test_cars_use_real_models_when_the_library_has_them(demo_world):

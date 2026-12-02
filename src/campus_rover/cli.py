@@ -447,6 +447,21 @@ def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_people(args) -> int:  # pragma: no cover - network
+    """Pose Microsoft Rocketbox avatars into the states the crowd needs."""
+    from .people import convert
+    from .world import WorldConfig
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    folder = site.root / (cfg.assets or "cache/assets")
+    done = convert(Path(args.rocketbox), folder, only=args.only, force=args.force)
+    print(f"{len(done['built'])} person model(s) in {folder}")
+    if done["missing"]:
+        print(f"  not found in the checkout: {', '.join(sorted(set(done['missing']))[:8])}")
+    return 0
+
+
 def cmd_build_plans(args) -> int:
     """Fit every cached floor-plan PDF onto its building and save the layouts."""
     import json
@@ -902,6 +917,15 @@ def build_parser() -> argparse.ArgumentParser:
     walk.add_argument("--min-width", type=float, default=1.0,
                       help="narrowest strip counted as a path, meters (the rover's width + margin)")
     walk.set_defaults(func=cmd_build_walknet)
+
+    ppl = sub.add_parser("fetch-people",
+                         help="pose Microsoft Rocketbox avatars (MIT) for the crowd")
+    ppl.add_argument("--site", required=True)
+    ppl.add_argument("--rocketbox", required=True,
+                     help="a checkout of github.com/microsoft/Microsoft-Rocketbox")
+    ppl.add_argument("--only", nargs="*", help="avatar folder names (default: all listed)")
+    ppl.add_argument("--force", action="store_true")
+    ppl.set_defaults(func=cmd_fetch_people)
 
     fp = sub.add_parser("fetch-floorplans",
                         help="download UH's published floor-plan PDF for every building")

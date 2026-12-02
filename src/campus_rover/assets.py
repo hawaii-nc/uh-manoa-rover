@@ -64,12 +64,25 @@ TREE_ASSETS = {
 # species-shaped procedural models in vegetation.py. Do not substitute a temperate tree.
 for _n, _s in {**PLANT_ASSETS, **TREE_ASSETS}.items():
     ASSETS[_n] = {"source": "polyhaven", "cls": "tree", "alpha_leaves": True, **_s}
+# People: Microsoft Rocketbox avatars (MIT), posed and frozen by `people.py`. They are
+# registered here so the rest of the build can find them, but `fetch-assets` does not get
+# them: they come from a 27 GB git checkout and need Blender, so `fetch-people` does it.
+def _register_people() -> None:
+    from .people import listing
+
+    for name, what in listing().items():
+        ASSETS[name] = {"source": "rocketbox", "cls": "person", "alpha_leaves": False,
+                        "pose": "walk" if what["pose"].startswith("walk") else what["pose"],
+                        "avatar": what["avatar"]}
+
+
 PROP_ASSETS = {
     "trash_can_metal": {"id": "metal_trash_can", "cls": "trash_can", "max_tris": 3000},
     "street_seating": {"id": "modular_street_seating", "cls": "bench", "max_tris": 4000},
 }
 for _n, _s in PROP_ASSETS.items():
     ASSETS[_n] = {"source": "polyhaven", **_s}
+_register_people()
 
 
 # Photographic leaf and bark textures (Poly Haven, CC0), downloaded as the cut-out cards the
@@ -512,8 +525,14 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
         progress(f"leaf_{kind:<16}{out.stat().st_size // 1024:>5} kB  <- {pid} (CC0)")
 
     done, kits = {}, {}
+    said_people = False
     for name, spec in ASSETS.items():
         if (folder / f"{name}.npz").exists() and not force:
+            continue
+        if spec["source"] == "rocketbox":
+            if not said_people:
+                progress("people: run `campus-rover fetch-people` (Rocketbox checkout + bpy)")
+                said_people = True
             continue
         if spec["source"] == "kenney":
             if spec["kit"] not in kits:
