@@ -42,7 +42,8 @@ LEVELS = {
     "ev_charger": BLOCKED, "mailbox": BLOCKED, "bulletin_board": BLOCKED, "art_piece": BLOCKED,
     "street_light": BLOCKED, "fence": BLOCKED, "gate": CONDITIONAL, "rail": BLOCKED,
     # things that move
-    "person": DYNAMIC, "bicycle": DYNAMIC, "skateboard": DYNAMIC, "car": DYNAMIC,
+    "person": DYNAMIC, "bicycle": DYNAMIC, "skateboard": DYNAMIC, "wheelchair": DYNAMIC,
+    "car": DYNAMIC,
     "cart": DYNAMIC, "chicken": DYNAMIC, "cat": DYNAMIC,
 }
 

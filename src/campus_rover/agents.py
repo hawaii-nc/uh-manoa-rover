@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .meshkit import Mesh, Scene
+from .meshkit import Mesh, Scene, stable_seed
 
 SKIN = [(0.94, 0.80, 0.69), (0.85, 0.66, 0.50), (0.69, 0.50, 0.36), (0.50, 0.34, 0.24),
         (0.36, 0.24, 0.17)]
@@ -37,6 +37,9 @@ class Scenario:
     people_scale: float = 1.0        # multiplies the crowd model's density
     min_people_per_100m: float = 0.6
     wheeled_share: float = 0.12      # share of walkers on bikes or skateboards
+    wheelchair_share: float = 0.015  # share of walkers using a wheelchair
+    group_share: float = 0.12        # share of walkers who are a knot of people standing still
+    seated_share: float = 0.12       # share of the mapped outdoor seats in use (assumption)
     parked_share: float = 0.7        # share of parking stalls with a car in them
     moving_car_every_m: float = 90.0
     carts: int = 4
@@ -239,6 +242,43 @@ def add_car(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
             wheel(tire, wx, wy, z + 0.33, yaw, 0.33, 0.22)
 
 
+def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
+    """A manual wheelchair with someone in it, facing `yaw`.
+
+    A sidewalk rover has to recognise one: it is the width of two walkers, it cannot take a
+    kerb the rover can, and it is the reason a ramp matters. Sizes are the common manual
+    chair — 0.62 m overall width, 0.30 m rear wheels, seat 0.50 m up — not a measurement of
+    any particular chair."""
+    frame_mat = _mat(scene, "paint", [(0.10, 0.10, 0.12), (0.20, 0.25, 0.45),
+                                      (0.45, 0.12, 0.12)][rng.integers(3)], roughness=0.45)
+    frame = scene.mesh(group, "wheelchair", frame_mat)
+    tire = scene.mesh(group, "wheelchair", scene.material("rubber", (0.06, 0.06, 0.06)))
+    rim = scene.mesh(group, "wheelchair", scene.material("rim", (0.72, 0.73, 0.75),
+                                                         roughness=0.35, metallic=0.6))
+    for dy in (0.29, -0.29):                       # rear wheels, and the hand rim outside them
+        wx, wy = _local(x, y, yaw, -0.10, dy)
+        wheel(tire, wx, wy, z + 0.30, yaw, 0.30, 0.03, segments=14)
+        rx, ry = _local(x, y, yaw, -0.10, dy * 1.12)
+        wheel(rim, rx, ry, z + 0.30, yaw, 0.25, 0.015, segments=14)
+    for dy in (0.20, -0.20):                       # front casters
+        cx, cy = _local(x, y, yaw, 0.38, dy)
+        wheel(tire, cx, cy, z + 0.08, yaw, 0.08, 0.03, segments=10)
+        frame.box((cx, cy, z + 0.28), (0.04, 0.04, 0.40), yaw)
+    sx, sy = _local(x, y, yaw, 0.08, 0.0)
+    frame.box((sx, sy, z + 0.49), (0.44, 0.46, 0.06), yaw)                  # seat
+    bx, by = _local(x, y, yaw, -0.15, 0.0)
+    frame.box((bx, by, z + 0.74), (0.05, 0.46, 0.46), yaw)                  # backrest
+    for dy in (0.25, -0.25):
+        ax, ay = _local(x, y, yaw, 0.05, dy)
+        frame.box((ax, ay, z + 0.69), (0.40, 0.05, 0.05), yaw)              # armrest
+        hx, hy = _local(x, y, yaw, -0.18, dy * 0.8)
+        frame.box((hx, hy, z + 1.00), (0.05, 0.05, 0.14), yaw)              # push handle
+        fx, fy = _local(x, y, yaw, 0.40, dy * 0.7)
+        frame.box((fx, fy, z + 0.14), (0.20, 0.12, 0.03), yaw)              # footplate
+    # Hips at the seat, so the thighs run forward over it and the shins drop to the plate.
+    add_person(scene, group, sx, sy, z, yaw, rng, seated=0.38)
+
+
 def add_cart(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
     """Utility / golf cart, the kind campus staff drive on walkways."""
     paint = _mat(scene, "paint", [(0.92, 0.92, 0.9), (0.1, 0.35, 0.2)][rng.integers(2)])
@@ -302,9 +342,10 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     rng = np.random.default_rng(scenario.seed)
     when = WeekTime.parse(scenario.time)
     crowd = CrowdModel.from_site(site, graph)
-    counts = dict.fromkeys(["person", "bicycle", "skateboard", "car", "cart", "chicken", "cat"],
-                           0)
+    counts = dict.fromkeys(["person", "bicycle", "skateboard", "wheelchair", "car", "cart",
+                            "chicken", "cat"], 0)
     x0, y0, x1, y1 = bbox
+    groups = seated = 0
 
     def inside(x, y) -> bool:
         return x0 + 2 < x < x1 - 2 and y0 + 2 < y < y1 - 2
@@ -342,14 +383,44 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             side = rng.uniform(-1.1, 1.1) + (3.2 if roadside else 0.0)   # roadside = sidewalk
             px, py = _local(ax + (bx - ax) * t, ay + (by - ay) * t, yaw, 0.0, side)
             heading = yaw + (math.pi if rng.random() < 0.5 else 0.0) + rng.normal(0, 0.15)
+            # Cumulative shares over one draw, so a scenario's shares mean what they say.
+            on_foot = data.get("kind") != "stairs"
             roll = rng.random()
-            if data.get("kind") != "stairs" and roll < scenario.wheeled_share * 0.6:
+            bikes = scenario.wheeled_share * 0.6
+            cuts = [scenario.wheelchair_share if on_foot else 0.0, scenario.group_share,
+                    bikes if on_foot else 0.0,
+                    (scenario.wheeled_share - bikes) if on_foot else 0.0]
+            edge = [sum(cuts[:k + 1]) for k in range(len(cuts))]
+            if roll < edge[0]:
+                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading, rng)
+                scene.record("agent", "wheelchair_user", px, py, z_at(px, py), heading,
+                             cls="wheelchair", activity="rolling", path=data.get("kind"))
+                counts["wheelchair"] += 1
+                counts["person"] += 1
+            elif roll < edge[1]:
+                # A knot of people standing still: the rover has to go round it, not through
+                # it, and nobody in it faces the way the path runs.
+                groups += 1
+                size = int(rng.integers(2, 5))
+                ring = rng.uniform(0, 2 * math.pi)
+                radius = 0.45 + 0.10 * size
+                for k in range(size):
+                    a = ring + 2 * math.pi * k / size
+                    gx, gy = px + radius * math.cos(a), py + radius * math.sin(a)
+                    if not inside(gx, gy):
+                        continue
+                    face = a + math.pi + rng.normal(0, 0.2)     # turned in, towards the others
+                    add_person(scene, "agents/people", gx, gy, z_at(gx, gy), face, rng)
+                    scene.record("agent", "person", gx, gy, z_at(gx, gy), face, cls="person",
+                                 activity="standing", group=groups, path=data.get("kind"))
+                    counts["person"] += 1
+            elif roll < edge[2]:
                 add_bicycle(scene, "agents/bicycles", px, py, z_at(px, py), heading, rng)
                 scene.record("agent", "cyclist", px, py, z_at(px, py), heading, cls="bicycle",
                              activity="riding", path=data.get("kind"))
                 counts["bicycle"] += 1
                 counts["person"] += 1
-            elif data.get("kind") != "stairs" and roll < scenario.wheeled_share:
+            elif roll < edge[3]:
                 add_skateboarder(scene, "agents/skateboards", px, py, z_at(px, py), heading, rng)
                 scene.record("agent", "skateboarder", px, py, z_at(px, py), heading,
                              cls="skateboard", activity="riding", path=data.get("kind"))
@@ -360,6 +431,38 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 scene.record("agent", "person", px, py, z_at(px, py), heading, cls="person",
                              activity="walking", path=data.get("kind"))
                 counts["person"] += 1
+
+    # Seated people, only on seats the campus survey actually maps (UH's Outdoor Seating
+    # layer). Where someone sits is data; that a share of seats are taken is an assumption,
+    # since nothing records how busy a bench is. Skip the seats world.py did not build — a
+    # mapped seat that falls inside a building footprint has no bench under it here.
+    from .campus_model import inside_any_building
+
+    for prop in model.props if model else []:
+        if prop.cls != "bench" or not inside(*prop.xy):
+            continue
+        if model is not None and inside_any_building(model, prop.xy):
+            continue
+        bx, by = prop.xy
+        bench_yaw = (stable_seed(bx, by) % 8) * math.pi / 4   # the facing world.py gave it
+        table = prop.props.get("type") == "table"
+        # slat bench: seat 0.45 m up, back at local -y, so a sitter faces +y. Picnic table:
+        # a bench each side at local y = +/-0.62, 0.44 m up, both facing the table.
+        places = [(0.62, -math.pi / 2), (-0.62, math.pi / 2)] if table else [(0.06, 0.0)]
+        for offset, turn in places:
+            for along in (-0.45, 0.45):
+                if rng.random() >= scenario.seated_share:
+                    continue
+                sx, sy = _local(bx, by, bench_yaw, along, offset)
+                if not inside(sx, sy):
+                    continue
+                face = bench_yaw + math.pi / 2 + turn
+                add_person(scene, "agents/people", sx, sy, z_at(sx, sy), face, rng,
+                           seated=0.43 if not table else 0.44)
+                scene.record("agent", "person", sx, sy, z_at(sx, sy), face, cls="person",
+                             activity="seated", on="picnic_table" if table else "bench")
+                counts["person"] += 1
+                seated += 1
 
     # Parked bikes at bike racks.
     for prop in model.props if model else []:

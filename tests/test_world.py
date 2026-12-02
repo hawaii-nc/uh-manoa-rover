@@ -663,6 +663,60 @@ def test_cars_use_real_models_when_the_library_has_them(demo_world):
     assert not any(cls == "car" for (_, cls, _) in scene.parts)      # no box stand-ins left
 
 
+def test_the_crowd_is_not_only_people_walking_along_the_path(demo_world):
+    """A rover that only ever meets walkers heading up and down the path is not ready for a
+    campus: it also meets a knot of people standing still across it, someone sitting at the
+    edge of it, and a wheelchair, which is the case the ramps exist for."""
+    from campus_rover.agents import populate
+
+    site = load_site("demo_campus")
+    graph, model = site.load_graph(), site.load_model()
+
+    def run(**kw):
+        scene = Scene()
+        counts = populate(scene, site, graph, model, demo_world.rasters.ground_z,
+                          demo_world.bbox, Scenario(name="t", **kw))
+        return scene, counts
+
+    # Shares mean what they say: all of them, and nothing else, when one is turned up to 1.
+    scene, counts = run(wheelchair_share=1.0, group_share=0.0, seated_share=0.0,
+                        min_people_per_100m=8.0)
+    assert counts["wheelchair"] > 0
+    # Bikes parked at racks still exist; nobody is *riding* when every walker is in a chair.
+    assert not [p for p in scene.placements if p.get("activity") == "riding"]
+    chairs = [p for p in scene.placements if p["key"] == "wheelchair_user"]
+    assert len(chairs) == counts["wheelchair"]
+    assert all(c["cls"] == "wheelchair" and c["activity"] == "rolling" for c in chairs)
+
+    scene, _ = run(wheelchair_share=0.0, group_share=1.0, seated_share=0.0,
+                   min_people_per_100m=8.0)
+    standing = [p for p in scene.placements if p.get("activity") == "standing"]
+    assert standing, "no groups were placed"
+    by_group: dict = {}
+    for p in standing:
+        by_group.setdefault(p["group"], []).append(p)
+    assert all(2 <= len(g) <= 4 for g in by_group.values())
+    for members in by_group.values():
+        if len(members) < 2:
+            continue
+        # turned towards each other, so no two in a group share a heading
+        yaws = sorted(round(m["yaw"], 2) for m in members)
+        assert len(set(yaws)) == len(yaws)
+
+    # Seats are data: people sit where the survey maps seating, and nowhere else.
+    scene, _ = run(wheelchair_share=0.0, group_share=0.0, seated_share=1.0,
+                   min_people_per_100m=0.0)
+    seats = [p for p in scene.placements if p.get("activity") == "seated"]
+    benches = [(p.xy[0], p.xy[1]) for p in model.props if p.cls == "bench"]
+    assert len(seats) == 2 * len(benches), "two places on each mapped bench"
+    for seat in seats:
+        x, y, z = seat["xyz"]
+        assert min(math.dist((x, y), b) for b in benches) < 1.2
+        assert seat["on"] == "bench"
+        # Nothing drifts off the ground: a sitter's origin is the ground under them.
+        assert abs(z - float(demo_world.rasters.ground_z(x, y))) < 0.01
+
+
 # ---- floor counts from published floor plans ------------------------------------------
 
 

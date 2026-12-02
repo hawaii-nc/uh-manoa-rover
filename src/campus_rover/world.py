@@ -16,7 +16,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,7 +25,7 @@ from .buildgen import generate_building
 from .furniture import drum_lamp, picnic_table, slat_bench, slotted_trash_can
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
-from .meshkit import Scene
+from .meshkit import Scene, stable_seed
 from .monuments import monument_for
 from .overture import ROAD_WIDTH_M
 from .physics import MODEL_COLLISION, collision_for, collision_stats
@@ -332,8 +331,7 @@ def _scan_name(library: dict, kind: str) -> str | None:
     return name if name and name in library else None
 
 
-def _seed(*parts) -> int:
-    return zlib.crc32("|".join(str(p) for p in parts).encode())
+_seed = stable_seed            # the same arbitrary choice for the same place
 
 
 # ---- build -------------------------------------------------------------------------

@@ -41,7 +41,7 @@ Every shape, position and colour near the route comes from a named data source. 
 
 Generic "background" buildings are only allowed more than 120 m from the route. The year a building was built is never used to guess its look.
 
-**What still involves judgement.** Curbs are drawn 15 cm high, the standard 6-inch curb: the lidar grid is too coarse to measure a curb (it shows a smoothed 5 cm step). Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the surface takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain. Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design.
+**What still involves judgement.** Curbs are drawn 15 cm high, the standard 6-inch curb: the lidar grid is too coarse to measure a curb (it shows a smoothed 5 cm step). Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the surface takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain. Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
 
 ### Checks against official data the world was not built from
 
@@ -69,9 +69,9 @@ The contour check found that the lidar files measure height from a different ref
 | Trees | 2,057: 1,229 with surveyed height, 828 with lidar height |
 | Benches, bins, call boxes, bike racks and more | 752, of which 422 benches use a real CC0 model |
 | Street lights | 197 placed at lidar-measured heights; 478 surveyed lights not drawn (bollard and wall lights the lidar cannot size) |
-| People, bikes, skateboards, cars, carts, chickens, cats | 1,335 at a Monday class change |
+| People, bikes, skateboards, wheelchairs, cars, carts, chickens, cats | 1,868 at a Monday class change: 579 walking, 268 standing in 88 groups, 184 seated on mapped seating, 107 riding, 7 in a wheelchair, 336 parked bikes, 369 cars |
 
-Every mesh has a semantic label: `road`, `walkway`, `grass`, `curb`, `stairs`, `ramp`, `wall`, `planter`, `gravel`, `rock`, `water`, `sports_court`, `road_marking`, `building`, `window`, `door`, `roof`, `tree`, `person`, `bicycle`, `skateboard`, `car`, `cart`, `chicken`, `cat`, and one per prop type (`bench`, `trash_can`, `emergency_call_box`, ...).
+Every mesh has a semantic label: `road`, `walkway`, `grass`, `curb`, `stairs`, `ramp`, `wall`, `planter`, `gravel`, `rock`, `water`, `sports_court`, `road_marking`, `building`, `window`, `door`, `roof`, `tree`, `person`, `bicycle`, `skateboard`, `wheelchair`, `car`, `cart`, `chicken`, `cat`, and one per prop type (`bench`, `trash_can`, `emergency_call_box`, ...).
 
 ## Build it
 
@@ -282,7 +282,7 @@ time: "Mon 09:20"
 seed: 7
 ```
 
-The time drives the same crowd model the route planner uses, so walkways near lecture halls fill up at class changes. Other settings: `people_scale`, `min_people_per_100m`, `wheeled_share`, `parked_share`, `moving_car_every_m`, `carts`, `chickens`, `cats`. Change the `seed` for a different arrangement of the same crowd.
+The time drives the same crowd model the route planner uses, so walkways near lecture halls fill up at class changes. Other settings: `people_scale`, `min_people_per_100m`, `wheeled_share`, `wheelchair_share`, `group_share`, `seated_share`, `parked_share`, `moving_car_every_m`, `carts`, `chickens`, `cats`. Change the `seed` for a different arrangement of the same crowd.
 
 ## Building style sheets
 

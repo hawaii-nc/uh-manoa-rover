@@ -13,9 +13,17 @@ Only NumPy is needed here; polygon capping uses `mapbox_earcut`.
 from __future__ import annotations
 
 import math
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
+
+
+def stable_seed(*parts) -> int:
+    """A repeatable number from any values, usually a position: the same place
+    gets the same arbitrary choice (a prop's facing, a tree's shape) in every
+    build and in every exporter."""
+    return zlib.crc32("|".join(str(p) for p in parts).encode())
 
 
 @dataclass

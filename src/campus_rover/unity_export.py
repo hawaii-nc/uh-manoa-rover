@@ -147,6 +147,7 @@ def _agent_proto(tmp: Scene, key: str) -> bool:
             "cyclist": lambda: ag.add_bicycle(tmp, "proto", 0, 0, 0, 0.0, rng),
             "parked_bicycle": lambda: ag.add_bicycle(tmp, "proto", 0, 0, 0, 0.0, rng, rider=False),
             "skateboarder": lambda: ag.add_skateboarder(tmp, "proto", 0, 0, 0, 0.0, rng),
+            "wheelchair_user": lambda: ag.add_wheelchair(tmp, "proto", 0, 0, 0, 0.0, rng),
             "cart": lambda: ag.add_cart(tmp, "proto", 0, 0, 0, 0.0, rng),
             "chicken": lambda: ag.add_chicken(tmp, "proto", 0, 0, 0, 0.0, rng),
             "cat": lambda: ag.add_cat(tmp, "proto", 0, 0, 0, 0.0, rng),
