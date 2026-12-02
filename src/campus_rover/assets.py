@@ -34,15 +34,19 @@ ASSETS = {
 # a different plant of the same shape and size class, used as a stand-in. Anything with no
 # honest stand-in keeps the procedural shape built in vegetation.py.
 # Triangle budgets keep a few thousand instances affordable; the raw scans run to millions.
+# `max_tris` is a budget for the whole downloaded file, and these files hold four to six
+# plants each (see `split_specimens`), so the budget is that many times one plant's. Set it
+# too low and the file is simplified, which drops the texture coordinates and leaves the
+# plant a flat average colour that `vegetation.py` will not place.
 PLANT_ASSETS = {
-    "plant_fern": {"id": "fern_02", "stands_for": "fern", "match": "species", "max_tris": 3000,
+    "plant_fern": {"id": "fern_02", "stands_for": "fern", "match": "species", "max_tris": 8000,
                    "note": "four fern clumps; UH's beds are fern-heavy"},
-    "plant_bush": {"id": "shrub_02", "stands_for": "bush", "match": "shape", "max_tris": 1500,
-                   "note": "low spreading ground-cover shrub"},
+    "plant_bush": {"id": "shrub_02", "stands_for": "bush", "match": "shape", "max_tris": 14000,
+                   "note": "five low spreading ground-cover shrubs"},
     "plant_grass": {"id": "grass_medium_02", "stands_for": "grass", "match": "shape",
-                    "max_tris": 800, "note": "grass tuft"},
+                    "max_tris": 9000, "note": "a row of grass tufts"},
     "plant_ti": {"id": "calathea_orbifolia_01", "stands_for": "ti", "match": "shape",
-                 "max_tris": 2000,
+                 "max_tris": 12000,
                  "note": "broad upright strap leaves, the ti plant's silhouette"},
 }
 TREE_ASSETS = {
@@ -122,6 +126,16 @@ class Asset:
     @property
     def triangles(self) -> int:
         return sum(len(p.faces) for p in self.prims)
+
+    @property
+    def textured(self) -> bool:
+        """Whether the scan still carries its own photograph.
+
+        A model over `max_tris` is simplified, and simplifying drops the texture
+        coordinates, so what is left is the texture's average colour. That is fine for a
+        parked car; for a plant it is a smooth pale blob, and `vegetation.py` uses the
+        species-shaped procedural plant instead."""
+        return any(p.image is not None for p in self.prims)
 
     @property
     def size(self) -> np.ndarray:

@@ -165,10 +165,11 @@ def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
         if "stands_for" in spec:
             assert spec["match"] in ("species", "shape"), name
 
-    def fern(height: float, name: str = "plant_fern") -> Asset:
+    def fern(height: float, name: str = "plant_fern", image: bytes | None = b"jpeg") -> Asset:
         verts = np.array([[0, 0, 0], [0.5, 0, 0], [0, 0, height]], dtype=float)
-        return Asset(name, "plant", [Primitive(verts, np.array([[0, 1, 2]]), None,
-                                               (0.2, 0.5, 0.2))])
+        uv = None if image is None else np.zeros((3, 2))
+        return Asset(name, "plant", [Primitive(verts, np.array([[0, 1, 2]]), uv,
+                                               (0.2, 0.5, 0.2), image)])
 
     library = {"plant_fern": fern(0.62)}
     scene = Scene(origin=(0, 0, 0))
@@ -186,6 +187,13 @@ def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
     place_ground_cover(tiny, {}, "fern", 0.0, 0.0, 0.0, seed=2, lod=0,
                        library={"plant_fern": fern(0.08)})
     assert [i.asset for i in tiny.instances] == ["shrub_fern_0_2"]   # the procedural shape
+
+    # Same for a scan simplified past its texture: all that is left is an average colour,
+    # which at the range the rover's camera works at is a smooth pale blob.
+    flat = Scene(origin=(0, 0, 0))
+    place_ground_cover(flat, {}, "fern", 0.0, 0.0, 0.0, seed=2, lod=0,
+                       library={"plant_fern": fern(0.62, image=None)})
+    assert [i.asset for i in flat.instances] == ["shrub_fern_0_2"]
 
     other = Scene(origin=(0, 0, 0))
     place_ground_cover(other, {}, "ti", 0.0, 0.0, 0.0, seed=2, lod=0, library=library)

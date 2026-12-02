@@ -455,7 +455,10 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     if library:
         from .assets import stand_ins, variants
 
-        got = variants(library, stand_ins().get(arch, ""))
+        # A scan simplified past its texture is a smooth pale blob at the range the rover's
+        # camera works at; the species-shaped procedural tree with photographed leaf cards
+        # is the honest stand-in there.
+        got = [a for a in variants(library, stand_ins().get(arch, "")) if a.textured]
         if got:
             rng = np.random.default_rng(seed)
             asset = got[int(rng.integers(len(got)))]     # one specimen, not the whole tray
@@ -515,7 +518,7 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
 
         rng = np.random.default_rng(seed)
         height = GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
-        got = variants(library, stand_ins().get(kind, ""))
+        got = [a for a in variants(library, stand_ins().get(kind, "")) if a.textured]
         if got:
             asset = got[int(rng.integers(len(got)))]
             want = height / max(float(asset.size[2]), 1e-3)
