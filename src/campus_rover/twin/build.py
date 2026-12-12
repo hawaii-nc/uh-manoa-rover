@@ -106,7 +106,9 @@ def lidar_roof_crop(footprint, grids, pad: float = 4.0, upscale: int = 4):
     h = np.nan_to_num(grids.ndsm[r0:r0 + rows, c0:c0 + cols], nan=0.0).astype(np.float32)
     edge = cv2.morphologyEx(h, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
     grey = np.clip(grey * (1.0 - 0.35 * np.clip(edge / 1.5, 0, 1)), 0, 1)
-    img = (0.35 + 0.55 * grey) * 255.0           # keep it off pure black and pure white
+    # Map onto a real roof's albedo, about 0.10 to 0.35: pale gravel and weathered
+    # membrane sit in that range, and the raw stretch would read as fresh snow in sun.
+    img = (0.10 + 0.25 * grey) * 255.0
     bgr = cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_GRAY2BGR)
     if upscale > 1:
         bgr = cv2.resize(bgr, None, fx=upscale, fy=upscale,

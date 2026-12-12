@@ -124,13 +124,14 @@ def render(out_png: str, glbs, eye=None, look=None, orbit=None, lens: float = 35
     scene.view_settings.exposure = 0.25
     sky(sun_el=sun_at[1])
     sun(*sun_at)
-    lo, _ = scene_bounds()
+    # the buildings' own bounds, taken before the ground plane joins the scene: it is
+    # 400 m wide, and an orbit framed on it would leave the building a speck
+    lo, hi = scene_bounds()
     # grade if the caller knows it; the model's own base otherwise, which sits a little
     # under grade because the walls are carried below it to meet sloping ground
     ground(float(lo.z) + 0.02 if ground_z is None else float(ground_z))
 
     if eye is None:
-        lo, hi = scene_bounds()
         centre = (lo + hi) / 2
         centre.z = lo.z + (hi.z - lo.z) * 0.35
         az, el, dist = orbit or (210.0, 22.0, max((hi - lo).length, 40.0) * 1.1)

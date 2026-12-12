@@ -69,8 +69,15 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   default is named as an assumption in `config.py`. A building whose photograph shows
   otherwise overrides it in its own sheet. Partition spacing in the `line` mask is a
   possible real source and has not been tried.
-- **Roofs are flat-coloured** until an aerial image is cached; `build.py` carries the
-  relief-shift and texturing code, and records `ortho: false` when there is none.
+- **Roofs are textured from the lidar's return strength**, which shows roof materials,
+  vents, ducts and parapets but is half-metre data and has no colour. An aerial image
+  gives a sharper, colour roof: `build.py` carries the relief-shift and crop code for
+  one, and records which was used. The State's Vivid 2022 mosaic is the obvious source
+  and is **not** fetched by default — it is licensed Maxar data whose terms forbid
+  commercial use, so taking it on is the owner's call, not the pipeline's.
+- **That roof image only reaches `twin-preview`, not `build-world`.** The world's
+  `Scene` carries tiling materials, not a picture per building, so a twin roof is flat
+  there. The rover's camera never sees a roof, so this has been left alone.
 - **Doors only at the 19 points UH maps** (layer 7002 Automatic Doors, 12 buildings).
   There is no general door layer, and the sheets draw no door swings — Holmes page 2 has
   1,263 drawing operations of which 10 are curves, and those are the north arrow.

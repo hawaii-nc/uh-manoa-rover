@@ -466,9 +466,12 @@ def test_a_roof_texture_comes_out_of_the_lidar_when_there_is_no_aerial():
     assert img is not None and img.ndim == 3 and img.shape[2] == 3
     x0, y0, x1, y1 = bbox
     assert x0 <= 8.0 and x1 >= 32.0 and y0 <= 8.0 and y1 >= 32.0
-    # the two roof materials must stay apart, and nothing may clip to pure black/white
+    # the two roof materials must stay apart, and the whole image must sit inside a
+    # real roof's albedo rather than reading as snow in sunlight
     assert img.min() > 0 and img.max() < 255
-    assert int(img.max()) - int(img.min()) > 40
+    assert int(img.max()) - int(img.min()) > 20
+    assert img.max() <= 0.36 * 255, "a roof that bright blows out in direct sun"
+    assert img.min() >= 0.08 * 255
 
 
 def test_no_roof_texture_without_lidar_roof_returns():

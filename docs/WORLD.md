@@ -30,7 +30,10 @@ Every shape, position and colour near the route comes from a named data source. 
 | Parking-stall and sports-field lines | UH basemap lines, with their colours | No lines |
 | Building footprints | UH campus map; City and County of Honolulu footprints; OpenStreetMap | Building is not built |
 | Building shape and roof type | Lidar roof heights inside each footprint | One box at the mapped height |
-| Floor layout (slabs, courtyards, open galleries, room blocks, columns) | UH floor plans fitted onto the lidar roof, for buildings whose style sheet says how their corridors work (6 so far) | Roof-level blocks from the lidar, as before |
+| Floor layout (slabs, courtyards, open galleries, room blocks, columns) | UH floor plans fitted onto the lidar roof (`build-twin`: 114 of the 142 buildings with plans) | Stepped massing from the lidar |
+| Window openings, reveals, frames, mullions | Built as geometry, on a bay rhythm that is **an assumption**: the Space Inventory sheets draw rooms, not openings, and the lidar cannot resolve them. Named as one in `twin/config.py`; a building overrides it only from its own photograph | 10 ft bay on a 3 ft pier |
+| Open balcony walkways | The part of each floor's NON fill within one walkway depth of the outside wall, on a building whose photo says its corridors are open | Glazing in the wall plane |
+| Roof surface | The lidar's own return strength off the roof: membrane against gravel against metal, vents, ducts, parapets | Flat grey |
 | Wall colour, windows, shading, ground floor | A style sheet citing UH's photo of that building | **Plain grey shape, no windows** (`unverified`) |
 | Number of floors | UH Planning's floor-plan PDFs: one sheet per level (76 of the 95 buildings) | The photo, when it shows the floors; otherwise the measured height |
 | Roof colour | The photo, when it shows the roof; otherwise a grey whose lightness is the measured lidar brightness of that roof | Neutral grey |
@@ -123,6 +126,14 @@ The demo campus builds with no downloads: `campus-rover build-world --site demo_
 Open `world.usdc`, add `agents_class_change.usdc` as a sublayer or reference, add a Physics Scene, and drop in the rover. Site coordinates are recentred; the offset is stored in the layer metadata as `campus:originOffset`.
 
 ## Buildings built from their floor plans
+
+> **Superseded by `build-twin`.** This chapter describes the first pass at building from
+> the plans (`plans.py`, `planbuild.py`, `campus-rover build-plans`), which fitted six
+> buildings. `campus-rover build-twin` now does the same job for the whole campus and
+> builds the facade as geometry in Blender rather than as a painted band: 114 of the 142
+> buildings UH publishes plans for are built from them, the rest from lidar massing.
+> `docs/TWIN.md` describes it. `build-world` uses a twin model wherever one exists, so
+> what follows is what happens for a building the twin has not made.
 
 Most buildings are an extruded outline with windows painted on. For six buildings the world is built from what UH's floor plans actually show, one floor at a time: **Holmes Hall, Architecture, Information Technology Center, Hawaiʻi Institute of Geophysics, Watanabe Hall and POST**.
 
