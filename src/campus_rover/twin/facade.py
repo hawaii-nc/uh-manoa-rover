@@ -688,7 +688,7 @@ def save_spec(spec: Spec, out_dir, materials: dict, meta: dict | None = None) ->
     return doc
 
 
-def material_table(cfg: dict, roof_image=None, pbr_dir=None) -> dict:
+def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = False) -> dict:
     """How each surface kind is shaded, and which photographed texture it carries.
 
     Colours come from the building's own config, which has to cite the photograph they
@@ -727,6 +727,12 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None) -> dict:
         DOOR: dict(base=m["glass"], roughness=0.25, metallic=0.0,
                    specular=m.get("glass_specular", 0.25), shade="glass", texture=None),
         FRAME: dict(base=m["frame"], roughness=0.45, metallic=0.35, texture=None),
-        ROOF: dict(base="#9A9A96", roughness=0.90, metallic=0.0, texture=None,
-                   image=str(roof_image) if roof_image else None),
+        # A roof colour is only in the table when a photograph measured one; otherwise
+        # the lidar's own lightness stands in. `image_grey` says the image is return
+        # strength, not colour, so Blender multiplies it by the base instead of
+        # replacing it: the lidar gives the vents, seams and parapets, the sheet the
+        # colour.
+        ROOF: dict(base=m.get("roof") or "#9A9A96", roughness=0.90, metallic=0.0,
+                   texture=None, image=str(roof_image) if roof_image else None,
+                   image_grey=bool(roof_image) and roof_grey),
     }

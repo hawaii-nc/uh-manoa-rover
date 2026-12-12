@@ -68,6 +68,11 @@ def read_sheet(sheet: dict) -> dict:
         got = _colour(sheet.get(sheet_key))
         if got:
             materials[twin_key] = got
+    roof = _colour(sheet.get("roof"))
+    if roof:
+        # Tile, metal and copper roofs are a colour the lidar cannot see: its return
+        # strength is greyscale. Where a photograph measured one, record it.
+        materials["roof"] = roof
     trim = _colour(sheet.get("trim"))
     if trim:
         # The sheets' "trim" is the pilasters, cornice and base - the twin's bands and

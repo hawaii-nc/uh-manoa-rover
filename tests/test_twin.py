@@ -778,3 +778,30 @@ def test_the_sites_own_sheets_do_not_contradict_each_other():
     evidence._CACHE.clear()
     got = evidence.load(load_site("uh_manoa").root / "buildings")
     assert len(got) > 140
+
+
+def test_a_measured_roof_colour_tints_the_lidar_crop_but_replaces_an_aerial_one():
+    """The lidar's roof image is return strength, not colour.
+
+    So where a photograph measured a roof colour, the crop multiplies it: the lidar
+    gives the vents, seams and parapets, the sheet gives the colour. An aerial crop
+    already is the colour and must not be tinted. With no measured colour, nothing
+    changes - which is every UH building today.
+    """
+    from campus_rover.twin import config, evidence, facade
+
+    plain = facade.material_table(config.DEFAULTS)[facade.ROOF]
+    assert plain["base"] == "#9A9A96" and plain["image_grey"] is False
+
+    cfg = config.merge(config.DEFAULTS, {"materials": {"roof": "#9B6259"}})
+    lidar = facade.material_table(cfg, roof_image="roof.jpg", roof_grey=True)[facade.ROOF]
+    assert lidar["base"] == "#9B6259" and lidar["image_grey"] is True
+    aerial = facade.material_table(cfg, roof_image="roof.jpg", roof_grey=False)[facade.ROOF]
+    assert aerial["image_grey"] is False
+
+    # with no image at all there is nothing to tint, whatever the flag says
+    none = facade.material_table(cfg, roof_image=None, roof_grey=True)[facade.ROOF]
+    assert none["image_grey"] is False
+
+    assert evidence.read_sheet(_sheet(roof="#9b6259"))["materials"]["roof"] == "#9B6259"
+    assert "roof" not in evidence.read_sheet(_sheet(roof=None)).get("materials", {})

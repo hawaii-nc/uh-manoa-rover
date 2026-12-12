@@ -97,7 +97,7 @@ def make_material(name: str, spec: dict, pbr_dir: str | None):
     if album is not None:
         img = nt.nodes.new("ShaderNodeTexImage")
         img.image = album
-        if spec.get("image"):
+        if spec.get("image") and not spec.get("image_grey"):
             # the aerial crop is the colour, not a tint over one
             nt.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
         else:

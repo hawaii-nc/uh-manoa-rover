@@ -98,6 +98,13 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   one, and records which was used. The State's Vivid 2022 mosaic is the obvious source
   and is **not** fetched by default — it is licensed Maxar data whose terms forbid
   commercial use, so taking it on is the owner's call, not the pipeline's.
+- **No building has a measured roof colour.** A sheet can carry one (`roof:`), and a
+  measured colour now tints the lidar crop rather than being thrown away by it, so the
+  return strength gives the vents and seams and the sheet gives the colour. None is
+  recorded: the campus-map photographs are taken from the ground, so most do not show a
+  roof at all, and the rover's camera never sees one. Miller Hall is the exception worth
+  knowing about - its aerial shows a red tile apron around a near-white membrane, two
+  colours the twin's single roof plane cannot both carry.
 - **That roof image only reaches `twin-preview`, not `build-world`.** The world's
   `Scene` carries tiling materials, not a picture per building, so a twin roof is flat
   there. The rover's camera never sees a roof, so this has been left alone.

@@ -201,7 +201,8 @@ def build(number: str, tier: str, out_dir, cfg: dict, grids, ortho, footprint,
              if storeys else (max(h for _, h in steps) - grade if steps else 4.0))
     image, uv, roof_info = roof_texture(number, footprint, max(float(rough), 1.0),
                                         grade, cfg, ortho, grids, out_dir)
-    materials = facade.material_table(cfg, roof_image=image, pbr_dir=pbr_dir)
+    materials = facade.material_table(cfg, roof_image=image, pbr_dir=pbr_dir,
+                                      roof_grey=not roof_info.get("ortho"))
 
     if tier == "A":
         spec = facade.plan_building(levels, storeys, footprint, non, doors, cfg,
