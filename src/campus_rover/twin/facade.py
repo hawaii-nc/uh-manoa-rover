@@ -128,8 +128,13 @@ class Spec:
             pts = [(x, y, z) for x, y in tri]
             self.face(kind, material, pts if up else pts[::-1])
 
-    def flat(self, kind, material, geom, z: float, uv=None) -> None:
-        """A horizontal surface facing up: a roof, a soffit, a landing."""
+    def flat(self, kind, material, geom, z: float, uv=None, up: bool = True) -> None:
+        """A horizontal surface: a roof or a landing (`up`), or a soffit (`up=False`).
+
+        A soffit is looked at from underneath, so its triangles are wound the other way.
+        Cycles shades both sides and would not show the difference, but the explorer and
+        Isaac cull back faces, and an upward-facing soffit is a hole in the ceiling there.
+        """
         if geom is None or geom.is_empty:
             return
         for p in polys(geom.buffer(0)):
@@ -137,6 +142,8 @@ class Spec:
                 continue
             for tri in triangulate(orient(p, 1.0)):
                 pts = [(x, y, z) for x, y in tri]
+                if not up:
+                    pts = pts[::-1]
                 self.face(kind, material, pts, [uv(x, y, z) for x, y, z in pts] if uv else None)
 
     def counts(self) -> dict:
@@ -406,7 +413,7 @@ def gallery(spec: Spec, band: Polygon, plate: Polygon, z_floor: float, z_top: fl
         spec.prism(BALUSTRADE, materials[BALUSTRADE], outer, z_floor, z_floor + rail,
                    cap="top")
     spec.prism(SOFFIT, materials[SOFFIT], band, z_top - 0.22, z_top, cap="none")
-    spec.flat(SOFFIT, materials[SOFFIT], band, z_top - 0.22)
+    spec.flat(SOFFIT, materials[SOFFIT], band, z_top - 0.22, up=False)
 
     # the frame columns: at the walkway's outer edge, on the spacing the sheet records
     spacing = max(f.get("column_spacing_ft", 20) * FT, 2.0)
@@ -555,7 +562,8 @@ def plan_building(levels: dict, storeys: dict, footprint, non, doors, cfg: dict,
                 spec.prism(COLUMN, materials[COLUMN], c, base, z_top)
             # the underside of the floor above, over the part left open
             spec.prism(SOFFIT, materials[SOFFIT], plate, z_top - 0.35, z_top, cap="none")
-            spec.flat(SOFFIT, materials[SOFFIT], plate.difference(solid), z_top - 0.35)
+            spec.flat(SOFFIT, materials[SOFFIT], plate.difference(solid), z_top - 0.35,
+                      up=False)
 
         wall(spec, solid, base if ground else z_floor - 0.35, z_floor, z_top,
              cfg, materials, wall_mat, doors=doors if ground else (), grade=grade)

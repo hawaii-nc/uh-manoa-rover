@@ -119,10 +119,12 @@ def lidar_roof_crop(footprint, grids, pad: float = 4.0, upscale: int = 4):
 
 def roof_texture(number: str, footprint, main_roof_m: float, grade: float, cfg: dict,
                  ortho, grids, out_dir: Path):
-    """The aerial crop for this building's roofs, and the UV function that places it.
+    """The image for this building's roofs, and the UV function that places it.
 
-    Returns `(image_path, uv, info)`. Without aerial imagery in the cache there is no
-    image and the roofs keep a flat colour, which the rover's camera never sees anyway.
+    Returns `(image_path, uv, info)`. With aerial imagery cached it is a crop of that,
+    shifted for the relief the camera saw the roof at. Without, it is the lidar's own
+    return strength off the roof, which needs no shift because lidar is already in
+    ground coordinates. Only if the lidar saw no roof either is there no image.
     """
     import cv2
 

@@ -501,3 +501,38 @@ def test_grids_carry_roof_intensity_when_the_rasters_have_it():
         roof_intensity = None
 
     assert Grids.from_rasters(NoIntensity()).roof_i is None
+
+
+def _winding_z(spec, kind):
+    """Mean z-component of the face normals of one kind: + faces up, - faces down."""
+    out = []
+    for mesh in spec.meshes.values():
+        if mesh.kind != kind:
+            continue
+        v = np.asarray(mesh.verts)
+        for tri in mesh.faces:
+            a, b, c = v[tri[0]], v[tri[1]], v[tri[2]]
+            n = np.cross(b - a, c - a)
+            if np.linalg.norm(n):
+                out.append(n[2] / np.linalg.norm(n))
+    return float(np.mean(out)) if out else 0.0
+
+
+def test_a_soffit_faces_the_person_standing_under_it():
+    """Wound upward it is a hole in the ceiling wherever back faces are culled."""
+    spec = facade.Spec()
+    mats = names()
+    square = box(0, 0, 10, 10)
+    spec.flat(facade.ROOF, mats[facade.ROOF], square, 4.0)
+    spec.flat(facade.SOFFIT, mats[facade.SOFFIT], square, 4.0, up=False)
+    assert _winding_z(spec, facade.ROOF) > 0.9
+    assert _winding_z(spec, facade.SOFFIT) < -0.9
+
+
+def test_the_gallery_ceiling_is_wound_downward():
+    spec = facade.Spec()
+    mats = names()
+    plate = box(0, 0, 40, 20)
+    facade.gallery(spec, box(0, 0, 40, 2.0), plate, 4.0, 8.0,
+                   cfg(gallery=True)["facade"], mats)
+    assert _winding_z(spec, facade.SOFFIT) < -0.3
