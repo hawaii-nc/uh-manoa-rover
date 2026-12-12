@@ -1,0 +1,385 @@
+"""The twin's geometry stages, on synthetic plans rather than UH's own.
+
+Nothing here touches the network, the lidar cache or Blender: the stages under test are
+the ones that turn a placed floor plate into surfaces, which is where the mistakes that
+reach the camera are made. Stage 5b (Blender) is exercised by building the spec it is
+handed and checking the spec, because `bpy` is an optional install.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+from shapely.geometry import Polygon, box
+
+from campus_rover.twin import facade, storeys
+from campus_rover.twin.config import DEFAULTS, merge
+
+
+class FakeGrids:
+    """A flat site with one block of roof over part of it, at a known height."""
+
+    def __init__(self, grade=10.0, roofs=()):
+        self.grade = grade
+        self.roofs = list(roofs)       # (polygon, height above grade)
+
+    def grade_values(self):
+        return self.grade
+
+    # the interface storeys.heights() uses
+    def grade(self, footprint):        # noqa: F811 - replaced below
+        raise NotImplementedError
+
+    def values(self, region, which):
+        if region.is_empty:
+            return np.array([])
+        for poly, h in self.roofs:
+            if region.intersection(poly).area > region.area * 0.5:
+                return np.full(60, self._grade + h, dtype=np.float32)
+        return np.array([])
+
+
+def make_grids(grade=10.0, roofs=()):
+    g = FakeGrids.__new__(FakeGrids)
+    g._grade = grade
+    g.roofs = list(roofs)
+    g.grade = lambda footprint: (grade, grade - 0.4, grade + 0.4)
+    g.values = lambda region, which: FakeGrids.values(g, region, which)
+    return g
+
+
+def names():
+    """What the builders take: kind -> material name, as build.py hands them over.
+
+    `material_table` returns kind -> how it is shaded; the builders only carry the name.
+    """
+    return {k: k for k in facade.material_table(DEFAULTS)}
+
+
+def cfg(**facade_over):
+    out = merge(DEFAULTS, {"facade": facade_over}) if facade_over else DEFAULTS
+    return out
+
+
+# --------------------------------------------------------------------------- stage 4
+
+
+def test_small_region_does_not_borrow_the_tall_roof_next_door():
+    """A sliver where one floor oversails the next must not take the main roof height.
+
+    This is the bug that built a 20 m blade of wall on Holmes: level 1 stuck out past
+    level 2 by a few centimetres, the eroded region survived as 6 m2, and the lidar over
+    it read the roof of the five-storey part above.
+    """
+    main = box(0, 0, 40, 30)
+    levels = {"1": main.buffer(0.08), "2": main, "3": main, "4": main, "5": main}
+    grids = make_grids(grade=10.0, roofs=[(main, 20.0)])
+    out = storeys.heights("t", _tmp(), DEFAULTS, grids, main, levels)
+
+    assert out["regions"]["1"]["area"] == pytest.approx(0.0)
+    assert out["regions"]["1"]["roof"] is None
+    # the floor is roofed at its own nominal top, not 20 m up
+    assert out["regions"]["1"]["roof_used"] < out["floor_to_floor_m"] * 1.6
+
+
+def test_a_real_lower_roof_is_still_measured():
+    """The sanity check must not throw away a genuine single-storey wing."""
+    tower = box(0, 0, 20, 30)
+    wing = box(20, 0, 50, 30)
+    both = tower.union(wing)
+    levels = {"1": both, "2": tower, "3": tower}
+    grids = make_grids(grade=10.0, roofs=[(wing, 4.6), (tower, 13.5)])
+    out = storeys.heights("t", _tmp(), DEFAULTS, grids, both, levels)
+
+    assert out["regions"]["1"]["area"] > 500           # the wing, not a sliver
+    assert out["regions"]["1"]["roof_used"] == pytest.approx(4.6, abs=0.1)
+    assert "roof_rejected" not in out["regions"]["1"]
+
+
+# --------------------------------------------------------------------------- stage 5
+
+
+def test_bays_fit_the_segment_they_are_laid_on():
+    """n openings and n+1 piers must add up to the wall, and stay inside it."""
+    pier, module = 3.0 * facade.FT, 10.0 * facade.FT
+    for length in (2.0, 7.3, 12.0, 41.7):
+        spans = facade.segment_bays((0, 0), (length, 0), pier, module)
+        if not spans:
+            continue
+        assert spans[0][0] >= pier - 1e-6
+        assert spans[-1][1] <= length - pier + 1e-6
+        for (a0, a1), (b0, _) in zip(spans, spans[1:], strict=False):
+            assert a1 < b0
+            assert b0 - a1 >= pier - 1e-6
+            assert a1 - a0 >= facade.MIN_OPENING_M
+
+
+def test_every_opening_is_backed_so_it_is_never_a_hole():
+    """Glass with nothing behind it renders as a black void from outside."""
+    spec = facade.Spec()
+    mats = names()
+    facade.opening(spec, (0, 0), (10, 0), 2.0, 4.0, 1.0, 3.4, 0.22, mats, back=0.6)
+
+    kinds = spec.counts()
+    assert kinds[facade.GLASS] == kinds[facade.INTERIOR]
+    assert kinds[facade.REVEAL] >= 4                 # jambs, head, sill
+    assert kinds[facade.FRAME] >= 8                  # the ring and its returns
+
+
+def test_the_backing_sits_behind_the_glass_not_in_front():
+    spec = facade.Spec()
+    mats = names()
+    # a wall running east, so "out" is -y and depth goes +y
+    facade.opening(spec, (0, 0), (10, 0), 2.0, 4.0, 1.0, 3.4, 0.22, mats, back=0.6)
+    depth = {}
+    for mesh in spec.meshes.values():
+        if mesh.kind in (facade.GLASS, facade.INTERIOR):
+            depth[mesh.kind] = float(np.asarray(mesh.verts)[:, 1].mean())
+    assert depth[facade.INTERIOR] > depth[facade.GLASS] + 0.4
+
+
+def test_a_gallery_is_only_found_where_the_plan_marks_one():
+    plate = box(0, 0, 40, 20)
+    assert facade.gallery_bands(plate, None, 2.4).is_empty
+    assert facade.gallery_bands(plate, Polygon(), 2.4).is_empty
+    # a corridor down the middle is not a gallery: it does not touch the facade
+    middle = box(0, 9, 40, 11)
+    assert facade.gallery_bands(plate, middle, 2.4).is_empty
+    # a walkway along the south wall is
+    walk = box(0, 0, 40, 2.0)
+    band = facade.gallery_bands(plate, walk, 2.4)
+    assert band.area == pytest.approx(80.0, rel=0.02)
+    assert band.distance(plate.exterior) < 1e-6
+
+
+def test_a_tiny_patch_touching_the_edge_is_not_a_gallery():
+    plate = box(0, 0, 40, 20)
+    lobby = box(0, 0, 2.0, 2.0)                      # 4 m2, under MIN_GALLERY_M2
+    assert facade.gallery_bands(plate, lobby, 2.4).is_empty
+
+
+def test_the_gallery_pushes_the_glazing_back_behind_the_walkway():
+    plate = box(0, 0, 40, 20)
+    walk = box(0, 0, 40, 2.0)
+    mats = names()
+    levels = {"1": plate, "2": plate}
+    stor = dict(grade=0.0, ground_low=0.0, floor_z={"1": 0.0, "2": 4.0},
+                regions={"1": dict(roof_used=4.0), "2": dict(roof_used=8.0)})
+
+    plain = facade.plan_building(levels, stor, plate, {}, (), cfg(), mats)
+    galler = facade.plan_building(levels, stor, plate, {"1": walk, "2": walk},
+                                  (), cfg(gallery=True, gallery_depth_m=2.4), mats)
+
+    def south_glass(spec):
+        """How far in the upper floor's south glazing sits. The ground floor has no
+        gallery here, so its glass would mask the difference."""
+        out = []
+        for m in spec.meshes.values():
+            if m.kind != facade.GLASS:
+                continue
+            v = np.asarray(m.verts)
+            v = v[v[:, 2] > 4.5]
+            if len(v):
+                out.append(float(v[:, 1].min()))
+        return min(out)
+
+    assert south_glass(galler) > south_glass(plain) + 1.5
+    assert any(m.kind == facade.BALUSTRADE for m in galler.meshes.values())
+    assert any(m.kind == facade.DECK for m in galler.meshes.values())
+
+
+def test_a_floor_read_as_all_walkway_is_not_believed():
+    """If the NON fill swallows the floor, build it as a normal wall instead."""
+    plate = box(0, 0, 10, 6)
+    mats = names()
+    levels = {"1": plate, "2": plate}
+    stor = dict(grade=0.0, ground_low=0.0, floor_z={"1": 0.0, "2": 4.0},
+                regions={"1": dict(roof_used=4.0), "2": dict(roof_used=8.0)})
+    spec = facade.plan_building(levels, stor, plate, {"1": plate, "2": plate}, (),
+                                cfg(gallery=True, gallery_depth_m=2.4), mats)
+    assert any(m.kind == facade.GLASS for m in spec.meshes.values())
+
+
+def test_buried_prism_caps_are_not_emitted():
+    spec = facade.Spec()
+    mats = names()
+    square = box(0, 0, 4, 4)
+    spec.prism("wall", mats["wall"], square, 0.0, 3.0, cap="both")
+    both = spec.counts()["wall"]
+    spec2 = facade.Spec()
+    spec2.prism("wall", mats["wall"], square, 0.0, 3.0, cap="none")
+    assert spec2.counts()["wall"] < both
+
+
+def test_material_table_covers_every_kind_the_builder_emits():
+    table = facade.material_table(DEFAULTS)
+    mats = names()
+    plate = box(0, 0, 30, 18)
+    walk = box(0, 0, 30, 2.0)
+    levels = {"1": plate, "2": plate, "3": plate}
+    stor = dict(grade=0.0, ground_low=0.0,
+                floor_z={"1": 0.0, "2": 4.0, "3": 8.0},
+                regions={L: dict(roof_used=4.0 * int(L)) for L in "123"})
+    spec = facade.plan_building(levels, stor, plate, {L: walk for L in "123"}, (),
+                                cfg(gallery=True, open_ground_from_non=True), mats)
+    for mesh in spec.meshes.values():
+        assert mesh.kind in table, f"{mesh.kind} has no material"
+        assert table[mesh.kind].get("base"), f"{mesh.kind} has no colour"
+
+
+def test_glass_is_smooth_enough_to_reflect():
+    """At the old 0.35 a pane scattered the sky away and read as a hole."""
+    assert DEFAULTS["materials"]["glass_rough"] <= 0.2
+
+
+def test_window_bays_are_not_a_curtain_wall_by_default():
+    f = DEFAULTS["facade"]
+    opening_m = (f["module_ft"] - f["pier_ft"]) * facade.FT
+    pier_m = f["pier_ft"] * facade.FT
+    assert pier_m >= 0.6, "a pier thinner than this is a mullion, not a pier"
+    assert opening_m / f["module_ft"] / facade.FT < 0.8
+
+
+def _tmp():
+    import tempfile
+    from pathlib import Path
+    return Path(tempfile.mkdtemp())
+
+
+def test_triangulate_keeps_holes_open():
+    ring = box(0, 0, 10, 10)
+    hole = box(3, 3, 7, 7)
+    tris = facade.triangulate(ring.difference(hole))
+    area = sum(abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2
+               for a, b, c in tris)
+    assert area == pytest.approx(100 - 16, rel=0.02)
+
+
+def test_turns_only_where_the_wall_changes_direction():
+    ring = [(0, 0), (5, 0), (10, 0), (10, 8), (0, 8), (0, 0)]
+    assert not facade._turns(ring, (5, 0), (10, 0))     # mid-run, straight on
+    assert facade._turns(ring, (10, 0), (10, 8))        # the corner
+
+
+def test_segment_bays_refuses_a_wall_too_short_for_a_window():
+    pier, module = 3.0 * facade.FT, 10.0 * facade.FT
+    assert facade.segment_bays((0, 0), (0.6, 0), pier, module) == []
+    assert math.isclose(facade.FT, 0.3048)
+
+
+# ------------------------------------------------------- stage 5 into build-world
+
+
+def test_glb_coordinates_come_back_to_the_site_crs():
+    """glTF is Y-up about a shared origin; the world is site metres, Z up."""
+    from campus_rover.twin.into_world import site_from_glb
+
+    origin = [622000.0, 2354900.0, 0.0]
+    # a point the twin wrote for site (622738.4, 2355449.3, 20.4)
+    glb = np.array([[738.4, 20.4, -549.3]])
+    out = site_from_glb(glb, origin)
+    assert out[0] == pytest.approx([622738.4, 2355449.3, 20.4])
+
+
+def test_the_round_trip_is_exact_both_ways():
+    from campus_rover.twin.into_world import site_from_glb
+
+    origin = [622000.0, 2354900.0, 3.5]
+    site = np.array([[622_741.25, 2_355_480.75, 31.5], [622_800.0, 2_355_400.0, 0.0]])
+    glb = np.column_stack([site[:, 0] - origin[0],
+                           site[:, 2] - origin[2],
+                           -(site[:, 1] - origin[1])])
+    assert site_from_glb(glb, origin) == pytest.approx(site)
+
+
+def test_every_surface_the_facade_emits_has_a_world_class():
+    """A kind with no entry would be silently labelled `building` in the training data."""
+    from campus_rover.twin.into_world import CLASS
+
+    kinds = set(facade.material_table(DEFAULTS))
+    assert kinds <= set(CLASS), f"no class for {sorted(kinds - set(CLASS))}"
+    assert set(CLASS.values()) == {"building", "window", "door", "roof"}
+
+
+def test_only_models_that_passed_qa_are_offered_to_the_world(tmp_path):
+    from campus_rover.twin.into_world import built
+
+    for number, status in (("1", "PASS"), ("2", "REVIEW"), ("3", "FALLBACK"),
+                           ("4", "FAIL"), ("5", "PASS")):
+        d = tmp_path / number
+        d.mkdir()
+        (d / "status.json").write_text(f'{{"status": "{status}"}}')
+        if number != "5":                       # 5 passed QA but has no model on disk
+            (d / f"{number}.glb").write_bytes(b"glTF")
+    found = built(tmp_path)
+    assert sorted(found) == ["1", "2"]
+
+
+def test_unreadable_status_does_not_stop_the_world_build(tmp_path):
+    from campus_rover.twin.into_world import built
+
+    good = tmp_path / "1163"
+    good.mkdir()
+    (good / "status.json").write_text('{"status": "PASS"}')
+    (good / "1163.glb").write_bytes(b"glTF")
+    bad = tmp_path / "9999"
+    bad.mkdir()
+    (bad / "status.json").write_text("{ not json")
+    assert sorted(built(tmp_path)) == ["1163"]
+
+
+def test_glb_reader_counts_indices_not_floats(tmp_path):
+    """A glTF accessor's `count` is its own elements: a SCALAR one counts indices.
+
+    Reading it as triples of triples made three times the triangles and ran off the end
+    of the buffer view into the next one.
+    """
+    import json as _json
+    import struct
+
+    from campus_rover.twin.into_world import read_glb
+
+    verts = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], dtype=np.float32)
+    idx = np.array([0, 1, 2, 0, 2, 3], dtype=np.uint16)
+    blob = verts.tobytes() + idx.tobytes()
+    blob += b"\x00" * (-len(blob) % 4)
+    doc = {
+        "asset": {"version": "2.0"},
+        "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "wall_wall"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1,
+                                    "material": 0}]}],
+        "materials": [{"name": "wall"}],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3"},
+            {"bufferView": 1, "componentType": 5123, "count": 6, "type": "SCALAR"}],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": verts.nbytes},
+                        {"buffer": 0, "byteOffset": verts.nbytes,
+                         "byteLength": idx.nbytes}],
+        "buffers": [{"byteLength": len(blob)}],
+    }
+    js = _json.dumps(doc).encode()
+    js += b" " * (-len(js) % 4)
+    glb = (b"glTF" + struct.pack("<II", 2, 12 + 8 + len(js) + 8 + len(blob))
+           + struct.pack("<I", len(js)) + b"JSON" + js
+           + struct.pack("<I", len(blob)) + b"BIN\x00" + blob)
+    path = tmp_path / "t.glb"
+    path.write_bytes(glb)
+
+    got = read_glb(path)
+    assert len(got) == 1
+    name, v, f = got[0]
+    assert name == "wall"
+    assert v.shape == (4, 3)
+    assert f.shape == (2, 3)                       # two triangles, not six
+    assert f.tolist() == [[0, 1, 2], [0, 2, 3]]
+
+
+def test_glb_reader_refuses_a_file_that_is_not_one(tmp_path):
+    from campus_rover.twin.into_world import read_glb
+
+    path = tmp_path / "no.glb"
+    path.write_bytes(b"not a gltf file at all")
+    with pytest.raises(ValueError, match="not a GLB"):
+        read_glb(path)

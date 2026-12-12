@@ -1,0 +1,370 @@
+"""Stage 3: the stacked plan georeferenced onto the mapped footprint and the lidar.
+
+The plan is in feet with an arbitrary origin; the world is in site-CRS metres. Finding
+the transform is a fit, not a calculation, so it is done in the order that each piece of
+evidence deserves to be trusted:
+
+1. the drawing scale is taken from the sheet's own scale note, not fitted, unless the
+   sheet has no scale note at all
+2. rotation starts from the sheet's north arrow and stays within a window of it, with a
+   small penalty per degree away. A symmetric building fits almost as well at several
+   angles, and without the arrow the fit happily lands 90 degrees out
+3. translation and any remaining rotation maximise overlap with UH's mapped footprint
+4. where several angles tie, the lidar breaks the tie: the plan's floor-count surface
+   should correlate with measured height
+5. finally the whole thing snaps up to 4 m onto the lidar's own idea of where the
+   building is, because a mapped footprint can be a few metres out and the lidar cannot
+
+Output: `georef.json`, one rotation, translation and scale per building.
+"""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import minimize
+from shapely import affinity, wkt
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
+
+from .data import FT, jload, jsave, polys, raster_poly
+
+
+def transform(geom, theta_deg: float, tx: float, ty: float, scale: float = FT):
+    """Plan feet to world metres: scale about the origin, rotate, then translate."""
+    g = affinity.scale(geom, scale, scale, origin=(0, 0))
+    g = affinity.rotate(g, theta_deg, origin=(0, 0))
+    return affinity.translate(g, tx, ty)
+
+
+def outline(geom):
+    """The outer boundary only: courtyards should not be scored as a miss."""
+    return unary_union([Polygon(p.exterior) for p in polys(geom)])
+
+
+def iou(a, b) -> float:
+    union = a.union(b).area
+    return a.intersection(b).area / union if union else 0.0
+
+
+def fit(plan, footprint, step: float = 2, fit_scale: bool = False,
+        prior: float | None = None, window: float = 35) -> list[tuple[float, list]]:
+    """Candidate poses, best overlap first. A coarse angle sweep, then Nelder-Mead."""
+    P = outline(plan).simplify(0.5)
+    F = outline(footprint)
+    centre = F.centroid
+    angles = (np.arange(0, 360, step) if prior is None
+              else np.arange(prior - window, prior + window + 0.01, step / 2))
+    coarse = []
+    for theta in angles:
+        placed = transform(P, theta, 0, 0)
+        start = (theta, centre.x - placed.centroid.x, centre.y - placed.centroid.y)
+        coarse.append((iou(transform(P, *start), F), start))
+    coarse.sort(key=lambda r: -r[0])
+
+    refined = []
+    for _, start in coarse[:8]:
+        x0 = list(start) + ([FT] if fit_scale else [])
+
+        def cost(p):
+            return -iou(transform(P, *p[:3], p[3] if fit_scale else FT), F)
+
+        r = minimize(cost, x0, method="Nelder-Mead",
+                     options=dict(xatol=0.02, fatol=1e-5, maxiter=600))
+        pose = [float(v) for v in r.x]
+        score = -r.fun
+        if prior is not None and abs(((pose[0] - prior) + 180) % 360 - 180) > window:
+            # the optimiser walked out of the allowed window: hold the angle, move only
+            def cost_xy(q, theta=x0[0], s=x0[3] if fit_scale else FT):
+                return -iou(transform(P, theta, q[0], q[1], s), F)
+
+            r2 = minimize(cost_xy, x0[1:3], method="Nelder-Mead",
+                          options=dict(xatol=0.02, fatol=1e-5))
+            theta = x0[0]
+            pose = [theta, float(r2.x[0]), float(r2.x[1])] + ([x0[3]] if fit_scale else [])
+            score = -r2.fun
+        refined.append((score, pose))
+
+    kept: list[tuple[float, list]] = []
+    for score, pose in sorted(refined, key=lambda t: -t[0]):
+        if prior is not None and abs(((pose[0] - prior) + 180) % 360 - 180) > window:
+            continue
+        if all(abs(((pose[0] - other[0]) + 180) % 360 - 180) > 4 for _, other in kept):
+            kept.append((score, pose))
+    return kept
+
+
+def lidar_score(levels: dict, pose, grids, footprint) -> float:
+    """How well the plan's floor count tracks measured height inside the footprint.
+
+    Where the plan says five floors the lidar should be high; where it says one, low.
+    A correlation, so it does not care about the floor-to-floor height.
+    """
+    x0, y0, x1, y1 = footprint.buffer(5).bounds
+    shape = (int((y1 - y0) / grids.res) + 1, int((x1 - x0) / grids.res) + 1)
+    count = np.zeros(shape, np.float32)
+    for level, geom in levels.items():
+        if int(level) < 1:
+            continue
+        count += raster_poly(transform(geom, *pose), x0, y1, grids.res, shape)
+    r0, c0 = int((grids.y1 - y1) / grids.res), int((x0 - grids.x0) / grids.res)
+    if r0 < 0 or c0 < 0:
+        return 0.0
+    height = grids.ndsm[r0:r0 + shape[0], c0:c0 + shape[1]]
+    if height.shape != shape:
+        return 0.0
+    inside = raster_poly(footprint, x0, y1, grids.res, shape).astype(bool)
+    if inside.sum() < 20:
+        return 0.0
+    a, b = count[inside], height[inside]
+    if a.std() < 1e-6 or b.std() < 1e-6:
+        return 0.0
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
+    """Fit one building's plan onto the world. Writes `georef.json`."""
+    out_dir = Path(out_dir)
+    stacked = jload(out_dir / "levels.json")
+    pages = jload(out_dir / "pages.json")
+    gcfg = cfg["georef"]
+
+    levels = {L: wkt.loads(v["plate_wkt"]) for L, v in stacked["levels"].items()
+              if not wkt.loads(v["plate_wkt"]).is_empty}
+    above = {L: g for L, g in levels.items() if int(L) >= 1}
+    loose = list(stacked["unplaced_groups"])
+
+    def placed_parts(level: str):
+        v = stacked["levels"][level]
+        parts = v.get("parts") or {"": v["plate_wkt"]}
+        return unary_union([wkt.loads(w) for name, w in parts.items() if name not in loose])
+
+    fit_levels = {L: placed_parts(L) for L in (above or levels)}
+    fit_geom = unary_union([g for g in fit_levels.values() if not g.is_empty])
+    if fit_geom.is_empty:
+        raise RuntimeError("NO_PLAN: every sheet group is unplaced")
+
+    prior = gcfg.get("rotation_prior_deg", pages.get("north_deg"))
+    fit_scale = bool(gcfg.get("fit_scale")) or bool(pages.get("scale_unknown"))
+    scale_pre = 1.0
+    if fit_scale:          # no scale note on the sheet: start from the area ratio
+        k = math.sqrt(outline(footprint).area / max(outline(fit_geom).area, 1e-6))
+        scale_pre = k / FT
+        fit_geom = affinity.scale(fit_geom, scale_pre, scale_pre, origin=(0, 0))
+        fit_levels = {L: affinity.scale(g, scale_pre, scale_pre, origin=(0, 0))
+                      for L, g in fit_levels.items()}
+
+    cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale, prior,
+                gcfg.get("prior_window_deg", 35))
+    if not cands:
+        cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale)
+    if not cands:
+        raise RuntimeError("NO_FIT: no pose put the plan on the footprint")
+
+    if prior is not None:
+        # prefer angles near the north arrow; a symmetric plan fits at several
+        pen = gcfg.get("prior_penalty_per_deg", 0.003)
+        adjusted = sorted(
+            ((raw - pen * abs(((pose[0] - prior) + 180) % 360 - 180), raw, pose)
+             for raw, pose in cands), key=lambda t: -t[0])
+        cands = [(adjusted[0][1], adjusted[0][2])] + [
+            (raw, pose) for adj, raw, pose in adjusted[1:]
+            if adj >= adjusted[0][0] - gcfg["tie_iou"]]
+
+    best_iou = cands[0][0]
+    ties = [c for c in cands if c[0] >= best_iou - gcfg["tie_iou"]]
+    scored = [(c[0], lidar_score(fit_levels, c[1][:3], grids, footprint), c[1]) for c in ties]
+    chosen = max(scored, key=lambda t: (t[1] if len(scored) > 1 else 0) + t[0])
+    theta, tx, ty = chosen[2][:3]
+    scale = chosen[2][3] if len(chosen[2]) > 3 else FT
+
+    if "rotation_deg" in gcfg:        # a hand-set angle still gets its position fitted
+        theta = float(gcfg["rotation_deg"])
+        placed = transform(outline(fit_geom), theta, 0, 0, scale)
+        c = outline(footprint).centroid
+        r = minimize(lambda p: -iou(transform(outline(fit_geom), theta, p[0], p[1], scale),
+                                    outline(footprint)),
+                     [c.x - placed.centroid.x, c.y - placed.centroid.y], method="Nelder-Mead")
+        tx, ty = float(r.x[0]), float(r.x[1])
+
+    scale *= scale_pre
+    pose = [theta, tx, ty, scale]
+    if fit_scale:
+        fit_geom = affinity.scale(fit_geom, 1 / scale_pre, 1 / scale_pre, origin=(0, 0))
+        fit_levels = {L: affinity.scale(g, 1 / scale_pre, 1 / scale_pre, origin=(0, 0))
+                      for L, g in fit_levels.items()}
+
+    # a roof or penthouse sheet placed against the composite can be a few metres out:
+    # slide it to where the lidar is tallest
+    weak = {k.split(":")[0] for k in stacked.get("registration", {}) if "composite@" in k}
+    level_shift: dict[str, list[float]] = {}
+    for level, geom in (above if weak else {}).items():
+        if not any(part in weak for part in stacked["levels"][level]["part_names"]):
+            continue
+        here = transform(geom, *pose)
+        best = (float(np.mean(grids.values(here))) if here.area > 4 else 0.0, 0.0, 0.0)
+        for dx in np.arange(-6, 6.01, 0.5):
+            for dy in np.arange(-6, 6.01, 0.5):
+                v = grids.values(affinity.translate(here, dx, dy))
+                if len(v):
+                    s = float(np.mean(v)) - 0.02 * math.hypot(dx, dy)
+                    if s > best[0]:
+                        best = (s, dx, dy)
+        level_shift[level] = [best[1], best[2]]
+
+    # a part with no match line: slide it into the footprint area nothing else covers
+    group_place: dict[str, dict] = {}
+    if loose:
+        group_place = _place_loose(stacked, loose, fit_geom, footprint, pose)
+        whole = unary_union([fit_geom] + [
+            affinity.translate(outline(_part_geom(stacked, name)), *gp["shift_ft"])
+            for name, gp in group_place.items()])
+        r = minimize(lambda p: -iou(transform(outline(whole), p[0], p[1], p[2], scale),
+                                    outline(footprint)),
+                     [theta, tx, ty], method="Nelder-Mead",
+                     options=dict(xatol=0.02, fatol=1e-5))
+        theta, tx, ty = (float(v) for v in r.x)
+        best_iou = -r.fun
+        pose = [theta, tx, ty, scale]
+
+    before = after = None
+    reach = gcfg.get("lidar_refine_m", 4.0)
+    if reach:
+        snapped, before, after = _snap_to_lidar(outline(fit_geom), pose, grids, reach)
+        if snapped is not None:
+            theta, tx, ty = snapped
+            pose = [theta, tx, ty, scale]
+
+    result = dict(north_prior=prior, theta_deg=theta, tx=tx, ty=ty, scale_m_per_ft=scale,
+                  iou=best_iou, lidar_iou_before=before, lidar_iou_after=after,
+                  candidates=[(round(a, 3), round(b, 3), [round(x, 2) for x in p])
+                              for a, b, p in scored],
+                  level_shift_m=level_shift, unplaced_groups=loose, group_place=group_place)
+    jsave(result, out_dir / "georef.json")
+    return result
+
+
+def _part_geom(stacked: dict, name: str):
+    return unary_union([wkt.loads(v["parts"][name]) for v in stacked["levels"].values()
+                        if name in (v.get("parts") or {})])
+
+
+def _place_loose(stacked, loose, fit_geom, footprint, pose) -> dict:
+    """Slide each unjoined part to where it fills footprint area nothing else covers."""
+    import cv2
+
+    theta, tx, ty, scale = pose
+
+    def to_plan(g):
+        g = affinity.translate(g, -tx, -ty)
+        g = affinity.rotate(g, -theta, origin=(0, 0))
+        return affinity.scale(g, 1 / scale, 1 / scale, origin=(0, 0))
+
+    free_frame = to_plan(outline(footprint))
+    taken = outline(fit_geom)
+    res = 1.0
+    out: dict[str, dict] = {}
+    for name in loose:
+        template = outline(_part_geom(stacked, name))
+        if template.is_empty:
+            continue
+        x0, y0, x1, y1 = unary_union([free_frame, template]).buffer(40).bounds
+        shape = (int((y1 - y0) / res) + 1, int((x1 - x0) / res) + 1)
+        score = raster_poly(free_frame.difference(taken), x0, y1, res,
+                            shape).astype(np.float32) * 2 - 1       # +1 free, -1 taken
+        tx0, ty0, tx1, ty1 = template.bounds
+        tshape = (int((ty1 - ty0) / res) + 1, int((tx1 - tx0) / res) + 1)
+        stamp = raster_poly(template, tx0, ty1, res, tshape).astype(np.float32)
+        if stamp.shape[0] >= shape[0] or stamp.shape[1] >= shape[1] or stamp.sum() <= 0:
+            continue
+        _, peak, _, loc = cv2.minMaxLoc(cv2.matchTemplate(score, stamp, cv2.TM_CCORR))
+        shift = [x0 + loc[0] * res - tx0, y1 - loc[1] * res - ty1]
+        out[name] = dict(shift_ft=shift, fill=float(peak / stamp.sum()))
+        taken = taken.union(affinity.translate(template, *shift))
+    return out
+
+
+def _snap_to_lidar(plan_outline, pose, grids, reach: float):
+    """Nudge the placed plan onto the lidar's building cells. Mapped footprints drift."""
+    import cv2
+
+    theta, tx, ty, scale = pose
+    placed = transform(plan_outline, *pose)
+    x0, y0, x1, y1 = placed.buffer(reach + 6).bounds
+    r0, c0 = int((grids.y1 - y1) / grids.res), int((x0 - grids.x0) / grids.res)
+    rows = int((y1 - y0) / grids.res) + 1
+    cols = int((x1 - x0) / grids.res) + 1
+    if r0 < 0 or c0 < 0:
+        return None, None, None
+    height = grids.ndsm[r0:r0 + rows, c0:c0 + cols]
+    if height.shape != (rows, cols):
+        return None, None, None
+    built = cv2.morphologyEx((height > 2.5).astype(np.uint8), cv2.MORPH_CLOSE,
+                             np.ones((5, 5), np.uint8)).astype(np.float32)
+
+    def score(dtheta, dx, dy):
+        q = affinity.rotate(placed, dtheta, origin=placed.centroid)
+        q = affinity.translate(q, dx, dy)
+        m = raster_poly(q, x0, y1, grids.res, built.shape).astype(np.float32)
+        union = ((m + built) > 0).sum()
+        return float((m * built).sum() / union) if union else 0.0
+
+    before = score(0, 0, 0)
+    best = (before, 0.0, 0.0, 0.0)
+    for dtheta in (-1.0, -0.5, 0.0, 0.5, 1.0):
+        for dx in np.arange(-reach, reach + 0.01, 0.5):
+            for dy in np.arange(-reach, reach + 0.01, 0.5):
+                s = score(dtheta, dx, dy)
+                if s > best[0] + 1e-4:
+                    best = (s, dtheta, dx, dy)
+    _, dtheta, dx, dy = best
+    for ddx in (-0.25, 0, 0.25):
+        for ddy in (-0.25, 0, 0.25):
+            s = score(dtheta, dx + ddx, dy + ddy)
+            if s > best[0]:
+                best = (s, dtheta, dx + ddx, dy + ddy)
+    after, dtheta, dx, dy = best
+    if after <= before + 0.01:
+        return None, before, after
+    # rotating about the placed centroid then translating is one new (theta, tx, ty)
+    c = placed.centroid
+    a = math.radians(dtheta)
+    ntx = math.cos(a) * (tx - c.x) - math.sin(a) * (ty - c.y) + c.x + dx
+    nty = math.sin(a) * (tx - c.x) + math.cos(a) * (ty - c.y) + c.y + dy
+    return (theta + dtheta, ntx, nty), before, after
+
+
+def placed_levels(out_dir) -> dict:
+    """Every level's plate as world geometry, with the stage-3 corrections applied."""
+    out_dir = Path(out_dir)
+    stacked = jload(out_dir / "levels.json")
+    g = jload(out_dir / "georef.json")
+    pose = [g["theta_deg"], g["tx"], g["ty"], g["scale_m_per_ft"]]
+    out = {}
+    for level, v in stacked["levels"].items():
+        parts = v.get("parts") or {"": v["plate_wkt"]}
+        pieces = []
+        for name, w in parts.items():
+            geom = wkt.loads(w)
+            if name in g.get("group_place", {}):
+                geom = affinity.translate(geom, *g["group_place"][name]["shift_ft"])
+            pieces.append(geom)
+        world = transform(unary_union(pieces), *pose)
+        if level in g.get("level_shift_m", {}):
+            world = affinity.translate(world, *g["level_shift_m"][level])
+        out[level] = world
+    return out
+
+
+def placed_non(out_dir, level: str = "1"):
+    """The NON fill of one level as world geometry: corridors, lobbies, open ground."""
+    out_dir = Path(out_dir)
+    stacked = jload(out_dir / "levels.json")
+    g = jload(out_dir / "georef.json")
+    v = stacked["levels"].get(level)
+    if not v:
+        return Polygon()
+    return transform(wkt.loads(v["non_wkt"]),
+                     g["theta_deg"], g["tx"], g["ty"], g["scale_m_per_ft"])

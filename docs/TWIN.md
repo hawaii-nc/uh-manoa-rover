@@ -1,0 +1,77 @@
+# Buildings from UH's own floor plans
+
+`build-twin` builds each campus building from the UH Planning Space Inventory sheet for
+it and the 2023 NOAA lidar, instead of extruding a footprint. The result is one GLB per
+building, in the site CRS, with every surface carrying the class the training labels use.
+
+    campus-rover fetch-floorplans --site uh_manoa      # the PDFs, once
+    campus-rover fetch-world-data --site uh_manoa      # layers and lidar tiles, once
+    campus-rover build-twin --site uh_manoa            # every building
+    campus-rover twin-report --site uh_manoa           # a page of what passed and what did not
+    campus-rover twin-preview --site uh_manoa --only 1163 --out out/holmes.png
+
+`--only 1163 1055` builds named buildings, `--redo` rebuilds ones already done, `--blend`
+keeps the .blend file so you can open what Blender made.
+
+## The five stages
+
+Each writes into `sites/<site>/cache/twin/<number>/`, which is not in git: UH asks that
+its plans and the layouts fitted from them are not passed on.
+
+| Stage | Module | What it does |
+|---|---|---|
+| 1 plans | `sheets.py` | Each PDF page to three masks at 0.3 ft/px: `plate` (anything drawn), `line` (dark line work), `non` (the light grey NON fill: corridors, lobbies, open areas). Reads the page label for its level, the north arrow for rotation, and the match lines that join sheet parts. 208 of 293 pages carry `/Rotate 90`, so coordinates go through the page's rotation matrix. |
+| 2 register | `stack.py` | Stacks the floors on each other by FFT cross-correlation, re-ranking candidates by how much plate they share, and joins the parts of a split floor at their match line. |
+| 3 georef | `place.py` | Fits the stack onto the building's mapped footprint: a rotation sweep bounded by the north arrow, Nelder-Mead on IoU, then a tie-break and a final snap against the lidar. |
+| 4 heights | `storeys.py` | Grade from a ring *outside* the footprint, because the ground under a building is interpolated. Each floor's roof from the lidar over the part of it nothing covers, so a penthouse and a main roof end up at their own heights. |
+| 5 build | `facade.py` + `blend.py` | Surfaces, then Blender: solidify, weld, sharp edges by angle, a 10 mm bevel on the edges a camera catches, Principled materials, GLB out. |
+
+## What the geometry has
+
+Every opening is real geometry, not a texture: four reveal surfaces (two jambs, the head
+soffit, the sill), a frame ring with its returns, the glass set behind the frame, and
+mullions and transoms as solid bars. Bands, piers and parapets are built from the floor
+polygon with shapely, so corners mitre instead of overlapping.
+
+Behind each pane is one `interior` quad. Glass is a dielectric: looked at squarely it
+reflects about four per cent and shows whatever is behind, and with an empty shell that
+is nothing, so without the backing every window a camera faces renders as a black hole.
+It is a stand-in for the room with its own class, not a modelled interior.
+
+**Open galleries.** Where a building's sheet says its corridors are open — which is read
+off a photograph, because a plan cannot say whether a corridor is open to the air — the
+part of each floor's NON fill lying within one walkway depth of the outside wall is built
+as a balcony: slab, balustrade, columns, and the glazing moved to the back of it. Which
+elevations get one is read from the plan, not guessed; a floor that reads as all walkway
+is not believed and is built as a normal wall.
+
+## Tiers
+
+- **A** the plan fitted and was used. Gates: containment 0.80, coverage 0.45, lidar IoU
+  0.50, and a stronger fit required when the rotation disagrees with the north arrow.
+- **B** no usable plan, so stepped massing from the lidar alone: 1 m histogram bins over
+  the roof, each at least 6 % of its area, merged within 1.5 m.
+
+A building can be forced to a tier in its own sheet, with the reason recorded —
+`sites/uh_manoa/twin/1212.yaml` does this for the Stan Sheriff Center.
+
+## Per-building sheets
+
+`sites/<site>/twin/<number>.yaml` overrides anything in `config.py` for one building, and
+every value in it has to cite where it came from. Colours are measured off UH's own
+photographs; `sites/uh_manoa/twin/README.md` says how, and lists what each kind of fit
+mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked example.
+
+## Known limits
+
+- **The window module is an assumption.** The Space Inventory sheets draw rooms, not
+  window openings, and the lidar cannot resolve them, so the 10 ft bay / 3 ft pier
+  default is named as an assumption in `config.py`. A building whose photograph shows
+  otherwise overrides it in its own sheet. Partition spacing in the `line` mask is a
+  possible real source and has not been tried.
+- **Roofs are flat-coloured** until an aerial image is cached; `build.py` carries the
+  relief-shift and texturing code, and records `ortho: false` when there is none.
+- **Doors only at the 19 points UH maps** (layer 7002 Automatic Doors, 12 buildings).
+  There is no general door layer, and the sheets draw no door swings — Holmes page 2 has
+  1,263 drawing operations of which 10 are curves, and those are the north arrow.
+- **Friction and curb heights** are not this pipeline's business; see `physics.py`.

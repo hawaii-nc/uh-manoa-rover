@@ -1,0 +1,49 @@
+# Holmes Hall (College of Engineering). The calibrated reference building.
+#
+# Sources:
+#   - UH Planning Space Inventory Drawing 1163 (floors, parts E/W, mezzanines)
+#   - 2022-2023 NOAA/USGS Hawai`i lidar: main roof 20.40 m, penthouse 25.69 m above
+#     a grade of 22.07 m. The isometric on page 1 of the PDF reads 59 ft / 74 ft for
+#     these; it compresses height and is not used.
+#   - UH's own photograph of the building (map.hawaii.edu building images, 1163_01)
+#     for the colours below and for the open ground floor.
+#
+# Corridors: open. The ground floor is piloti - the photo shows you can see straight
+# through under the building between the columns - so the NON regions that touch the
+# boundary at level 1 are left open and columned instead of walled.
+#
+# The same photo (1163_01) shows deep balconies on every floor above: the glazing is
+# set back behind an open walkway, not in the outside wall plane. That is what the
+# `gallery` flag below turns on. Where the walkway runs is not guessed - it is the part
+# of each floor's NON fill that lies within one walkway depth of the outside wall, which
+# on levels 2-5 of this building is 12 to 14 strips totalling about 600 m2 a floor.
+notes: >
+  Ground floor open on columns; above it a board-formed concrete frame with open
+  balcony walkways, the glazing set back behind them between painted spandrels.
+  Floor ratio 20:13 ft read off the isometric's proportions, then scaled so the
+  stack matches the measured 20.40 m roof.
+
+heights:
+  floor_ratio: [20, 13, 13, 13, 12]
+
+facade:
+  open_ground_from_non: true
+  gallery: true             # deep balconies on every upper floor, photo 1163_01
+  gallery_depth_m: 2.4      # one walkway width; the NON strips measure 2.2-2.6 m
+  column_spacing_ft: 30     # the frame bays in photo 1163_01
+  # Four window bays to each 30 ft structural bay, the rhythm the photo shows between
+  # columns. The 2.5 ft pier is the remainder, which is the width of the board-formed
+  # infill the photo shows between the windows.
+  module_ft: 7.5
+  pier_ft: 2.5
+  mullion_ft: 5.0
+
+materials:
+  # Measured off UH's photograph of Holmes, each within dE 8 of the sampled pixels.
+  wall: "#E2DCCF"           # board-formed concrete, sun-bleached
+  ground_wall: "#857A5E"    # the walls behind the columns, in shade
+  frame: "#7C3B2C"          # painted steel window frames, oxide red
+  glass: "#0E0C0A"          # the pane itself, sampled where it is in shade
+  glass_specular: 0.50
+  glass_rough: 0.12         # smooth float glass of its period, not a modern mirror
+  interior: "#2A2724"       # stand-in behind the pane, not a modelled room

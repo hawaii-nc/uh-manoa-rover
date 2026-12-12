@@ -447,6 +447,94 @@ def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_build_twin(args) -> int:
+    """Build every campus building from UH's floor plans and the site's lidar."""
+    from .twin import pipeline
+    from .twin.workspace import Workspace
+
+    site = load_site(args.site, args.sites_dir)
+    ws = Workspace.for_site(site)
+    if not ws.footprints_path.exists():
+        print(f"no building footprints at {ws.footprints_path}")
+        print(f"  run: campus-rover fetch-layers --site {args.site}")
+        return 1
+    if not ws.rasters_path.exists():
+        print(f"no lidar grids at {ws.rasters_path}")
+        print(f"  run: campus-rover fetch-world-data --site {args.site}")
+        return 1
+    numbers = args.only or ws.numbers()
+    if args.limit:
+        numbers = numbers[: args.limit]
+    print(f"{len(numbers)} building(s); plans for "
+          f"{sum(1 for n in numbers if ws.has_pdf(n))}; "
+          f"frame origin {ws.frame()['origin'][:2]} in {ws.crs}")
+    pipeline.run(numbers, ws, redo=args.redo, keep_blend=args.blend,
+                 bevel=not args.no_bevel)
+    done = pipeline.summarise(ws)
+    for status, n in sorted(done["counts"].items(), key=lambda t: -t[1]):
+        print(f"  {n:4d}  {status}")
+    print(f"{done['total']} built, {done['faces']:,} faces, table in {done['csv']}")
+    print(f"  next: campus-rover twin-report --site {args.site}")
+    return 0
+
+
+def cmd_twin_report(args) -> int:
+    """Write the QA page: counts, every building, and the overlays worth a look."""
+    from .twin.report import write_report
+    from .twin.workspace import Workspace
+
+    site = load_site(args.site, args.sites_dir)
+    ws = Workspace.for_site(site)
+    out = write_report(ws, args.out)
+    print(f"{out}")
+    return 0
+
+
+def cmd_twin_preview(args) -> int:
+    """Render one or more twin buildings, from the ground or from the air."""
+    import subprocess
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    from .twin.workspace import Workspace
+
+    site = load_site(args.site, args.sites_dir)
+    ws = Workspace.for_site(site)
+    glbs = [str(ws.out / n / f"{n}.glb") for n in args.only]
+    missing = [g for g in glbs if not _Path(g).exists()]
+    if missing:
+        print(f"not built yet: {', '.join(_Path(m).stem for m in missing)}")
+        return 1
+    cmd = [_sys.executable, "-I", str(_Path(__file__).parent / "twin" / "preview.py"),
+           args.out, "--glb", *glbs, "--samples", str(args.samples),
+           "--res", str(args.width), str(args.height), "--lens", str(args.lens)]
+    if args.eye:
+        cmd += ["--eye", *[str(v) for v in args.eye]]
+    if args.look:
+        cmd += ["--look", *[str(v) for v in args.look]]
+    if args.orbit:
+        cmd += ["--orbit", *[str(v) for v in args.orbit]]
+    if args.sun:
+        cmd += ["--sun", *[str(v) for v in args.sun]]
+    # stand the preview's ground at the grade the lidar measured, so the building meets
+    # it instead of floating over the base its walls are carried down to
+    grade = None
+    for n in args.only:
+        meta = ws.out / n / "spec.json"
+        if meta.exists():
+            grade = json.loads(meta.read_text()).get("meta", {}).get("grade")
+            if grade is not None:
+                break
+    if grade is not None:
+        cmd += ["--ground", str(grade)]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        print(proc.stderr.strip()[-800:])
+        return 1
+    print(args.out)
+    return 0
+
+
 def cmd_fetch_people(args) -> int:  # pragma: no cover - network
     """Pose Microsoft Rocketbox avatars into the states the crowd needs."""
     from .people import convert
@@ -933,6 +1021,39 @@ def build_parser() -> argparse.ArgumentParser:
     fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
     fp.add_argument("--force", action="store_true", help="download again even when cached")
     fp.set_defaults(func=cmd_fetch_floorplans)
+
+    twin = sub.add_parser("build-twin",
+                          help="build every building from its floor plans and the lidar")
+    twin.add_argument("--site", required=True)
+    twin.add_argument("--only", nargs="*", help="building numbers to do (default: all)")
+    twin.add_argument("--limit", type=int, help="stop after this many buildings")
+    twin.add_argument("--redo", action="store_true", help="re-read the PDFs, ignore the cache")
+    twin.add_argument("--blend", action="store_true",
+                      help="also write a .blend per building, to fix one by hand")
+    twin.add_argument("--no-bevel", action="store_true",
+                      help="skip the bevel on concrete arrises (faster, flatter)")
+    twin.set_defaults(func=cmd_build_twin)
+
+    trep = sub.add_parser("twin-report", help="QA page for the buildings the twin built")
+    trep.add_argument("--site", required=True)
+    trep.add_argument("--out", default=None, help="where to write it (default: in the cache)")
+    trep.set_defaults(func=cmd_twin_report)
+
+    tprev = sub.add_parser("twin-preview", help="render twin buildings with Blender")
+    tprev.add_argument("--site", required=True)
+    tprev.add_argument("--only", nargs="+", required=True, help="building numbers to render")
+    tprev.add_argument("--out", required=True, help="PNG to write")
+    tprev.add_argument("--eye", nargs=3, type=float, help="camera position, site metres")
+    tprev.add_argument("--look", nargs=3, type=float, help="what it points at")
+    tprev.add_argument("--orbit", nargs=3, type=float,
+                       metavar=("AZ", "EL", "DIST"), help="or swing round what is loaded")
+    tprev.add_argument("--lens", type=float, default=35.0)
+    tprev.add_argument("--sun", nargs=2, type=float, metavar=("AZ", "EL"),
+                       help="sun azimuth and elevation in degrees (default: Manoa midday)")
+    tprev.add_argument("--samples", type=int, default=24)
+    tprev.add_argument("--width", type=int, default=1400)
+    tprev.add_argument("--height", type=int, default=900)
+    tprev.set_defaults(func=cmd_twin_preview)
 
     plans = sub.add_parser("build-plans",
                            help="fit the cached floor-plan PDFs onto their buildings")

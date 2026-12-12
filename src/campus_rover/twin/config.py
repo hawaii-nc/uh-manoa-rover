@@ -1,0 +1,120 @@
+"""Per-building settings for the twin, and the defaults they sit on.
+
+A building needs a config only when the automatic fit gets it wrong. Those files are
+hand-written fixes, so they live in the site (`sites/<site>/twin/<number>.yaml`) and
+belong in git; everything they do not mention comes from `DEFAULTS` below. Sections
+merge one level deep, so a config can set one facade value without restating the rest.
+"""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+# Lengths in feet are the units the plans are drawn in; metres elsewhere.
+DEFAULTS: dict = {
+    # Which sheets to read and how far a floor may shift against its neighbour.
+    "plans": {
+        "max_level_shift_ft": 60,
+        "min_part_sf": 150,
+        "use_mezzanine": False,
+        "skip_labels": ["ALL"],
+        "group_offsets_ft": {},
+        "composite_min_overlap": 0.8,
+    },
+    # Fitting the plan onto the mapped footprint.
+    "georef": {
+        "rot_step_deg": 2,
+        "fit_scale": False,
+        "tie_iou": 0.03,
+        "prior_window_deg": 60,
+        "prior_penalty_per_deg": 0.003,
+        "lidar_refine_m": 4.0,
+    },
+    # Floor elevations from the lidar.
+    "heights": {
+        "floor_ratio": None,          # e.g. [20, 13, 13] for a taller ground floor
+        "parapet_m": 0.9,
+        "min_ff_m": 2.8,
+        "max_ff_m": 7.0,
+        "min_region_m2": 25,
+        "tier_b_floor_m": 3.8,
+    },
+    # The facade itself. `module_ft` is one window bay; `pier_ft` the solid between bays.
+    "facade": {
+        "band_depth_ft": 1.6,         # how far the slab band stands out past the glass
+        "sill_ft": 3.0,               # spandrel height above the floor
+        "head_ft": 1.0,               # solid band under the floor above
+        # ASSUMPTION, named because no source gives it. The bay rhythm is not in the
+        # plans (the Space Inventory sheets draw rooms, not window openings) and not in
+        # the lidar. 10 ft bay / 3 ft pier is a punched-window wall: a 7 ft opening in a
+        # 3 ft pier. The twin's old 5 ft / 0.8 ft came from a facade *texture* repeat;
+        # built as geometry it gives a curtain wall on 9 in mullions, which almost no
+        # building on this campus is. A building whose photograph shows otherwise
+        # overrides both numbers in its own sheet.
+        "module_ft": 10.0,            # one window bay
+        "pier_ft": 3.0,               # solid pier between bays
+        "mullion_ft": 5.0,            # vertical mullion spacing inside a bay
+        "reveal_m": 0.22,             # how far the glass sits behind the wall face
+        "wall_m": 0.30,               # wall thickness
+        "transom": True,
+        "glass_back_m": 0.6,              # horizontal bar across tall glazing
+        "open_ground_from_non": False,
+        # An open gallery (balcony walkway) along the facade. Only turned on by a
+        # building's own sheet, from a photograph: a plan cannot say whether a corridor
+        # is open to the air. Where it runs then comes from that floor's NON fill.
+        "gallery": False,
+        "gallery_depth_m": 2.4,
+        "gallery_slab_m": 0.35,
+        "balustrade_m": 1.05,
+        "column_m": 0.30,
+        "column_spacing_ft": 20,
+        "door_width_m": 1.9,          # a pair of leaves at a mapped automatic door
+        "door_height_m": 2.4,
+    },
+    # Colours are measured off UH's own photographs; see sites/<site>/twin/README.
+    "materials": {
+        "wall": "#E2DCCF",
+        "wall_texture": True,
+        "glass": "#0E0C0A",
+        "glass_specular": 0.50,
+        # Float glass is optically smooth: its reflection of the sky and the trees is a
+        # mirror, not a sheen. 0.35 blurred that away and left the pane reading as a hole.
+        "glass_rough": 0.12,
+        "interior": "#2A2724",        # the stand-in surface one pane-depth behind glazing
+        "frame": "#5A5A58",
+        "ground_wall": "#B9B2A3",
+        "roof_parapet": "#CFC9BC",
+        "soffit": "#CFC9BC",
+    },
+    "roof": {
+        "k_prior": [0.075, -0.23],    # aerial relief shift per metre of roof height
+        "window_m": 3.5,
+        "min_shift_score": 0.15,
+    },
+    "tier": "auto",                   # "A" plans only, "B" massing only, "auto" plans then massing
+}
+
+
+def merge(base: dict, over: dict) -> dict:
+    """`over` on top of `base`, one level deep: a section is updated, not replaced."""
+    out = copy.deepcopy(base)
+    for k, v in (over or {}).items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = {**out[k], **v}
+        else:
+            out[k] = v
+    return out
+
+
+def load(number: str, folder=None) -> dict:
+    """The settings for one building: `DEFAULTS` with the site's override on top."""
+    over: dict = {}
+    if folder:
+        for name in (f"{number}.yaml", f"{number}.yml", f"{number}.json"):
+            p = Path(folder) / name
+            if p.exists():
+                import yaml
+                over = yaml.safe_load(p.read_text()) or {}
+                break
+    return merge(DEFAULTS, over)

@@ -30,6 +30,8 @@ from .monuments import monument_for
 from .overture import ROAD_WIDTH_M
 from .physics import MODEL_COLLISION, collision_for, collision_stats
 from .style import Style, background_style, load_styles, slug, unverified_style
+from .twin.into_world import add_to_scene as add_twin_to_scene
+from .twin.into_world import built as twin_built
 from .vegetation import place_ground_cover, place_tree
 
 GRASS, WALKWAY, ROAD = 0, 1, 2
@@ -67,6 +69,9 @@ class WorldConfig:
     asphalt_max: float = 5500.0         # ground brightness below this = asphalt
     paved_max: float = 13500.0          # below this = paved, above = grass
     styles: str = "buildings"
+    # Use the buildings `build-twin` made from UH's floor plans, where it made one.
+    # Off gives the older generated massing, which is what demo_campus has.
+    use_twin: bool = True
     tier_a_m: float = 45.0              # buildings this close to the route are tier A
     tier_b_m: float = 120.0
 
@@ -508,6 +513,14 @@ def build_world(site, scenario=None, route_key: str | None = None,
     doors = [e.xy for e in model.entrances if e.cls == "automatic_door"]
     buildings_report, used_ids, open_areas = [], set(), []
 
+    # Buildings `build-twin` has already made from UH's floor plans. Those are built in
+    # Blender with real window openings and welded, angle-shaded normals, so they are
+    # used as they are rather than generated again here.
+    twin_dir = site.root / "cache" / "twin"
+    twin_models = twin_built(twin_dir) if cfg.use_twin else {}
+    if twin_models:
+        print(f"twin       {len(twin_models):>6} buildings from UH's floor plans")
+
     def near_route(poly) -> float | None:
         return None if route_line is None else float(route_line.distance(poly))
 
@@ -523,6 +536,17 @@ def build_world(site, scenario=None, route_key: str | None = None,
         style = styles.get(bid)
         if style is not None and not style.solid:
             open_areas.append(bid)      # courts, amphitheatres: the terrain already has them
+            return
+
+        number = str(props.get("PROP_NUM") or "")
+        if campus and number in twin_models:
+            group = f"buildings/{bid}"
+            info = add_twin_to_scene(scene, group, twin_dir, number)
+            info.update(number=number, qa=twin_models[number].get("status"))
+            buildings_report.append({
+                "id": bid, "name": name, "tier": tier, "style_source": "twin",
+                "campus": True, "floors_source": "plan", **info})
+            used_ids.add(bid)
             return
         if style is not None:
             source = "sheet"

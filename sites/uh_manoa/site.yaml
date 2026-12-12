@@ -84,6 +84,28 @@ world:
     - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ225555.copc.laz
     - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ230550.copc.laz
     - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230218_4QFJ230555.copc.laz
+    # The 18 tiles below extend the grid from the route corridor to the whole campus,
+    # so build-twin can georeference every building against lidar, not just the 153
+    # footprints the original six tiles covered. Tile names are the NOAA 2023
+    # Hawaii topobathy 500 m MGRS grid; the index is minmax_hi2022_..._m10331.csv.
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ220560.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ220565.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ220570.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ225560.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ225565.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ225570.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ230560.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ230565.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ230570.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ235565.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230127_4QFJ235570.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230218_4QFJ235555.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230218_4QFJ235560.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ220545.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ225545.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ230545.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ235545.copc.laz
+    - https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid12b/10331/blk_2/20230309_4QFJ235550.copc.laz
   # Surveyed ground from UH's campus map: every paved area, lawn, curb, wall, ramp and
   # stair tread as a polygon. Keys are the layer's SURFACE_TYPE values.
   landcover:

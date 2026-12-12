@@ -1,0 +1,7 @@
+# Stan Sheriff Center. Forced to lidar massing.
+#
+# The arena's floor plans are one enormous column-free volume whose plate fills the
+# whole sheet, so the plan fit has nothing to key on and lands on the footprint at an
+# arbitrary angle. The lidar sees the shape and the height correctly, which is what
+# matters for a building the rover only ever drives past.
+tier: "B"
