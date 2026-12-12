@@ -1,0 +1,20 @@
+id: nahiku_7
+name: Nahiku 7
+tier: C
+wall: '#b5a68c'
+trim: '#6b5a48'
+glass: '#3a4044'
+floors: 1
+roof: null
+windows: grid
+shading: lanai
+ground_floor: solid
+solid: true
+corridors: open
+confidence: high
+notes: 'Same portable type; outside walkway and ramp. Corridors: open (photo 1264C_01 shows a walkway outside
+  the wall, open to the air, so the glazing sits behind it.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1264C_01.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1264C.pdf

@@ -1,0 +1,22 @@
+id: magoon_soil_laboratory_nrem
+name: Magoon Soil Laboratory - NREM
+tier: C
+wall: '#e3dcc4'
+trim: '#bcb49a'
+glass: '#30363a'
+floors: 2
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Pale cream metal shed, ribbed siding, low-pitch metal roof, openings only where the work bays are. Corridors:
+  enclosed (photo 1010_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1010_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1010_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1010_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1010.pdf

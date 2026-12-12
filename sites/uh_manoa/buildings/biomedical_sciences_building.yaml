@@ -1,0 +1,23 @@
+id: biomedical_sciences_building
+name: Biomedical Sciences Building
+tier: C
+wall: '#9a8a68'
+trim: '#7a6e52'
+glass: '#2e3438'
+floors: 8
+roof: null
+windows: ribbon
+shading: lanai
+ground_floor: arcade
+solid: true
+corridors: open
+confidence: high
+notes: 'Ribbed tan concrete over an open breezeway through the middle, with open galleries above. Corridors: open
+  (photo 1172_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1172_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1172.pdf

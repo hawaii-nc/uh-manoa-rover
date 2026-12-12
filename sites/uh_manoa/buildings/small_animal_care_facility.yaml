@@ -1,0 +1,23 @@
+id: small_animal_care_facility
+name: Small Animal Care Facility
+tier: C
+wall: '#d6d2c8'
+trim: '#8a7a66'
+glass: '#9aa8ac'
+floors: 1
+roof: null
+windows: curtain
+shading: none
+ground_floor: storefront
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Aluminium-framed glazed storefront with obscured panes, tiled base, deep entry canopy. Corridors: enclosed
+  (photo 1032_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1032_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1032_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1032_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1032_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1032.pdf

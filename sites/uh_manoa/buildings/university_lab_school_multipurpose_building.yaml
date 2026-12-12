@@ -12,8 +12,10 @@ window_ratio: 0.3
 shading: none
 ground_floor: arcade
 confidence: medium
-notes: Tan hall with an open covered lanai along the front. Floor plans show 1 floor plus mezzanine.
+notes: 'Tan hall with an open covered lanai along the front. Floor plans show 1 floor plus mezzanine. Corridors:
+  open (photo 1187_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1187_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1187.pdf
+corridors: open

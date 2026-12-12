@@ -12,8 +12,10 @@ window_ratio: 0.55
 shading: fins
 ground_floor: solid
 confidence: medium
-notes: 1982. White concrete with vertical fins and dark windows. Floor plans show 9 floors plus mezzanine.
+notes: '1982. White concrete with vertical fins and dark windows. Floor plans show 9 floors plus mezzanine. Corridors:
+  enclosed (photo 1098_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1098_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1098.pdf
+corridors: enclosed

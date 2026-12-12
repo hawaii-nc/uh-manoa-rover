@@ -1,0 +1,23 @@
+id: duke_kahanamoku_aquatic_complex
+name: Duke Kahanamoku Aquatic Complex
+tier: C
+wall: '#d8d4c8'
+trim: '#2e4a3c'
+glass: '#32383c'
+floors: 3
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Cream walls under a dark green metal roof, with patterned screen panels. Corridors: enclosed (photo 1113_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1113_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1113_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1113_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1113_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1113.pdf

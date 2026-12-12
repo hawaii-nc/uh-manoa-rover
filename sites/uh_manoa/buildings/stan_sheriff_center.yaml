@@ -1,0 +1,22 @@
+id: stan_sheriff_center
+name: Stan Sheriff Center
+tier: C
+wall: '#d4d0c2'
+trim: '#6e6a58'
+glass: '#2e3438'
+floors: 3
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Arena: banded cream and olive drum wall under a shallow dome. Corridors: enclosed (photo 1118_01 shows
+  circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1118_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1118_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1118_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1118.pdf

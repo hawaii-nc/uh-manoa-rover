@@ -1,0 +1,23 @@
+id: maintenance_warehouse_hale_ukana
+name: Maintenance Warehouse (Hale Ukana)
+tier: C
+wall: '#bdb4a0'
+trim: '#8a7458'
+glass: '#8a9aa2'
+floors: 2
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Tan metal siding with roll-up doors and industrial sash. Corridors: enclosed (photo 1195_01 shows circulation
+  inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1195_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1195_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1195_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1195_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1195.pdf

@@ -12,9 +12,10 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 'Cream-yellow gymnasium: large blank walls with louvred vents near the top. Floor plans show 1
-  floor.'
+notes: 'Cream-yellow gymnasium: large blank walls with louvred vents near the top. Floor plans show 1 floor. Corridors:
+  enclosed (photo 1152_01 shows circulation inside, with no walkway outside the wall.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1152_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1152.pdf
+corridors: enclosed

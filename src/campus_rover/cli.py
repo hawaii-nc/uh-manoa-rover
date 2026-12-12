@@ -458,8 +458,9 @@ def cmd_build_twin(args) -> int:
         print(f"no building footprints at {ws.footprints_path}")
         print(f"  run: campus-rover fetch-layers --site {args.site}")
         return 1
-    if not ws.rasters_path.exists():
-        print(f"no lidar grids at {ws.rasters_path}")
+    from .twin.terrain import tiles as lidar_tiles
+    if not lidar_tiles(ws.root):
+        print(f"no lidar tiles in {ws.root / 'cache' / 'lidar'}")
         print(f"  run: campus-rover fetch-world-data --site {args.site}")
         return 1
     numbers = args.only or ws.numbers()

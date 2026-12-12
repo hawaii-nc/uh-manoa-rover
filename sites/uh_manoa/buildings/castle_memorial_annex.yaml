@@ -1,0 +1,22 @@
+id: castle_memorial_annex
+name: Castle Memorial Annex
+tier: C
+wall: '#d4ccb8'
+trim: '#8a7a62'
+glass: '#3a4044'
+floors: 1
+roof: null
+windows: grid
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Single-storey plantation annex with a covered entry porch on posts. Corridors: enclosed (photo 1080_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1080_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1080_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1080_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1080.pdf

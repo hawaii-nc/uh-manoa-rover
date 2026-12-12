@@ -12,9 +12,11 @@ window_ratio: 0.6
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1980 building in Korean palace style: green lattice walls, red columns and trim, dark tiled upturned
-  roof. Floor plans show 3 floors.'
+notes: '1980 building in Korean palace style: green lattice walls, red columns and trim, dark tiled upturned roof.
+  Floor plans show 3 floors. Corridors: enclosed (photo 1076_01 shows circulation inside, with the glazing in
+  the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1076_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1076.pdf
+corridors: enclosed

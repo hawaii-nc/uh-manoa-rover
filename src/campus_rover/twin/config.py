@@ -107,8 +107,19 @@ def merge(base: dict, over: dict) -> dict:
     return out
 
 
-def load(number: str, folder=None) -> dict:
-    """The settings for one building: `DEFAULTS` with the site's override on top."""
+def load(number: str, folder=None, buildings=None) -> dict:
+    """The settings for one building, in order of authority.
+
+    `DEFAULTS`, then what UH's photographs establish (the style sheets in
+    `sites/<site>/buildings/`, read by `evidence`), then the twin's own sheet for this
+    building. The twin sheet is last because it is written against the geometry the twin
+    actually produces, so it can correct a measurement the other sheet got wrong - but it
+    has to cite its own photograph to do so.
+    """
+    stack = dict(DEFAULTS)
+    if buildings:
+        from .evidence import overlay
+        stack = merge(stack, overlay(number, buildings))
     over: dict = {}
     if folder:
         for name in (f"{number}.yaml", f"{number}.yml", f"{number}.json"):
@@ -117,4 +128,4 @@ def load(number: str, folder=None) -> dict:
                 import yaml
                 over = yaml.safe_load(p.read_text()) or {}
                 break
-    return merge(DEFAULTS, over)
+    return merge(stack, over)

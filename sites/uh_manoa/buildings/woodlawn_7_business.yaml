@@ -1,0 +1,22 @@
+id: woodlawn_7_business
+name: Woodlawn 7 - Business
+tier: C
+wall: '#bfb9a8'
+trim: '#a8a294'
+glass: '#3a4044'
+floors: 1
+roof: null
+windows: ribbon
+shading: lanai
+ground_floor: arcade
+solid: true
+corridors: open
+confidence: high
+notes: 'Raised clear of the ground on posts, with an open walkway along the long face. Corridors: open (photo
+  1011G_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1011G_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1011G_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1011G_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1011G.pdf

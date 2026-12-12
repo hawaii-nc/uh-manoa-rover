@@ -12,8 +12,10 @@ window_ratio: 0.45
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 1961. Cream classroom block with patterned screen-block panels. Floor plans show 5 floors.
+notes: '1961. Cream classroom block with patterned screen-block panels. Floor plans show 5 floors. Corridors:
+  enclosed (photo 1167_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1167_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1167.pdf
+corridors: enclosed

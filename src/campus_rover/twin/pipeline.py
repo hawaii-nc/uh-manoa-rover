@@ -28,7 +28,7 @@ import numpy as np
 from shapely.ops import unary_union
 
 from . import build as build_stage
-from . import config, facade, place, sheets, stack, storeys
+from . import config, evidence, facade, place, sheets, stack, storeys
 from .data import jload, jsave, raster_poly
 
 MIN_CONTAINMENT = 0.80
@@ -77,11 +77,23 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
     entry = footprints[number]
     footprint = entry["geom"]
     status = dict(number=number, name=entry["name"], footprint_parts=entry["parts"])
-    cfg = config.load(number, ws.configs)
+    cfg = config.load(number, ws.configs, buildings=getattr(ws, "styles", None))
     out_dir = ws.dir(number)
     wanted = cfg.get("tier", "auto")
     tier = ("A" if ws.has_pdf(number) else "B") if wanted == "auto" else wanted
     status["tier_requested"] = tier
+    if cfg.get("evidence"):
+        status["evidence"] = {k: cfg["evidence"].get(k) for k in ("sheet", "confidence")}
+    # The data rule: a plan is only used to build a building once a photograph has said
+    # whether its corridors are open to the air. The plan cannot say. Get it wrong and a
+    # whole glazed wall sits metres from where it belongs - at the plate edge instead of
+    # at the back of an open gallery - so this is refused rather than guessed.
+    if tier == "A" and wanted == "auto" and not evidence.corridors_known(cfg):
+        status["fallback"] = (
+            "lidar massing instead of the plan: no photograph says whether the "
+            "corridors are open to the air or enclosed, and the plan cannot say")
+        status["needs"] = "corridors"
+        tier = "B"
     origin = ws.frame()["origin"]
     pbr = ws.root / "cache" / "assets" / "pbr"
     pbr_dir = pbr if (pbr / "concrete_albedo.jpg").exists() else None
@@ -298,9 +310,9 @@ def summarise(ws, path=None) -> dict:
         s = jload(d)
         if s:
             rows.append(s)
-    keys = ["number", "name", "status", "tier", "fallback", "why", "containment",
-            "coverage", "fit_iou", "lidar_iou", "lidar_iou_footprint", "levels",
-            "theta", "north", "north_dev", "doors", "seconds"]
+    keys = ["number", "name", "status", "tier", "needs", "fallback", "why",
+            "containment", "coverage", "fit_iou", "lidar_iou", "lidar_iou_footprint",
+            "levels", "theta", "north", "north_dev", "doors", "seconds"]
     target = Path(path or ws.out / "status.csv")
     with open(target, "w", newline="") as f:
         w = csv.DictWriter(f, keys, extrasaction="ignore")

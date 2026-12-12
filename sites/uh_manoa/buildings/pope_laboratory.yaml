@@ -1,0 +1,23 @@
+id: pope_laboratory
+name: Pope Laboratory
+tier: C
+wall: '#b8a878'
+trim: '#96875e'
+glass: '#2e3438'
+floors: 1
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Tan panelled walls with a flat parapet and a recessed entry. Corridors: enclosed (photo 1169_01 shows
+  circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1169_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1169_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1169_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1169_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1169.pdf

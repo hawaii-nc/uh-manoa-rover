@@ -539,3 +539,145 @@ def test_the_gallery_ceiling_is_wound_downward():
     facade.gallery(spec, box(0, 0, 40, 2.0), plate, 4.0, 8.0,
                    cfg(gallery=True)["facade"], mats)
     assert _winding_z(spec, facade.SOFFIT) < -0.3
+
+
+# --------------------------------------------------------------- photo evidence + gate
+
+def _sheet(**over):
+    base = dict(id="x", name="X", sources=["https://map.hawaii.edu/images/MA/"
+                                           "building_images/1234_01.jpg"])
+    base.update(over)
+    return base
+
+
+def test_evidence_resolves_the_building_number_from_a_cited_url():
+    from campus_rover.twin import evidence
+    assert evidence.number_of(_sheet()) == "1234"
+    assert evidence.number_of(_sheet(sources=[
+        "https://manoa.hawaii.edu/planning/Public/PDF/1046U.pdf"])) == "1046U"
+    # several photographs of the SAME building still name one building
+    assert evidence.number_of(_sheet(sources=[
+        "https://map.hawaii.edu/images/MA/building_images/1163_01.jpg",
+        "https://map.hawaii.edu/images/MA/building_images/1163_04.jpg"])) == "1163"
+
+
+def test_evidence_refuses_a_sheet_that_names_no_single_building():
+    from campus_rover.twin import evidence
+    assert evidence.number_of(_sheet(sources=[])) is None
+    assert evidence.number_of(_sheet(sources=["UH campus map"])) is None
+    assert evidence.number_of(_sheet(sources=[
+        "https://manoa.hawaii.edu/planning/Public/PDF/1016.pdf",
+        "https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf"])) is None
+
+
+def test_open_corridors_turn_the_gallery_on_and_enclosed_leave_it_off():
+    from campus_rover.twin import evidence
+    assert evidence.read_sheet(_sheet(corridors="open"))["gallery"] is True
+    assert evidence.read_sheet(_sheet(corridors="enclosed"))["gallery"] is False
+    # anything that is not one of the two answers is no evidence at all
+    for bad in (None, "", "unknown", "partly", True):
+        assert "corridors" not in evidence.read_sheet(_sheet(corridors=bad))
+
+
+def test_a_measured_bay_becomes_an_opening_and_a_pier_in_feet():
+    from campus_rover.twin import evidence
+    got = evidence.read_sheet(_sheet(bay_m=3.0, window_ratio=0.5))["facade"]
+    # a bay is one opening plus one pier, so they add back up to the bay
+    assert got["module_ft"] + got["pier_ft"] == pytest.approx(3.0 / 0.3048, rel=1e-3)
+    assert got["module_ft"] == pytest.approx(got["pier_ft"], rel=1e-3)
+    assert got["bay_source"] == "photo"
+    # a ratio outside 5-95% would make a pier or an opening of nothing
+    wide = evidence.read_sheet(_sheet(bay_m=3.0, window_ratio=1.0))["facade"]
+    assert wide["pier_ft"] > 0.0
+
+
+def test_a_sheet_with_no_measured_bay_leaves_the_named_assumption_alone():
+    from campus_rover.twin import evidence
+    assert "facade" not in evidence.read_sheet(_sheet())
+    assert "facade" not in evidence.read_sheet(_sheet(bay_m=0, window_ratio=0.5))
+
+
+def test_only_six_figure_hex_colours_are_taken_as_measured():
+    from campus_rover.twin import evidence
+    got = evidence.read_sheet(_sheet(wall="#aabbcc", glass="teal", trim="#123456"))
+    assert got["materials"]["wall"] == "#AABBCC"
+    assert "glass" not in got["materials"]
+    assert got["materials"]["roof_parapet"] == "#123456"
+
+
+def test_corridors_known_is_what_the_pipeline_gates_on(tmp_path):
+    from campus_rover.twin import config, evidence
+    assert not evidence.corridors_known(config.DEFAULTS)
+    for answer, expect in (("open", True), ("enclosed", True), (None, False)):
+        cfg = config.merge(config.DEFAULTS, {"facade": {"corridors": answer}})
+        assert evidence.corridors_known(cfg) is expect
+
+
+def test_the_twin_sheet_outranks_the_photo_sheet_but_not_the_other_way(tmp_path):
+    import yaml
+
+    from campus_rover.twin import config
+    styles = tmp_path / "buildings"
+    styles.mkdir()
+    (styles / "a.yaml").write_text(yaml.safe_dump(_sheet(
+        wall="#111111", glass="#222222", bay_m=3.0, window_ratio=0.5, corridors="open")))
+    twin = tmp_path / "twin"
+    twin.mkdir()
+    (twin / "1234.yaml").write_text(yaml.safe_dump(
+        {"materials": {"wall": "#999999"}, "facade": {"module_ft": 7.5}}))
+
+    cfg = config.load("1234", twin, buildings=styles)
+    assert cfg["materials"]["wall"] == "#999999"      # the twin sheet corrects the colour
+    assert cfg["materials"]["glass"] == "#222222"     # and leaves the rest of the photo's
+    assert cfg["facade"]["module_ft"] == 7.5          # the twin sheet's bay wins
+    assert cfg["facade"]["corridors"] == "open"       # the photo still answers the gate
+    # a building with no sheet at all keeps the defaults, and fails the gate
+    plain = config.load("9999", twin, buildings=styles)
+    assert plain["materials"]["wall"] == config.DEFAULTS["materials"]["wall"]
+    assert "corridors" not in plain.get("facade", {})
+
+
+def test_no_uh_sheet_describes_glazing_on_a_wall_it_says_has_none():
+    """A sheet's prose has to match its own fields.
+
+    The corridor readings were written from UH's photographs in bulk, and the sentence
+    that records one says where the glazing sits. On a wall the same sheet says carries
+    no windows, that sentence would be inventing them - which is the thing the data rule
+    exists to stop. Cheap to check, so check it.
+    """
+    from campus_rover.site import load_site
+    from campus_rover.style import load_styles
+
+    styles = load_styles(load_site("uh_manoa").root / "buildings")
+    blank = [s for s in styles.values() if s.windows == "none"]
+    assert blank, "expected some UH buildings with no windows on the photographed face"
+    # "glazing" only ever appears in these sheets as an assertion that there is some;
+    # "windowless" says the opposite and is fine, so match on the one word.
+    bad = [s.id for s in blank if "glazing" in s.notes.lower()]
+    assert not bad, f"these sheets say windows: none but describe glazing: {bad}"
+
+
+def test_every_uh_building_with_a_plan_has_been_looked_at():
+    """The gate only lets a plan through once a photograph has answered the corridors
+    question, so every building UH publishes a plan for needs that answer recorded."""
+    from campus_rover.site import load_site
+    from campus_rover.style import load_styles
+    from campus_rover.twin import evidence
+
+    site = load_site("uh_manoa")
+    styles = load_styles(site.root / "buildings")
+    by_number = {}
+    for s in styles.values():
+        n = evidence.number_of({"sources": s.sources})
+        if n:
+            by_number[n] = s
+    plans = {p.stem for p in (site.root / "cache" / "floorplans").glob("*.pdf")}
+    if not plans:                      # the plans are cached, not committed
+        pytest.skip("no floor plans cached")
+    # `solid: false` marks something that is not a building at all - a court, an
+    # amphitheatre. The terrain already has its shape and no plan is used, so there is
+    # no corridor to read.
+    missing = sorted(n for n in plans
+                     if n not in by_number
+                     or (by_number[n].solid and not by_number[n].corridors))
+    assert not missing, f"no corridor reading for: {missing}"

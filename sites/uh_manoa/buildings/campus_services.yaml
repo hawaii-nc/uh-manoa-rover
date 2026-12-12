@@ -1,0 +1,23 @@
+id: campus_services
+name: Campus Services
+tier: C
+wall: '#e0d8a8'
+trim: '#3e6a4a'
+glass: '#3a4044'
+floors: 2
+roof: null
+windows: grid
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Pale yellow walls between green-painted pilasters, on a lava rock base. Corridors: enclosed (photo 1188_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1188_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1188_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1188_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1188_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1188.pdf

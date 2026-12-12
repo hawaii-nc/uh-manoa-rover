@@ -12,8 +12,10 @@ window_ratio: 0.7
 shading: eyebrows
 ground_floor: arcade
 confidence: medium
-notes: 1975. Low grey concrete with glass gallery walls around a garden court. Floor plans show 4 floors.
+notes: '1975. Low grey concrete with glass gallery walls around a garden court. Floor plans show 4 floors. Corridors:
+  enclosed (photo 1049_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1049_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf
+corridors: enclosed

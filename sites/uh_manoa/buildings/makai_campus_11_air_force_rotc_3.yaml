@@ -1,0 +1,23 @@
+id: makai_campus_11_air_force_rotc_3
+name: Makai Campus 11 - Air Force ROTC 3
+tier: C
+wall: '#e6e4de'
+trim: '#2e4a66'
+glass: '#3a4044'
+floors: 1
+roof: null
+windows: grid
+shading: lanai
+ground_floor: solid
+solid: true
+corridors: open
+confidence: medium
+notes: 'White walls, blue trim, raised on posts with an outside deck. Corridors: open (photo 1108P_01 shows a
+  walkway outside the wall, open to the air, so the glazing sits behind it.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1108P_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108P_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108P_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108P_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1108P.pdf

@@ -12,9 +12,11 @@ window_ratio: 0.45
 shading: none
 ground_floor: solid
 confidence: high
-notes: '1922 neoclassical: pale cream walls, green window frames, columned entry up a flight of steps.
-  Floor plans show 2 floors plus basement.'
+notes: '1922 neoclassical: pale cream walls, green window frames, columned entry up a flight of steps. Floor plans
+  show 2 floors plus basement. Corridors: enclosed (photo 1015_01 shows circulation inside, with the glazing in
+  the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1015_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1015.pdf
+corridors: enclosed

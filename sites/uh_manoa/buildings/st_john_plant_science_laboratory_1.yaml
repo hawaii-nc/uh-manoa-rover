@@ -1,0 +1,23 @@
+id: st_john_plant_science_laboratory_1
+name: St. John Plant Science Laboratory 1
+tier: C
+wall: '#d8d0bc'
+trim: '#bdb4a0'
+glass: '#3a4044'
+floors: 7
+roof: null
+windows: grid
+shading: none
+ground_floor: storefront
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Cream concrete with punched windows over spandrels; glazed entry at the base. Corridors: enclosed (photo
+  1198A_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1198A_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1198A_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1198A_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1198A_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1198A.pdf

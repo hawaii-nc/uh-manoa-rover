@@ -12,9 +12,11 @@ window_ratio: 0.5
 shading: fins
 ground_floor: arcade
 confidence: medium
-notes: 1969. Cream with close vertical fins and a folded-concrete entry canopy. Floor plans show 6 floors
-  plus basement and mezzanine.
+notes: '1969. Cream with close vertical fins and a folded-concrete entry canopy. Floor plans show 6 floors plus
+  basement and mezzanine. Corridors: enclosed (photo 1175_01 shows circulation inside, with the glazing in the
+  outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1175_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1175.pdf
+corridors: enclosed

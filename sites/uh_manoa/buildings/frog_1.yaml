@@ -1,0 +1,21 @@
+id: frog_1
+name: Frog 1
+tier: C
+wall: '#cfc8ba'
+trim: '#b0a89a'
+glass: '#4a5a62'
+floors: 1
+roof: null
+windows: curtain
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Greige stucco under shed roofs, clerestory strips, glazed corner entry. Corridors: enclosed (photo 1257A_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1257A_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1257A_02.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1257A.pdf

@@ -1,0 +1,23 @@
+id: agricultural_science_building
+name: Agricultural Science Building
+tier: C
+wall: '#beb6a4'
+trim: '#a89e8a'
+glass: '#3a4448'
+floors: 5
+roof: null
+windows: ribbon
+shading: none
+ground_floor: arcade
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Exposed-aggregate piers over a recessed glazed ground floor; ribbon glazing above in the wall plane. Corridors:
+  enclosed (photo 1210_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1210_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1210_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1210_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1210_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1210.pdf

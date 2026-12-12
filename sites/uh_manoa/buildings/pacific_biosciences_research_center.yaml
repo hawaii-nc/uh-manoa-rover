@@ -1,0 +1,22 @@
+id: pacific_biosciences_research_center
+name: Pacific Biosciences Research Center
+tier: C
+wall: '#cfc6b0'
+trim: '#a89878'
+glass: '#3a4044'
+floors: 2
+roof: null
+windows: ribbon
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Beige block and concrete, louvred ribbon windows, deep eave on exposed beams. Corridors: enclosed (photo
+  1121_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1121_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1121_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1121_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1121.pdf

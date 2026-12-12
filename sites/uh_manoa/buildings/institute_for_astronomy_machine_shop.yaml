@@ -1,0 +1,23 @@
+id: institute_for_astronomy_machine_shop
+name: Institute for Astronomy - Machine Shop
+tier: C
+wall: '#a8a7a4'
+trim: '#8e8d8a'
+glass: '#5a5e62'
+floors: 2
+roof: null
+windows: none
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: high
+notes: 'Grey precast concrete, two roll-up shop doors, no windows on this face. Corridors: enclosed (photo 1012A_01
+  shows a closed shop volume with roll-up doors and no windows on this face; there is no walkway outside the wall.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1012A_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012A_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012A_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012A_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1012A.pdf

@@ -1,0 +1,23 @@
+id: institute_for_astronomy_laboratory_and_offices
+name: Institute for Astronomy - Laboratory and Offices
+tier: C
+wall: '#d5d2ca'
+trim: '#bdbab2'
+glass: '#2a2e33'
+floors: 3
+roof: null
+windows: ribbon
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Same precast family as the Administration building; glazing is in the wall plane. Corridors: enclosed
+  (photo 1012C_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1012C_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012C_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012C_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1012C_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1012C.pdf

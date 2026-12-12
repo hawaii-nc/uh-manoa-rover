@@ -1,0 +1,23 @@
+id: army_rotc_1
+name: Army ROTC 1
+tier: C
+wall: '#e2ded4'
+trim: '#8a8276'
+glass: '#2e3438'
+floors: 1
+roof: null
+windows: grid
+shading: lanai
+ground_floor: solid
+solid: true
+corridors: open
+confidence: high
+notes: 'Doors open straight onto a railed outside walkway under the roof overhang. Corridors: open (photo 1108C_01
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1108C_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108C_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108C_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108C_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1108C.pdf

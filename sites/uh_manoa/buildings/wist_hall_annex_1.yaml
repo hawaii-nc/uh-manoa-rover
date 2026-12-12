@@ -1,0 +1,23 @@
+id: wist_hall_annex_1
+name: Wist Hall Annex 1
+tier: C
+wall: '#dcd6c4'
+trim: '#6b5a48'
+glass: '#3a4044'
+floors: 1
+roof: null
+windows: grid
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Single-storey cream stucco under a brown shingled hip roof. Corridors: enclosed (photo 1040_01 shows circulation
+  inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1040_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1040_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1040_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1040_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1040.pdf

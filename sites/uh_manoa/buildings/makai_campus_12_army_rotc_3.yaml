@@ -1,0 +1,22 @@
+id: makai_campus_12_army_rotc_3
+name: Makai Campus 12 - Army ROTC 3
+tier: C            # distance from route AB, measured: 573.8 m
+wall: '#d8d4c8'
+trim: '#8a8276'
+glass: '#2e3438'
+floors: 1  # UH Planning sheets 1108Q-100..1108Q-100
+roof: null              # lightness measured from the lidar roof returns
+windows: ribbon
+shading: lanai
+ground_floor: solid
+solid: true
+corridors: open
+confidence: high
+notes: >-
+  The photograph looks down the corridor itself: it is outside, roofed, railed on one side, with doors off it.
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1108Q_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108Q_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1108Q_03.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1108Q.pdf

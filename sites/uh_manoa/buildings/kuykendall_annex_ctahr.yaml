@@ -12,8 +12,10 @@ window_ratio: 0.6
 shading: none
 ground_floor: solid
 confidence: medium
-notes: Brown raised wooden annex with dark window bands. Floor plans show 1 floor.
+notes: 'Brown raised wooden annex with dark window bands. Floor plans show 1 floor. Corridors: open (photo 1125_01
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1125_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1125.pdf
+corridors: open

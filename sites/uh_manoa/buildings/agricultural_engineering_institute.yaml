@@ -1,0 +1,21 @@
+id: agricultural_engineering_institute
+name: Agricultural Engineering Institute
+tier: C
+wall: '#cfcabc'
+trim: '#6e6a5e'
+glass: '#2e3438'
+floors: 1
+roof: null
+windows: slit
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Pale concrete with a flat parapet and narrow vertical windows; a lava rock wall stands clear of the base.
+  Corridors: enclosed (photo 1088_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1088_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1088_02.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1088.pdf

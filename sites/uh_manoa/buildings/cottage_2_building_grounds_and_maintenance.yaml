@@ -1,0 +1,21 @@
+id: cottage_2_building_grounds_and_maintenance
+name: Cottage 2 - Building Grounds and Maintenance
+tier: C
+wall: '#d8b8be'
+trim: '#e8e4dc'
+glass: '#3a4448'
+floors: 1
+roof: null
+windows: grid
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Single-storey plantation cottage: mauve board walls, white trim, brown hip roof, windows in a plain grid.
+  Corridors: enclosed (photo 1003B_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1003B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1003B_02.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1003B.pdf

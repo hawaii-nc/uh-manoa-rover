@@ -1,0 +1,21 @@
+id: biophysics_lab_pbrc_warehouse
+name: Biophysics Lab (PBRC) - Warehouse
+tier: C
+wall: '#bcae9e'
+trim: '#d8d2c4'
+glass: '#8a9aa2'
+floors: 2
+roof: null
+windows: grid
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Tan block below, cream panels and industrial sash above, roll-up doors. Corridors: enclosed (photo 1195C_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1195C_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1195C_02.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1195C.pdf

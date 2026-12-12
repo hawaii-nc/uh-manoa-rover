@@ -1,0 +1,158 @@
+"""What UH's own photographs establish about a building, for the twin to build from.
+
+The repo already carries 97 style sheets in `sites/<site>/buildings/`, each written from
+UH's campus-map photographs and citing them. They hold the things a floor plan cannot
+say: the colour of the walls, how wide a structural bay is, how much of it is glass,
+whether the ground floor is an arcade - and, for some, whether the corridors are open to
+the air or enclosed.
+
+The twin needs exactly those. This reads them, resolves each sheet to the building number
+the twin keys on, and hands over only the fields that are backed by a cited photograph.
+
+Why the twin does not simply trust its own defaults: a plan draws rooms, not openings, so
+the bay rhythm in `config.DEFAULTS` is a named assumption. Where a sheet measured one off
+a photograph, the measurement wins. And where no photograph says how the corridors work,
+the plan is not used at all (see `pipeline`): an open gallery puts the glazed wall at the
+back of a walkway, metres from where the plan's outline sits, and guessing it wrong moves
+a whole facade.
+
+Sheets live in git; UH's photographs do not (`fetch-photos` caches them, and the data
+rule keeps them out of the repo). So this module reads the sheets, never the images.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+# A sheet names its building in the URLs it cites: the Space Inventory PDF
+# (.../PDF/1016.pdf) or a campus-map photograph (.../building_images/1016_01.jpg).
+_NUMBER = re.compile(r"/(?:PDF/|building_images/)([0-9]{4}[A-Z0-9]*?)(?:_[0-9]+)?\.(?:pdf|jpg)",
+                     re.IGNORECASE)
+
+# What a sheet's own vocabulary means for the twin's geometry.
+OPEN_GROUND = {"arcade"}            # ground floor on columns, not walled
+CORRIDORS = {"open", "enclosed"}    # the only two answers that count as evidence
+
+
+def number_of(sheet: dict) -> str | None:
+    """The building number a sheet cites, or None if its sources name no single one."""
+    found = {m.group(1) for s in (sheet.get("sources") or [])
+             for m in _NUMBER.finditer(str(s))}
+    return found.pop() if len(found) == 1 else None
+
+
+def _colour(value) -> str | None:
+    """A sheet colour as `#rrggbb`, or None if it is not one."""
+    if not isinstance(value, str):
+        return None
+    v = value.strip()
+    return v.upper() if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else None
+
+
+def read_sheet(sheet: dict) -> dict:
+    """The twin-shaped evidence in one style sheet. Only fields a photograph backs."""
+    out: dict = {"sources": list(sheet.get("sources") or []),
+                 "confidence": sheet.get("confidence")}
+
+    corridors = sheet.get("corridors")
+    if corridors in CORRIDORS:
+        out["corridors"] = corridors
+        # An open corridor is a gallery: the walkway is outside, the glazing behind it.
+        # Where it runs is still not guessed - `facade.gallery_bands` reads it off the
+        # plan's own NON fill. This only says that it is open.
+        out["gallery"] = corridors == "open"
+
+    materials = {}
+    for sheet_key, twin_key in (("wall", "wall"), ("glass", "glass")):
+        got = _colour(sheet.get(sheet_key))
+        if got:
+            materials[twin_key] = got
+    trim = _colour(sheet.get("trim"))
+    if trim:
+        # The sheets' "trim" is the pilasters, cornice and base - the twin's bands and
+        # parapet. The window frame is a different thing and is not measured here.
+        materials["roof_parapet"] = trim
+        materials["soffit"] = trim
+        materials["ground_wall"] = trim
+    if materials:
+        out["materials"] = materials
+
+    bay = sheet.get("bay_m")
+    ratio = sheet.get("window_ratio")
+    if isinstance(bay, (int, float)) and bay > 0 and isinstance(ratio, (int, float)):
+        # A bay is one opening plus one pier. The sheet measured the bay off a facade
+        # photograph and what share of it is glass, which is the rhythm the twin's
+        # `module_ft` / `pier_ft` default stands in for. In feet, as the twin keys on.
+        ratio = min(max(float(ratio), 0.05), 0.95)
+        out["facade"] = {"module_ft": round(bay * ratio / 0.3048, 2),
+                         "pier_ft": round(bay * (1.0 - ratio) / 0.3048, 2),
+                         "bay_source": "photo"}
+
+    if sheet.get("windows") == "none":
+        # A sheet that says the walls carry no windows: do not cut any.
+        out.setdefault("facade", {})["blank"] = True
+    if sheet.get("ground_floor") in OPEN_GROUND:
+        out.setdefault("facade", {})["open_ground"] = True
+    return out
+
+
+_CACHE: dict[str, dict[str, dict]] = {}
+
+
+def load(buildings_dir) -> dict[str, dict]:
+    """Every style sheet that resolves to one building, keyed by building number.
+
+    Cached: the pipeline asks once per building, and the sheets do not change mid-run.
+    """
+    import yaml
+
+    folder = Path(buildings_dir)
+    key = str(folder)
+    if key in _CACHE:
+        return _CACHE[key]
+    if not folder.is_dir():
+        return {}
+
+    out: dict[str, dict] = {}
+    for path in sorted(folder.glob("*.y*ml")):
+        try:
+            sheet = yaml.safe_load(path.read_text()) or {}
+        except Exception:          # a malformed sheet is not a reason to stop the build
+            continue
+        if not isinstance(sheet, dict):
+            continue
+        number = number_of(sheet)
+        if number:
+            got = read_sheet(sheet)
+            got["sheet"] = path.name
+            out[number] = got
+    _CACHE[key] = out
+    return out
+
+
+def overlay(number: str, buildings_dir) -> dict:
+    """The evidence for one building as a `config.merge` overlay (empty if there is none)."""
+    got = load(buildings_dir).get(number)
+    if not got:
+        return {}
+    over: dict = {}
+    for key in ("materials", "facade"):
+        if got.get(key):
+            over[key] = dict(got[key])
+    for key in ("corridors", "gallery"):
+        if key in got:
+            over.setdefault("facade", {})[key] = got[key]
+    if over:
+        over["evidence"] = {"sheet": got.get("sheet"), "confidence": got.get("confidence"),
+                            "sources": got.get("sources", [])}
+    return over
+
+
+def corridors_known(cfg: dict) -> bool:
+    """Whether a photograph has established how this building's corridors work.
+
+    The data rule: a plan is only used to build a building once this is answered, because
+    the plan itself cannot answer it.
+    """
+    return cfg.get("facade", {}).get("corridors") in CORRIDORS

@@ -1,0 +1,23 @@
+id: dole_street_parking_structure
+name: Dole Street Parking Structure
+tier: C
+wall: '#9a968e'
+trim: '#8a867e'
+glass: '#2e3438'
+floors: 4
+roof: null
+windows: none
+shading: lanai
+ground_floor: arcade
+solid: true
+corridors: open
+confidence: high
+notes: 'Open parking decks: every level is open to the air behind a spandrel beam. Corridors: open (photo 1134_01
+  shows parking decks open to the air at every level behind a spandrel beam; there is no enclosing wall.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1134_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1134_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1134_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1134_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1134.pdf

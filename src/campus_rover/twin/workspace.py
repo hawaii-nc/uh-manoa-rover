@@ -22,6 +22,7 @@ class Workspace:
     plans: Path                     # UH Planning PDFs, one per building number
     out: Path                       # cache/twin
     configs: Path                   # per-building fixes, in git
+    styles: Path                    # style sheets written from UH's photographs, in git
     ortho_dir: Path
     footprints_path: Path
     doors_path: Path
@@ -39,6 +40,7 @@ class Workspace:
             plans=root / "cache" / "floorplans",
             out=root / "cache" / "twin",
             configs=root / "twin",
+            styles=root / "buildings",
             ortho_dir=root / "cache" / "ortho",
             footprints_path=root / "cache" / "layers" / "buildings.geojson",
             doors_path=root / "cache" / "layers" / "automatic_doors.geojson",

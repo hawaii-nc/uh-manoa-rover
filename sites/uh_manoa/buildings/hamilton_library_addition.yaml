@@ -12,9 +12,10 @@ window_ratio: 0.6
 shading: fins
 ground_floor: storefront
 confidence: low
-notes: 2000. Grey metal panels and dark glass under a sloped roof edge. Floor plans show 6 floors plus
-  basement.
+notes: '2000. Grey metal panels and dark glass under a sloped roof edge. Floor plans show 6 floors plus basement.
+  Corridors: enclosed (photo 1199C_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1199C_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1199C.pdf
+corridors: enclosed

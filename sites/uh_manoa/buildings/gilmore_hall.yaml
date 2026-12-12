@@ -1,0 +1,23 @@
+id: gilmore_hall
+name: Gilmore Hall
+tier: C
+wall: '#e0dcd2'
+trim: '#c8c4ba'
+glass: '#2a3b4a'
+floors: 8
+roof: null
+windows: grid
+shading: none
+ground_floor: storefront
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'White concrete, square punched windows in chamfered reveals, glazed ground-floor entry. Corridors: enclosed
+  (photo 1089_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1089_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1089_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1089_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1089_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1089.pdf

@@ -1,0 +1,23 @@
+id: daniel_k_inouye_center_for_microbial_oceanography
+name: Daniel K. Inouye Center for Microbial Oceanography
+tier: C
+wall: '#c4a98a'
+trim: '#d8d4cc'
+glass: '#2e9a8e'
+floors: 3
+roof: null
+windows: curtain
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Tan block base under a teal glazed curtain wall with white mullions. Corridors: enclosed (photo 1172B_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1172B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1172B.pdf

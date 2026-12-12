@@ -12,9 +12,10 @@ window_ratio: 0.6
 shading: eyebrows
 ground_floor: solid
 confidence: medium
-notes: '1957 dormitory: cream with maroon accents and dark window bands. Floor plans show 4 floors plus
-  basement.'
+notes: '1957 dormitory: cream with maroon accents and dark window bands. Floor plans show 4 floors plus basement.
+  Corridors: enclosed (photo 1130_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1130_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1130.pdf
+corridors: enclosed

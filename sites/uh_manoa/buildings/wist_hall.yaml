@@ -12,8 +12,10 @@ window_ratio: 0.4
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 1930. White walls, red-brown tile roof, arched entry. Floor plans show 2 floors.
+notes: '1930. White walls, red-brown tile roof, arched entry. Floor plans show 2 floors. Corridors: enclosed (photo
+  1039_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1039_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1039.pdf
+corridors: enclosed

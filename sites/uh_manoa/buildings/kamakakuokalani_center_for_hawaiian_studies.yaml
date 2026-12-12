@@ -1,0 +1,23 @@
+id: kamakakuokalani_center_for_hawaiian_studies
+name: Kamakakuokalani Center for Hawaiian Studies
+tier: C
+wall: '#6b6358'
+trim: '#a5763f'
+glass: '#2e3a3e'
+floors: 2
+roof: null
+windows: ribbon
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: high
+notes: 'Lava rock walls and clerestory glazing under twin copper-clad pyramidal roofs. Corridors: enclosed (photo
+  1131_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1131_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1131_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1131_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1131_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1131.pdf

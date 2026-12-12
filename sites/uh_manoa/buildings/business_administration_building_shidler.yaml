@@ -12,8 +12,10 @@ window_ratio: 0.25
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1971 exposed concrete: large blank walls, few narrow windows. Floor plans show 6 floors.'
+notes: '1971 exposed concrete: large blank walls, few narrow windows. Floor plans show 6 floors. Corridors: enclosed
+  (photo 1017_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1017_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1017.pdf
+corridors: enclosed

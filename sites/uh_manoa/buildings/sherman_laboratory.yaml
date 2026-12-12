@@ -1,0 +1,23 @@
+id: sherman_laboratory
+name: Sherman Laboratory
+tier: C
+wall: '#d2cec6'
+trim: '#b4b0a8'
+glass: '#2e3438'
+floors: 3
+roof: null
+windows: grid
+shading: none
+ground_floor: arcade
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Pale precast panels with small punched windows over an open undercroft at ground level. Corridors: enclosed
+  (photo 1090_01 shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1090_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1090_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1090_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1090_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1090.pdf
