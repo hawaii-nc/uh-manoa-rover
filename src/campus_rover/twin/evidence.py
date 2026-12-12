@@ -123,12 +123,35 @@ def load(buildings_dir) -> dict[str, dict]:
         if not isinstance(sheet, dict):
             continue
         number = number_of(sheet)
-        if number:
-            got = read_sheet(sheet)
-            got["sheet"] = path.name
+        if not number:
+            continue
+        got = read_sheet(sheet)
+        got["sheet"] = path.name
+        have = out.get(number)
+        if have is None:
+            out[number] = got
+            continue
+        # UH's footprint layer splits some buildings into several polygons that share one
+        # number, and each gets its own sheet ("Part of Everly Hall: ..."). They describe
+        # the same building, so the fuller sheet wins - but a straight disagreement about
+        # how the corridors work is a contradiction, not a detail, and the twin must not
+        # pick one at random.
+        if (have.get("corridors") and got.get("corridors")
+                and have["corridors"] != got["corridors"]):
+            raise ValueError(
+                f"{have['sheet']} and {got['sheet']} both describe building {number} "
+                f"but disagree: corridors {have['corridors']!r} vs {got['corridors']!r}")
+        if _weight(got) > _weight(have):
             out[number] = got
     _CACHE[key] = out
     return out
+
+
+def _weight(got: dict) -> tuple:
+    """How much a sheet actually establishes, for picking between sheets of one building."""
+    return (bool(got.get("corridors")), len(got.get("materials") or {}),
+            len(got.get("facade") or {}), len(got.get("sources") or []),
+            got.get("sheet", ""))
 
 
 def overlay(number: str, buildings_dir) -> dict:

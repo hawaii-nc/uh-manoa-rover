@@ -703,3 +703,78 @@ def test_cached_lists_only_real_photos_in_uh_order(tmp_path):
     got = [p.name for p in photos.cached(tmp_path, "1163")]
     assert got == ["1163_01.jpg", "1163_02.jpg"]
     assert photos.cached(tmp_path, "1111") == []
+
+
+def test_a_face_the_sheet_says_has_no_windows_gets_none_cut_into_it():
+    """`windows: none` is a photograph saying there is nothing to cut.
+
+    Without this the generator laid the default bay rhythm onto a parking deck and gave
+    it glazed windows with frames and reveals.
+    """
+    from campus_rover.twin import config
+
+    plate = box(0, 0, 20, 12)
+    mats = names()
+
+    def build(**over):
+        cfg = config.merge(config.DEFAULTS, {"facade": over})
+        spec = facade.Spec()
+        facade.wall(spec, plate, 0.0, 0.0, 4.0, cfg, mats, facade.WALL)
+        return {m.kind for m in spec.meshes.values() if m.faces}
+
+    glazed = build()
+    assert {facade.GLASS, facade.FRAME, facade.REVEAL} <= glazed
+
+    solid = build(blank=True)
+    assert facade.GLASS not in solid, "a blank face must carry no glass"
+    assert facade.FRAME not in solid and facade.REVEAL not in solid
+    assert facade.WALL in solid, "a blank enclosed face is a solid wall"
+
+    deck = build(blank=True, gallery=True)
+    assert facade.GLASS not in deck and facade.WALL not in deck, \
+        "an open deck is a spandrel beam with nothing above it"
+    assert facade.BAND in deck, "the spandrel is still built"
+
+
+def test_two_sheets_for_one_building_pick_the_fuller_one(tmp_path):
+    """UH's footprint layer splits some buildings into several polygons sharing a number,
+    and each polygon has its own sheet. They describe one building, so take the fuller."""
+    import yaml
+
+    from campus_rover.twin import evidence
+
+    d = tmp_path / "buildings"
+    d.mkdir()
+    (d / "a_thin.yaml").write_text(yaml.safe_dump(_sheet(
+        sources=["https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf"])))
+    (d / "b_full.yaml").write_text(yaml.safe_dump(_sheet(
+        corridors="open", wall="#abcdef",
+        sources=["https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf"])))
+    got = evidence.load(d)
+    assert got["1192"]["sheet"] == "b_full.yaml"
+    assert got["1192"]["corridors"] == "open"
+
+
+def test_two_sheets_that_disagree_about_the_corridors_are_refused(tmp_path):
+    """Picking one at random would build a facade metres from where it belongs."""
+    import yaml
+
+    from campus_rover.twin import evidence
+
+    d = tmp_path / "buildings"
+    d.mkdir()
+    for stem, answer in (("a", "open"), ("b", "enclosed")):
+        (d / f"{stem}.yaml").write_text(yaml.safe_dump(_sheet(
+            corridors=answer,
+            sources=["https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf"])))
+    with pytest.raises(ValueError, match="disagree"):
+        evidence.load(d)
+
+
+def test_the_sites_own_sheets_do_not_contradict_each_other():
+    from campus_rover.site import load_site
+    from campus_rover.twin import evidence
+
+    evidence._CACHE.clear()
+    got = evidence.load(load_site("uh_manoa").root / "buildings")
+    assert len(got) > 140

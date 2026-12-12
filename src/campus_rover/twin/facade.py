@@ -316,7 +316,14 @@ def wall(spec: Spec, geom, z_base: float, z_floor: float, z_top: float,
         return
     z_sill = min(z_floor + sill, z_top - 0.05)
     z_head = max(z_top - head, z_sill + 0.05)
-    glazed = z_head - z_sill >= MIN_BAND_M
+    # `blank` is the sheet saying this face carries no windows at all (a shop, a
+    # warehouse, an auditorium, a parking deck). Cutting the default bay rhythm into it
+    # would invent openings the photograph says are not there.
+    blank = bool(f.get("blank"))
+    # ... and a blank face whose corridors are open is an open deck: a spandrel beam at
+    # each level with nothing above it, not a solid wall. Both facts come off the sheet.
+    open_deck = blank and bool(f.get("gallery"))
+    glazed = (z_head - z_sill >= MIN_BAND_M) and not blank
 
     ring = geom.difference(geom.buffer(-thick, join_style=2))
     out_ring = geom.buffer(band_proj, join_style=2)
@@ -330,6 +337,8 @@ def wall(spec: Spec, geom, z_base: float, z_floor: float, z_top: float,
                z_base, z_sill, cap="top")
     if glazed:
         spec.prism(BAND, materials[BAND], band_ring, z_head, z_top, cap="none")
+    elif open_deck:
+        return                      # the spandrel is the whole wall; the deck is open
     else:
         spec.prism(wall_mat, materials[wall_mat], ring, z_sill, z_top, cap="top")
         return
