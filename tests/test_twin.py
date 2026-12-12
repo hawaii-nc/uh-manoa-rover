@@ -383,3 +383,121 @@ def test_glb_reader_refuses_a_file_that_is_not_one(tmp_path):
     path.write_bytes(b"not a gltf file at all")
     with pytest.raises(ValueError, match="not a GLB"):
         read_glb(path)
+
+
+# ------------------------------------------------------------------- the QA gates
+
+
+def _gate(containment, coverage, fit, lidar, lidar_h):
+    """The accept rule in pipeline.run_one, as a function of the evidence alone."""
+    from campus_rover.twin import pipeline as pl
+
+    strong = fit >= pl.STRONG_FIT_IOU
+    held = containment >= pl.MIN_CONTAINMENT or (
+        containment >= pl.SOFT_CONTAINMENT and strong)
+    fills = coverage >= pl.MIN_COVERAGE
+    low = lidar_h < pl.LOW_BUILDING_M
+    agrees = lidar >= pl.MIN_LIDAR_IOU or strong or low
+    return held and fills and agrees
+
+
+def test_a_plainly_good_fit_passes():
+    assert _gate(0.98, 0.95, 0.97, 0.83, 20.4)          # Holmes Hall
+
+
+def test_a_plainly_bad_fit_is_refused():
+    assert not _gate(0.45, 0.29, 0.20, 0.19, 8.0)       # Krauss Hall PRI
+    assert not _gate(0.69, 0.37, 0.31, 0.27, 7.0)       # Music Complex Phase I
+
+
+def test_a_hairline_containment_miss_is_rescued_only_by_a_strong_fit():
+    assert _gate(0.79, 0.72, 0.77, 0.77, 9.0)           # Krauss Annex 7
+    # the same containment with a weak fit stays refused
+    assert not _gate(0.79, 0.72, 0.60, 0.77, 9.0)
+    # and a containment well under the soft bar is never rescued
+    assert not _gate(0.64, 0.67, 0.90, 0.90, 9.0)
+
+
+def test_lidar_cannot_veto_a_building_it_cannot_resolve():
+    """The mask is nDSM > 2.5 m, so a low building scores badly however well it sits."""
+    assert _gate(0.98, 1.00, 0.73, 0.48, 4.2)           # one storey, under canopy
+    # the same numbers on something tall enough to judge are refused
+    assert not _gate(0.98, 1.00, 0.73, 0.48, 18.0)
+
+
+def test_coverage_is_never_waived():
+    """Containment alone passes a plan that fitted a corner of the footprint."""
+    assert not _gate(1.00, 0.20, 0.95, 0.95, 20.0)
+
+
+# ---------------------------------------------------------------- roofs from lidar
+
+
+class _Grid:
+    """A small north-up grid with one bright roof patch and a dark one beside it."""
+
+    x0, y1, res = 0.0, 40.0, 0.5
+
+    def __init__(self):
+        rows, cols = 80, 80
+        self.ndsm = np.zeros((rows, cols), np.float32)
+        self.ndsm[20:60, 20:60] = 9.0
+        self.roof_i = np.full((rows, cols), np.nan, np.float32)
+        self.roof_i[20:60, 20:40] = 40000.0            # a bright roof half
+        self.roof_i[20:60, 40:60] = 9000.0             # and a dark one
+        self.dtm = np.zeros((rows, cols), np.float32)
+
+    @property
+    def shape(self):
+        return self.ndsm.shape
+
+    def window(self, x0, y0, x1, y1):
+        from campus_rover.twin.data import Grids
+        return Grids.window(self, x0, y0, x1, y1)
+
+    def roof_mask(self, geom, min_h=2.5):
+        return self.ndsm > min_h
+
+
+def test_a_roof_texture_comes_out_of_the_lidar_when_there_is_no_aerial():
+    from campus_rover.twin.build import lidar_roof_crop
+
+    img, bbox = lidar_roof_crop(box(10, 10, 30, 30), _Grid(), pad=2.0, upscale=1)
+    assert img is not None and img.ndim == 3 and img.shape[2] == 3
+    x0, y0, x1, y1 = bbox
+    assert x0 <= 8.0 and x1 >= 32.0 and y0 <= 8.0 and y1 >= 32.0
+    # the two roof materials must stay apart, and nothing may clip to pure black/white
+    assert img.min() > 0 and img.max() < 255
+    assert int(img.max()) - int(img.min()) > 40
+
+
+def test_no_roof_texture_without_lidar_roof_returns():
+    from campus_rover.twin.build import lidar_roof_crop
+
+    grid = _Grid()
+    grid.roof_i = None
+    assert lidar_roof_crop(box(10, 10, 30, 30), grid) == (None, None)
+
+    blank = _Grid()
+    blank.roof_i = np.full(blank.shape, np.nan, np.float32)
+    assert lidar_roof_crop(box(10, 10, 30, 30), blank) == (None, None)
+
+
+def test_grids_carry_roof_intensity_when_the_rasters_have_it():
+    from campus_rover.twin.data import Grids
+
+    class Fake:
+        x0, y0, res = 0.0, 0.0, 0.5
+        dtm = np.zeros((4, 4), np.float32)
+        dsm_bldg = np.ones((4, 4), np.float32)
+        roof_intensity = np.arange(16, dtype=np.float32).reshape(4, 4)
+
+    g = Grids.from_rasters(Fake())
+    assert g.roof_i is not None
+    # flipped north-up like the rest, so the raster's last row is the grid's first
+    assert g.roof_i[0].tolist() == [12.0, 13.0, 14.0, 15.0]
+
+    class NoIntensity(Fake):
+        roof_intensity = None
+
+    assert Grids.from_rasters(NoIntensity()).roof_i is None

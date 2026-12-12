@@ -62,6 +62,7 @@ class Grids:
     dtm: np.ndarray
     dsm: np.ndarray
     ndsm: np.ndarray
+    roof_i: np.ndarray | None = None    # mean return strength off roofs, for texturing
 
     @classmethod
     def from_rasters(cls, rasters, shift_z: float = 0.0) -> Grids:
@@ -70,8 +71,11 @@ class Grids:
         dtm = np.flipud(np.asarray(rasters.dtm, dtype=np.float32)) + shift_z
         dsm = np.flipud(np.asarray(rasters.dsm_bldg, dtype=np.float32)) + shift_z
         ndsm = np.nan_to_num(dsm - dtm, nan=0.0)
+        roof_i = getattr(rasters, "roof_intensity", None)
+        if roof_i is not None:
+            roof_i = np.flipud(np.asarray(roof_i, dtype=np.float32))
         return cls(float(rasters.x0), float(rasters.y0) + rows * float(rasters.res),
-                   float(rasters.res), dtm, dsm, ndsm)
+                   float(rasters.res), dtm, dsm, ndsm, roof_i)
 
     @classmethod
     def load(cls, path, shift_z: float = 0.0) -> Grids:

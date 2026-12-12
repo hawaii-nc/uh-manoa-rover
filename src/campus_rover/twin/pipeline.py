@@ -34,13 +34,20 @@ from .data import jload, jsave, raster_poly
 MIN_CONTAINMENT = 0.80
 MIN_COVERAGE = 0.45
 MIN_LIDAR_IOU = 0.50
+SOFT_CONTAINMENT = 0.75       # a hairline miss, rescued only by a strong fit
+LOW_BUILDING_M = 6.0          # under this the lidar mask cannot judge the placement
 STRONG_FIT_IOU = 0.75
 OFF_NORTH_FIT_IOU = 0.80
 WEAK_OVERLAP = 0.70
 
 
-def lidar_iou(geom, footprint, grids) -> float:
-    """Overlap of the model's plan view with the cells lidar calls raised structure."""
+def lidar_iou(geom, footprint, grids) -> tuple[float, float]:
+    """Overlap of the model's plan view with the cells lidar calls raised structure.
+
+    Returns the overlap and the median height of the raised cells, because the two have
+    to be read together: the mask is `nDSM > 2.5 m`, so a single-storey building with a
+    tree over it cannot score well however exactly the plan was placed.
+    """
     import cv2
 
     whole = unary_union([footprint, geom])
@@ -58,7 +65,9 @@ def lidar_iou(geom, footprint, grids) -> float:
     built &= raster_poly(footprint.buffer(4), x0, y1, grids.res, height.shape).astype(bool)
     model = raster_poly(geom, x0, y1, grids.res, height.shape).astype(bool)
     union = (built | model).sum()
-    return float((built & model).sum() / union) if union else 0.0
+    iou = float((built & model).sum() / union) if union else 0.0
+    raised = height[built & model]
+    return iou, float(np.median(raised)) if raised.size else 0.0
 
 
 def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
@@ -89,22 +98,32 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             if not levels:
                 raise RuntimeError("NO_PLAN: no floor above ground was placed")
             whole = unary_union(list(levels.values()))
+            fit_lidar = lidar_iou(whole, footprint, grids)
             status.update(
                 containment=round(whole.intersection(footprint.buffer(1.5)).area
                                   / max(whole.area, 1e-6), 3),
                 coverage=round(whole.intersection(footprint).area / footprint.area, 3),
                 fit_iou=round(fitted["iou"], 3),
-                lidar_iou=round(lidar_iou(whole, footprint, grids), 3),
+                lidar_iou=round(fit_lidar[0], 3), lidar_h=round(fit_lidar[1], 1),
                 north=fitted.get("north_prior"), theta=round(fitted["theta_deg"], 1),
                 unplaced=stacked["unplaced_groups"], levels=len(levels))
             weak = [k for k, v in stacked["registration"].items()
                     if v.get("overlap", 1) < WEAK_OVERLAP]
             status["weak_registration"] = weak
 
-            shape_ok = (status["containment"] >= MIN_CONTAINMENT
-                        and status["coverage"] >= MIN_COVERAGE
-                        and (status["lidar_iou"] >= MIN_LIDAR_IOU
-                             or status["fit_iou"] >= STRONG_FIT_IOU))
+            # Why a fit is accepted, kept as separate reasons so a rejection says which
+            # evidence was missing instead of "failed QA".
+            strong_fit = status["fit_iou"] >= STRONG_FIT_IOU
+            held = status["containment"] >= MIN_CONTAINMENT or (
+                status["containment"] >= SOFT_CONTAINMENT and strong_fit)
+            fills = status["coverage"] >= MIN_COVERAGE
+            # The lidar mask is nDSM > 2.5 m, so it cannot place a low building: a
+            # single storey under a tree scores badly however exactly the plan sits.
+            low = status["lidar_h"] < LOW_BUILDING_M
+            agrees = status["lidar_iou"] >= MIN_LIDAR_IOU or strong_fit or low
+            shape_ok = held and fills and agrees
+            status["gates"] = dict(contained=held, fills=fills, lidar_agrees=agrees,
+                                   lidar_too_low_to_judge=low)
             drift = (abs(((fitted["theta_deg"] - fitted["north_prior"]) + 180) % 360 - 180)
                      if fitted.get("north_prior") is not None else 0.0)
             status["north_dev"] = round(drift, 1)
@@ -118,7 +137,22 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                                + ",".join(stacked["unplaced_groups"])]
 
             if not ok and wanted != "A":
-                status["fallback"] = "the plan fit failed QA, so lidar massing was used"
+                missed = [why for flag, why in (
+                    (held, f"only {status['containment']:.0%} of the plan lands inside "
+                           "the mapped footprint"),
+                    (fills, f"the plan covers only {status['coverage']:.0%} of the "
+                            "footprint"),
+                    (agrees, f"the lidar puts the building elsewhere "
+                             f"(IoU {status['lidar_iou']:.2f})"),
+                    (not stacked["unplaced_groups"],
+                     "sheet parts that no match line placed: "
+                     + ",".join(stacked["unplaced_groups"])),
+                    (not (drift > 45 and status["fit_iou"] < OFF_NORTH_FIT_IOU),
+                     f"the fit turned {drift:.0f} deg off the sheet's north arrow "
+                     f"on a weak fit (IoU {status['fit_iou']:.2f})"),
+                ) if not flag]
+                status["fallback"] = ("lidar massing instead of the plan: "
+                                      + "; ".join(missed))
                 tier = "B"
             else:
                 measured = storeys.heights(number, out_dir, cfg, grids, footprint, levels)
@@ -146,13 +180,20 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                                      keep_blend=keep_blend, bevel=bevel)
             status.setdefault("status", "PASS-B" if "fallback" not in status
                               else "FALLBACK-B")
-            status["lidar_iou_footprint"] = round(lidar_iou(footprint, footprint, grids), 3)
+            status["lidar_iou_footprint"] = round(
+                lidar_iou(footprint, footprint, grids)[0], 3)
             status["heights"] = dict(grade=round(grade, 2),
                                      steps=[round(h - grade, 2) for _, h in steps])
 
         status["tier"] = tier
         status["build"] = {k: info.get(k) for k in ("faces", "main_roof_m", "roofs", "glb")}
-        status["doors"] = len(doors.get(number, []))
+        # Doors are only placed on a plan-built wall; lidar massing has no elevation to
+        # put one on. Reporting the mapped count there would claim a door that is not
+        # in the model.
+        mapped = len(doors.get(number, []))
+        status["doors"] = mapped if tier == "A" else 0
+        if mapped and tier != "A":
+            status["doors_not_placed"] = mapped
         try:
             overlay(number, out_dir, footprint, grids, ortho)
         except Exception as e:

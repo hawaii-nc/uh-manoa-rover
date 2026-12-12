@@ -68,6 +68,55 @@ def relief_shift(footprint, roof_h: float, ortho, grids, search: float = 3.5,
             float(prior[1] - (loc[1] - span) * res)), float(score)
 
 
+def lidar_roof_crop(footprint, grids, pad: float = 4.0, upscale: int = 4):
+    """A roof image made from the lidar's own return strength, and its bbox.
+
+    No photograph needed, and no licence to carry: this is the strength of the return
+    off each roof cell, which separates membrane from gravel from metal and picks out
+    vents, ducts, skylights and parapet shadows - real roof structure rather than a flat
+    tint. It is half-metre data, so it is upscaled and only ever seen from the air.
+
+    Returns `(bgr, (x0, y0, x1, y1))`, or `(None, None)` when the lidar saw no roof.
+    """
+    import cv2
+
+    if grids.roof_i is None:
+        return None, None
+    bx0, by0, bx1, by1 = footprint.buffer(pad).bounds
+    r0, c0, rows, cols = grids.window(bx0, by0, bx1, by1)
+    if rows < 2 or cols < 2:
+        return None, None
+    tile = grids.roof_i[r0:r0 + rows, c0:c0 + cols].astype(np.float32)
+    seen = np.isfinite(tile)
+    if seen.sum() < 16:
+        return None, None
+    # stretch over the roof itself, not the grass and trees in the padding, or a bright
+    # lawn would wash the roof out
+    roof = seen & grids.roof_mask(footprint)[r0:r0 + rows, c0:c0 + cols]
+    ref = tile[roof] if roof.sum() >= 16 else tile[seen]
+    lo, hi = np.percentile(ref, [4, 96])
+    if hi - lo < 1e-6:
+        return None, None
+    grey = np.clip((tile - lo) / (hi - lo), 0, 1)
+    middle = float(np.median(grey[roof])) if roof.sum() >= 16 else 0.5
+    grey[~roof] = middle          # off the roof is never seen; keep it from speckling in
+    grey = cv2.medianBlur(grey.astype(np.float32), 3)
+    # relief: how much the surface steps within a cell or two, which is where parapets,
+    # plant and roof wells are, darkened slightly so they read as edges
+    h = np.nan_to_num(grids.ndsm[r0:r0 + rows, c0:c0 + cols], nan=0.0).astype(np.float32)
+    edge = cv2.morphologyEx(h, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+    grey = np.clip(grey * (1.0 - 0.35 * np.clip(edge / 1.5, 0, 1)), 0, 1)
+    img = (0.35 + 0.55 * grey) * 255.0           # keep it off pure black and pure white
+    bgr = cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    if upscale > 1:
+        bgr = cv2.resize(bgr, None, fx=upscale, fy=upscale,
+                         interpolation=cv2.INTER_CUBIC)
+    # the window the grid actually gave back, which the UV has to match
+    gx0 = grids.x0 + c0 * grids.res
+    gy1 = grids.y1 - r0 * grids.res
+    return bgr, (gx0, gy1 - rows * grids.res, gx0 + cols * grids.res, gy1)
+
+
 def roof_texture(number: str, footprint, main_roof_m: float, grade: float, cfg: dict,
                  ortho, grids, out_dir: Path):
     """The aerial crop for this building's roofs, and the UV function that places it.
@@ -80,7 +129,21 @@ def roof_texture(number: str, footprint, main_roof_m: float, grade: float, cfg: 
     rcfg = cfg.get("roof", {})
     k = rcfg.get("k_prior", [0.075, -0.23])
     if not ortho.ok:
-        return None, None, dict(ortho=False)
+        # No aerial imagery cached, so use the lidar's own roof returns instead. The
+        # State's Vivid mosaic would be sharper and in colour, but it is licensed Maxar
+        # data, non-commercial only, so it is not fetched without being asked for.
+        crop, box = lidar_roof_crop(footprint, grids)
+        if crop is None:
+            return None, None, dict(ortho=False, lidar_roof=False)
+        bx0, by0, bx1, by1 = box
+        path = out_dir / f"roof_{number}.jpg"
+        cv2.imwrite(str(path), crop, [cv2.IMWRITE_JPEG_QUALITY, 92])
+
+        def flat_uv(x, y, z, _b=(bx0, by0, bx1, by1)):
+            return ((x - _b[0]) / (_b[2] - _b[0]), (y - _b[1]) / (_b[3] - _b[1]))
+
+        return path, flat_uv, dict(ortho=False, lidar_roof=True,
+                                   source="NOAA 2023 lidar return strength")
     prior = (k[0] * main_roof_m, k[1] * main_roof_m)
     (dx, dy), score = relief_shift(footprint, main_roof_m, ortho, grids,
                                    rcfg.get("window_m", 3.5), prior)
