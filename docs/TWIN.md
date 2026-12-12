@@ -45,10 +45,33 @@ as a balcony: slab, balustrade, columns, and the glazing moved to the back of it
 elevations get one is read from the plan, not guessed; a floor that reads as all walkway
 is not believed and is built as a normal wall.
 
+## What a photograph has to answer first
+
+A plan is not used at all until a photograph has said how the building's corridors work.
+This is a rule, not a preference: where a corridor is open to the air, the glazed wall
+stands at the *back* of a walkway, a couple of metres behind the plan's outline. Build it
+from the plan alone and a whole facade moves.
+
+So each building's style sheet in `sites/<site>/buildings/<id>.yaml` carries
+`corridors: open` or `corridors: enclosed`, read off UH's own campus-map photographs
+(`campus-rover fetch-photos`) and cited in its notes. `twin/evidence.py` resolves each
+sheet to its building number from the URLs it cites and hands the twin what a photograph
+backs — the corridors answer, wall and glass colours, and the bay rhythm. Without the
+answer `pipeline` refuses tier A and says which evidence is missing.
+
+73 of UH's 142 plan buildings have open corridors: more than half the campus circulates
+outdoors. The gallery itself is still not guessed — `facade.gallery_bands` reads where
+the walkway runs off the plan's own NON fill.
+
+Settings stack in order of authority: `config.DEFAULTS`, then that photo evidence, then
+the building's own `sites/<site>/twin/<id>.yaml`, which can correct a measurement if it
+cites its own photograph.
+
 ## Tiers
 
-- **A** the plan fitted and was used. Gates: containment 0.80, coverage 0.45, lidar IoU
-  0.50, and a stronger fit required when the rotation disagrees with the north arrow.
+- **A** the plan fitted and was used. Gates: a photograph has answered the corridors
+  question, then containment 0.80, coverage 0.45, lidar IoU 0.50, and a stronger fit
+  required when the rotation disagrees with the north arrow.
 - **B** no usable plan, so stepped massing from the lidar alone: 1 m histogram bins over
   the roof, each at least 6 % of its area, merged within 1.5 m.
 

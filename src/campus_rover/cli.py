@@ -447,6 +447,28 @@ def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_photos(args) -> int:  # pragma: no cover - network
+    """Cache UH's own photographs of each building, so a reading can be checked."""
+    from .photos import fetch
+
+    site = load_site(args.site, args.sites_dir)
+    model = site.load_model()
+    numbers, seen = [], set()
+    for b in model.buildings:
+        number = str(b.props.get("PROP_NUM") or "").strip()
+        if number and number not in seen and (not args.only or number in args.only):
+            seen.add(number)
+            numbers.append(number)
+    done = fetch(numbers, site.root, force=args.force,
+                 progress=(lambda m: print(f"  {m}")) if args.verbose else None)
+    print(f"{done['files']} photo(s) of {len(done['photos'])} building(s) in {done['dir']}")
+    if done["none"]:
+        print(f"  no photograph published for {len(done['none'])}: "
+              + " ".join(done["none"][:12]) + (" ..." if len(done["none"]) > 12 else ""))
+    print("  these are UH's images: they stay in cache/ and are never committed")
+    return 0
+
+
 def cmd_build_twin(args) -> int:
     """Build every campus building from UH's floor plans and the site's lidar."""
     from .twin import pipeline
@@ -1022,6 +1044,14 @@ def build_parser() -> argparse.ArgumentParser:
     fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
     fp.add_argument("--force", action="store_true", help="download again even when cached")
     fp.set_defaults(func=cmd_fetch_floorplans)
+
+    ph = sub.add_parser("fetch-photos",
+                        help="cache UH's own photographs of each building")
+    ph.add_argument("--site", required=True)
+    ph.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
+    ph.add_argument("--force", action="store_true", help="download again even when cached")
+    ph.add_argument("--verbose", action="store_true", help="name each building as it is done")
+    ph.set_defaults(func=cmd_fetch_photos)
 
     twin = sub.add_parser("build-twin",
                           help="build every building from its floor plans and the lidar")

@@ -681,3 +681,25 @@ def test_every_uh_building_with_a_plan_has_been_looked_at():
                      if n not in by_number
                      or (by_number[n].solid and not by_number[n].corridors))
     assert not missing, f"no corridor reading for: {missing}"
+
+
+# ------------------------------------------------------------------ UH's photographs
+
+def test_photo_cache_paths_follow_uh_numbering(tmp_path):
+    from campus_rover import photos
+    assert photos.url("1163", "01").endswith("/building_images/1163_01.jpg")
+    assert photos.path(tmp_path, "1046U", "03").name == "1046U_03.jpg"
+    assert photos.folder(tmp_path) == tmp_path / "cache" / "photos"
+
+
+def test_cached_lists_only_real_photos_in_uh_order(tmp_path):
+    from campus_rover import photos
+    d = photos.folder(tmp_path)
+    d.mkdir(parents=True)
+    (d / "1163_02.jpg").write_bytes(b"jpeg")
+    (d / "1163_01.jpg").write_bytes(b"jpeg")
+    (d / "1163_04.jpg").write_bytes(b"")          # a failed download, kept at zero bytes
+    (d / "9999_01.jpg").write_bytes(b"jpeg")      # another building
+    got = [p.name for p in photos.cached(tmp_path, "1163")]
+    assert got == ["1163_01.jpg", "1163_02.jpg"]
+    assert photos.cached(tmp_path, "1111") == []
