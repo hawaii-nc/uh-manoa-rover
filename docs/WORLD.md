@@ -69,10 +69,16 @@ The contour check found that the lidar files measure height from a different ref
 | Curbs | 989, of which 205 painted (red, yellow, green, blue) |
 | Walls | 830: 157 with a measured height, 673 drawn flat |
 | Painted line segments | 15,524 |
-| Trees | 2,057: 1,229 with surveyed height, 828 with lidar height |
+| Trees | 2,057, of which 1,913 are as wide as UH measured them (`CANOPY_DIAMETER_M`); heights all from lidar, because UH's layer has no height field |
+| Shrubs, ground cover and ferns UH has surveyed | 613 at their mapped positions: 342 bushes, 126 ti, 82 grass, 63 ferns. 541 as wide as UH measured; 4,621 more scattered in beds UH has not surveyed |
+| Plants carrying one of UH's headings | 663 lei, 576 comestible, 485 canoe, 405 medicinal, 284 native, 115 IUCN red list, 44 dedicated trees, 7 City and County exceptional trees |
 | Benches, bins, call boxes, bike racks and more | 752, of which 422 benches use a real CC0 model |
 | Street lights | 197 placed at lidar-measured heights; 478 surveyed lights not drawn (bollard and wall lights the lidar cannot size) |
-| People, bikes, skateboards, wheelchairs, cars, carts, chickens, cats | 1,868 at a Monday class change: 579 walking, 268 standing in 88 groups, 184 seated on mapped seating, 107 riding, 7 in a wheelchair, 336 parked bikes, 369 cars |
+| People, bikes, skateboards, wheelchairs, cars, carts, chickens, cats | 2,959 at a Monday class change: 1,256 people, 332 bikes, 39 skateboards, 10 wheelchairs, 1,300 cars, 4 carts, 14 chickens, 4 cats |
+| Parked cars | 1,300, in the 2,469 permit stalls, visitor and accessible stalls, structures and car-share bays UH maps |
+| Moped and motorcycle bays | 33 inside the build, mapped and counted but left empty: no free model of a moped exists |
+| Buildings carrying one of UH's overlays | 18: student, faculty or East-West housing; roof PV; LEED rating |
+| Traditional land divisions the site covers | 7 `ili `aina: Kauwala`a, Kanewai, Pa`akea, Pilipili, Puahia, Punahou, Wailele |
 
 Every mesh has a semantic label: `road`, `walkway`, `grass`, `curb`, `stairs`, `ramp`, `wall`, `planter`, `gravel`, `rock`, `water`, `sports_court`, `road_marking`, `building`, `window`, `door`, `roof`, `tree`, `person`, `bicycle`, `skateboard`, `wheelchair`, `car`, `cart`, `chicken`, `cat`, and one per prop type (`bench`, `trash_can`, `emergency_call_box`, ...).
 
@@ -329,9 +335,14 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | The world file is about 50 MB | Each textured building face needs its own vertices | Fine for Isaac Sim; slower to load in a browser |
 | People and vehicles are blocky | Procedural stand-ins; see "Free 3D models" for what blocked real ones | Rocketbox people once the FBX files can be converted; Isaac Sim's bundled people and vehicles |
 | Benches, street lights and cars are generic shapes | No model of UH's actual furniture exists; the free cars are toy-proportioned | Your photos, then matching models; Isaac Sim's vehicles |
+| Moped bays stand empty | UH maps 48 of them, but nothing free models a moped: Poly Haven has none among its 522 | A CC0 moped, or your photo of UH's bays and one drawn from it |
+| Parking kiosks are not drawn | UH's kiosk layer carries a photo field and leaves it empty, so there is no evidence of the shape. `world.json` counts them under `props_not_modelled` | Your photo of one |
+| PV roofs are recorded, not drawn | UH maps which 14 buildings carry photovoltaics but not where the panels are, and the per-system pages its LEED layer links to are dead | An aerial you are allowed to use, or your photos |
+| 17 of UH's 76 map layers are still unread | Ten are offices already in the 232-point POI layer by name; two are dated events; four are fixtures inside rooms whose trips are already counted; one is the web map's own extent rectangles | Nothing: each is covered or carries nothing the rover can see |
 | Most buildings have no door | UH maps only automatic doors: 16 in the corridor | Your photos or notes of where entrances are |
 | 13 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
 | Styles come from one photo each; 47 of them from small thumbnails | UH's campus-map photos | Your corrections; more photos |
+| No street-level photography yet | Mapillary is allowed and its hosts are now reachable, but its API needs a free access token this environment does not hold | A Mapillary token, then coverage over the route |
 | The route takes roads in places | OpenStreetMap has few UH footpaths | Add paths in OSM, or derive them from the paved-ground map |
 | Not yet opened in Isaac Sim | No GPU in the build environment | Open `world.usdc` on an RTX machine |
 
@@ -340,7 +351,10 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | Source | Used for |
 |---|---|
 | 2022–2023 NOAA/USGS Hawaiʻi lidar (public domain) | Terrain, roof shapes, tree heights, ground type, roof lightness |
-| University of Hawaiʻi at Mānoa campus map | Land cover (surfaces, curbs, stair treads, walls, ramps); painted lines; building footprints, names, numbers and abbreviations; trees; props; automatic doors; building photos. UH marks its layers "for visualization purposes only"; downloads stay out of this repo. |
+| University of Hawaiʻi at Mānoa campus map | 59 of its 76 layers. Land cover (surfaces, curbs, stair treads, walls, ramps); painted lines; building footprints, names, numbers and abbreviations; trees and every other surveyed plant, with the canopy width measured for each and UH's
+cultural and conservation headings; props; automatic doors; parking stalls, moped bays and
+car-share points; points of interest and service destinations; which buildings are housing,
+carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks its layers "for visualization purposes only"; downloads stay out of this repo. |
 | City and County of Honolulu Open Geospatial Data, *Building Footprints (CCH)* | Footprints of buildings UH's map lacks; height check |
 | City and County of Honolulu, *Elevation 5ft* and *Zoning* | Terrain check; zoning classes recorded in `world.json` |
 | State of Hawaiʻi GIS, *Oahu Elevation Contours 100ft* | Terrain check |
