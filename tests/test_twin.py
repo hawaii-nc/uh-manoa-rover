@@ -1004,3 +1004,62 @@ def test_every_surface_the_twin_can_emit_is_classed_for_the_world():
     emitted |= set(facade.material_table(DEFAULTS))
     missing = sorted(emitted - set(CLASS))
     assert not missing, f"no world class for {missing}"
+
+
+# --------------------------------------- stage 2: sheet parts that tile, not stack
+
+def _levels_out(parts_by_level):
+    """The shape of what `stack.run` writes, enough for the stacked-part check."""
+    from shapely.ops import unary_union
+    out = {}
+    for level, parts in parts_by_level.items():
+        whole = unary_union(list(parts.values()))
+        out[str(level)] = dict(plate_wkt=whole.wkt, non_wkt=whole.wkt,
+                               parts={k: v.wkt for k, v in parts.items()},
+                               part_names=list(parts), area_sf=round(whole.area))
+    return out
+
+
+def test_sheet_parts_that_tile_are_all_kept():
+    """Two wings meeting at a match line overlap barely at all."""
+    from campus_rover.twin.stack import stacked_parts
+
+    levels = _levels_out({1: {"A": box(0, 0, 50, 40), "B": box(50, 0, 100, 40)}})
+    groups = {"A": {1: 0}, "B": {1: 1}}
+    assert stacked_parts(["A", "B"], groups, levels, [], 0.35) == []
+
+
+def test_a_sheet_part_landing_on_the_one_before_it_is_placed_by_footprint():
+    """A near-zero match-line offset stacks a wing instead of failing, and no later
+    stage can tell six wings in one place from one small building."""
+    from campus_rover.twin.stack import stacked_parts
+
+    levels = _levels_out({1: {"A": box(0, 0, 50, 40),
+                              "B": box(2, 1, 52, 41),        # landed on top of A
+                              "C": box(50, 0, 100, 40)}})     # tiles properly
+    groups = {"A": {1: 0}, "B": {1: 1}, "C": {1: 2}}
+    assert stacked_parts(["A", "B", "C"], groups, levels, [], 0.35) == ["B"]
+
+
+def test_the_reference_part_is_never_the_one_blamed():
+    from campus_rover.twin.stack import stacked_parts
+
+    levels = _levels_out({1: {"A": box(0, 0, 50, 40), "B": box(0, 0, 50, 40)}})
+    out = stacked_parts(["A", "B"], {"A": {1: 0}, "B": {1: 1}}, levels, [], 0.35)
+    assert out == ["B"], "the first part placed is the frame the others join to"
+
+
+def test_every_registration_entry_is_the_shape_the_pipeline_reads():
+    """`pipeline` does `v.get("overlap", 1)` on each one, so a bare number crashes it."""
+    from campus_rover.twin import stack
+
+    levels = _levels_out({1: {"A": box(0, 0, 50, 40), "B": box(2, 1, 52, 41)}})
+    report: dict = {}
+    for part, over in stack.stacked_parts(["A", "B"], {"A": {1: 0}, "B": {1: 1}},
+                                          levels, [], 0.35, with_scores=True):
+        report[f"{part}:stacked"] = dict(overlap=round(1.0 - over, 3),
+                                         stacked_over=round(over, 3))
+    assert report, "the stacked part must be reported"
+    for key, value in report.items():
+        assert hasattr(value, "get"), f"{key} is {type(value).__name__}, not a mapping"
+        assert 0.0 <= value.get("overlap", 1) <= 1.0

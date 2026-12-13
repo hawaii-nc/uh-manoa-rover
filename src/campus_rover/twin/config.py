@@ -21,6 +21,11 @@ DEFAULTS: dict = {
         "skip_labels": ["ALL"],
         "group_offsets_ft": {},
         "composite_min_overlap": 0.8,
+        # How much of a sheet part may lie over the parts already placed. The parts of
+        # one level are different sheets of the same floor, so they tile and should
+        # barely overlap at all; past this they are taken to have stacked and are
+        # placed by footprint instead. ASSUMPTION, named because no source gives it.
+        "max_part_overlap": 0.35,
     },
     # Fitting the plan onto the mapped footprint.
     "georef": {

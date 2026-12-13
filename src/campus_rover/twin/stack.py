@@ -17,6 +17,7 @@ Output: one plate and one NON region per level, in plan feet with y up.
 from __future__ import annotations
 
 import numpy as np
+from shapely import wkt
 from shapely.ops import unary_union
 
 from .data import jload, jsave, mask_to_polys, polys
@@ -336,9 +337,65 @@ def register(number: str, out_dir, cfg: dict) -> dict:
             non_wkt=unary_union([n for n in e["non"] if not n.is_empty]).buffer(0).wkt,
             parts=by_part, part_names=e["parts"], area_sf=round(whole.area))
 
+    # ---- parts that joined on top of each other rather than beside each other
+    # The parts of one level are different sheets of the same floor, so they tile: they
+    # meet along the match line and barely overlap. When `match_line_offset` reads the
+    # wrong line it returns a near-zero offset instead of failing, and the part lands on
+    # the one before it -- six wings of a building stacked in the same place, which no
+    # later stage can tell from a genuinely small building. Any part that covers the ones
+    # already kept by more than `max_part_overlap` of its own area is handed to the
+    # unplaced list, where `place._place_loose` slides it into the footprint area nothing
+    # else covers. That is the fallback already written for a part with no match line.
+    for part, over in stacked_parts(order, groups, levels_out, unplaced,
+                                    plans_cfg.get("max_part_overlap", 0.35),
+                                    with_scores=True):
+        unplaced.append(part)
+        # the same shape every other entry has: `pipeline` reads `overlap` off it,
+        # and a part that landed on its neighbour is a weak registration by any
+        # reading, so it is right that this flags the building for review
+        report[f"{part}:stacked"] = dict(overlap=round(1.0 - over, 3),
+                                         stacked_over=round(over, 3))
+
     result = dict(levels=levels_out,
                   groups={g: {str(k): v for k, v in lv.items()} for g, lv in groups.items()},
                   group_shift={k: list(v) for k, v in shift.items()},
                   unplaced_groups=unplaced, registration=report)
     jsave(result, out_dir / "levels.json")
     return result
+
+
+def stacked_parts(order, groups, levels_out, unplaced, limit: float = 0.35,
+                  with_scores: bool = False):
+    """Sheet parts that joined on top of the ones before them, not beside them.
+
+    The parts of one level are different sheets of the same floor, so they tile: they
+    meet along the match line and barely overlap. When `match_line_offset` reads the
+    wrong line it returns a near-zero offset rather than failing, and the part lands on
+    the one before it -- six wings of a building stacked in one place, which no later
+    stage can tell from a genuinely small building. A part covering the ones already
+    kept by more than `limit` of its own area is handed back here, for the caller to
+    put on the unplaced list: `place._place_loose` then slides it into the footprint
+    area nothing else covers, which is the fallback already written for a part with no
+    match line. The first part in `order` is the frame the rest join to, so it is never
+    the one blamed.
+    """
+    kept: dict[str, object] = {}
+    out = []
+    for part in order:
+        if part in unplaced:
+            continue
+        mine = unary_union([wkt.loads(levels_out[str(L)]["parts"][part])
+                            for L in groups[part]
+                            if str(L) in levels_out
+                            and part in levels_out[str(L)]["parts"]])
+        if mine.is_empty:
+            continue
+        others = [g for L, g in kept.items() if L in groups[part]]
+        if others:
+            over = unary_union(others).intersection(mine).area / max(mine.area, 1e-9)
+            if over > limit:
+                out.append((part, over) if with_scores else part)
+                continue
+        for L in groups[part]:
+            kept[L] = unary_union([kept[L], mine]) if L in kept else mine
+    return out
