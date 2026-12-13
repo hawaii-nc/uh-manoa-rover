@@ -10,6 +10,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 - 3D world: `campus-rover build-world --site uh_manoa --out out/uh_manoa --scenario class_change` (needs `fetch-layers` and `fetch-world-data` first; `demo_campus` needs neither)
 - People for the crowd (Microsoft Rocketbox, MIT, posed with its own animations): `pip install bpy`, clone github.com/microsoft/Microsoft-Rocketbox, then `campus-rover fetch-people --site uh_manoa --rocketbox <checkout>`
 - Floor plans (needed before `build-plans` and `build-twin`): `campus-rover fetch-floorplans --site uh_manoa`
+- Surveyed roof type and an independent building height (the City of Honolulu's 3D building layer; no token): `campus-rover fetch-roofs --site uh_manoa`. The lidar still measures the shape; this only moves the bar for calling a roof pitched, and `world.json` counts the disagreements. Buildings whose only city geometry comes from a commercial vendor are left out unless `--use-restricted`
 - UH's photos of the buildings (what answers the questions a plan cannot: open corridors, colours, bay widths): `campus-rover fetch-photos --site uh_manoa`
 - Buildings from the plans (the detailed ones: real window openings, reveals, galleries): `campus-rover build-twin --site uh_manoa`, then `campus-rover twin-report --site uh_manoa` and `campus-rover twin-preview --site uh_manoa --only 1163 --out out/holmes.png` (see `docs/TWIN.md`)
 - Training dataset (images with class, traversability and depth labels along the route): `campus-rover build-dataset --site uh_manoa --explorer out/explorer --out out/dataset --frames 200` (needs `pip install playwright`; the camera is `sites/uh_manoa/camera.yaml`, placeholders until the rover's numbers are in)
@@ -23,7 +24,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 |---|---|
 | Sites and config | `site.py`, `sites/<name>/site.yaml`, `layers.yaml`, `schedule.yaml` |
 | Route planner | `graph.py`, `crowd.py`, `schedule.py`, `planner.py` |
-| Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, PacIOOS: data and checks), `overture.py` (walkways, footprints), `osm.py`, `lidar.py` |
+| Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, HDOT, PacIOOS: data and checks), `scenelayer.py` (the city's 3D building layer: roof type, height), `overture.py` (walkways, footprints), `osm.py`, `lidar.py` |
 | Campus model | `campus_model.py` (buildings, trees, props, closures) |
 | Rover network | `crossings.py` (crossings by evidence tier), `walknet.py` (surveyed walkway network, ramps as path, stairs by treads), `traversal.py` (traversable / conditional / blocked labels, slope and cost maps), `physics.py` (collision policy, friction), `planner.py` (`blockers` diagnosis) |
 | 3D world | `plans.py` (read floor-plan sheets, fit them onto the lidar roof) + `planbuild.py` (build floors from a layout), `world.py` (assemble + GLB/USD export), `ground.py` (surfaces, curbs, stairs, walls from land cover), `massing.py` (roof levels from lidar), `style.py` + `buildgen.py` (facades), `assets.py` (free models placed as shared instances), `agents.py`, `meshkit.py`, `textures/` (CC0, see `textures.json`), `viewer/` |
@@ -52,7 +53,7 @@ Before generating any mesh, texture or attribute (building colours, door positio
 
 ## Rules for the rover network
 
-- Crossings carry an evidence tier (`crossings.py`): `confirmed` (you walked it: `sites/<site>/crossings.yaml`), `marked` (OpenStreetMap/Overture draws a crosswalk), `supported` (UH maps a ramp or a gap in the curb at both ends), `candidate` (the two sides only line up across the road). The planner never uses a `candidate`; `blockers` names it as "unverified crossing" and `connecting_options` lists the places to check. Zebra paint is drawn only for `marked` and `confirmed`.
+- Crossings carry an evidence tier (`crossings.py`): `confirmed` (you walked it: `sites/<site>/crossings.yaml`), `marked` (HDOT's 2022 survey publishes the painted footprint as a polygon, which also gives its real width, or OpenStreetMap/Overture draws a crosswalk), `supported` (UH maps a ramp or a gap in the curb at both ends), `candidate` (the two sides only line up across the road). The planner never uses a `candidate`; `blockers` names it as "unverified crossing" and `connecting_options` lists the places to check. Zebra paint is drawn only for `marked` and `confirmed`.
 - A building is reached when the rover can pull up anywhere within 4 m of its walls (`landmark_goals`), not at one node: the single nearest node can sit in a pocket cut off by stairs.
 - Never turn "no evidence" into "no": a crossing's `curb_cut` is `True` only with evidence (a mapped ramp or a gap in the curb), otherwise `None` (unknown), and the planner only refuses `False`.
 - When there is no passable route, say why (`blockers`) and where; do not relax a limit or add a link to make one appear. Each assumption is named in `WalkParams` or `Limits`.

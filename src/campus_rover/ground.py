@@ -223,20 +223,28 @@ def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox
 
 
 def add_crosswalk_paint(scene: Scene, crossings: list, rasters, bbox, width: float = 3.0,
-                        bar: float = 0.5, gap: float = 0.6) -> int:
+                        bar: float = 0.5, gap: float = 0.6, widths=()) -> int:
     """Zebra bars across each crossing. `crossings`: [((x, y), (x, y))]. Only crossings the map
     data itself says are crosswalks (marked by OpenStreetMap or confirmed by you) are given
     paint: a crossing that is only suggested by ramps or the shape of the road gets none.
-    The bar size is an assumption (a common US pattern), not a measurement."""
+    The bar size is an assumption (a common US pattern), not a measurement.
+
+    `widths` is an optional list beside `crossings`: where a crossing was surveyed as a
+    painted footprint, its own measured width is used instead of the assumed `width`.
+    """
     x0, y0, x1, y1 = bbox
     mat = scene.material("paint_white_asphalt", PAINT["white"], roughness=0.7,
                          texture="asphalt", paint=True)
     mesh = scene.mesh("ground", "road_marking", mat)
     n = 0
-    for a, b in crossings:
+    for i, (a, b) in enumerate(crossings):
         length = math.dist(a, b)
         if length < 2.0:
             continue
+        measured = widths[i] if i < len(widths) else None
+        # a local: assigning to `width` itself would leak the measurement onto every
+        # later crossing that was never surveyed
+        w = float(measured) if measured else width
         ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length   # along the walking direction
         vx, vy = -uy, ux
         # leave the curb zone clear: bars start 0.6 m into the road
@@ -245,8 +253,8 @@ def add_crosswalk_paint(scene: Scene, crossings: list, rasters, bbox, width: flo
             for s0, s1 in ((t, t + bar),):
                 corners = []
                 for along, side in ((s0, -1), (s1, -1), (s1, 1), (s0, 1)):
-                    x = a[0] + ux * along + vx * side * width / 2
-                    y = a[1] + uy * along + vy * side * width / 2
+                    x = a[0] + ux * along + vx * side * w / 2
+                    y = a[1] + uy * along + vy * side * w / 2
                     if not (x0 < x < x1 and y0 < y < y1):
                         break
                     corners.append((x, y, float(rasters.ground_z(x, y)) + 0.03))

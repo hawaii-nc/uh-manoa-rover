@@ -22,6 +22,13 @@ import numpy as np
 MIN_BUILDING_HEIGHT = 2.2   # lower than this inside a footprint = open courtyard
 LEVEL_WINDOW = 1.25         # roof heights within this of a level belong to it
 
+# How much of a roof's core has to slope before it is drawn as a pitched roof.
+# The lidar measures the surface, so it decides; the city's surveyed ROOFTYPE only
+# moves the bar, because a classification is weaker evidence than a measurement.
+# With no statement the bar is PITCH_SHARE["unstated"], which is what it always was.
+PITCH_SHARE = {"unstated": 0.5, "Pitched": 0.35, "Complex": 0.5, "Flat": 0.65}
+PITCH_SLOPE = (0.2, 1.6)    # a roof slope in this band is a pitch, not a wall or a terrace
+
 
 @dataclass
 class Block:
@@ -41,6 +48,11 @@ class Massing:
     y0: float = 0.0
     res: float = 0.5
     roof: np.ndarray | None = None     # height above base_z, 0 outside the building
+    # What the city's 3D layer said the roof is, and whether the lidar agreed.
+    # roof_type is "" when nothing was published for this building.
+    roof_type: str = ""
+    roof_type_agrees: bool | None = None
+    pitch_share: float | None = None   # share of the roof core that slopes
 
     def height_at(self, x: float, y: float) -> float:
         if self.roof is None:
@@ -58,8 +70,15 @@ def box_massing(polygon, base_z: float, height: float) -> Massing:
 
 
 def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float = 14.0,
-                     default_height: float = 10.0) -> Massing:
-    """Split one footprint into roof levels using the lidar roof and ground grids."""
+                     default_height: float = 10.0, roof_type: str = "") -> Massing:
+    """Split one footprint into roof levels using the lidar roof and ground grids.
+
+    `roof_type` is what the city's 3D layer published for this building, if
+    anything: `Flat`, `Pitched` or `Complex`. It moves the bar for calling a roof
+    pitched (`PITCH_SHARE`); it never overrides the lidar, which is the measurement.
+    The result records what was said and whether the lidar agreed, so the two can be
+    compared instead of one quietly winning.
+    """
     import shapely
     from scipy import ndimage
 
@@ -100,12 +119,23 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
     out = Massing(base_z, float(np.percentile(roof[solid], 98)), x0=xs[0] - res / 2,
                   y0=ys[0] - res / 2, res=res, roof=np.where(solid, roof, 0.0))
 
-    # Pitched roof? Then most of the roof is sloping, not flat.
+    # Pitched roof? Then most of the roof is sloping, not flat. The city's surveyed
+    # roof type, where it published one, moves the bar; the lidar still decides.
     gy_, gx_ = np.gradient(ndimage.uniform_filter(roof, size=3), res)
     slope = np.hypot(gx_, gy_)
     core = ndimage.binary_erosion(solid, iterations=3)
-    if core.sum() > 40 and np.mean((slope[core] > 0.2) & (slope[core] < 1.6)) > 0.5:
-        out.pitched = True
+    out.roof_type = roof_type or ""
+    bar = PITCH_SHARE.get(roof_type or "unstated", PITCH_SHARE["unstated"])
+    if core.sum() > 40:
+        lo, hi = PITCH_SLOPE
+        share = float(np.mean((slope[core] > lo) & (slope[core] < hi)))
+        out.pitch_share = round(share, 3)
+        out.pitched = share > bar
+        # Agreement only means something for the two plain answers. `Complex` says
+        # the roof is neither, so it can honestly come out either way.
+        if roof_type in ("Pitched", "Flat"):
+            out.roof_type_agrees = out.pitched == (roof_type == "Pitched")
+    if out.pitched:
         out.eave = float(np.percentile(roof[solid], 12))
         out.blocks = [Block(polygon, out.eave)]
         return out

@@ -144,3 +144,75 @@ def test_a_building_is_reached_from_anywhere_along_its_walls():
     info = planner.blockers(planner.access_nodes(hall), ["d"])
     assert [s["reason"] for s in info["stretches"]] == ["too steep"]
     assert callable(landmark_goals) and Point(0, 0).distance(LineString([(0, 0), (1, 0)])) == 0
+
+
+# ---- a crossing the state DOT surveyed as painted ----------------------------------
+
+
+def test_a_surveyed_paint_footprint_marks_a_crossing_and_measures_its_width():
+    # HDOT publishes the paint itself as a polygon: 3.6 m wide, right across the road.
+    paint = box(43.2, 14, 46.8, 26)
+    found = detect_crossings(surface(), ROAD, surveyed=[paint])
+    here = [c for c in found if abs(c.mid[0] - 45) < 2]
+    assert here, "a crossing was found where the paint is"
+    c = here[0]
+    assert c.tier == "marked" and c.surveyed
+    assert "surveyed crosswalk" in c.evidence
+    assert c.paint_width_m == pytest.approx(3.6, abs=0.2)
+    away = [c for c in found if abs(c.mid[0] - 45) > 10]
+    assert away and all(not c.surveyed and c.paint_width_m is None for c in away)
+
+
+def test_the_survey_alone_is_enough_without_osm_drawing_anything():
+    paint = box(43.2, 14, 46.8, 26)
+    found = detect_crossings(surface(), ROAD, surveyed=[paint])
+    c = next(c for c in found if c.surveyed)
+    assert "marked crosswalk" not in c.evidence, "nothing was drawn by OSM here"
+    assert c.tier == "marked", "the survey carries it on its own"
+
+
+def test_an_empty_or_missing_footprint_is_skipped_not_a_crash():
+    from shapely.geometry import Polygon
+
+    found = detect_crossings(surface(), ROAD, surveyed=[None, Polygon()])
+    assert found and all(not c.surveyed for c in found)
+
+
+def test_a_paint_width_outside_a_believable_range_is_not_recorded():
+    # A sliver polygon: it still marks the crossing, but its width is not trusted.
+    sliver = box(44.9, 14, 45.1, 26)
+    c = next(c for c in detect_crossings(surface(), ROAD, surveyed=[sliver]) if c.surveyed)
+    assert c.tier == "marked" and c.paint_width_m is None
+
+
+def test_the_width_is_measured_across_the_way_the_rover_walks():
+    from campus_rover.crossings import paint_width
+
+    # A 3 m by 12 m patch of paint. Walking north across it, the width is 3 m.
+    paint = box(0, 0, 3, 12)
+    assert paint_width(paint, (0.0, 1.0)) == pytest.approx(3.0)
+    # Walking east along it instead, the width across travel is the 12 m side.
+    assert paint_width(paint, (1.0, 0.0)) == pytest.approx(12.0)
+    assert paint_width(Point(0, 0), (0.0, 1.0)) is None
+
+
+def test_the_surveyed_width_and_flag_survive_the_trip_through_json():
+    paint = box(43.2, 14, 46.8, 26)
+    c = next(c for c in detect_crossings(surface(), ROAD, surveyed=[paint]) if c.surveyed)
+    d = c.to_dict()
+    assert d["surveyed"] is True and d["paint_width_m"] == pytest.approx(3.6, abs=0.2)
+    plain = Crossing((0, 0), (0, 5), 5.0, "candidate").to_dict()
+    assert plain["surveyed"] is False and plain["paint_width_m"] is None
+
+
+def test_the_surveyed_flag_and_width_survive_saving_and_reloading_the_network(tmp_path):
+    """A graph round-trip must not quietly drop the survey: the explorer reads these."""
+    g = CampusGraph.from_dict({
+        "nodes": {"a": {"xy": [0, 0]}, "b": {"xy": [0, 12]}},
+        "edges": [{"u": "a", "v": "b", "kind": "crosswalk", "tier": "marked",
+                   "surveyed": True, "paint_width_m": 3.6}]})
+    path = tmp_path / "walk.yaml"
+    g.save(path)
+    back = CampusGraph.load(path).g.edges["a", "b"]
+    assert back["surveyed"] is True
+    assert back["paint_width_m"] == pytest.approx(3.6)

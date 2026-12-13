@@ -376,7 +376,23 @@ def building_tags_for(model, props) -> dict:
     return out
 
 
-def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None) -> dict:
+def _height_agreement(diffs: list[float]) -> dict:
+    """How our lidar building heights compare with the city's published ones.
+
+    Same shape as `opendata.height_check`, which does this for footprint heights:
+    a count, the median signed difference, the median absolute one, and the share
+    within 3 m. A positive median means our lidar reads taller than the city.
+    """
+    if not diffs:
+        return {"matched": 0}
+    d = np.asarray(diffs, dtype=float)
+    return {"matched": int(d.size),
+            "median_diff_m": round(float(np.median(d)), 2),
+            "median_abs_diff_m": round(float(np.median(np.abs(d))), 2),
+            "within_3m": round(float((np.abs(d) <= 3.0).mean()), 2)}
+
+
+def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None) -> dict:
     """What UH's own map says about a building, whatever built its geometry.
 
     Both paths -- the twin's facades from the floor plans, and the massing generator --
@@ -395,6 +411,9 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None) -> dict:
         # whether its roof carries PV. The PV array itself is not drawn -- UH maps the
         # building, not the panels -- so this is a recorded fact, not geometry.
         "tags": dict(tags or {}),
+        # What the city's 3D building layer surveyed: roof type, and its own height.
+        # `restricted_parts` counts parts whose source licence we do not build from.
+        "city_roof": dict(roof or {}),
         "centroid": [round(c.x, 1), round(c.y, 1)],
         "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
         "style": None if style is None else {
@@ -538,10 +557,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 scene, pts, rasters, bbox, stall_lines)
         marked = site.root / cfg.crossings if cfg.crossings else None
         if marked and marked.exists():
-            found = json.loads(marked.read_text())
+            found = [c for c in json.loads(marked.read_text())
+                     if c["tier"] in ("marked", "confirmed")]
+            # Where HDOT surveyed the paint, its measured width is used; the rest keep the
+            # assumed 3 m. Both counts go into world.json so the mix is visible.
+            widths = [c.get("paint_width_m") for c in found]
             ground_report["crosswalk_paint"] = add_crosswalk_paint(
-                scene, [(c["a"], c["b"]) for c in found
-                        if c["tier"] in ("marked", "confirmed")], rasters, bbox)
+                scene, [(c["a"], c["b"]) for c in found], rasters, bbox, widths=widths)
+            ground_report["crosswalk_width"] = {
+                "surveyed": sum(1 for w in widths if w),
+                "assumed_3m": sum(1 for w in widths if not w)}
         fence_cfg = cfg.fences or {}
         if fence_cfg and (site.root / fence_cfg["file"]).exists():
             ground_report["fence_segments"] = add_fences(
@@ -576,12 +601,34 @@ def build_world(site, scenario=None, route_key: str | None = None,
     def near_route(poly) -> float | None:
         return None if route_line is None else float(route_line.distance(poly))
 
+    # What the city's 3D building layer says each roof is (campus-rover fetch-roofs).
+    # The lidar still measures the shape; this only moves the bar for calling a roof
+    # pitched, and every disagreement is counted into world.json rather than hidden.
+    city_roofs: dict[str, dict] = {}
+    if cfg.city_roofs and (site.root / cfg.city_roofs).exists():
+        city_roofs = json.loads((site.root / cfg.city_roofs).read_text()).get("buildings", {})
+        print(f"city roofs {len(city_roofs):>6} buildings with a surveyed roof type")
+    roof_said = {"agrees": 0, "differs": 0, "complex": 0, "unstated": 0}
+    city_height_diff: list[float] = []
+
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
         c = poly.centroid
+        said = city_roofs.get(bid, {}) if campus else {}
         if has_lidar:
-            massing = building_massing(poly, rasters, default_height=default_height)
+            massing = building_massing(poly, rasters, default_height=default_height,
+                                       roof_type=said.get("roof_type", ""))
         else:
             massing = box_massing(poly, float(rasters.ground_z(c.x, c.y)), default_height)
+        if massing.roof_type_agrees is True:
+            roof_said["agrees"] += 1
+        elif massing.roof_type_agrees is False:
+            roof_said["differs"] += 1
+        elif massing.roof_type:
+            roof_said["complex"] += 1
+        elif campus:
+            roof_said["unstated"] += 1
+        if said.get("height_m") and massing.height > 0:
+            city_height_diff.append(massing.height - float(said["height_m"]))
         dist = near_route(poly)
         tier = "C" if dist is None else "A" if dist <= cfg.tier_a_m else \
             "B" if dist <= cfg.tier_b_m else "C"
@@ -604,7 +651,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # twin's own storey fit (in `info`), not from the lidar massing it replaced.
             buildings_report.append({
                 **mapped_facts(bid, name, tier, props, poly, dist, style,
-                               building_tags_for(model, props)),
+                               building_tags_for(model, props), said),
                 "style_source": "twin", "campus": True, "floors_source": "plan", **info})
             used_ids.add(bid)
             return
@@ -642,7 +689,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      roof_color=roof_grey(poly, rasters, roof_scale))
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
-                           building_tags_for(model, props)),
+                           building_tags_for(model, props), said),
             "style_source": source, "campus": campus,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
@@ -939,6 +986,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
         "plant_kinds": plant_kinds, "plant_size_source": plant_size,
         "props_not_modelled": no_model, "plant_labels": plant_labels,
+        # The city surveyed each roof as Flat, Pitched or Complex; the lidar measures
+        # the surface. `differs` is where they disagree -- a real finding, not an error
+        # to bury: the lidar wins, and the building is worth a look.
+        "city_roof_vs_lidar": roof_said,
+        "city_height_vs_lidar": _height_agreement(city_height_diff),
         # The traditional land divisions the site covers, from UH's own boundary layer.
         # Recorded only: nothing is built from them.
         "ili_aina": sorted({a.reason for a in model.regions

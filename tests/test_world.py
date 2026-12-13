@@ -121,6 +121,85 @@ def test_massing_detects_pitched_roof_and_falls_back_without_lidar():
     assert [b.height for b in fallback.blocks] == [9.0]
 
 
+# ---- the city's surveyed roof type --------------------------------------------------
+
+
+def part_sloped(fraction: float):
+    """A roof where `fraction` of the span slopes and the rest is flat.
+
+    Mixed roofs like this are the only ones the city's statement can change: a plain
+    gable or a plain flat slab is decided by the lidar whatever anyone says.
+    """
+    cut = 10.0 + 20.0 * fraction
+
+    def roof(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        slope = 6.0 + 5.0 * (1 - np.abs(x - 10) / 20.0)
+        return np.where(inside, np.where(x < cut, slope, 8.0), 0.0)
+
+    return synthetic_rasters(roof)
+
+
+def test_the_lidar_alone_decides_a_roof_when_the_city_said_nothing():
+    shape = box(10, 10, 30, 30)
+    assert not building_massing(shape, part_sloped(0.4)).pitched
+    assert building_massing(shape, part_sloped(0.55)).pitched
+    for m in (building_massing(shape, part_sloped(0.4)),
+              building_massing(shape, part_sloped(0.55))):
+        assert m.roof_type == "" and m.roof_type_agrees is None
+
+
+def test_the_city_saying_pitched_tips_a_roof_the_lidar_left_undecided():
+    shape = box(10, 10, 30, 30)
+    plain = building_massing(shape, part_sloped(0.4))
+    said = building_massing(shape, part_sloped(0.4), roof_type="Pitched")
+    assert not plain.pitched and said.pitched
+    assert said.roof_type == "Pitched" and said.roof_type_agrees is True
+    assert said.pitch_share == plain.pitch_share, "the measurement itself does not move"
+
+
+def test_the_city_saying_flat_holds_back_a_roof_the_lidar_barely_pitched():
+    shape = box(10, 10, 30, 30)
+    plain = building_massing(shape, part_sloped(0.55))
+    said = building_massing(shape, part_sloped(0.55), roof_type="Flat")
+    assert plain.pitched and not said.pitched
+    assert said.roof_type_agrees is True
+    assert len(said.blocks) > 1, "it goes back to roof levels, as a flat roof should"
+
+
+def test_a_clear_gable_stays_pitched_even_when_the_city_calls_it_flat():
+    # The lidar measured the surface. A classification does not overrule it; the
+    # disagreement is recorded so the building can be looked at.
+    m = building_massing(box(10, 10, 30, 30), part_sloped(0.8), roof_type="Flat")
+    assert m.pitched
+    assert m.roof_type == "Flat" and m.roof_type_agrees is False
+
+
+def test_complex_is_not_scored_for_agreement_because_it_claims_neither():
+    m = building_massing(box(10, 10, 30, 30), part_sloped(0.55), roof_type="Complex")
+    assert m.roof_type == "Complex"
+    assert m.roof_type_agrees is None
+    assert m.pitch_share is not None, "the share is still measured and reported"
+
+
+def test_an_unknown_roof_word_falls_back_to_the_bar_we_always_used():
+    shape = box(10, 10, 30, 30)
+    odd = building_massing(shape, part_sloped(0.55), roof_type="Sawtooth")
+    assert odd.pitched == building_massing(shape, part_sloped(0.55)).pitched
+    assert odd.roof_type_agrees is None
+
+
+def test_our_heights_are_compared_with_the_citys_the_same_way_contours_are():
+    from campus_rover.world import _height_agreement
+
+    assert _height_agreement([]) == {"matched": 0}
+    out = _height_agreement([0.5, -1.0, 2.0, 9.0])
+    assert out["matched"] == 4
+    assert out["median_diff_m"] == 1.25
+    assert out["median_abs_diff_m"] == 1.5
+    assert out["within_3m"] == 0.75, "the 9 m outlier is the one outside"
+
+
 # ---- styles and facades -------------------------------------------------------------
 
 
@@ -1049,3 +1128,40 @@ def test_a_prop_uh_maps_but_nothing_can_draw_is_counted_not_dropped():
     src = (pathlib.Path(campus_rover.__file__).parent / "world.py").read_text()
     assert "props_not_modelled" in src
     assert 'no_model[prop.cls] = no_model.get(prop.cls, 0) + 1' in src
+
+
+def _paint_spans(widths):
+    """x-extent of the bars drawn either side of each crossing's centre line."""
+    from campus_rover.ground import add_crosswalk_paint
+    from campus_rover.meshkit import Scene
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    # Two crossings running north, 20 m apart; both 15 m long.
+    pair = [((10.0, 5.0), (10.0, 20.0)), ((30.0, 5.0), (30.0, 20.0))]
+    scene = Scene()
+    bars = add_crosswalk_paint(scene, pair, rasters, (0.0, 0.0, 40.0, 40.0),
+                               width=3.0, widths=widths)
+    verts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
+    out = []
+    for cx in (10.0, 30.0):
+        near = verts[np.abs(verts[:, 0] - cx) < 9.0]
+        out.append(round(float(near[:, 0].max() - near[:, 0].min()), 2))
+    return bars, out
+
+
+def test_crosswalk_paint_is_drawn_at_the_assumed_width_when_nothing_was_surveyed():
+    bars, spans = _paint_spans([])
+    assert bars > 0
+    assert spans == [3.0, 3.0], "both crossings get the assumed 3 m"
+
+
+def test_a_surveyed_crossing_is_painted_at_its_measured_width():
+    _, spans = _paint_spans([6.0, None])
+    assert spans[0] == 6.0, "the surveyed crossing uses the measured width"
+
+
+def test_a_measured_width_does_not_leak_onto_a_crossing_nobody_surveyed():
+    # The bug this guards: assigning to the `width` parameter inside the loop would
+    # carry the first crossing's measurement onto every later one.
+    _, spans = _paint_spans([6.0, None])
+    assert spans[1] == 3.0, "the unsurveyed crossing keeps the assumption"

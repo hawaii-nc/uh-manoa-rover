@@ -300,8 +300,24 @@ def find_crossings(site, by: dict, bbox, marked, params):
             parts = geom.get("coordinates") or []
             parts = [parts] if geom.get("type") == "LineString" else parts
             names += [(str(f["properties"].get("NAME")), LineString(p)) for p in parts]
+    # HDOT surveyed the painted crossings on the state routes through campus, as polygons:
+    # the paint's own footprint, not a centre line. Where one covers a crossing it backs it
+    # and gives the real width (campus-rover fetch-world-data).
+    surveyed = []
+    paint_file = site.root / "cache" / "opendata" / "state_crosswalks.json"
+    if paint_file.exists():
+        from shapely.geometry import shape
+
+        for f in json.loads(paint_file.read_text()):
+            geom = f.get("geometry") or {}
+            if geom.get("type") in ("Polygon", "MultiPolygon"):
+                poly = shape(geom)
+                if poly.is_valid and not poly.is_empty:
+                    surveyed.append(poly)
+        print(f"  {len(surveyed)} surveyed crosswalk footprint(s) from HDOT")
     walk = walkable_surface(by, bbox, params)
-    found = combine(detect_crossings(walk, road, curbs, ramps, marked, names),
+    found = combine(detect_crossings(walk, road, curbs, ramps, marked, names,
+                                     surveyed=surveyed),
                     from_marked(marked, names, curbs, ramps),
                     load_confirmed(site.root / "crossings.yaml"))
     out = site.root / "cache" / "crossings.json"
@@ -503,8 +519,17 @@ def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
     print(f"  source    {summary['source']}")
 
     merc = Transformer.from_crs("EPSG:3857", site.crs, always_xy=True)
-    names = [(b.name or f"building_{i}", building_polygon(b))
-             for i, b in enumerate(model.buildings)]
+    # Keyed by the same slug build-world and the style sheets use, so the cached
+    # evidence lines up with the building it is about without a second lookup.
+    from .style import slug
+
+    names, seen = [], set()
+    for i, b in enumerate(model.buildings):
+        key = slug(b.name or f"building_{i}")
+        while key in seen:
+            key += "_b"
+        seen.add(key)
+        names.append((key, building_polygon(b)))
     evidence = roof_evidence(found, names, transform=merc.transform,
                              use_restricted=args.use_restricted)
     stated = sum(1 for v in evidence.values() if v.get("roof_type"))

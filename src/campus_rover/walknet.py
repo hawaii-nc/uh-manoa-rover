@@ -508,7 +508,10 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         line = LineString([c.a, c.b])
         add_edge(a, b, kind="crosswalk", slope=_grade(line, line.length / 2, ground_z, 6.0),
                  complexity=0.6, curb_cut=c.curb_cut, surface="crosswalk", source=c.tier,
-                 width=None, tier=c.tier, evidence=", ".join(c.evidence) or None, road=c.road)
+                 width=None, tier=c.tier, evidence=", ".join(c.evidence) or None, road=c.road,
+                 # a surveyed crossing is `marked` too, so carry what makes it stronger
+                 surveyed=getattr(c, "surveyed", False),
+                 paint_width_m=getattr(c, "paint_width_m", None))
         return True
 
     given = []

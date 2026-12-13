@@ -395,6 +395,12 @@ def _network_checks(planner, frame, piece_of) -> list:
             how = {"marked": "OpenStreetMap draws a crosswalk here",
                    "supported": "UH maps a ramp or a gap in the curb at both ends",
                    "confirmed": "you confirmed it"}[tier]
+            # A surveyed crossing is also `marked`, but on much stronger evidence: the
+            # state DOT measured the paint itself. Say so instead of crediting OSM.
+            if d.get("surveyed"):
+                how = ("the state DOT surveyed the painted crossing here"
+                       + (f", {d['paint_width_m']:.1f} m wide"
+                          if d.get("paint_width_m") else ""))
             out.append({"cat": "crosswalk", "sev": 2, "pos": _mid(a, b), "marks": [a, b],
                         "title": f"{tier.capitalize()} crossing of {d.get('road') or 'a road'}, "
                                  f"{d['length']:.0f} m (curb cut "

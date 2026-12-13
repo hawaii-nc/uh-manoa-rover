@@ -14,6 +14,15 @@ allowed to guess:
 The layer carries no facade imagery (no texture sets), so it says nothing about
 walls, windows or doors. It is roofs and heights only.
 
+**Why the roof triangles are read but not built.** The pipeline calls
+`fetch_buildings(..., keep_roof=False)`. The city's mesh averages about 27 triangles
+a building; the lidar is a 0.5 m grid, so it resolves the same roof far better, and
+every building inside the corridor has lidar over it. Using the city's geometry in
+place of that would be a downgrade. What the city has and the lidar does not is the
+*classification* -- a surveyor's judgement that a roof is flat, pitched or complex --
+and an independently derived height to check ours against. Those are what we take.
+`keep_roof=True` still returns the triangles, for a caller that wants to look at them.
+
 An i3s layer is a tree of nodes, each with an oriented bounding box (`obb`) and a
 binary mesh. The tree is walked down to the nodes whose box covers the site, then
 their geometry and per-feature attributes are decoded. Everything here except

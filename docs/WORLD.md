@@ -28,8 +28,10 @@ Every shape, position and colour near the route comes from a named data source. 
 | Stairs | UH land cover has every tread as its own polygon; each is set flat at the lidar ground height under it | No stairs |
 | Walls and rock walls | UH land cover for the outline; height from the lowest solid lidar returns inside it | **Drawn flat** when the lidar measured no height |
 | Parking-stall and sports-field lines | UH basemap lines, with their colours | No lines |
+| Crosswalk paint | HDOT's 2022 survey publishes the painted footprint as a polygon, so the width is measured, not assumed: 23 of them fall in the corridor. Elsewhere the bars are drawn at an assumed 3 m. `world.json` splits the two under `crosswalk_width` | Assumed 3 m wide, and only where the map draws a crosswalk |
 | Building footprints | UH campus map; City and County of Honolulu footprints; OpenStreetMap | Building is not built |
-| Building shape and roof type | Lidar roof heights inside each footprint | One box at the mapped height |
+| Building shape | Lidar roof heights inside each footprint | One box at the mapped height |
+| Roof type (flat, pitched, complex) | The City and County of Honolulu's 3D building scene layer surveyed it; 93 of our buildings have one. The lidar still measures the surface, so it decides the geometry -- the survey only moves the bar for calling a roof pitched, and `world.json` counts every disagreement under `city_roof_vs_lidar` | The lidar slope alone, as before |
 | Floor layout (slabs, courtyards, open galleries, room blocks, columns) | UH floor plans fitted onto the lidar roof (`build-twin`: 114 of the 142 buildings with plans) | Stepped massing from the lidar |
 | Window openings, reveals, frames, mullions | Built as geometry, on a bay rhythm that is **an assumption**: the Space Inventory sheets draw rooms, not openings, and the lidar cannot resolve them. Named as one in `twin/config.py`; a building overrides it only from its own photograph | 10 ft bay on a 3 ft pier |
 | Open balcony walkways | The part of each floor's NON fill within one walkway depth of the outside wall, on a building whose photo says its corridors are open | Glazing in the wall plane |
@@ -339,10 +341,12 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | Parking kiosks are not drawn | UH's kiosk layer carries a photo field and leaves it empty, so there is no evidence of the shape. `world.json` counts them under `props_not_modelled` | Your photo of one |
 | PV roofs are recorded, not drawn | UH maps which 14 buildings carry photovoltaics but not where the panels are, and the per-system pages its LEED layer links to are dead | An aerial you are allowed to use, or your photos |
 | 17 of UH's 76 map layers are still unread | Ten are offices already in the 232-point POI layer by name; two are dated events; four are fixtures inside rooms whose trips are already counted; one is the web map's own extent rectangles | Nothing: each is covered or carries nothing the rover can see |
+| 59 buildings' only 3D roof comes from a commercial vendor | The city's layer carries CyberCity3D geometry alongside its own NGA and survey data. It is counted and left out by default, as the Maxar imagery is; `fetch-roofs --use-restricted` takes it on | The owner's call on the vendor's licence |
+| HDOT's sidewalk survey adds nothing here | It covers state-route footways only, and none fall inside the built corridor: the fetch returns 0 features. The source stays registered, with that zero in `provenance.json` | Nothing; UH's own land cover already maps the campus walkways |
 | Most buildings have no door | UH maps only automatic doors: 16 in the corridor | Your photos or notes of where entrances are |
 | 13 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
 | Styles come from one photo each; 47 of them from small thumbnails | UH's campus-map photos | Your corrections; more photos |
-| No street-level photography yet | Mapillary is allowed and its hosts are now reachable, but its API needs a free access token this environment does not hold | A Mapillary token, then coverage over the route |
+| No street-level photography | Mapillary's hosts are allowed, but its API needs an access token and the owner has chosen not to add one; its campus coverage is thin anyway. KartaView and Openverse are blocked by this environment's network rules. Wikimedia Commons was checked and holds about a dozen usable building exteriors near campus out of 251 geotagged files, which matched exactly one building that lacks corridor evidence | Your own 360 or phone footage of the routes |
 | The route takes roads in places | OpenStreetMap has few UH footpaths | Add paths in OSM, or derive them from the paved-ground map |
 | Not yet opened in Isaac Sim | No GPU in the build environment | Open `world.usdc` on an RTX machine |
 
@@ -357,6 +361,9 @@ car-share points; points of interest and service destinations; which buildings a
 carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks its layers "for visualization purposes only"; downloads stay out of this repo. |
 | City and County of Honolulu Open Geospatial Data, *Building Footprints (CCH)* | Footprints of buildings UH's map lacks; height check |
 | City and County of Honolulu, *Elevation 5ft* and *Zoning* | Terrain check; zoning classes recorded in `world.json` |
+| City and County of Honolulu, *Honolulu_Building_Multipatch_Updates* (3D building scene layer, March 2023) | Surveyed roof type and an independent building height, read over the campus: 2,725 city buildings, 74,808 roof triangles. Sourced per building (NGA 2010/2011, the City's own survey, CyberCity3D); the vendor's are not built from. Carries no facade imagery |
+| State of Hawaiʻi GIS / HDOT, *Existing State Crosswalks (2022)* | The painted footprint of each crossing on the state routes through campus, as a polygon: backs a crossing as `marked` and gives the paint's measured width |
+| State of Hawaiʻi GIS / HDOT, *Existing State Sidewalks and Paths (2022)* | Queried; 0 features inside the corridor, so nothing is taken from it |
 | State of Hawaiʻi GIS, *Oahu Elevation Contours 100ft* | Terrain check |
 | PacIOOS GeoServer: government land ownership, watersheds, streams | Regional context recorded in `world.json`. Its server only offers an older key exchange, so the cipher level is lowered for that host alone; its certificate is still checked. |
 | UH Mānoa Library MAGIS | Consulted as a reference. It serves no machine-readable campus layers. |

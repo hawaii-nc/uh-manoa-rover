@@ -9,6 +9,8 @@ Each one has a single job:
 | Honolulu 5 ft contours             | Check the lidar terrain |
 | State of Hawaiʻi 100 ft contours   | Check the lidar terrain |
 | Honolulu zoning                    | Record the land-use zones in the corridor |
+| HDOT crosswalks (2022)             | Surveyed crossing footprints: where the paint is |
+| HDOT sidewalks and paths (2022)    | Surveyed footways and their paving material |
 | PacIOOS GeoServer                  | Government land ownership, watershed, streams |
 | UH campus map: land cover, lines   | Ground surfaces, curbs, stairs, walls, painted lines |
 
@@ -51,6 +53,22 @@ SOURCES = {
         "publisher": "USGS; Hawaii Statewide GIS Program",
         "portal": "https://geoportal.hawaii.gov",
         "url": "https://geodata.hawaii.gov/arcgis/rest/services/Elevation/MapServer/8",
+    },
+    # HDOT surveyed the crossings and footways on the state routes through campus.
+    # The crosswalks are polygons -- the painted footprint, not a centre line -- so they
+    # say how wide a crossing is and exactly where the paint sits. That is stronger
+    # evidence than OpenStreetMap or Overture having drawn a crosswalk line.
+    "state_crosswalks": {
+        "title": "Existing State Crosswalks (2022)",
+        "publisher": "Hawaiʻi Department of Transportation; Hawaii Statewide GIS Program",
+        "portal": "https://geoportal.hawaii.gov",
+        "url": "https://geodata.hawaii.gov/arcgis/rest/services/Transportation/MapServer/25",
+    },
+    "state_sidewalks": {
+        "title": "Existing State Sidewalks and Paths (2022)",
+        "publisher": "Hawaiʻi Department of Transportation; Hawaii Statewide GIS Program",
+        "portal": "https://geoportal.hawaii.gov",
+        "url": "https://geodata.hawaii.gov/arcgis/rest/services/Transportation/MapServer/27",
     },
 }
 _UH = "https://map.hawaii.edu/server/rest/services"

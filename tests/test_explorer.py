@@ -237,3 +237,37 @@ def test_an_unknown_category_does_not_blank_the_page():
             / "viewer" / "explorer.html").read_text()
     assert "CAT[c.cat][" not in page, "every category lookup goes through catOf"
     assert "CAT_FALLBACK" in page
+
+
+def test_a_surveyed_crossing_credits_the_survey_not_openstreetmap():
+    """The explorer tells you why the rover may use a crossing. For a crossing the state
+    DOT surveyed, that reason is the survey and its measured width -- not OSM, which may
+    have drawn nothing there."""
+    from campus_rover.crowd import CrowdModel
+    from campus_rover.explorer import _Frame, _network_checks
+    from campus_rover.graph import CampusGraph
+    from campus_rover.planner import RoutePlanner
+    from campus_rover.schedule import ClassSchedule
+    from campus_rover.site import PlannerParams
+
+    def graph_with(**extra):
+        g = CampusGraph.from_dict({
+            "nodes": {"a": {"xy": [0.0, 0.0]}, "b": {"xy": [0.0, 12.0]}},
+            "edges": [{"u": "a", "v": "b", "kind": "crosswalk", "tier": "marked",
+                       "road": "Dole St", "curb_cut": True, **extra}]})
+        return RoutePlanner(g, CrowdModel(g, ClassSchedule([]), [], {}), PlannerParams())
+
+    frame = _Frame((0.0, 0.0, 0.0), lambda x, y: 0.0)
+    plain = _network_checks(graph_with(), frame, {"a": 0, "b": 0})
+    assert "OpenStreetMap draws a crosswalk here" in plain[0]["why"]
+
+    surveyed = _network_checks(graph_with(surveyed=True, paint_width_m=3.6), frame,
+                               {"a": 0, "b": 0})
+    why = surveyed[0]["why"]
+    assert "state DOT surveyed the painted crossing here" in why
+    assert "3.6 m wide" in why
+    assert "OpenStreetMap" not in why
+
+    no_width = _network_checks(graph_with(surveyed=True), frame, {"a": 0, "b": 0})
+    assert "state DOT surveyed" in no_width[0]["why"]
+    assert "m wide" not in no_width[0]["why"], "no width claimed when none was measured"
