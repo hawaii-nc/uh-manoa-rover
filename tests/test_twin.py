@@ -1176,3 +1176,44 @@ def test_each_door_lands_on_the_volume_it_stands_against():
                                    doors=[{"x": 15.0, "y": 0.0, "angle": 0.0},
                                           {"x": 40.0, "y": 0.0, "angle": 0.0}])
     assert spec.notes["doors_placed"] == 2
+
+
+# --------------------------- no windows reach the world without a photograph behind them
+
+def _twin_model(tmp_path, number, **status):
+    import json
+
+    d = tmp_path / number
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"{number}.glb").write_bytes(b"glTF")
+    (d / "status.json").write_text(json.dumps(dict(number=number, **status)))
+    return tmp_path
+
+
+def test_a_glazed_facade_with_no_photograph_behind_it_is_refused(tmp_path):
+    """Lidar massing is built for any footprint, with or without a style sheet. Where
+    there is none the bay rhythm and window ratio are the twin's defaults -- a guess by
+    the project's own rule, which may not reach the rover's corridor."""
+    from campus_rover.twin.into_world import built
+
+    _twin_model(tmp_path, "9001", status="PASS", glazed=True, evidence_backed=True)
+    _twin_model(tmp_path, "9002", status="PASS", glazed=True, evidence_backed=False)
+    _twin_model(tmp_path, "9003", status="PASS", glazed=False, evidence_backed=False)
+    assert sorted(built(tmp_path)) == ["9001", "9003"], (
+        "the photographed facade and the plain massing go in; the guessed one does not")
+
+
+def test_a_model_the_twin_did_not_pass_never_reaches_the_world(tmp_path):
+    from campus_rover.twin.into_world import built
+
+    _twin_model(tmp_path, "9004", status="FALLBACK-B", glazed=True, evidence_backed=True)
+    _twin_model(tmp_path, "9005", status="REVIEW", glazed=True, evidence_backed=True)
+    assert sorted(built(tmp_path)) == ["9005"]
+
+
+def test_a_status_written_before_the_flags_still_reads(tmp_path):
+    """`glazed` and `evidence_backed` are new; an older cache has neither."""
+    from campus_rover.twin.into_world import built
+
+    _twin_model(tmp_path, "9006", status="PASS")
+    assert sorted(built(tmp_path)) == ["9006"]

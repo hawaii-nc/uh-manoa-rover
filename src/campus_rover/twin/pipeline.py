@@ -215,6 +215,15 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
         status["doors"] = placed
         if mapped > placed:
             status["doors_not_placed"] = mapped - placed
+        # Whether a photograph stands behind the openings this facade has. A plan-built
+        # building always has one -- `corridors` is what lets the plan be used at all --
+        # but lidar massing is built for any footprint, and where no style sheet exists
+        # the bay rhythm and window ratio are the config's named defaults, which is a
+        # guess by the project's own rule. `into_world.built` reads this and refuses
+        # such a model, so the guess cannot reach the rover's corridor.
+        kinds = (info or {}).get("kinds") or {}
+        status["glazed"] = bool(kinds.get(facade.GLASS))
+        status["evidence_backed"] = bool((status.get("evidence") or {}).get("sheet"))
         try:
             overlay(number, out_dir, footprint, grids, ortho)
         except Exception as e:

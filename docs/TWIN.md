@@ -129,6 +129,16 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   one, and records which was used. The State's Vivid 2022 mosaic is the obvious source
   and is **not** fetched by default — it is licensed Maxar data whose terms forbid
   commercial use, so taking it on is the owner's call, not the pipeline's.
+- **Lidar massing glazes a building whether or not a photograph says so.** A plan is
+  only used once a photograph has answered the corridors question, but the massing path
+  is built for any footprint, and 99 of the 110 `PASS-B` buildings have no style sheet
+  at all. Their bay rhythm, window ratio and wall colour are the named defaults in
+  `twin/config.py`, which is a guess by the project's own rule. Nothing guessed reaches
+  the world: `into_world.built` takes only `PASS` and `REVIEW`, every one of which has a
+  photograph behind it, and refuses any model marked `glazed` without `evidence_backed`
+  even if that filter is ever widened. Those 110 models are a twin-internal artifact,
+  shown in `twin-report` and `twin-preview`; the world builds those buildings itself,
+  plain grey in the corridor and procedural only past `tier_b_m`.
 - **No building has a measured roof colour.** A sheet can carry one (`roof:`), and a
   measured colour now tints the lidar crop rather than being thrown away by it, so the
   return strength gives the vents and seams and the sheet gives the colour. None is

@@ -108,8 +108,16 @@ def built(out_dir: Path) -> dict:
             s = json.loads(status_path.read_text())
         except (OSError, ValueError):
             continue
-        if s.get("status") in ("PASS", "REVIEW") and (
-                status_path.parent / f"{status_path.parent.name}.glb").exists():
+        if s.get("status") not in ("PASS", "REVIEW"):
+            continue
+        # A facade with windows but no photograph behind it is the project's own
+        # no-guessing rule: the bay rhythm and window ratio would be the twin's
+        # defaults. Today every PASS/REVIEW building has a style sheet, because the
+        # corridors reading is what let its plan be used at all -- this is here so
+        # that widening the status filter cannot quietly bring a guess into the world.
+        if s.get("glazed") and s.get("evidence_backed") is False:
+            continue
+        if (status_path.parent / f"{status_path.parent.name}.glb").exists():
             found[status_path.parent.name] = s
     return found
 
