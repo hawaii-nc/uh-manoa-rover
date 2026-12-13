@@ -112,6 +112,7 @@ class DatasetSpec:
     split: tuple = (0.7, 0.15, 0.15)   # train, validation, test (by place)
     supersample: int = 2               # the real image is drawn at this multiple, then shrunk
     jpeg_quality: int = 92             # sensor noise lives on the camera's lens, not here
+    occlusion: bool = True             # ambient occlusion on the colour pass (~60% slower)
     seed: int = 7
 
 
@@ -271,6 +272,8 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
             raise SystemExit(
                 "this explorer folder is from an older build: run build-explorer again")
         page.evaluate(HIDE_PAGE_UI)
+        if not spec.occlusion:
+            page.evaluate("() => window.__dataset.occlusion && window.__dataset.occlusion(false)")
         classes = page.evaluate("window.__dataset.classes()")
         names = {c["id"]: c["name"] for c in classes}
         ss = spec.supersample

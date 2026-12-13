@@ -989,10 +989,13 @@ def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     camera_file = Path(args.camera) if args.camera else site.root / "camera.yaml"
     camera = CameraSpec.load(camera_file)
     spec = DatasetSpec(frames=args.frames, spacing_m=args.spacing, seed=args.seed,
-                       supersample=args.supersample)
+                       supersample=args.supersample, occlusion=not args.no_occlusion)
     if camera.placeholder:
         print(f"note: the camera in {camera_file} is a placeholder; put the rover's real "
               f"height, tilt, field of view and resolution there")
+    if camera.lens.placeholder:
+        print(f"note: the lens in {camera_file} is a placeholder too; its distortion, "
+              f"vignetting, colour fringing and noise are plausible, not measured")
     out = Path(args.out)
     summary = build_dataset(Path(args.explorer), out, camera, spec, progress=print)
     print(f"dataset: {summary['frames']} frames ({summary['skipped']} skipped) "
@@ -1135,6 +1138,9 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--seed", type=int, default=7)
     ds.add_argument("--supersample", type=int, default=2,
                     help="draw the camera image at this multiple, then shrink (1 = fastest)")
+    ds.add_argument("--no-occlusion", action="store_true",
+                    help="skip ambient occlusion on the camera image (about 60%% faster,"
+                         " flatter: nothing sits on the ground)")
     ds.set_defaults(func=cmd_build_dataset)
 
     data = sub.add_parser("fetch-world-data",

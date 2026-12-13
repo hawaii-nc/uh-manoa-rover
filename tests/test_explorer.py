@@ -271,3 +271,71 @@ def test_a_surveyed_crossing_credits_the_survey_not_openstreetmap():
     no_width = _network_checks(graph_with(surveyed=True), frame, {"a": 0, "b": 0})
     assert "state DOT surveyed" in no_width[0]["why"]
     assert "m wide" not in no_width[0]["why"], "no width claimed when none was measured"
+
+
+def test_every_module_the_page_imports_is_actually_vendored():
+    """The page is one ES module graph. A file that is imported and not there does not
+    degrade: the browser refuses the whole module, `__ready` is never set, and the viewer
+    is a blank screen with one line in a console nobody is reading. Walk the graph from
+    `explorer.html` and check every hop lands on a file.
+
+    `three` itself is the import map's job, not a file on this path."""
+    import re
+
+    import campus_rover
+
+    viewer = pathlib.Path(campus_rover.__file__).parent / "viewer"
+    page = (viewer / "explorer.html").read_text()
+    # Only real static imports: `.convertFrom('srgb-linear')` and a URL in a doc comment
+    # both match a bare from-quote pattern, and neither is a module.
+    imports = re.compile(r"""^\s*import\s(?:[^;]*?\sfrom\s)?['"](\.[^'"]+)['"]""",
+                         re.MULTILINE)
+    seen, queue, missing = set(), [], []
+    for spec in imports.findall(page):
+        if spec != "three":
+            queue.append((viewer, spec))
+    assert queue, "the page imports nothing: the regex stopped matching"
+    while queue:
+        base, spec = queue.pop()
+        if spec == "three":
+            continue
+        target = (base / spec).resolve()
+        if (target, ) in seen:
+            continue
+        seen.add((target, ))
+        if not target.exists():
+            missing.append(str(target.relative_to(viewer.parent)))
+            continue
+        for nxt in imports.findall(target.read_text()):
+            queue.append((target.parent, nxt))
+    assert not missing, f"imported but not vendored: {sorted(missing)}"
+    assert len(seen) >= 12, f"only walked {len(seen)} modules; the graph looks truncated"
+
+
+def test_every_vendored_file_says_where_it_came_from():
+    """CLAUDE.md: anything built into this repo carries its source and its licence. A file
+    that appears in `vendor/` without a line in SOURCES.md is a file nobody can audit."""
+    import campus_rover
+
+    vendor = pathlib.Path(campus_rover.__file__).parent / "viewer" / "vendor"
+    assert "MIT" in (vendor / "THREE_LICENSE").read_text()
+    listed = (vendor / "SOURCES.md").read_text()
+    assert "MIT" in listed and "three.js" in listed
+    for f in sorted(vendor.rglob("*.js")):
+        rel = f.relative_to(vendor).as_posix()
+        assert rel in listed, f"vendor/{rel} is not in vendor/SOURCES.md"
+
+
+def test_a_label_pass_is_never_ambient_occluded():
+    """Ambient occlusion darkens a corner. On a class-id image that changes the id, so every
+    darkened pixel is relabelled to whatever class happens to sit at the darker value."""
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent
+            / "viewer" / "explorer.html").read_text()
+    assert "aoThisPass = kind === 'real'" in page
+    assert "if (aoOn && aoThisPass && composer) composer.render();" in page
+    # and nothing draws behind draw()'s back
+    import re
+    direct = [m for m in re.findall(r"\n\s*(renderer\.render\([^)]*\))", page)]
+    assert len(direct) == 1, f"draws that bypass draw(): {direct}"

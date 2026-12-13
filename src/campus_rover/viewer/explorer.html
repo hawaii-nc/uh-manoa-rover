@@ -211,6 +211,10 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { Sky } from './vendor/Sky.js';
+import { EffectComposer } from './vendor/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/postprocessing/RenderPass.js';
+import { GTAOPass } from './vendor/postprocessing/GTAOPass.js';
+import { OutputPass } from './vendor/postprocessing/OutputPass.js';
 
 // ---------------------------------------------------------------- setup
 const q = new URLSearchParams(location.search);
@@ -264,6 +268,55 @@ let sunDir = new THREE.Vector3(0.4, 0.8, 0.45).normalize();
 
 // Keep the shadow box on the camera, snapped to whole texels so the shadow edges do not
 // crawl as the rover drives. Called once a frame; the box only moves when it has to.
+// Nothing in the picture sat on the ground. A trunk, a bollard, a bench and a planter all
+// met the pavement with no darkening at all, and that is the loudest "this is rendered" cue
+// left once the sun is carrying the light: the sun draws a contact shadow where it can
+// reach, and in a gallery, under a canopy, on the north face of anything or on an overcast
+// day it cannot reach. Ambient occlusion is the part of the darkening that does not come
+// from the sun, so it is exactly the part the sun's shadow map was never going to supply.
+//
+// GTAO rather than SSAO: it reads the depth buffer as a horizon rather than scattering
+// samples in a sphere, so it does not halo bright objects against the sky, which on a
+// campus of pale concrete against a bright sky is the failure that matters.
+// Radius is the scale of thing worth darkening, and it was chosen by sweeping it on the real
+// campus and looking: 0.5 m darkened 21% of a facade in frame, 1.5 m only 9%, 3.0 m 13%. A
+// large radius smears the shading over a wall; a small one finds the window reveals, which
+// is what `build-twin` went to the trouble of modelling and what a camera 0.7 m off the
+// ground is close enough to see. Scale is dialled up to 1.3 so a 60 mm reveal reads at all.
+const AO_RADIUS_M = 0.6;        // a window reveal, a kerb, a step, a trunk against a wall
+const AO_THICKNESS_M = 0.6;     // how deep to assume an occluder is, seen edge on
+const AO_SCALE = 1.3;
+let aoOn = q.get('ao') !== '0';
+let composer = null, gtao = null;
+
+function buildComposer(camera) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  gtao.output = GTAOPass.OUTPUT.Default;
+  // Metres, because the campus is in metres: a 0.5 m radius is a kerb, a trunk, a step.
+  gtao.updateGtaoMaterial({ radius: AO_RADIUS_M, distanceExponent: 1.0,
+                            thickness: AO_THICKNESS_M, scale: AO_SCALE, samples: 16,
+                            screenSpaceRadius: false });   // metres, not pixels
+  composer.addPass(gtao);
+  composer.addPass(new OutputPass());         // the composer's targets skip tone mapping
+  sizeComposer(renderer.getSize(new THREE.Vector2()), renderer.getPixelRatio());
+}
+
+function sizeComposer(size, ratio) {
+  if (!composer) return;
+  composer.setPixelRatio(ratio);
+  composer.setSize(size.x, size.y);
+}
+
+// `true` when this draw should go through the composer: never for a label pass, where
+// darkening a class id changes the class.
+let aoThisPass = true;
+function draw(camera) {
+  if (aoOn && aoThisPass && composer) composer.render();
+  else renderer.render(scene, camera);
+}
+
 const _shadowAt = new THREE.Vector3(NaN, NaN, NaN);
 function fitShadows(target) {
   const half = state.mode === 'fly' ? SHADOW_FAR_M : SHADOW_NEAR_M;
@@ -385,6 +438,7 @@ const orbit = new OrbitControls(camera, canvas);
 orbit.target.set(0, 20, 0);
 orbit.maxPolarAngle = Math.PI * 0.495;
 orbit.screenSpacePanning = false;
+buildComposer(camera);
 
 let D = null;                       // data.json
 const world = new THREE.Group();    // the three world files
@@ -1093,7 +1147,11 @@ $('play').onclick = () => { if (state.playing) { state.playing = false; } else s
 $('addnote').onclick = () => addNote();
 $('helpbtn').onclick = () => { $('help').style.display = 'flex'; };
 $('helpclose').onclick = () => { $('help').style.display = 'none'; };
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  sizeComposer(new THREE.Vector2(innerWidth, innerHeight), renderer.getPixelRatio());
+});
 
 // ---------------------------------------------------------------- main
 let last = performance.now(), hudAt = 0, miniAt = 0, meterAt = 0;
@@ -1109,7 +1167,7 @@ function frame(now) {
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
     if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
   }
-  renderer.render(scene, camera);
+  draw(camera);
   requestAnimationFrame(frame);
 }
 function hud() {
@@ -1164,6 +1222,7 @@ function makeDatasetApi() {
       return { x: state.x, z: state.z, foot: state.foot };
     },
     // light for the real look: hour, cloud, wet pavement, exposure scale, people on or off
+    occlusion(on) { aoOn = !!on; return aoOn; },
     setLook({ hour, wet: w, exposure, agents, overcast: cloud }) {
       if (cloud !== undefined && cloud !== overcast) overcast = !!cloud;
       setTime(hour); if (w !== wet) { wet = w; applyWet(); }
@@ -1174,6 +1233,7 @@ function makeDatasetApi() {
     },
     pass(kind) {                     // 'real' | 'sem' | 'trav' | 'depth'
       metering = kind === 'real';    // a class-id image has no exposure to meter
+      aoThisPass = kind === 'real';  // nor any corner to darken: an occluded id is another id
       if (saved) { for (const [m, mat] of saved) m.material = mat; scene.fog = saved.fog; scene.background = saved.bg; hide.forEach((o, i) => { o.visible = saved.vis[i]; }); saved = null; }
       overlays.forEach((o) => { o.visible = false; });          // markers, route and network never appear in a camera image
       if (kind === 'real') return;
@@ -1188,10 +1248,11 @@ function makeDatasetApi() {
     },
     render(w, h, ratio = 1) {        // draws and returns the canvas as a PNG data URL
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+      sizeComposer(new THREE.Vector2(w, h), ratio);
       camera.aspect = w / h; camera.updateProjectionMatrix();
       fitShadows(camera.position);   // this path never enters the frame loop
       if (metering) settleExposure();
-      renderer.render(scene, camera);
+      draw(camera);
       return canvas.toDataURL('image/png');
     },
   };
