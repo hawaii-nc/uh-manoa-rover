@@ -39,6 +39,11 @@ class CrossingParams:
     ramp_radius_m: float = 3.0      # a mapped ramp this close to an end is a curb ramp
     curb_gap_m: float = 1.5         # no mapped curb within this of an end is a gap in the curb
     marked_radius_m: float = 4.0    # a marked crosswalk this close to the middle backs it
+    # ASSUMPTION: how far outside a surveyed paint footprint a crossing's middle may
+    # sit and still be that crossing. Kept tight on purpose -- at an intersection the
+    # arms' footprints are metres apart, and a loose radius would let a crossing claim
+    # the paint of the arm beside it. 1 m covers geometry slop, not a second arm.
+    surveyed_pad_m: float = 1.0
     merge_m: float = 3.0            # crossings closer than this, and parallel, are one
     ends_snap_m: float = 2.0        # a confirmed crossing's ends must be this close to the walk
 
@@ -224,7 +229,7 @@ def _grade_evidence(c: Crossing, curbs, ramps, marked, road_lines, p: CrossingPa
             c.evidence.append("curb gap")
     mid = Point(c.mid)
     for poly in surveyed:
-        if poly is None or poly.is_empty or poly.distance(mid) > p.marked_radius_m:
+        if poly is None or poly.is_empty or poly.distance(mid) > p.surveyed_pad_m:
             continue
         c.surveyed = True
         c.evidence.append("surveyed crosswalk")

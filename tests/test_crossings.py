@@ -179,8 +179,10 @@ def test_an_empty_or_missing_footprint_is_skipped_not_a_crash():
 
 
 def test_a_paint_width_outside_a_believable_range_is_not_recorded():
-    # A sliver polygon: it still marks the crossing, but its width is not trusted.
-    sliver = box(44.9, 14, 45.1, 26)
+    # A sliver polygon over a crossing we know was found: it still marks the crossing,
+    # but 0.2 m is not a believable crosswalk, so no width is claimed.
+    mid_x = detect_crossings(surface(), ROAD)[0].mid[0]
+    sliver = box(mid_x - 0.1, 14, mid_x + 0.1, 26)
     c = next(c for c in detect_crossings(surface(), ROAD, surveyed=[sliver]) if c.surveyed)
     assert c.tier == "marked" and c.paint_width_m is None
 
@@ -216,3 +218,16 @@ def test_the_surveyed_flag_and_width_survive_saving_and_reloading_the_network(tm
     back = CampusGraph.load(path).g.edges["a", "b"]
     assert back["surveyed"] is True
     assert back["paint_width_m"] == pytest.approx(3.6)
+
+
+def test_paint_on_the_arm_beside_a_crossing_does_not_mark_it():
+    """At an intersection the arms' footprints are metres apart. A crossing must sit on
+    the paint, not merely near it, or it would borrow the next arm's evidence."""
+    from campus_rover.crossings import CrossingParams
+
+    beside = box(52.0, 14.0, 55.6, 26.0)      # paint about 6 m east of the crossing at x=46
+    found = detect_crossings(surface(), ROAD, surveyed=[beside])
+    on_it = [c for c in found if c.surveyed]
+    assert all(abs(c.mid[0] - 53.8) < 3.0 for c in on_it), "only crossings on the paint"
+    assert not any(abs(c.mid[0] - 46.0) < 1.0 and c.surveyed for c in found)
+    assert CrossingParams().surveyed_pad_m == 1.0, "the tolerance is a named assumption"
