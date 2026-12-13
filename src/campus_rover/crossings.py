@@ -136,6 +136,12 @@ def detect_crossings(walk, road, curbs=None, ramps=None, marked=(), road_lines=(
     shapely.prepare(road)
     road_grown = road.buffer(0.3)
     shapely.prepare(road_grown)
+    # The far-side test below asks whether a point just past the landing is still
+    # walkable. That slack does not depend on the sample, so grow the surface once:
+    # buffering a campus-sized MultiPolygon per sample is what used to make this run
+    # for hours on the real site.
+    walk_grown = walk.buffer(0.05)
+    shapely.prepare(walk_grown)
     found: list[Crossing] = []
     for p, (dx, dy) in edge_samples(walk, road, params):
         start = (p[0] + dx * 0.6, p[1] + dy * 0.6)
@@ -157,7 +163,7 @@ def detect_crossings(walk, road, curbs=None, ramps=None, marked=(), road_lines=(
         if mid_line.intersection(road_grown).length < params.on_road_share * mid_line.length:
             continue
         # the far side must be walkable ground we are walking onto, not a grazing edge
-        if not shapely.contains_xy(walk.buffer(0.05), q[0] + dx * 0.5, q[1] + dy * 0.5):
+        if not shapely.contains_xy(walk_grown, q[0] + dx * 0.5, q[1] + dy * 0.5):
             continue
         found.append(Crossing(tuple(p), (q[0], q[1]), float(length), "candidate"))
     merged = _merge(found, params)

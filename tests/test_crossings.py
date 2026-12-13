@@ -231,3 +231,33 @@ def test_paint_on_the_arm_beside_a_crossing_does_not_mark_it():
     assert all(abs(c.mid[0] - 53.8) < 3.0 for c in on_it), "only crossings on the paint"
     assert not any(abs(c.mid[0] - 46.0) < 1.0 and c.surveyed for c in found)
     assert CrossingParams().surveyed_pad_m == 1.0, "the tolerance is a named assumption"
+
+
+def test_the_walkable_surface_is_grown_once_not_once_per_sample():
+    """Regression: the far-side test used to buffer the whole surface inside the loop.
+
+    On a campus-sized MultiPolygon that turned one cheap buffer into thousands and
+    `build-walknet` never finished. The cost has to stay flat as the road gets longer.
+    """
+    from shapely.geometry.base import BaseGeometry
+
+    calls = []
+    real = BaseGeometry.buffer
+
+    def counting(self, *a, **k):
+        calls.append(a[0] if a else k.get("distance"))
+        return real(self, *a, **k)
+
+    counts = []
+    for far in (40, 160):                   # four times the road, four times the samples
+        walk = walkable_surface({"walkway": [box(10, 10, far, 14), box(10, 26, far, 30)]},
+                                BBOX, WalkParams())
+        BaseGeometry.buffer = counting
+        try:
+            calls.clear()
+            found = detect_crossings(walk, box(10, 14, far, 26))
+        finally:
+            BaseGeometry.buffer = real
+        assert found                        # the longer road still finds its crossings
+        counts.append(len(calls))
+    assert counts[0] == counts[1], f"buffer calls grew with the road: {counts}"
