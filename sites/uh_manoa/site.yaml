@@ -73,6 +73,12 @@ world:
   background_buildings: cache/raw/background_buildings.json
   # Official open data used for footprints, heights and checks (see docs/WORLD.md).
   open_data: cache/opendata
+  # The City and County of Honolulu publishes every building on Oʻahu as a 3D scene
+  # layer: real multipatch roofs, a surveyed ROOFTYPE and a top and base elevation.
+  # That is where roof form comes from; the lidar still measures the geometry.
+  # `campus-rover fetch-roofs --site uh_manoa` reads it into city_roofs.
+  city_scene_layer: https://services.arcgis.com/tNJpAOha4mODLkXz/arcgis/rest/services/Honolulu_Building_Multipatch_Updates/SceneServer/layers/0
+  city_roofs: cache/opendata/city_roofs.json
   # The lidar heights sit 21.8 m above Honolulu's 5 ft contours and the State's
   # 100 ft contours (measured at 3,837 contour points), so they are shifted to match.
   vertical_shift_m: -21.8

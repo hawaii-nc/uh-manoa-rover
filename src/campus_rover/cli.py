@@ -469,6 +469,58 @@ def cmd_fetch_photos(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
+    """Read the city's 3D building layer: a surveyed roof type and height per building."""
+    import datetime as dt
+    import json
+
+    from pyproj import Transformer
+
+    from .scenelayer import CITATION, fetch_buildings, roof_evidence, roof_summary
+    from .world import WorldConfig, building_polygon, corridor_bbox
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    if not cfg.city_scene_layer or not cfg.city_roofs:
+        print(f"{site.name} has no world.city_scene_layer / world.city_roofs in site.yaml")
+        return 1
+    out = site.root / cfg.city_roofs
+    if out.exists() and not args.force:
+        print(f"already cached: {out}  (--force to read it again)")
+        return 0
+
+    model = site.load_model()
+    box = corridor_bbox(site, model, cfg)
+    to_lonlat = Transformer.from_crs(site.crs, "EPSG:4326", always_xy=True)
+    lon0, lat0 = to_lonlat.transform(box[0], box[1])
+    lon1, lat1 = to_lonlat.transform(box[2], box[3])
+    found = fetch_buildings(cfg.city_scene_layer, (lon0, lat0, lon1, lat1), keep_roof=False,
+                            progress=(lambda m: print(f"  {m}")) if args.verbose else None)
+    summary = roof_summary(found)
+    print(f"city 3D layer: {summary['buildings']} buildings over the corridor, "
+          f"{summary['triangles']} roof triangles")
+    print(f"  roof type {summary['roof_type']}")
+    print(f"  source    {summary['source']}")
+
+    merc = Transformer.from_crs("EPSG:3857", site.crs, always_xy=True)
+    names = [(b.name or f"building_{i}", building_polygon(b))
+             for i, b in enumerate(model.buildings)]
+    evidence = roof_evidence(found, names, transform=merc.transform,
+                             use_restricted=args.use_restricted)
+    stated = sum(1 for v in evidence.values() if v.get("roof_type"))
+    blocked = sum(1 for v in evidence.values() if not v["parts"] and v["restricted_parts"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "retrieved": dt.date.today().isoformat(),
+        "source": CITATION, "url": cfg.city_scene_layer,
+        "corridor_summary": summary, "buildings": evidence}, indent=1, sort_keys=True))
+    print(f"{stated} of {len(model.buildings)} buildings get a surveyed roof type -> {out}")
+    if blocked:
+        print(f"  {blocked} building(s) have city geometry we may not build from "
+              "(commercial vendor); pass --use-restricted to take it on")
+    return 0
+
+
 def cmd_build_twin(args) -> int:
     """Build every campus building from UH's floor plans and the site's lidar."""
     from .twin import pipeline
@@ -1044,6 +1096,15 @@ def build_parser() -> argparse.ArgumentParser:
     fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
     fp.add_argument("--force", action="store_true", help="download again even when cached")
     fp.set_defaults(func=cmd_fetch_floorplans)
+
+    rf = sub.add_parser("fetch-roofs",
+                        help="read the city's 3D building layer: roof type and height")
+    rf.add_argument("--site", required=True)
+    rf.add_argument("--force", action="store_true", help="read it again even when cached")
+    rf.add_argument("--use-restricted", action="store_true",
+                    help="also use parts from a commercial vendor (the owner's call)")
+    rf.add_argument("--verbose", action="store_true", help="report each node as it is read")
+    rf.set_defaults(func=cmd_fetch_roofs)
 
     ph = sub.add_parser("fetch-photos",
                         help="cache UH's own photographs of each building")

@@ -71,6 +71,10 @@ class WorldConfig:
     accessible_stalls: str | None = None   # surveyed accessible parking points (geojson)
     crossings: str | None = None        # crossings found by build-walknet (json)
     paving: str | None = None           # paving regions read from photos (yaml)
+    # The city's published 3D building layer (Esri i3s): surveyed roof type and height.
+    # URL of its `layers/0`; `campus-rover fetch-roofs` reads it into city_roofs.
+    city_scene_layer: str | None = None
+    city_roofs: str | None = None       # what fetch-roofs cached, relative to the site
     lidar_res: float = 0.5
     terrain_res: float = 1.0
     asphalt_max: float = 5500.0         # ground brightness below this = asphalt
