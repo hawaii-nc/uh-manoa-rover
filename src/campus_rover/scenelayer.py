@@ -40,6 +40,7 @@ from __future__ import annotations
 import gzip
 import json
 import math
+import re
 import struct
 import urllib.request
 from dataclasses import dataclass, field
@@ -52,6 +53,24 @@ TIMEOUT_S = 90
 # ride along inside the City's layer. Treated like the Maxar imagery: recorded, never
 # used. Everything else in the layer is NGA or the City's own survey.
 RESTRICTED_SOURCES = ("cybercity",)
+
+# How much of our own measured height the city's model has to cover before its roof
+# type is taken as being about the same building.
+#
+# ASSUMPTION, read off the join over UH Manoa (61 buildings carrying both heights).
+# The city serves clean multipatch roofs, so a gabled building's Z_Max is its ridge
+# while our massing height is measured to the lidar surface: a pitched roof the two
+# agree about still comes out short, down to 0.63 of our height in this data. Below
+# 0.6 every case was the city modelling one wing or an outbuilding inside the
+# footprint rather than the mass we measured. It is a guard, not a tuning knob -- no
+# roof in the current build is decided by it -- and raising it would start throwing
+# away honest gables.
+MIN_HEIGHT_SHARE = 0.6
+
+# The year named in the layer's own `Source` string: NGA2011 -> 2011. `CyberCity` and
+# the ArcGIS Urban additions name none, and an undated source cannot be shown to
+# predate anything.
+_SURVEY_YEAR = re.compile(r"(?:19|20)\d{2}")
 
 _TYPES = {"UInt8": ("B", 1), "UInt16": ("H", 2), "UInt32": ("I", 4), "UInt64": ("Q", 8),
           "Int16": ("h", 2), "Int32": ("i", 4), "Int64": ("q", 8),
@@ -446,3 +465,52 @@ def fetch_buildings(url: str, bbox_lonlat, wanted=("ROOFTYPE", "Source", "Z_Min"
         if progress:
             progress(f"node {res}: {len(found)} buildings, {mesh.triangles} triangles")
     return out
+
+
+def survey_year(sources) -> int | None:
+    """The latest year the city's own `Source` strings name, e.g. `NGA2011` -> 2011.
+
+    `None` when no source names one. That is not a licence to distrust the record;
+    it only means the source cannot be shown to predate a particular building.
+    """
+    years = [int(m.group(0)) for s in sources or ()
+             for m in [_SURVEY_YEAR.search(str(s))] if m]
+    return max(years) if years else None
+
+
+def usable_roof_type(said: dict | None, height_m: float,
+                     year_built=None) -> tuple[str, str]:
+    """The city's roof type for a building, or `""` and why it is about something else.
+
+    Two provenance checks, both made against the city's own record:
+
+    * **A survey cannot classify a building that did not exist when it was flown.**
+      Most of this layer is NGA 2011 geometry, so for anything built since, the parts
+      inside the footprint are whatever stood there before. This reads `YEAR_BUILT`
+      only to date the *source* against the building; it never infers a roof from the
+      year, which the project's sourcing rule forbids.
+    * **The city has to have modelled the mass we measured.** Where its height is a
+      small share of the lidar's (`MIN_HEIGHT_SHARE`), its parts cover a wing or an
+      outbuilding inside the footprint, so the roof type its triangles voted for is
+      not this building's roof.
+
+    The reason is returned rather than logged so the caller can put it in the record:
+    a rejected roof type is a fact about the data, not a silent miss.
+    """
+    roof = (said or {}).get("roof_type") or ""
+    if not roof:
+        return "", ""
+    flown = survey_year((said or {}).get("sources"))
+    try:
+        built = int(str(year_built)[:4]) if year_built else None
+    except (TypeError, ValueError):
+        built = None
+    if flown and built and built > flown:
+        return "", f"surveyed {flown}, built {built}"
+    stated = (said or {}).get("height_m")
+    if stated and height_m > 0:
+        share = float(stated) / float(height_m)
+        if share < MIN_HEIGHT_SHARE:
+            return "", (f"the city models {share:.0%} of the {height_m:.0f} m"
+                        " the lidar measured")
+    return roof, ""

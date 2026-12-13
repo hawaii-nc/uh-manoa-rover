@@ -604,22 +604,42 @@ def build_world(site, scenario=None, route_key: str | None = None,
     # What the city's 3D building layer says each roof is (campus-rover fetch-roofs).
     # The lidar still measures the shape; this only moves the bar for calling a roof
     # pitched, and every disagreement is counted into world.json rather than hidden.
+    from .scenelayer import usable_roof_type
+
     city_roofs: dict[str, dict] = {}
     if cfg.city_roofs and (site.root / cfg.city_roofs).exists():
         city_roofs = json.loads((site.root / cfg.city_roofs).read_text()).get("buildings", {})
         print(f"city roofs {len(city_roofs):>6} buildings with a surveyed roof type")
-    roof_said = {"agrees": 0, "differs": 0, "complex": 0, "unstated": 0}
+    roof_said = {"agrees": 0, "differs": 0, "complex": 0, "unstated": 0, "not_this_building": 0}
+    roof_rejected: list[dict] = []
     city_height_diff: list[float] = []
 
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
         c = poly.centroid
-        said = city_roofs.get(bid, {}) if campus else {}
+        said = dict(city_roofs.get(bid, {})) if campus else {}
+        why = ""
         if has_lidar:
-            massing = building_massing(poly, rasters, default_height=default_height,
-                                       roof_type=said.get("roof_type", ""))
+            # Measure the roof from the lidar first, then ask whether the city's
+            # classification is even about this building: the check needs the height
+            # we just measured, and the only thing the roof type changes is the bar
+            # for calling that shape pitched.
+            massing = building_massing(poly, rasters, default_height=default_height)
+            roof_type, why = usable_roof_type(said, massing.height, props.get("YEAR_BUILT"))
+            if roof_type:
+                massing = building_massing(poly, rasters, default_height=default_height,
+                                           roof_type=roof_type)
+            elif why:
+                roof_rejected.append({"id": bid, "name": name,
+                                      "roof_type": said.get("roof_type"), "why": why})
+                # the row still carries what the city said, and now also why it was
+                # not used, so nothing reading the record mistakes it for evidence
+                said["not_this_building"] = why
         else:
             massing = box_massing(poly, float(rasters.ground_z(c.x, c.y)), default_height)
-        if massing.roof_type_agrees is True:
+        # one bucket per building: a roof type we could not use is not "unstated"
+        if why:
+            roof_said["not_this_building"] += 1
+        elif massing.roof_type_agrees is True:
             roof_said["agrees"] += 1
         elif massing.roof_type_agrees is False:
             roof_said["differs"] += 1
@@ -990,6 +1010,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         # the surface. `differs` is where they disagree -- a real finding, not an error
         # to bury: the lidar wins, and the building is worth a look.
         "city_roof_vs_lidar": roof_said,
+        "city_roof_not_this_building": roof_rejected,
         "city_height_vs_lidar": _height_agreement(city_height_diff),
         # The traditional land divisions the site covers, from UH's own boundary layer.
         # Recorded only: nothing is built from them.

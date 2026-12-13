@@ -260,3 +260,66 @@ def test_nothing_to_join_is_an_empty_answer_not_a_crash():
     from campus_rover.scenelayer import roof_evidence
     assert roof_evidence([], [("hall", _square(0, 0, 20))]) == {}
     assert roof_evidence([CityBuilding(1, 0.0, 0.0)], []) == {}
+
+
+# --- is the city's roof type even about this building? ---------------------------
+
+def test_the_year_named_in_a_source_string_is_read():
+    from campus_rover.scenelayer import survey_year
+    assert survey_year(["NGA2011"]) == 2011
+    assert survey_year(["NGA2010", "NGA2011"]) == 2011      # the latest survey wins
+    assert survey_year(["CyberCity"]) is None               # an undated source
+    assert survey_year(["Honolulu Buildings 2 AGOL ArcGIS Urban"]) is None
+    assert survey_year([]) is None and survey_year(None) is None
+
+
+def test_a_survey_flown_before_the_building_was_built_says_nothing_about_it():
+    """The RISE Center opened in 2023; the layer's parts there are NGA's 2011 flight."""
+    from campus_rover.scenelayer import usable_roof_type
+    said = {"roof_type": "Pitched", "sources": ["NGA2011"], "height_m": 12.55}
+    roof, why = usable_roof_type(said, 19.6, 2023)
+    assert roof == ""
+    assert why == "surveyed 2011, built 2023"
+    # the same record about a building that predates the flight is evidence
+    assert usable_roof_type(said, 15.4, 1938) == ("Pitched", "")
+
+
+def test_an_undated_source_is_not_treated_as_stale():
+    """No year in the source is no grounds to throw the record away."""
+    from campus_rover.scenelayer import usable_roof_type
+    said = {"roof_type": "Flat", "sources": ["CyberCity"], "height_m": 30.0}
+    assert usable_roof_type(said, 31.0, 2024) == ("Flat", "")
+
+
+def test_a_city_model_covering_a_fraction_of_the_mass_does_not_vote():
+    from campus_rover.scenelayer import MIN_HEIGHT_SHARE, usable_roof_type
+    assert MIN_HEIGHT_SHARE == 0.6                  # a named assumption, not a dial
+    said = {"roof_type": "Flat", "sources": ["NGA2011"], "height_m": 7.07}
+    roof, why = usable_roof_type(said, 22.6)        # UH records no year for this one
+    assert roof == ""
+    assert "31%" in why and "23 m" in why
+    # a gable read to its ridge still clears the bar
+    assert usable_roof_type({"roof_type": "Pitched", "sources": ["NGA2011"],
+                             "height_m": 4.74}, 7.5) == ("Pitched", "")
+
+
+def test_a_record_with_no_roof_type_is_a_miss_not_a_rejection():
+    """`unstated` must not be reported as the city describing another building."""
+    from campus_rover.scenelayer import usable_roof_type
+    assert usable_roof_type({"sources": ["NGA2011"], "height_m": 4.0}, 4.0) == ("", "")
+    assert usable_roof_type({}, 10.0) == ("", "")
+    assert usable_roof_type(None, 10.0) == ("", "")
+
+
+def test_a_height_that_was_never_measured_cannot_reject_anything():
+    from campus_rover.scenelayer import usable_roof_type
+    said = {"roof_type": "Flat", "sources": ["NGA2011"]}
+    assert usable_roof_type(said, 20.0) == ("Flat", "")         # city states no height
+    assert usable_roof_type({**said, "height_m": 3.0}, 0.0) == ("Flat", "")  # no lidar
+
+
+def test_an_unparseable_year_is_ignored_rather_than_raising():
+    from campus_rover.scenelayer import usable_roof_type
+    said = {"roof_type": "Flat", "sources": ["NGA2011"], "height_m": 10.0}
+    for year in ("", None, "n/a", "unknown", 0):
+        assert usable_roof_type(said, 10.0, year) == ("Flat", "")
