@@ -49,23 +49,67 @@ def iou(a, b) -> float:
     return a.intersection(b).area / union if union else 0.0
 
 
+def footprint_axis(geom) -> float | None:
+    """The dominant edge direction of UH's mapped footprint, folded to 0-90 degrees.
+
+    A building's plan is drawn square to its sheet, so the angle that puts the plan on
+    the world is the one that squares it to the building -- and the mapped footprint is
+    surveyed, in-world geometry that says what that angle is, give or take the right
+    angle nobody can tell from the outline alone. Length-weighted, so one short jog does
+    not outvote a 60 m elevation. None when the outline has no edge over a metre.
+    """
+    bins: dict[float, float] = {}
+    for p in polys(outline(geom)):
+        coords = list(p.exterior.coords)
+        for a, b in zip(coords[:-1], coords[1:], strict=True):
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            if L < 1.0:
+                continue
+            ang = round((math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 90.0) * 2) / 2
+            bins[ang] = bins.get(ang, 0.0) + L
+    return max(bins.items(), key=lambda kv: kv[1])[0] if bins else None
+
+
+def is_aligned(theta: float, aligned, tol: float = 4.0) -> bool:
+    """Whether an angle squares the plan to the mapped footprint, to within `tol`."""
+    return any(abs(((theta - a) + 180) % 360 - 180) <= tol for a in aligned)
+
+
 def fit(plan, footprint, step: float = 2, fit_scale: bool = False,
-        prior: float | None = None, window: float = 35) -> list[tuple[float, list]]:
-    """Candidate poses, best overlap first. A coarse angle sweep, then Nelder-Mead."""
+        prior: float | None = None, window: float = 35,
+        aligned: tuple = ()) -> list[tuple[float, list]]:
+    """Candidate poses, best overlap first. A coarse angle sweep, then Nelder-Mead.
+
+    `aligned` are angles the mapped footprint itself points at (see `footprint_axis`).
+    They are swept whatever the north arrow says and are not held to its window: the
+    footprint is surveyed in-world geometry, the arrow is a mark read off a drawing,
+    and where the two disagree the overlap the search is maximising decides it.
+    """
     P = outline(plan).simplify(0.5)
     F = outline(footprint)
     centre = F.centroid
     angles = (np.arange(0, 360, step) if prior is None
               else np.arange(prior - window, prior + window + 0.01, step / 2))
+    near = [t for a in aligned for t in np.arange(a - 2.0, a + 2.01, step / 2)]
+    angles = np.concatenate([angles, np.array(near)]) if near else angles
     coarse = []
     for theta in angles:
         placed = transform(P, theta, 0, 0)
         start = (theta, centre.x - placed.centroid.x, centre.y - placed.centroid.y)
         coarse.append((iou(transform(P, *start), F), start))
     coarse.sort(key=lambda r: -r[0])
+    # the best eight starts, plus the best start at each footprint-aligned angle, so a
+    # pose that squares the plan to the footprint always gets refined even when its
+    # centroid-aligned score does not make the top eight on its own
+    starts = [st for _, st in coarse[:8]]
+    for a in aligned:
+        best = max((r for r in coarse if is_aligned(r[1][0], (a,), 2.01)),
+                   key=lambda r: r[0], default=None)
+        if best is not None and all(best[1][0] != st[0] for st in starts):
+            starts.append(best[1])
 
     refined = []
-    for _, start in coarse[:8]:
+    for start in starts:
         x0 = list(start) + ([FT] if fit_scale else [])
 
         def cost(p):
@@ -89,7 +133,8 @@ def fit(plan, footprint, step: float = 2, fit_scale: bool = False,
 
     kept: list[tuple[float, list]] = []
     for score, pose in sorted(refined, key=lambda t: -t[0]):
-        if prior is not None and abs(((pose[0] - prior) + 180) % 360 - 180) > window:
+        if (prior is not None and abs(((pose[0] - prior) + 180) % 360 - 180) > window
+                and not is_aligned(pose[0], aligned)):
             continue
         if all(abs(((pose[0] - other[0]) + 180) % 360 - 180) > 4 for _, other in kept):
             kept.append((score, pose))
@@ -156,18 +201,27 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
         fit_levels = {L: affinity.scale(g, scale_pre, scale_pre, origin=(0, 0))
                       for L, g in fit_levels.items()}
 
+    # the four angles that square the plan to UH's own surveyed footprint
+    axis = footprint_axis(footprint) if gcfg.get("use_footprint_axis", True) else None
+    aligned = tuple((axis + k * 90.0) % 360.0 for k in range(4)) if axis is not None else ()
+
     cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale, prior,
-                gcfg.get("prior_window_deg", 35))
+                gcfg.get("prior_window_deg", 35), aligned)
     if not cands:
-        cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale)
+        cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale,
+                    aligned=aligned)
     if not cands:
         raise RuntimeError("NO_FIT: no pose put the plan on the footprint")
 
     if prior is not None:
-        # prefer angles near the north arrow; a symmetric plan fits at several
+        # prefer angles near the north arrow; a symmetric plan fits at several. An angle
+        # that squares the plan to the footprint pays no penalty: the footprint is
+        # surveyed and the arrow is a mark read off a drawing, so it does not get to
+        # outvote the surveyed shape.
         pen = gcfg.get("prior_penalty_per_deg", 0.003)
         adjusted = sorted(
-            ((raw - pen * abs(((pose[0] - prior) + 180) % 360 - 180), raw, pose)
+            ((raw if is_aligned(pose[0], aligned)
+              else raw - pen * abs(((pose[0] - prior) + 180) % 360 - 180), raw, pose)
              for raw, pose in cands), key=lambda t: -t[0])
         cands = [(adjusted[0][1], adjusted[0][2])] + [
             (raw, pose) for adj, raw, pose in adjusted[1:]
@@ -247,7 +301,9 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
     # the loose-group refit and the lidar nudge both move it after `fit` has had its say
     best_iou = iou(transform(outline(whole), *pose), outline(footprint))
 
-    result = dict(north_prior=prior, theta_deg=theta, tx=tx, ty=ty, scale_m_per_ft=scale,
+    result = dict(north_prior=prior, footprint_axis_deg=axis,
+                  axis_aligned=is_aligned(theta, aligned),
+                  theta_deg=theta, tx=tx, ty=ty, scale_m_per_ft=scale,
                   iou=best_iou, lidar_iou_before=before, lidar_iou_after=after,
                   candidates=[(round(a, 3), round(b, 3), [round(x, 2) for x in p])
                               for a, b, p in scored],

@@ -139,8 +139,14 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             drift = (abs(((fitted["theta_deg"] - fitted["north_prior"]) + 180) % 360 - 180)
                      if fitted.get("north_prior") is not None else 0.0)
             status["north_dev"] = round(drift, 1)
-            if drift > 45 and status["fit_iou"] < OFF_NORTH_FIT_IOU:
-                shape_ok = False          # far from the north arrow on a weak fit
+            # Far from the north arrow on a weak fit: probably the wrong pose. Unless
+            # the pose squares the plan to UH's mapped footprint, which is surveyed --
+            # then the drift says the arrow was misread, not that the fit is wrong.
+            squared = bool(fitted.get("axis_aligned"))
+            status["squared"] = squared
+            off_north = drift > 45 and status["fit_iou"] < OFF_NORTH_FIT_IOU and not squared
+            if off_north:
+                shape_ok = False
             ok = shape_ok and not stacked["unplaced_groups"]
             if (shape_ok and stacked["unplaced_groups"] and status["fit_iou"] >= 0.8
                     and status["containment"] >= 0.9):
@@ -159,9 +165,10 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                     (not stacked["unplaced_groups"],
                      "sheet parts that no match line placed: "
                      + ",".join(stacked["unplaced_groups"])),
-                    (not (drift > 45 and status["fit_iou"] < OFF_NORTH_FIT_IOU),
+                    (not off_north,
                      f"the fit turned {drift:.0f} deg off the sheet's north arrow "
-                     f"on a weak fit (IoU {status['fit_iou']:.2f})"),
+                     f"on a weak fit (IoU {status['fit_iou']:.2f}), and does not "
+                     "square the plan to the mapped footprint either"),
                 ) if not flag]
                 status["fallback"] = ("lidar massing instead of the plan: "
                                       + "; ".join(missed))
@@ -312,7 +319,7 @@ def summarise(ws, path=None) -> dict:
             rows.append(s)
     keys = ["number", "name", "status", "tier", "needs", "fallback", "why",
             "containment", "coverage", "fit_iou", "lidar_iou", "lidar_iou_footprint",
-            "levels", "theta", "north", "north_dev", "doors", "seconds"]
+            "levels", "theta", "north", "north_dev", "squared", "doors", "seconds"]
     target = Path(path or ws.out / "status.csv")
     with open(target, "w", newline="") as f:
         w = csv.DictWriter(f, keys, extrasaction="ignore")

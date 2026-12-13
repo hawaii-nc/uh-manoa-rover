@@ -927,3 +927,53 @@ def test_a_sheet_passes_only_shading_the_twin_can_actually_build():
                            ("lanai", None), ("none", None)):
         got = evidence.read_sheet(_sheet(shading=word))
         assert (got.get("facade") or {}).get("shading") == expected
+
+
+# ------------------------------------------- stage 3: squaring the plan to the footprint
+
+def test_the_footprint_axis_is_its_longest_run_of_wall_not_its_first_edge():
+    from shapely import affinity
+
+    from campus_rover.twin import place
+
+    assert place.footprint_axis(box(0, 0, 60, 20)) == pytest.approx(0.0, abs=0.6)
+    turned = affinity.rotate(box(0, 0, 60, 20), 30.0, origin=(0, 0))
+    assert place.footprint_axis(turned) == pytest.approx(30.0, abs=0.6)
+    # one short jog must not outvote a long elevation
+    jogged = Polygon([(0, 0), (60, 0), (60, 20), (58, 21.5), (0, 20)])
+    assert place.footprint_axis(jogged) == pytest.approx(0.0, abs=0.6)
+
+
+def test_a_plan_squares_to_the_footprint_even_when_the_north_arrow_disagrees():
+    """UH's footprint is surveyed; the arrow is a mark read off a drawing.
+
+    Here the plan belongs at 90 deg -- the footprint says so and the overlap says so --
+    but the sheet's arrow claims 0 deg. The arrow must not hold the plan at a pose that
+    puts the building across its own outline.
+    """
+    from campus_rover.twin import place
+
+    footprint = box(0, 0, 60, 20)                       # long east-west
+    plan = box(0, 0, 20 / place.FT, 60 / place.FT)      # drawn long north-south, in feet
+    axis = place.footprint_axis(footprint)
+    aligned = tuple((axis + k * 90.0) % 360.0 for k in range(4))
+
+    blind = place.fit(plan, footprint, 2, False, prior=0.0, window=60)
+    with_axis = place.fit(plan, footprint, 2, False, prior=0.0, window=60,
+                          aligned=aligned)
+    assert with_axis, "an axis-aligned pose must survive the north-arrow window"
+    assert with_axis[0][0] > 0.95, "squared to the footprint it is very nearly exact"
+    assert with_axis[0][0] > blind[0][0] + 0.2 if blind else True
+
+
+def test_squaring_to_the_footprint_never_loses_a_fit_the_arrow_already_had():
+    """Extra starts may only find a better optimum, never a worse one."""
+    from campus_rover.twin import place
+
+    footprint = box(0, 0, 40, 25)
+    plan = box(0, 0, 40 / place.FT, 25 / place.FT)
+    axis = place.footprint_axis(footprint)
+    aligned = tuple((axis + k * 90.0) % 360.0 for k in range(4))
+    plain = place.fit(plan, footprint, 2, False, prior=0.0, window=60)
+    extra = place.fit(plan, footprint, 2, False, prior=0.0, window=60, aligned=aligned)
+    assert extra[0][0] >= plain[0][0] - 1e-6

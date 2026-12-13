@@ -35,6 +35,10 @@ DEFAULTS: dict = {
         # canopy too; the footprint is surveyed. ASSUMPTION, named because no source
         # gives it: 0.02 lets the nudge correct real drift, not leave the footprint.
         "snap_max_fit_loss": 0.02,
+        # Also sweep the four angles that square the plan to UH's mapped footprint.
+        # The footprint is surveyed, so these are evidence, not a guess, and they are
+        # not held to the north arrow's window. Set False to search the arrow alone.
+        "use_footprint_axis": True,
     },
     # Floor elevations from the lidar.
     "heights": {
