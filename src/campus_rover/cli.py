@@ -441,6 +441,70 @@ def cmd_blockers(args) -> int:
     return 0
 
 
+def cmd_crossings_to_walk(args) -> int:
+    """The crossings worth going to stand at, longest detour saved first.
+
+    `blockers` says where a route stops. This says which stop is worth a walk. They are
+    different questions: a crossing can be the difference between a 198 m trip and a 1279 m
+    one without disconnecting anything, so `blockers` names it and `connecting_options`
+    stays silent. Confirming one means walking it and writing what you found into
+    `sites/<site>/crossings.yaml`, then rebuilding the network. Nothing here changes a
+    crossing's evidence."""
+    import itertools
+
+    from .planner import crossings_to_walk, landmark_goals
+
+    site = load_site(args.site, args.sites_dir)
+    planner = RoutePlanner.from_site(site)
+    if args.route not in site.routes:
+        raise SystemExit(f"unknown route {args.route!r}; choose from {sorted(site.routes)}")
+    goals = landmark_goals(site, planner)
+    route = site.routes[args.route]
+    to_lonlat = None
+    try:                                    # a map pin is worth more than a UTM pair on foot
+        from pyproj import Transformer
+
+        to_lonlat = Transformer.from_crs(site.crs, "EPSG:4326", always_xy=True).transform
+    except ImportError:
+        pass
+    print(f"{site.name} \u00b7 route {route.key}: {route.label}")
+    found = 0
+    for a, b in itertools.pairwise(route.waypoints):
+        names = f"{site.landmark_label(a)} -> {site.landmark_label(b)}"
+        rows = crossings_to_walk(planner, goals[a], goals[b], limit=args.limit,
+                                 min_saves_m=args.min_saves)
+        if not rows:
+            print(f"\n{names}: no crossing would shorten this leg")
+            continue
+        found += len(rows)
+        if rows[0]["detour_m"] is None:
+            print(f"\n{names}: no passable route at all today;"
+                  f" {len(rows)} crossing(s) would make one")
+        else:
+            print(f"\n{names}: {len(rows)} crossing(s) worth walking (the leg is"
+                  f" {rows[0]['detour_m']:.0f} m as the rover may drive it today)")
+        for r in rows:
+            saves = ("makes the only route" if r["saves_m"] is None
+                     else f"saves {r['saves_m']:.0f} m")
+            where = f"({r['from'][0]:.0f}, {r['from'][1]:.0f})"
+            if to_lonlat:
+                mid = ((r["from"][0] + r["to"][0]) / 2.0, (r["from"][1] + r["to"][1]) / 2.0)
+                lon, lat = to_lonlat(*mid)
+                where = f"{lat:.6f}, {lon:.6f}"
+            print(f"  {saves:<22} {r['length_m']:>5.1f} m across {r['road'] or 'an unnamed road'}"
+                  f"  at {where}")
+            have = ", ".join(r["evidence"]) if r["evidence"] else "nothing mapped at either end"
+            same = f"; {r['also_here']} more line(s) at the same spot" if r["also_here"] else ""
+            print(f"    {'route becomes':<20} {r['route_m']:.0f} m \u00b7 already mapped: {have}"
+                  f" \u00b7 curb cut {'yes' if r['curb_cut'] else 'unknown'}{same}")
+    if found:
+        print(f"\nWalk one, then: add it to sites/{site.name}/crossings.yaml"
+              " and rerun build-walknet.")
+        print("A row that already has a curb gap or a ramp mapped at one end is the safer bet,")
+        print("even when it saves a few metres less: there is something there to find.")
+    return 0
+
+
 def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
     """Download the published floor-plan PDF for every building on the site."""
     from .floorplans import fetch_plans
@@ -1098,6 +1162,16 @@ def build_parser() -> argparse.ArgumentParser:
     block.add_argument("--site", required=True)
     block.add_argument("--route", required=True)
     block.set_defaults(func=cmd_blockers)
+
+    cross = sub.add_parser("crossings-to-walk",
+                           help="which unverified crossings are worth going to stand at")
+    cross.add_argument("--site", required=True)
+    cross.add_argument("--route", required=True)
+    cross.add_argument("--limit", type=int, default=6,
+                       help="rows per leg (near-identical lines across one road count as one)")
+    cross.add_argument("--min-saves", type=float, default=10.0,
+                       help="shortest detour saved worth a walk, meters (a judgement, not data)")
+    cross.set_defaults(func=cmd_crossings_to_walk)
 
     walk = sub.add_parser("build-walknet",
                           help="build the rover's walkway network from the surveyed polygons")
