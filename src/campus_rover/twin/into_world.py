@@ -136,7 +136,13 @@ def add_to_scene(scene, group: str, out_dir, number: str) -> dict:
             site_from_glb(verts, origin), faces)
         tris += len(faces)
         kinds[kind] = kinds.get(kind, 0) + len(faces)
-    info = dict(source="twin", triangles=tris, kinds=kinds, tier=spec["meta"].get("tier"))
+    # The twin's own measured numbers, not the lidar massing's: the roof heights the
+    # storey fit put the slabs at, over the grade the terrain grid gave the footprint.
+    roofs = [float(h) for h, _ in (spec["notes"].get("roofs") or [])]
+    top = max(roofs) if roofs else float(spec["notes"].get("main_roof_m") or 0.0)
+    info = dict(source="twin", triangles=tris, kinds=kinds, tier=spec["meta"].get("tier"),
+                base_z=round(float(spec["meta"].get("grade") or 0.0), 1),
+                height_m=round(top, 1))
     if skipped:
         info["skipped"] = sorted(set(skipped))
     return info

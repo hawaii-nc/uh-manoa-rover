@@ -352,6 +352,30 @@ class World:
     report: dict
 
 
+def mapped_facts(bid, name, tier, props, poly, dist, style) -> dict:
+    """What UH's own map says about a building, whatever built its geometry.
+
+    Both paths -- the twin's facades from the floor plans, and the massing generator --
+    write one row per building, and the explorer, the dataset and the Unity export all
+    index that row. They record it here, together, so a key cannot be added to one and
+    forgotten on the other.
+    """
+    c = poly.centroid
+    return {
+        "id": bid, "name": name, "tier": tier,
+        "abbrev": props.get("ABBREV2") or props.get("ABBREV1"),
+        "route_distance_m": None if dist is None else round(dist, 1),
+        "year": _int(props.get("YEAR_BUILT")), "footprint_m2": round(poly.area),
+        "number": props.get("PROP_NUM"), "sqft": _int(props.get("SQ_FT")),
+        "centroid": [round(c.x, 1), round(c.y, 1)],
+        "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
+        "style": None if style is None else {
+            "confidence": style.confidence, "corridors": style.corridors,
+            "windows": style.windows, "wall": style.wall,
+            "notes": (style.notes or "")[:500], "sources": list(style.sources)},
+    }
+
+
 def build_world(site, scenario=None, route_key: str | None = None,
                 progress=lambda msg: None, lite: bool = False,
                 focus_m: float | None = None) -> World:
@@ -541,11 +565,18 @@ def build_world(site, scenario=None, route_key: str | None = None,
         number = str(props.get("PROP_NUM") or "")
         if campus and number in twin_models:
             group = f"buildings/{bid}"
+            qa = twin_models[number]
             info = add_twin_to_scene(scene, group, twin_dir, number)
-            info.update(number=number, qa=twin_models[number].get("status"))
+            info.update(number=number, qa=qa.get("status"), floors=qa.get("levels"),
+                        doors=qa.get("doors"), floor_height=qa.get("heights", {}).get(
+                            "floor_to_floor"), fit_iou=qa.get("fit_iou"))
+            # A twin building is still one of UH's mapped buildings: it carries the same
+            # surveyed facts as every other entry, so the explorer, the dataset and the
+            # Unity export read one shape of record. Its height and grade come from the
+            # twin's own storey fit (in `info`), not from the lidar massing it replaced.
             buildings_report.append({
-                "id": bid, "name": name, "tier": tier, "style_source": "twin",
-                "campus": True, "floors_source": "plan", **info})
+                **mapped_facts(bid, name, tier, props, poly, dist, style),
+                "style_source": "twin", "campus": True, "floors_source": "plan", **info})
             used_ids.add(bid)
             return
         if style is not None:
@@ -581,19 +612,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
             info = generate_building(scene, group, massing, style, door_points=near,
                                      roof_color=roof_grey(poly, rasters, roof_scale))
         buildings_report.append({
-            "id": bid, "name": name, "tier": tier, "style_source": source, "campus": campus,
+            **mapped_facts(bid, name, tier, props, poly, dist, style),
+            "style_source": source, "campus": campus,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
-            "abbrev": props.get("ABBREV2") or props.get("ABBREV1"),
-            "route_distance_m": None if dist is None else round(dist, 1),
             "height_m": round(massing.height, 1), "base_z": round(massing.base_z, 1),
-            "year": _int(props.get("YEAR_BUILT")), "footprint_m2": round(poly.area),
-            "number": props.get("PROP_NUM"), "sqft": _int(props.get("SQ_FT")),
-            "centroid": [round(c.x, 1), round(c.y, 1)],
-            "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
-            "style": {"confidence": style.confidence, "corridors": style.corridors,
-                      "windows": style.windows, "wall": style.wall,
-                      "notes": (style.notes or "")[:500], "sources": list(style.sources)},
             **info,
         })
 

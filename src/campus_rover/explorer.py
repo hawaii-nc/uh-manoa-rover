@@ -435,7 +435,8 @@ def _buildings(report: dict, frame: _Frame):
                round(-(cy - frame.oy), 1)]
         facts = {k: b.get(k) for k in (
             "floors", "floors_source", "floor_height", "windows", "doors", "blocks", "pitched",
-            "columns", "room_walls", "slab_edges", "plan_layout") if b.get(k) is not None}
+            "columns", "room_walls", "slab_edges", "plan_layout", "fit_iou", "qa",
+            "triangles") if b.get(k) is not None}
         buildings.append({
             "id": b["id"], "name": b["name"], "abbrev": b.get("abbrev"),
             "number": b.get("number"), "tier": b["tier"], "how": b["style_source"],
@@ -451,6 +452,16 @@ def _buildings(report: dict, frame: _Frame):
                 "why": "No photo-backed style sheet exists, so it is grey massing without "
                        "windows or doors (by the project rule). Roughly what is this "
                        "building, and what does its ground floor look like?"})
+        elif b["style_source"] == "twin":
+            checks.append({
+                "cat": "twin", "sev": 1 if b.get("qa") == "PASS" else 2, "pos": pos,
+                "building": b["id"],
+                "title": f"{title}: facade built from UH's floor plans ({b.get('qa')}, "
+                         f"fit {b.get('fit_iou')})",
+                "why": "The outline, the storeys and every window opening come from UH's "
+                       "Space Inventory sheets fitted onto the mapped footprint and the "
+                       "lidar. Does the shape match, are the floors the right height, and "
+                       "is the walkway open where the model shows it open?"})
         elif b.get("plan_layout") and b["campus"]:
             checks.append({
                 "cat": "plan", "sev": 2, "pos": pos, "building": b["id"],

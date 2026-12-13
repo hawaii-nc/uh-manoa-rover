@@ -167,3 +167,42 @@ def test_paint_keeps_its_own_colour_over_the_surface_relief(demo, tmp_path):
     assert "baseColorTexture" not in m["pbrMetallicRoughness"]
     assert m["pbrMetallicRoughness"]["baseColorFactor"][:3] == pytest.approx([0.93, 0.93, 0.90])
     assert "normalTexture" in m, "paint should still take the surface's relief"
+
+
+def test_a_twin_building_carries_the_same_mapped_facts_as_a_generated_one():
+    """`build-twin` and the massing generator each append a row to the same report, and
+    the explorer indexes `height_m`, `centroid`, `ring`, `base_z` and `footprint_m2` on
+    every row without asking which built it. The first real campus run died on a
+    KeyError because the twin's row was missing them; `mapped_facts` is why it cannot
+    happen again, and this is the contract it keeps."""
+    from shapely.geometry import box
+
+    from campus_rover.explorer import _buildings, _Frame
+    from campus_rover.world import mapped_facts
+
+    props = {"PROP_NUM": "1020", "ABBREV1": "QLC", "YEAR_BUILT": "1995", "SQ_FT": "70000"}
+    poly = box(622100, 2355000, 622140, 2355030)
+    twin = {**mapped_facts("b1", "QUEEN LILI`UOKALANI CENTER", "A", props, poly, 12.0, None),
+            "style_source": "twin", "campus": True, "floors_source": "plan",
+            "source": "twin", "triangles": 35556, "qa": "PASS", "floors": 4,
+            "doors": 3, "fit_iou": 0.792, "base_z": 28.6, "height_m": 18.4}
+
+    frame = _Frame((622000, 2354900, 0.0), lambda x, y: 0.0)
+    built, checks = _buildings({"buildings": [twin]}, frame)
+    assert built[0]["height_m"] == 18.4
+    assert built[0]["pos"] == [120.0, 28.6, -115.0], "placed by its own grade, not the lidar's"
+    assert built[0]["ring"], "the mapped outline reaches the page"
+    assert built[0]["facts"]["floors"] == 4
+    assert [c for c in checks if c["cat"] == "twin"], "a twin building is offered for checking"
+
+
+def test_both_building_paths_record_the_same_mapped_facts():
+    """A key added to one branch and forgotten on the other is the bug this guards."""
+    import inspect
+
+    from campus_rover import world
+
+    src = inspect.getsource(world.build_world)
+    assert src.count("mapped_facts(") == 2, (
+        "every buildings_report row must come through mapped_facts, so the two paths "
+        "cannot drift apart")
