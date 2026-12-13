@@ -1119,3 +1119,40 @@ def test_a_cache_written_before_the_split_still_reads(tmp_path):
     out = placed_non(_twin_dir(tmp_path, levels, dict(
         theta_deg=0.0, tx=0.0, ty=0.0, scale_m_per_ft=1.0)), "1")
     assert out.area == pytest.approx(1000.0)
+
+
+# ------------------------------------- mapped doors on a building with no usable plan
+
+def test_a_mapped_door_is_cut_into_a_massed_building_too():
+    """Half of UH's mapped automatic doors sit on buildings whose plan did not fit.
+    Those walls are still the surveyed footprint and still panelised, so the door
+    point and the wall plane are both measured and the door belongs in the model."""
+    region = box(0, 0, 30, 18)
+    spec = facade.massing_building([(region, 12.0)], region, DEFAULTS, names(), 0.0,
+                                   doors=[{"x": 15.0, "y": 0.0, "angle": 0.0}])
+    assert spec.notes.get("doors_placed") == 1
+    assert spec.counts().get("door"), "the door is real geometry, not a note"
+
+
+def test_a_massed_building_with_no_mapped_door_gets_none():
+    region = box(0, 0, 30, 18)
+    spec = facade.massing_building([(region, 12.0)], region, DEFAULTS, names(), 0.0)
+    assert not spec.counts().get("door")
+    assert not spec.notes.get("doors_placed")
+
+
+def test_a_door_is_only_cut_on_the_ground_floor():
+    """A door on the third storey would be an opening onto thin air."""
+    region = box(0, 0, 30, 18)
+    spec = facade.massing_building([(region, 12.0)], region, DEFAULTS, names(), 0.0,
+                                   doors=[{"x": 15.0, "y": 0.0, "angle": 0.0}])
+    assert spec.notes["doors_placed"] == 1, "once, however many storeys were built"
+
+
+def test_a_door_the_facade_could_not_place_is_reported_as_not_placed():
+    """A point far from any wall is dropped by `_door_bays`; the count has to say so
+    rather than claim a door the model has not got."""
+    region = box(0, 0, 30, 18)
+    spec = facade.massing_building([(region, 12.0)], region, DEFAULTS, names(), 0.0,
+                                   doors=[{"x": 15.0, "y": -40.0, "angle": 0.0}])
+    assert not spec.notes.get("doors_placed")

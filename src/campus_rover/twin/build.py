@@ -209,7 +209,7 @@ def build(number: str, tier: str, out_dir, cfg: dict, grids, ortho, footprint,
                                     {k: k for k in materials}, roof_uv=uv)
     else:
         spec = facade.massing_building(steps, footprint, cfg, {k: k for k in materials},
-                                       grade, roof_uv=uv)
+                                       grade, roof_uv=uv, doors=doors)
     if not spec.meshes:
         raise RuntimeError("NO_STRUCTURE: nothing to build")
 

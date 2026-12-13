@@ -196,6 +196,7 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             grade = grids.grade(footprint)[0]
             info = build_stage.build(number, "B", out_dir, cfg, grids, ortho, footprint,
                                      origin, pbr_dir=pbr_dir, steps=steps,
+                                     doors=doors.get(number, []),
                                      keep_blend=keep_blend, bevel=bevel)
             status.setdefault("status", "PASS-B" if "fallback" not in status
                               else "FALLBACK-B")
@@ -206,13 +207,14 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
 
         status["tier"] = tier
         status["build"] = {k: info.get(k) for k in ("faces", "main_roof_m", "roofs", "glb")}
-        # Doors are only placed on a plan-built wall; lidar massing has no elevation to
-        # put one on. Reporting the mapped count there would claim a door that is not
-        # in the model.
+        # Both paths panelise their walls, so both can take a mapped door. What is
+        # reported is what the facade actually cut, not what the map holds: a door
+        # point more than a bay away from any wall is dropped by `wall`.
         mapped = len(doors.get(number, []))
-        status["doors"] = mapped if tier == "A" else 0
-        if mapped and tier != "A":
-            status["doors_not_placed"] = mapped
+        placed = int((info or {}).get("doors_placed") or 0)
+        status["doors"] = placed
+        if mapped > placed:
+            status["doors_not_placed"] = mapped - placed
         try:
             overlay(number, out_dir, footprint, grids, ortho)
         except Exception as e:

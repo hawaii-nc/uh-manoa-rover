@@ -333,6 +333,9 @@ def wall(spec: Spec, geom, z_base: float, z_floor: float, z_top: float,
     band_ring = out_ring.difference(geom.buffer(-thick, join_style=2))
 
     door_cuts, door_bays = _door_bays(geom, doors, z_floor, f)
+    # What the facade actually cut. A mapped door more than 8 m from any wall long
+    # enough to hold one is dropped, so this is not always the number the map holds.
+    spec.notes["doors_placed"] = spec.notes.get("doors_placed", 0) + len(door_bays)
 
     # the projecting spandrel below the glass, and the band under the floor above
     spec.prism(BAND, materials[BAND],
@@ -644,12 +647,16 @@ def plan_building(levels: dict, storeys: dict, footprint, non, doors, cfg: dict,
 
 
 def massing_building(steps: list, footprint, cfg: dict, materials: dict,
-                     grade: float, roof_uv=None) -> Spec:
+                     grade: float, roof_uv=None, doors=()) -> Spec:
     """A building with no usable plan: stepped volumes at the heights lidar measured.
 
     The footprint and every roof height are real; only the floor-by-floor shape is
     missing. The walls are still panelised, so it does not read as a bare box, with the
     bays set out on a nominal storey because no plan says where the floors are.
+
+    UH's mapped automatic doors are cut into the ground floor here as well. The wall
+    they land on is the surveyed footprint, so the door point and the wall plane are
+    both measured; it is only the storeys above that are inferred.
     """
     spec = Spec()
     base = grade - 0.35
@@ -661,7 +668,8 @@ def massing_building(steps: list, footprint, cfg: dict, materials: dict,
         for k in range(floors):
             z0 = grade + k * pitch
             wall(spec, region, base if k == 0 else z0 - 0.35, z0, z0 + pitch,
-                 cfg, materials, GROUND_WALL if k == 0 else WALL)
+                 cfg, materials, GROUND_WALL if k == 0 else WALL,
+                 doors=doors if k == 0 else ())
         deck = region.buffer(-0.3, join_style=2)
         spec.flat(ROOF, materials[ROOF], deck, top + 0.02, uv=roof_uv)
         spec.prism(PARAPET, materials[PARAPET], region.difference(deck), top, top + parapet)
