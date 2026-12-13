@@ -2,6 +2,7 @@
 
 import io
 import json
+import pathlib
 import struct
 
 import pytest
@@ -206,3 +207,33 @@ def test_both_building_paths_record_the_same_mapped_facts():
     assert src.count("mapped_facts(") == 2, (
         "every buildings_report row must come through mapped_facts, so the two paths "
         "cannot drift apart")
+
+
+def test_the_page_has_a_colour_for_every_check_it_is_given(demo, tmp_path):
+    """`CAT[c.cat][0]` is read while the page is still building its markers, so a
+    category the table has no entry for throws before `__ready` is ever set and the
+    whole viewer stays blank. Adding the twin check did exactly that."""
+    import re
+
+    import campus_rover
+    from campus_rover.explorer import collect
+
+    page = (pathlib.Path(campus_rover.__file__).parent
+            / "viewer" / "explorer.html").read_text()
+    table = page.split("const CAT = {", 1)[1].split("};", 1)[0]
+    known = set(re.findall(r"[{,\s]'?([A-Za-z-]+)'?\s*:\s*\[", table))
+
+    site, world = demo
+    data = collect(site, world)
+    used = {c["cat"] for c in data["checks"]}
+    assert used <= known, f"no colour in explorer.html for {sorted(used - known)}"
+
+
+def test_an_unknown_category_does_not_blank_the_page():
+    """Belt as well as braces: the lookup falls back instead of throwing."""
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent
+            / "viewer" / "explorer.html").read_text()
+    assert "CAT[c.cat][" not in page, "every category lookup goes through catOf"
+    assert "CAT_FALLBACK" in page

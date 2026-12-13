@@ -310,7 +310,8 @@ const MODES = { person: { eye: 1.7, speed: 1.4, fast: 4.0, up: 0.4, down: 9 },
 const CAT = { break: ['#d32f2f', 'Break in map'], blocked: ['#e53935', 'Blocked stretch'],
   gap: ['#fb8c00', 'Gap link'], crosswalk: ['#1e88e5', 'Crosswalk'], steep: ['#8e24aa', 'Steep'],
   'crossing-needed': ['#ff1744', 'Crossing needed'], ramp: ['#00acc1', 'Ramp'], unverified: ['#607d8b', 'Grey building'],
-  plan: ['#00897b', 'Built from plans'], style: ['#7cb342', 'Low-confidence look'], note: ['#111', 'My notes'] };
+  plan: ['#00897b', 'Built from plans'], twin: ['#26a69a', 'Facade from UH floor plans'],
+  style: ['#7cb342', 'Low-confidence look'], note: ['#111', 'My notes'] };
 const MARK = { ok: '#2e7d32', bad: '#c62828', '?': '#f9a825' };
 const LABEL = { grass: 0x4caf50, walkway: 0xffd54f, road: 0x455a64, building: 0xb0703c,
   window: 0x29b6f6, door: 0x6d4c41, roof: 0x8d6e63, tree: 0x1b5e20, person: 0xe53935,
@@ -528,7 +529,9 @@ function buildRoutes() {
 // ---------------------------------------------------------------- check markers
 const markGroup = new THREE.Group(); scene.add(markGroup);
 const sprites = new Map();           // id -> sprite
-function markColor(c) { const m = store.marks[c.id]; return m && m.s ? MARK[m.s] : CAT[c.cat][0]; }
+const CAT_FALLBACK = ['#9e9e9e', 'Check'];       // a category this page has no colour for
+function catOf(cat) { return CAT[cat] || CAT_FALLBACK; }
+function markColor(c) { const m = store.marks[c.id]; return m && m.s ? MARK[m.s] : catOf(c.cat)[0]; }
 function dotTexture(color, letter) {
   const k = `${color}${letter}`; dotTexture.c ??= new Map();
   if (dotTexture.c.has(k)) return dotTexture.c.get(k);
@@ -761,7 +764,7 @@ function renderList() {
   const list = visibleChecks();
   $('checklist').innerHTML = list.map((c, i) => `<div class="item ${c.id === state.sel ? 'sel' : ''}" tabindex="0" role="button" data-id="${esc(c.id)}">
     <span class="dot" style="background:${markColor(c)}"></span><div><div class="t">${esc(c.title)}</div>
-    <div class="m">${CAT[c.cat][1]}${store.marks[c.id]?.note ? ' · ' + esc(store.marks[c.id].note.slice(0, 60)) : ''}</div></div></div>`).join('') ||
+    <div class="m">${catOf(c.cat)[1]}${store.marks[c.id]?.note ? ' · ' + esc(store.marks[c.id].note.slice(0, 60)) : ''}</div></div></div>`).join('') ||
     '<div class="card small">Nothing here with this filter.</div>';
   $('checklist').querySelectorAll('.item').forEach((el) => {
     el.onclick = () => select(el.dataset.id, true);
@@ -868,7 +871,7 @@ function openBuilding(id, fly = true) {
     ${pl ? `<span>Floor plans</span><span>${pl.sheets} sheets fitted, error ${pl.extent_error_m} m</span>` : ''}</div>
     ${s.notes ? `<p>${esc(s.notes)}</p>` : ''}
     ${(s.sources || []).length ? `<div class="small">Sources</div>${s.sources.map((u) => /^https?:/.test(u) ? `<div><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>` : `<div>${esc(u)}</div>`).join('')}` : ''}
-    ${own.length ? `<div class="row">${own.map((c) => `<button data-c="${esc(c.id)}">Check: ${esc(CAT[c.cat][1])}</button>`).join('')}</div>` : ''}`;
+    ${own.length ? `<div class="row">${own.map((c) => `<button data-c="${esc(c.id)}">Check: ${esc(catOf(c.cat)[1])}</button>`).join('')}</div>` : ''}`;
   $('bcard').querySelectorAll('button[data-c]').forEach((x) => { x.onclick = () => select(x.dataset.c, true); });
 }
 $('bsearch').oninput = renderBuildings; $('bfilter').onchange = renderBuildings;
