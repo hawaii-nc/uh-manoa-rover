@@ -1165,3 +1165,48 @@ def test_a_measured_width_does_not_leak_onto_a_crossing_nobody_surveyed():
     # carry the first crossing's measurement onto every later one.
     _, spans = _paint_spans([6.0, None])
     assert spans[1] == 3.0, "the unsurveyed crossing keeps the assumption"
+
+
+def test_a_blocked_route_says_why_and_where_not_only_that_it_is_blocked(demo_world, tmp_path):
+    """`passable: false` on its own is not an answer; the rule is to name the stretch.
+
+    The real campus hangs on this: Campus Center to the School of Architecture is
+    blocked only by one 9 m unverified crossing of Campus Rd, and the passable way
+    round is 1279 m instead of 198 m. A reader of `world.json` has to be able to see
+    which stretch to go and look at.
+    """
+    report = json.loads(write_world(demo_world, tmp_path)["world.json"].read_text())
+    route = report["route"]
+    assert isinstance(route["blocked"], list)
+    # the two must agree: a route is passable exactly when nothing blocks it
+    assert bool(route["blocked"]) == (not route["passable"])
+    for st in route["blocked"]:
+        assert len(st["leg"]) == 2                      # which waypoints it sits between
+        assert st["reason"]                             # why a rover cannot use it
+        if "from" in st:                                # a stretch, not a whole missing leg
+            assert len(st["from"]) == 2 and len(st["to"]) == 2      # where to go and look
+            assert st["length_m"] > 0
+
+    # demo_campus is passable, so the branch above only sees the empty case. The record
+    # is a spread of what `blockers` returns, so pin the fields it has to carry.
+    import networkx as nx
+
+    from campus_rover.crossings import Crossing
+    from campus_rover.graph import EDGE_DEFAULTS, CampusGraph
+    from campus_rover.planner import RoutePlanner
+    from campus_rover.site import PlannerParams
+
+    g = nx.Graph()
+    for n, x in {"a": 0, "b": 10, "c": 20}.items():
+        g.add_node(n, x=float(x), y=0.0, label=None)
+    g.add_edge("a", "b", **{**EDGE_DEFAULTS, "length": 10.0})
+    # an unverified crossing: exactly what blocks Campus Center from Architecture
+    g.add_edge("b", "c", **{**EDGE_DEFAULTS, "length": 9.0, "kind": "crosswalk",
+                            "tier": "candidate", "road": "Campus Rd"})
+    info = RoutePlanner(CampusGraph(g), None, PlannerParams()).blockers(["a"], ["c"])
+    assert len(info["stretches"]) == 1
+    st = {"leg": ["campus_center", "architecture"], **info["stretches"][0]}
+    assert st["reason"] == "unverified crossing" and st["kind"] == "crosswalk"
+    assert st["from"] == (10.0, 0.0) and st["to"] == (20.0, 0.0)
+    assert st["length_m"] == 9.0 and len(st["leg"]) == 2
+    assert Crossing((0, 0), (1, 0), 1.0, "candidate").tier == "candidate"

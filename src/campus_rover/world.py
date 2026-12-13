@@ -455,6 +455,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
     # The planned route decides which buildings matter most.
     route_line, route_xy, route_blocked = None, [], False
+    route_stretches: list[dict] = []
     route_key = route_key or (next(iter(reversed(site.routes))) if site.routes else None)
     if graph is not None and route_key in site.routes:
         try:
@@ -469,10 +470,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
             for a, b in zip(names, names[1:], strict=False):
                 try:
                     info = planner.blockers(goals[a], goals[b])
-                except NoRouteError:
+                except NoRouteError as e:
                     route_blocked = True
+                    route_stretches.append({"leg": [a, b], "reason": str(e)})
                     continue
                 route_blocked |= bool(info["stretches"])
+                # Saying a route is not passable is not enough: the rule is to say why
+                # and where. Each stretch of the least-blocked path a rover cannot use
+                # goes into world.json, with the place to go and look.
+                for st in info["stretches"]:
+                    route_stretches.append({"leg": [a, b], **st})
                 part = [planner.graph.xy(n) for n in info["path"]]
                 route_xy += part if not route_xy else part[1:]
             if route_blocked:
@@ -1023,6 +1030,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "props": n_props, "agents": agent_counts,
         "route": {"key": route_key, "passable": not route_blocked and route_line is not None,
                   "length_m": round(route_line.length) if route_line else None,
+                  "blocked": route_stretches,
                   "xy": [[round(x, 2), round(y, 2)] for x, y in route_xy]},
         "open_areas": open_areas,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
