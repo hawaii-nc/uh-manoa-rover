@@ -42,9 +42,23 @@ SPECIES = [
     (("pūhala", "puhala", "screwpine", "pandan", "hala"), "screwpine"),
     (("paperbark", "melaleuca", "eucalyptus", "ironwood", "norfolk"), "narrow"),
 ]
-CROWN_CLASSES = {"umbrella": (6.0, 10.0, 14.0), "dome": (3.0, 5.5, 8.5),
-                 "spreading": (2.5, 4.5, 7.5), "plumeria": (1.8, 2.8), "narrow": (1.6, 2.6),
-                 "screwpine": (1.6, 2.4)}
+# Prototype crown radii to snap to, so one mesh serves many trees. The spread of each
+# list is UH's own measurement: `CANOPY_DIAMETER_M` on the arboretum layer, halved, over
+# the 3414 trees that carry it, grouped by the archetype `archetype_for` picks. The old
+# lists stopped at 8.5 m for a dome and 2.6 m for a narrow tree, where UH measures 21.0 m
+# and 11.2 m, so the biggest monkeypods and paperbarks were pinned at the clamp.
+CROWN_CLASSES = {"umbrella": (5.0, 8.0, 11.5, 16.0), "dome": (2.0, 4.0, 7.0, 11.0, 17.0),
+                 "spreading": (1.0, 2.0, 3.5, 6.5, 11.0), "plumeria": (1.2, 2.0, 3.0, 5.0),
+                 "narrow": (1.8, 3.0, 5.0, 8.0), "screwpine": (1.0, 1.6, 2.5, 4.5)}
+# The radius each archetype's leaf-card count is quoted for. Kept as its own table so the
+# class lists above can follow the survey without changing how dense a crown looks.
+CROWN_REF = {"umbrella": 10.0, "dome": 5.5, "spreading": 4.5, "plumeria": 2.8,
+             "narrow": 2.6, "screwpine": 2.4}
+# A palm's crown is its fronds: these are the frond length and width the prototype is
+# drawn with at radius 1.0, so `place_tree` can scale a palm to a measured crown radius
+# instead of to an arbitrary reference.
+FROND_LENGTH = {"coconut": 5.4, "feather_palm": 3.2, "fan_palm": 1.6}
+FROND_WIDTH = {"coconut": 1.3, "feather_palm": 0.9, "fan_palm": 1.6}
 
 
 BARK = {"default": (0.36, 0.29, 0.22), "coconut": (0.56, 0.5, 0.42),
@@ -303,8 +317,8 @@ def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
     if archetype in ("coconut", "feather_palm", "fan_palm"):
         kind = {"coconut": "frond", "feather_palm": "frond_feather", "fan_palm": "fan"}[archetype]
         n = {0: 16, 1: 10}[lod] if archetype != "fan_palm" else {0: 14, 1: 8}[lod]
-        length = {"coconut": 5.4, "feather_palm": 3.2, "fan_palm": 1.6}[archetype] * radius
-        width = {"coconut": 1.3, "feather_palm": 0.9, "fan_palm": 1.6}[archetype] * radius
+        length = FROND_LENGTH[archetype] * radius
+        width = FROND_WIDTH[archetype] * radius
         for i in range(n):
             a = 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
             up = rng.uniform(0.45, 0.95) if archetype != "fan_palm" else 0.1
@@ -325,7 +339,7 @@ def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
     else:
         counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
                   "screwpine": 0}[archetype]
-        counts = int(counts * (radius / CROWN_CLASSES[archetype][1]) ** 1.2)
+        counts = int(counts * (radius / CROWN_REF[archetype]) ** 1.2)
         counts = max(18, counts // (1 if lod == 0 else 3))
         size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
                 "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
@@ -484,7 +498,14 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
         key = (arch, 1.0, lod, seed % 2)
         if key not in cache:
             cache[key] = crown(arch, 1.0, lod, seed % 2)
-        s = min(max(radius / 3.0, 0.7), 1.4)
+        # The prototype's fronds are FROND_LENGTH long at radius 1.0, so dividing by that
+        # makes the crown the radius the survey measured. The old divisor of 3.0 was not
+        # any palm's frond length: a 15 m coconut took the fallback radius of height x 0.3
+        # and hit the upper clamp, giving a crown about 2.5x the 1.9 m UH actually measures.
+        # The range covers every crown UH measures for a palm: a 0.5 m fan-palm sprout
+        # through a 7.4 m feather palm. `world` floors the radius at 0.6 m first, so the
+        # lower bound only has to clear 0.6 / the shortest frond length.
+        s = min(max(radius / FROND_LENGTH[arch], 0.15), 2.6)
         scene.place(cache[key], "trees", x + top[0], y + top[1], z + top[2], rng.uniform(0, 6.283),
                     scale=s)
         return arch

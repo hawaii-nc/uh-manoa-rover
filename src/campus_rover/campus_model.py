@@ -48,10 +48,15 @@ ROLES = {
 
 NAME_FIELDS = ["name", "bldg_name", "building_name", "buildingname", "label", "title", "facility"]
 FLOORS_FIELDS = ["floors", "num_floors", "numfloors", "stories", "levels", "building_levels"]
+# Measured attributes a tree survey may publish, by the field each one is read from.
+# UH's arboretum layer gives the crown as `CANOPY_DIAMETER_M`, a diameter in metres;
+# other surveys publish a canopy area instead, so both are read and either is used.
 TREE_FIELDS = {
-    "height_m": "height_m", "trunk_diameter_m": "dbh_m", "canopy_radius_m": "canopyarea_m2",
+    "height_m": "height_m", "trunk_diameter_m": "dbh_m",
+    "canopy_diameter_m": "canopy_diameter_m", "canopy_area_m2": "canopyarea_m2",
     "habit": "plhabit", "family": "family", "status": "status",
 }
+NUMERIC_TREE_FIELDS = ("height_m", "trunk_diameter_m", "canopy_diameter_m", "canopy_area_m2")
 SPECIES_FIELDS = ["common_name", "commonname", "species", "sci_name", "scientific_name", "name"]
 
 
@@ -301,9 +306,18 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
                 for out_key, src in TREE_FIELDS.items():
                     value = lower.get(src)
                     if value not in (None, "", "None"):
-                        extra[out_key] = _number(value) if out_key.endswith("_m") else str(value)
-                if extra.get("canopy_radius_m"):  # the source field is an area in m²
-                    extra["canopy_radius_m"] = math.sqrt(extra["canopy_radius_m"] / math.pi)
+                        extra[out_key] = (_number(value) if out_key in NUMERIC_TREE_FIELDS
+                                          else str(value))
+                # One crown radius, from whichever measurement the survey carries. A
+                # diameter is halved; an area is the radius of the circle of that area.
+                diameter = extra.pop("canopy_diameter_m", None)
+                area = extra.pop("canopy_area_m2", None)
+                if diameter:
+                    extra["canopy_radius_m"] = diameter / 2.0
+                    extra["canopy_source"] = "measured_diameter"
+                elif area:
+                    extra["canopy_radius_m"] = math.sqrt(area / math.pi)
+                    extra["canopy_source"] = "measured_area"
             if spec.role == "prop":
                 for key in ("TYPE", "Type"):
                     if props.get(key) not in (None, ""):

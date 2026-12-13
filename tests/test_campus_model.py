@@ -131,3 +131,39 @@ def test_uh_layers_config_loads_without_data(bare_sites_dir):
     model = build_model(site)
     assert "buildings" in model.missing_layers and "survey_benchmarks" in model.missing_layers
     assert model.summary()["buildings"] == 0
+
+
+def test_a_trees_crown_comes_from_uhs_measured_diameter():
+    """UH publishes `CANOPY_DIAMETER_M`, a diameter in metres, for most of its trees.
+
+    The field the code read, `canopyarea_m2`, is not one UH has, so every crown fell back
+    to a share of the lidar height -- a guess, next to a measurement already in the cache.
+    """
+    model = CampusModel(crs="local")
+    spec = LayerSpec.from_dict("trees", {"role": "tree", "species_field": "VERNACULAR"})
+    add_layer(model, spec, [
+        feature("Point", [10.0, 20.0], VERNACULAR="Monkeypod", FAMILY="Fabaceae",
+                PLHABIT="Tree", CANOPY_DIAMETER_M=14.536518407416795),
+        feature("Point", [30.0, 40.0], VERNACULAR="Coconut Palm", FAMILY="Arecaceae",
+                PLHABIT="Tree"),
+    ])
+
+    measured, unmeasured = model.trees
+    assert measured.props["canopy_radius_m"] == pytest.approx(7.268, abs=1e-3)
+    assert measured.props["canopy_source"] == "measured_diameter"
+    assert measured.props["habit"] == "Tree" and measured.props["family"] == "Fabaceae"
+    # No reading: the key is absent rather than invented, so `world` knows to fall back.
+    assert "canopy_radius_m" not in unmeasured.props
+    assert "canopy_source" not in unmeasured.props
+
+
+def test_a_canopy_given_as_an_area_still_works():
+    """Another survey may publish an area instead; it is the radius of that circle."""
+    import math
+
+    model = CampusModel(crs="local")
+    spec = LayerSpec.from_dict("trees", {"role": "tree"})
+    add_layer(model, spec, [
+        feature("Point", [0.0, 0.0], common_name="Kukui", canopyarea_m2=100.0)])
+    assert model.trees[0].props["canopy_radius_m"] == pytest.approx(math.sqrt(100 / math.pi))
+    assert model.trees[0].props["canopy_source"] == "measured_area"

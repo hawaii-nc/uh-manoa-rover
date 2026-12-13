@@ -213,3 +213,44 @@ def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
     arch = place_tree(palm, {}, 0, 0, 0, 12.0, 2.0, 0.3, "Coconut palm", "Arecaceae", "palm",
                       seed=1, lod=0, library=library)
     assert arch == "coconut" and palm.parts                 # drawn, not swapped for a fern
+
+
+# The widest crown UH's arboretum layer records for each archetype `archetype_for` picks,
+# from `CANOPY_DIAMETER_M` halved over the 3412 trees that carry a reading.
+UH_WIDEST_CROWN_M = {"umbrella": 16.9, "dome": 21.0, "spreading": 13.4, "plumeria": 7.2,
+                     "narrow": 11.2, "screwpine": 5.2,
+                     "coconut": 7.7, "feather_palm": 7.4, "fan_palm": 4.0}
+
+
+def test_no_tree_uh_measured_is_too_big_for_its_crown_prototype():
+    """A crown wider than its prototype can stretch to is drawn at the clamp instead.
+
+    That is what the old tables did: a dome stopped at 8.5 m and a narrow tree at 2.6 m,
+    so UH's 21.0 m monkeypods and 11.2 m paperbarks all came out the same size. The
+    prototype list has to reach far enough that the measurement still fits inside the
+    stretch `place_tree` allows.
+    """
+    from campus_rover.vegetation import CROWN_CLASSES, FROND_LENGTH
+
+    for arch, widest in UH_WIDEST_CROWN_M.items():
+        if arch in FROND_LENGTH:                      # a palm scales off its frond length
+            assert widest / FROND_LENGTH[arch] <= 2.6, f"{arch} palm is clamped at {widest} m"
+        else:
+            top = max(CROWN_CLASSES[arch])
+            assert widest / top <= 1.5, (
+                f"{arch} measures up to {widest} m but its widest prototype is {top} m, "
+                f"which `place_tree` can only stretch to {top * 1.5:.1f} m")
+
+
+def test_a_palm_crown_is_as_wide_as_the_survey_says():
+    """The scale divides by the prototype's own frond length, so a measured crown radius
+    comes out at that radius. The old divisor of 3.0 was no palm's frond length."""
+    from campus_rover.vegetation import FROND_LENGTH
+
+    scene = Scene(origin=(0, 0, 0))
+    cache: dict = {}
+    place_tree(scene, cache, 0.0, 0.0, 0.0, height=16.0, radius=1.9, trunk_d=0.3,
+               species="Coconut Palm", family="Arecaceae", habit="Tree", seed=1, lod=0)
+    scale = scene.instances[0].scale
+    s = scale if isinstance(scale, float) else scale[0]
+    assert FROND_LENGTH["coconut"] * s == pytest.approx(1.9, abs=0.05)

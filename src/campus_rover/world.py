@@ -687,6 +687,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     tree_shapes: dict = {}
     n_plants = 0
     tree_size = {"surveyed": 0, "lidar": 0, "default": 0}   # where each tree's height came from
+    crown_size = {"measured": 0, "from_height": 0}          # and where its crown width came from
     for t in model.trees:
         x, y = t.xy
         if not inside(x, y, 1.0):
@@ -700,7 +701,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
             top = rasters.dsm_veg[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3]
             height = float(np.nanmax(top) - z) if np.isfinite(top).any() else None
         height = float(min(max(height or 6.0, 1.0), 40.0))
-        radius = float(min(max(p.get("canopy_radius_m") or height * 0.3, 0.6), 14.0))
+        # UH measures a crown for 3414 of its 3617 trees (`CANOPY_DIAMETER_M`). Use it;
+        # only fall back to a share of the lidar height where the survey has no reading.
+        # The ceiling is the widest crown UH records, 21.1 m, not the old 14 m, which
+        # cut every big monkeypod and banyan short.
+        measured = p.get("canopy_radius_m")
+        crown_size["measured" if measured else "from_height"] += 1
+        radius = float(min(max(measured or height * 0.3, 0.6), 21.5))
         near = route_line is None or route_line.distance(Point(x, y)) <= 110
         arch = place_tree(scene, veg_cache, x, y, z, height, radius,
                           float(p.get("trunk_diameter_m") or 0.3), p.get("species"),
@@ -713,7 +720,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                      height_m=round(height, 2), crown_radius_m=round(radius, 2),
                      trunk_diameter_m=float(p.get("trunk_diameter_m") or 0.3),
                      size_from=("surveyed" if p.get("height_m") else "lidar" if has_lidar
-                                else "default"))
+                                else "default"),
+                     crown_from=p.get("canopy_source") or "height")
         tree_shapes[arch] = tree_shapes.get(arch, 0) + 1
         n_trees += 1
 
@@ -850,7 +858,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "tree_shapes": tree_shapes, "ground_cover": n_plants,
         "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
         "leaf_sources": photo_leaf_sources(asset_dir),
-        "tree_height_source": tree_size, "ground": ground_report, "models": n_models,
+        "tree_height_source": tree_size, "tree_crown_source": crown_size,
+        "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
         "props": n_props, "agents": agent_counts,
