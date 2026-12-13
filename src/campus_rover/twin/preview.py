@@ -64,14 +64,18 @@ def sun(az: float = SUN_AZ_DEG, el: float = SUN_EL_DEG, energy: float = 4.5) -> 
     obj.rotation_euler = (math.radians(90 - el), 0, math.radians(az))
 
 
-def ground(z: float, span: float = 400.0) -> None:
+def ground(z: float, centre=(0.0, 0.0), span: float = 400.0) -> None:
     """A matte plane under the model, for the preview only.
 
     Without it a building floats in an empty sky: it casts no shadow, and its glazing
     mirrors nothing, so every pane reads as flat grey. This is scenery for judging the
     facade, not site data - the real ground comes from the land cover in `ground.py`.
+
+    It goes under whatever was loaded, not under the site origin. Every building is
+    written relative to one origin for the whole campus, so a building half a kilometre
+    from it would otherwise be rendered over a void.
     """
-    bpy.ops.mesh.primitive_plane_add(size=span, location=(0, 0, z))
+    bpy.ops.mesh.primitive_plane_add(size=span, location=(centre[0], centre[1], z))
     obj = bpy.context.active_object
     obj.name = "preview_ground"
     mat = bpy.data.materials.new("preview_ground")
@@ -125,11 +129,13 @@ def render(out_png: str, glbs, eye=None, look=None, orbit=None, lens: float = 35
     sky(sun_el=sun_at[1])
     sun(*sun_at)
     # the buildings' own bounds, taken before the ground plane joins the scene: it is
-    # 400 m wide, and an orbit framed on it would leave the building a speck
+    # wider than they are, and an orbit framed on it would leave the building a speck
     lo, hi = scene_bounds()
     # grade if the caller knows it; the model's own base otherwise, which sits a little
     # under grade because the walls are carried below it to meet sloping ground
-    ground(float(lo.z) + 0.02 if ground_z is None else float(ground_z))
+    ground(float(lo.z) + 0.02 if ground_z is None else float(ground_z),
+           centre=(float(lo.x + hi.x) / 2, float(lo.y + hi.y) / 2),
+           span=max(400.0, 3.0 * float(max(hi.x - lo.x, hi.y - lo.y))))
 
     if eye is None:
         centre = (lo + hi) / 2
