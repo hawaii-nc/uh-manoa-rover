@@ -5,7 +5,7 @@ v6 is v5.1 with new compute and new cameras:
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
 - **Cameras:**
   - An Intel RealSense T265 sits in the middle of the hood front, in the old stereo-bar opening.
-  - Two depth cameras (the silver ones) sit in the two front corners, aimed 45° out and 8° down.
+  - Two depth cameras (the silver ones) sit in the two front corners, aimed 30° out and 8° down.
   - Together they replace the four webcams, their pods and the USB hub.
 
 The phone was already gone in v5. The Pi, its 5 V regulator and its strips are removed.

@@ -4,16 +4,16 @@ What was tested, what holds up, what doesn't, and how hard v6 is to make. Review
 
 **Short version.**
 - The layout works: nothing overlaps, the lid opens to 110°, every camera and the Jetson can be fitted and taken out with ordinary tools, and the build is mostly swapping parts on a v5.1 rover.
-- Two things in the design should change before printing:
-  1. **The corner cameras aim too far out.** At 45° the two depth cameras never see the middle of the rover's path. At 30° to 35° they cover it within stopping distance.
-  2. **The corner pods bolt to a 1.2 mm hood skin.** That is thin for six M3 bolts holding a 100 g pod and a camera.
-- Printing is the slow part: about **84 h and 1.2 kg of PETG**. Two of those prints (the hood front sections, 31 h each) can be skipped if v5.1 hood sections are already printed.
+- Two things in the design were changed after the review (both **done**, same day):
+  1. **The corner cameras aimed too far out.** At 45° the two depth cameras never saw the middle of the rover's path. They now aim 30° out and cover the whole path width from 0.75 m past the bumper, inside stopping distance.
+  2. **The corner pods bolted to a 1.2 mm hood skin.** The hood front sections now have a 3 mm pad inside the skin under each pod, so the bolts clamp 4.2 mm of hood.
+- Printing is the slow part: about **90 h and 1.25 kg of PETG**, two thirds of it the two hood front sections (33 h each).
 
 ---
 
 ## 1. What doesn't make sense (ranked)
 
-### 1.1 The corner cameras miss the path straight ahead (design)
+### 1.1 The corner cameras missed the path straight ahead (design, done: now 30°)
 
 The rover is 714 mm wide. The question is how much of that width the depth cameras see at each distance ahead of the bumper, compared with the distance the rover needs to stop.
 
@@ -23,10 +23,10 @@ Stopping from 1.2 m/s (the v5 cruise speed) with 0.3 s to react:
 
 | Corner aim | 0.5 m | 1.0 m | 1.5 m | 2.0 m | 3.0 m | Whole width seen from | Outer edge of view |
 |---|---|---|---|---|---|---|---|
-| **45° (as built)** | 0 % | 34 % | 30 % | 27 % | 19 % | never | ±88.5° |
+| 45° (first drawing) | 0 % | 34 % | 30 % | 27 % | 19 % | never | ±88.5° |
 | 40° | 3 % | 62 % | 71 % | 79 % | 96 % | 3.25 m | ±83.5° |
 | 35° | 12 % | 90 % | 100 % | 100 % | 100 % | 1.25 m | ±78.5° |
-| 30° | 22 % | 100 % | 100 % | 100 % | 100 % | 0.75 m | ±73.5° |
+| **30° (as built now)** | 22 % | 100 % | 100 % | 100 % | 100 % | 0.75 m | ±73.5° |
 
 The percentages are the share of the rover's path width seen by a depth camera at that distance past the bumper.
 
@@ -35,29 +35,31 @@ The percentages are the share of the rover's path width seen by a depth camera a
 
 Both 35° and 30° were rebuilt and put through every check (overlaps, lid swing, camera views, tool access). Both pass. At 30° the pods stand 16.7 mm out at the side instead of 26 mm.
 
-**Recommendation:** set `CORNER_YAW = 30` (or 35 if side view matters more) in `cad/design_v6.py` and rebuild.
+**Done:** `CORNER_YAW = 30` in `cad/design_v6.py`, and the model, print files, checks and images rebuilt. The two views now cross 0.73 m past the bumper; nearer than that a small triangle straight ahead has no depth (`images/v6_camera_coverage.png`).
 
 To reproduce the table: `python cad/coverage_v6.py --table`. It assumes a 0.52 m minimum depth range (D455 class at 848 x 480), an 87° wide view, and 0.3 s to react (`ASSUMED` in the script).
 
-### 1.2 The corner pods clamp a 1.2 mm skin (design)
+### 1.2 The corner pods clamped a 1.2 mm skin (design, done: 3 mm pad)
 
-Measured beside each of the six M3 holes (`assembly_checks.json`), the stack is a 3.0 mm pod flange plus **1.2 mm of hood skin**.
+Measured beside each of the six M3 holes, the stack was a 3.0 mm pod flange plus **1.2 mm of hood skin**.
 - The v5.1 hood corner has a 4 mm pad, but the v6 pod is larger and its bolts land on the thin skin beside it.
 - PETG that thin can crack under a washer when tightened, and vibration on curbs works the joint loose.
-- The upper corner bolt (bolt 5, at z 490) is worse: its nut sits across the edge of the old pad, a 2.8 mm step. A nut driver can't sit square on it.
+- The upper corner bolt (bolt 5, at z 490) was worse: its nut sat across the edge of the old pad, a 2.8 mm step, and a nut driver couldn't sit square on it.
 
-**Fix:** `hood_FL` and `hood_FR` are reprinted for v6 anyway, so give them a 3 mm pad inside, around the corner opening, and move bolt 5 onto it. That costs a few grams and makes the joint 3 + 4.2 mm, with M3 x 12 bolts.
-
-Until then, use large washers on the inside and tighten only snug (build guide, step 3).
+**Done:** `hood_FL` and `hood_FR` are reprinted for v6 anyway, so each now has a 3 mm pad inside the skin under the whole flange (`hood_corner_pad` in `cad/design_v6.py`). It buries the old pad's edge, so bolt 5 didn't need to move.
+- Measured again (`assembly_checks.json`): every bolt clamps 3.0 mm of flange and 4.2 mm of hood, and all twelve nuts are reachable with a nut driver.
+- The bolts go from M3 x 10 to **M3 x 12**.
+- The pads add about 40 g and 2 h of printing to each hood section.
+- Because the v6 sections now add material, v5.1 hood sections that are already printed can't simply be cut to the new shape.
 
 ### 1.3 Wrong numbers in the build guide (fixed in this review)
 
 | Was | Now | Why |
 |---|---|---|
 | T265 pod: M4 x 16 | **M4 x 20** | The stack is 11 mm (pod 3 + hood 4 + back plate 4). A washer and a nyloc need about 7 mm more. At 16 mm the nyloc's insert doesn't reach the thread |
-| USB cables 1.5 to 2 m | **2 m** | Routed along the hood, over the hinge loop and down the tub, the runs are 1.59 m (left depth), 1.69 m (T265) and 1.84 m (right depth), before ties and bends. The T265's own 1 m cable is too short |
-| Corner pods 146 x 146 x 94 mm, 51 g | **152 x 152 x 94 mm, about 100 g + 34 g support** | The committed pod print files were from before the last visor change. They are replaced, and a test now checks each print file's volume against the model |
-| Printed parts: about 0.55 kg | **about 0.9 kg of parts + 0.3 kg of support, 84 h** | The old estimate assumed 60 % of solid. These parts are mostly walls and slice at 81 to 96 % of solid |
+| USB cables 1.5 to 2 m | **2 m** | Routed along the hood, over the hinge loop and down the tub, the runs are 1.62 m (left depth), 1.69 m (T265) and 1.86 m (right depth) at 30°, before ties and bends. The T265's own 1 m cable is too short |
+| Corner pods 146 x 146 x 94 mm, 51 g | **152 x 157 x 94 mm, about 100 g + 38 g support** (at 30°) | The committed pod print files were from before the last visor change. They are replaced, and a test now checks each print file's volume against the model |
+| Printed parts: about 0.55 kg | **about 0.97 kg of parts + 0.28 kg of support, 90 h** (at 30°, with the hood pads) | The old estimate assumed 60 % of solid. These parts are mostly walls and slice at 81 to 96 % of solid |
 
 ### 1.4 Rain (design, open)
 
@@ -106,11 +108,11 @@ The four USB-A ports on the Orin Nano developer kit share one internal hub, abou
 ## 2. What makes sense
 
 - **One computer, three cameras, no hub.** The Pi, the four webcams, their pods and the USB hub are gone. Each camera has its own port on the Jetson.
-- **Small change from v5.1.** v6 changes 7 printed parts and keeps the frame, body, drive, battery, bay and tote. The two hood sections are the v5.1 sections with one cut, so they join the hinge and the other sections exactly as before.
+- **Small change from v5.1.** v6 changes 7 printed parts and keeps the frame, body, drive, battery, bay and tote. The two hood sections are the v5.1 sections with a pad added inside the corner and one cut, so they join the hinge and the other sections exactly as before.
 - **Fits as modelled** (`checks.json`):
   - no overlaps;
   - the lid swings to 110° with no hits;
-  - the depth views are 0 % blocked, the T265's 0.37 %;
+  - the depth views are 0 % blocked, the T265's 0.86 % (at 30°);
   - the pods stay behind the bumper line and inside the wheel track;
   - the overall size is unchanged.
 - **Can be put together** (`assembly_checks.json`):
@@ -128,18 +130,20 @@ Sliced with PrusaSlicer 2.7.2 (`cad/slice_v6.py`, settings in `cad/slice_petg.in
 
 | Part | Filament | of which support | Time | Bed |
 |---|---|---|---|---|
-| `hood_FL` | 416 g | 103 g | 30.8 h | 256 mm |
-| `hood_FR` | 423 g | 111 g | 31.0 h | 256 mm |
-| `corner_pod_left` | 135 g | 34 g | 9.2 h | 220 mm |
-| `corner_pod_right` | 135 g | 34 g | 9.3 h | 220 mm |
+| `hood_FL` | 457 g | 104 g | 33.2 h | 256 mm |
+| `hood_FR` | 455 g | 102 g | 33.0 h | 256 mm |
+| `corner_pod_left` | 139 g | 38 g | 9.8 h | 220 mm |
+| `corner_pod_right` | 140 g | 39 g | 10.1 h | 220 mm |
 | `t265_pod` | 48 g | 0.4 g | 2.5 h | 220 mm |
 | `strip_jetson_a`, `_b` | 8 g each | – | 0.5 h each | 220 mm |
-| **Total** | **1.17 kg** | **0.28 kg** | **84 h** | |
+| **Total** | **1.25 kg** | **0.28 kg** | **90 h** | |
+
+These are for the design as built now (30°, hood pads). At the review, with 45° and no pads, the set was 1.17 kg and 84 h.
 
 Times are for a moderate-speed profile. A faster printer is quicker, but the filament and support figures change much less.
 
-- **The hood sections are three quarters of the work.** They are v5.1's sections minus a 6.5 cm³ cut (the corner opening and six M3 holes). If v5.1 hood sections are already printed, cut them to the new shape instead of reprinting: that saves about 62 h and 0.84 kg. A printed template that fits over the corner would make the cut and the holes accurate.
-- **The corner pods need support whichever way they lie.** All 26 axis and 45° orientations were sliced. The best one cuts support to 11 g, but stands the pod on an edge with no flat face on the bed, so it isn't usable. The orientation as filed (flange edge down, 34 g of support under the camera housing) is the practical one. Splitting the pod into a flat flange ring and a separate camera cradle would print both without support, at the cost of two more bolts and a joint.
+- **The hood sections are three quarters of the work.** They are v5.1's sections with a 3 mm pad added inside the corner and the corner opening and six M3 holes cut. Before the pad, already-printed v5.1 sections could have been cut to shape instead; now the pad has to be printed with them.
+- **The corner pods need support whichever way they lie.** All 26 axis and 45° orientations were sliced. The best one cuts support to 11 g, but stands the pod on an edge with no flat face on the bed, so it isn't usable. The orientation as filed (flange edge down, 38 g of support under the camera housing at 30°) is the practical one. Splitting the pod into a flat flange ring and a separate camera cradle would print both without support, at the cost of two more bolts and a joint.
 - **The T265 pod and the strips** print flat with almost no support.
 
 ### Assembly
@@ -151,7 +155,7 @@ Times are for a moderate-speed profile. A faster printer is quicker, but the fil
   - a soldering iron for the three 10 kΩ pull-ups and the barrel-plug pigtail.
   - No special tools.
 - **The fiddly steps:**
-  1. The six nuts inside each hood corner, bolt 5 especially (section 1.2).
+  1. The six nuts inside each hood corner. All are reachable now that the pad gives them a flat seat (section 1.2), but they are in a tight space.
   2. Routing three 2 m USB 3 cables over the hinge without pulling a plug when the lid opens.
   3. Building librealsense 2.53.1 with the RSUSB backend on JetPack 6. This is software, but it is the step most likely to take an afternoon.
 
@@ -161,10 +165,11 @@ Times are for a moderate-speed profile. A faster printer is quicker, but the fil
 |---|---|---|
 | Rebuild from the committed FreeCAD file: assemble, checks, print files | `cad/assemble_v6.py --source model/campus_rover_v6.FCStd`, `cad/make_files_v6.py` | `parts.json` identical; `checks.json` identical; corner-pod print files were stale (replaced) |
 | Opening and exporting in FreeCAD 1.0.2 (headless): STEP, STL, 3MF | `freecadcmd` on the FCStd | 229 parts; exports re-read as 229 solids; one v5.1 part flagged (1.9) |
-| Overlaps, lid swing, camera views at 45°, 35° and 30° | `cad/assemble_v6.py` with `CORNER_YAW` changed | 0 hits at each aim |
+| Overlaps, lid swing, camera views at 45°, 35° and 30° | `cad/assemble_v6.py` with `CORNER_YAW` changed | 0 hits at each aim; 30° again with the hood pad, 0 hits |
 | Tool reach, insertion, bolt grip, clearances, cable runs | `cad/assembly_checks_v6.py` | `assembly_checks.json` |
 | Path coverage against stopping distance | `cad/coverage_v6.py --table` | table in 1.1 |
 | Slicing: filament, support, time | `cad/slice_v6.py` | `print/slice_report.json` |
+| After the change: rebuild from the new FreeCAD file | `cad/assemble_v6.py --source model/campus_rover_v6.FCStd` | all 229 parts identical to the build that wrote it |
 | Repo tests: the committed files agree with each other | `pytest -q tests/test_hardware_v6.py` | pass |
 
 **Not tested**, because it needs the real parts: the silver cameras' make and size, the Jetson's hole spacing, real power draw and heat, and whether the cameras enumerate at USB 3 speed. The build guide lists these as assumptions.

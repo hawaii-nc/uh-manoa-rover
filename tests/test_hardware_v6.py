@@ -96,6 +96,17 @@ def test_print_files_match_the_table(parts):
         assert t["fits_256_bed"] and all(s <= 256 for s in size)
 
 
+def test_corner_pods_clamp_the_hood_pad_and_every_nut_is_reachable():
+    a = json.loads((V6 / "assembly_checks.json").read_text())
+    bolts = a["corner_pod_bolts"]
+    assert len(bolts) == 12
+    for b in bolts:
+        assert b["hood_mm"] >= 4.0  # 1.2 mm skin + 3 mm pad, not the bare skin
+        assert b["nut_driver_blocked_by"] == {}
+    for cam in a["depth_cameras"]:
+        assert cam["tripod_screw_tool_blocked_by"] == {}
+
+
 def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate():
     table = {t["part"]: t for t in json.loads((V6 / "print" / "print_parts.json").read_text())}
     report = json.loads((V6 / "print" / "slice_report.json").read_text())

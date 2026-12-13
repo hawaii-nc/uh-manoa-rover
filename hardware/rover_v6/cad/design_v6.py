@@ -5,7 +5,7 @@ compute and the cameras:
 
 - Compute: an NVIDIA Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
 - Cameras: one Intel RealSense T265 in the middle of the hood front, and two depth cameras ("the silver cameras")
-  in the two front corners, aimed 45 deg out. They replace the four Logitech C270 webcams and their pods.
+  in the two front corners, aimed 30 deg out. They replace the four Logitech C270 webcams and their pods.
 
 Frame: x forward, y left, z up, mm, ground z = 0 (the same as v4.4 and v5.1).
 Every number says where it came from. ASSUMED marks the ones nobody has measured yet.
@@ -47,8 +47,9 @@ T265_HFOV, T265_VFOV = 140.0, 120.0   # ASSUMED usable fisheye field for the che
 DEPTH = (124.0, 29.0, 27.0)           # L x H x D
 DEPTH_HFOV, DEPTH_VFOV = 90.0, 65.0   # ASSUMED, a little wider than D4xx (87 x 58) so the windows never clip
 DEPTH_LENS_Y = (-47.5, 0.0, 47.5)     # where the lenses sit along the face, for the field-of-view checks
-CORNER_YAW = 45.0                     # aim out from straight ahead. At HFOV/2 the inner edge of each view runs
-                                      # straight ahead, so the depth gap in front stays one body width wide
+CORNER_YAW = 30.0                     # aim out from straight ahead. At 30 the two views cover the rover's whole path
+                                      # width from 0.75 m past the bumper, inside its stopping distance; at 45 the
+                                      # middle of the path was never seen (coverage_v6.py --table, REVIEW.md 1.1)
 CORNER_TILT = 8.0                     # look 8 deg down, as v4 (C270_TILT)
 CORNER_FACE_R = BR - 6.0              # camera face 6 mm inside the corner skin: keeps the pod clear of the tote
 PLUG = 13.0                           # room at each end of the camera for a right-angle USB-C plug
@@ -179,10 +180,14 @@ def corner_pod_bounds(side=1):
     return math.floor(hb.min.Z), math.ceil(hb.max.Z)
 
 
-# The flange covers the old v4 pod opening and its 3.8 mm pad (hood_FL probe: pad r 106.2..110 between about 20 and
-# 70 deg, z 418..487). The skin there is r 109..110, so the flange sits on r 110.
+# The flange covers the old v4 pod opening and its 3.8 mm pad (hood_FL probe: pad r 106.0..110 between about 20 and
+# 70 deg, z 418..487). The skin there is r 108.8..110, so the flange sits on r 110.
 FLANGE_Z = (404.0, 498.0)
 FLANGE_END = 16.0                     # how far the flange runs onto the flat front and side walls past the arc
+# The skin alone (1.2 mm) is too thin to clamp, and the old pad's edge left a 2.8 mm step under the upper corner nut.
+# So hood_FL / hood_FR get a pad inside the skin under the whole flange: the nuts sit on 4.2 mm with a flat inner
+# face, and the old pad is buried in it. The skin is plain from z 400 to 502 there (hood_FL probe), so the pad fits.
+PAD = 3.0
 
 
 def corner_bolts(side=1):
@@ -204,10 +209,7 @@ def corner_pod(side=1):
     flat walls, and the camera housing through it. Bolted with 6x M3 (nut and washer inside)."""
     o = corner_origin(side)
     yaw = side * CORNER_YAW
-    flange = body_band(BR, BR + WALL, *FLANGE_Z)
-    flange &= box(CX - FLANGE_END, FRONT_X + 10, 0, BW / 2 + 10, FLANGE_Z[0] - 1, FLANGE_Z[1] + 1) if side > 0 else \
-        box(CX - FLANGE_END, FRONT_X + 10, -BW / 2 - 10, 0, FLANGE_Z[0] - 1, FLANGE_Z[1] + 1)
-    flange &= _quadrant(side)
+    flange = body_band(BR, BR + WALL, *FLANGE_Z) & _flange_region(side)
     flange -= place_cam(_pocket_local(), o, yaw, CORNER_TILT)
     pod = flange + place_cam(_housing_local(), o, yaw, CORNER_TILT)
     pod -= place_cam(depth_view_local(), o, yaw, CORNER_TILT)
@@ -217,6 +219,18 @@ def corner_pod(side=1):
     for p, n in corner_bolts(side):
         pod -= Solid.make_cylinder(1.7, 10, plane=Plane(origin=p - n * 2, z_dir=n))
     return pod
+
+
+def _flange_region(side):
+    """The corner the flange (outside the skin) and the pad (inside it) cover: the arc and FLANGE_END onto each wall."""
+    y0, y1 = (0, BW / 2 + 10) if side > 0 else (-BW / 2 - 10, 0)
+    return box(CX - FLANGE_END, FRONT_X + 10, y0, y1, FLANGE_Z[0] - 1, FLANGE_Z[1] + 1) & _quadrant(side)
+
+
+def hood_corner_pad(side=1):
+    """What goes onto hood_FL / hood_FR before the corner cut: PAD mm inside the skin, under the whole flange. It
+    overlaps the skin by 0.6 mm so the union is one solid."""
+    return body_band(BR - SKIN - PAD, BR - SKIN + 0.6, *FLANGE_Z) & _flange_region(side)
 
 
 def _quadrant(side):

@@ -219,8 +219,9 @@ def to_v6(parts):
         write_brep_compound(base, BASE)
     for n, side in (("hood_FL", 1), ("hood_FR", -1)):
         before = base[n].volume
-        p[n] = cut_keep_voids(base[n], D.hood_corner_cut(side), n)
-        log.append(f"{n}: corner opening for the depth camera, {(before - p[n].volume) / 1000:.1f} cm3 removed")
+        p[n] = cut_keep_voids(base[n], D.hood_corner_cut(side), n, add=D.hood_corner_pad(side))
+        log.append(f"{n}: {D.PAD:g} mm pad inside the corner skin, then the corner opening for the depth camera: "
+                   f"{(p[n].volume - before) / 1000:+.1f} cm3")
     new = {"t265_pod": D.t265_pod(), "t265": D.t265_camera(), "jetson_orin_nano": D.jetson_orin_nano()}
     for side, nm in ((1, "left"), (-1, "right")):
         new[f"corner_pod_{nm}"] = D.corner_pod(side)
@@ -247,14 +248,19 @@ def one_solid(shape, name):
     return sols[0]
 
 
-def cut_keep_voids(base, tool, name):
-    """base - tool, keeping base's closed inner cavities. The v5.1 hood pieces have one (10 x 34 x 10 mm, by the
-    latch keeper) and OCCT can hand it back from a cut as a separate inside-out solid, so cut the outer shell and
-    put the cavities back as inner shells."""
+def cut_keep_voids(base, tool, name, add=None):
+    """(base + add) - tool, keeping base's closed inner cavities. The v5.1 hood pieces have one (10 x 34 x 10 mm, by
+    the latch keeper) and OCCT can hand it back from a cut as a separate inside-out solid, so work on the outer shell
+    and put the cavities back as inner shells. `add` must stay clear of the cavities."""
     from OCP.BRep import BRep_Builder
     from OCP.TopoDS import TopoDS_Solid
     shells = sorted(base.shells(), key=lambda sh: -abs(sh.volume))
-    main = one_solid(Solid(shells[0]) - tool, name)
+    outer = Solid(shells[0])
+    if add is not None:
+        if any((Solid(sh) & add).volume > 0 for sh in shells[1:]):
+            raise RuntimeError(f"{name}: the added material reaches an inner cavity")
+        outer = one_solid(outer + add, name)
+    main = one_solid(outer - tool, name)
     b = BRep_Builder()
     so = TopoDS_Solid()
     b.MakeSolid(so)

@@ -4,101 +4,97 @@
    "pod": "corner_pod_left",
    "bolt": 0,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_left",
    "bolt": 1,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_left",
    "bolt": 2,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_left",
    "bolt": 3,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_left",
    "bolt": 4,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_left",
    "bolt": 5,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
-   "nut_driver_blocked_by": {
-    "hood_FL": 56.8
-   }
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
+   "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 0,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 1,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 2,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 3,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 4,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
    "nut_driver_blocked_by": {}
   },
   {
    "pod": "corner_pod_right",
    "bolt": 5,
    "flange_mm": 3.0,
-   "hood_mm": 1.2,
-   "screw_mm": 10.1,
-   "nut_driver_blocked_by": {
-    "hood_FR": 56.8
-   }
+   "hood_mm": 4.2,
+   "screw_mm": 13.1,
+   "nut_driver_blocked_by": {}
   }
  ],
  "depth_cameras": [
@@ -106,15 +102,15 @@
    "camera": "depth_cam_left",
    "slides_out_backward": "free for 120 mm",
    "tripod_screw_tool_blocked_by": {},
-   "gap_to_tote_mm": 22.0,
-   "pod_gap_to_tote_mm": 21.5
+   "gap_to_tote_mm": 25.9,
+   "pod_gap_to_tote_mm": 25.4
   },
   {
    "camera": "depth_cam_right",
    "slides_out_backward": "free for 120 mm",
    "tripod_screw_tool_blocked_by": {},
-   "gap_to_tote_mm": 22.0,
-   "pod_gap_to_tote_mm": 21.5
+   "gap_to_tote_mm": 25.9,
+   "pod_gap_to_tote_mm": 25.4
   }
  ],
  "t265_pod": {
@@ -178,8 +174,8 @@
  },
  "usb_cable_run_m": {
   "runs": {
-   "depth_cam_left": 1.59,
-   "depth_cam_right": 1.84,
+   "depth_cam_left": 1.62,
+   "depth_cam_right": 1.86,
    "t265": 1.69
   },
   "note": "routed along the hood roof and the tub wall, plus a 150 mm loop at the hinge; add 10 % for ties and bends"

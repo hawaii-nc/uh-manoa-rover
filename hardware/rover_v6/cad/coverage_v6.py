@@ -77,7 +77,8 @@ def main(out):
     ax.text(tx - 0.85, ty + 1.0, f"T265 fisheyes, {tf:.0f}°, to {tr:.1f} m here\n(tracking: pose, no depth map)",
             ha="center", va="center", fontsize=10, color=INK, zorder=5)
 
-    # the strip straight ahead that neither depth camera sees
+    # what neither depth camera sees straight ahead: a strip if the inner edges run apart (aim >= HFOV/2), a
+    # triangle up to where they cross if they run together
     inner = []
     for side in (1, -1):
         o = D.corner_origin(side)
@@ -85,12 +86,27 @@ def main(out):
         t = math.radians(90 + side * D.CORNER_YAW - side * hf / 2)
         inner.append(((cx, cy), (cx + rng * math.cos(t), cy + rng * math.sin(t))))
     (a0, a1), (b0, b1) = inner
-    ax.add_patch(Polygon([a0, a1, b1, b0], closed=True, fc="none", ec=INK2, hatch="///", lw=0, alpha=0.55,
-                         zorder=1.8))
-    gap = abs(a0[0] - b0[0])
-    ax.text(0, 2.75, f"no depth straight ahead:\na {gap:.2f} m strip (T265 sees it;\nbumper switches stop on contact)",
-            ha="center", va="center", fontsize=9.5, color=INK, zorder=5,
-            bbox={"fc": "white", "ec": GRID, "boxstyle": "round,pad=0.3"})
+    da, db = (a1[0] - a0[0], a1[1] - a0[1]), (b1[0] - b0[0], b1[1] - b0[1])
+    den = da[0] * db[1] - da[1] * db[0]
+    ta = ((b0[0] - a0[0]) * db[1] - (b0[1] - a0[1]) * db[0]) / den if abs(den) > 1e-12 else -1
+    if 0 < ta <= 1:
+        meet = (a0[0] + ta * da[0], a0[1] + ta * da[1])
+        ax.add_patch(Polygon([a0, meet, b0], closed=True, fc="none", ec=INK2, hatch="///", lw=0, alpha=0.55,
+                             zorder=1.8))
+        past = meet[1] - D.BUMPER_X / 1000
+        text = (f"no depth straight ahead\nup to {past:.2f} m past the bumper,\nwhere the two views cross\n"
+                "(T265 sees it; bumper switches\nstop on contact)")
+        tip = ((a0[0] + b0[0] + meet[0]) / 3, (a0[1] + b0[1] + meet[1]) / 3)
+        box_at = (-1.55, 0.05)
+    else:
+        ax.add_patch(Polygon([a0, a1, b1, b0], closed=True, fc="none", ec=INK2, hatch="///", lw=0, alpha=0.55,
+                             zorder=1.8))
+        text = (f"no depth straight ahead:\na {abs(a0[0] - b0[0]):.2f} m strip (T265 sees it;\n"
+                "bumper switches stop on contact)")
+        tip = box_at = (0, 2.75)
+    ax.annotate(text, xy=tip, xytext=box_at, ha="center", va="center", fontsize=9.5, color=INK, zorder=5,
+                arrowprops={"arrowstyle": "-", "color": INK2, "lw": 1},
+                bbox={"fc": "white", "ec": GRID, "boxstyle": "round,pad=0.3"})
     ax.set_title(f"Campus Rover v6: camera coverage from above (cameras at {D.CAM_Z / 1000:.2f} m)", color=INK,
                  fontsize=12, loc="left")
     fig.tight_layout()

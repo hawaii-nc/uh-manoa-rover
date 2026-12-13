@@ -3,12 +3,12 @@
   "part": "corner_pod_left",
   "size_mm": [
    152.0,
-   152.0,
+   156.8,
    94.0
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
-  "est_g": 93,
+  "est_g": 95,
   "3mf": true,
   "notes": "Flange edge down, tree supports under the camera housing. PETG or ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor."
  },
@@ -16,12 +16,12 @@
   "part": "corner_pod_right",
   "size_mm": [
    152.0,
-   152.0,
+   156.8,
    94.0
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
-  "est_g": 93,
+  "est_g": 95,
   "3mf": true,
   "notes": "Mirror of the left pod. Same settings."
  },
@@ -34,7 +34,7 @@
   ],
   "fits_220_bed": false,
   "fits_256_bed": true,
-  "est_g": 302,
+  "est_g": 341,
   "3mf": true,
   "notes": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood sections. The model has 1 closed internal cavity(ies); the print file fills it."
  },
@@ -47,7 +47,7 @@
   ],
   "fits_220_bed": false,
   "fits_256_bed": true,
-  "est_g": 302,
+  "est_g": 341,
   "3mf": true,
   "notes": "Mirror of hood_FL. The model has 1 closed internal cavity(ies); the print file fills it."
  },

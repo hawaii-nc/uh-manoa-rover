@@ -5,35 +5,35 @@
  "parts": [
   {
    "part": "corner_pod_left",
-   "filament_g": 134.69,
-   "support_g": 34.5,
-   "part_g": 100.2,
-   "time": "9h 10m 45s",
-   "hours": 9.2
+   "filament_g": 138.5,
+   "support_g": 37.6,
+   "part_g": 100.9,
+   "time": "9h 49m 29s",
+   "hours": 9.8
   },
   {
    "part": "corner_pod_right",
-   "filament_g": 134.65,
-   "support_g": 34.4,
-   "part_g": 100.2,
-   "time": "9h 15m 32s",
-   "hours": 9.3
+   "filament_g": 139.96,
+   "support_g": 39.0,
+   "part_g": 101.0,
+   "time": "10h 5m 17s",
+   "hours": 10.1
   },
   {
    "part": "hood_FL",
-   "filament_g": 416.12,
-   "support_g": 103.4,
-   "part_g": 312.7,
-   "time": "1d 6h 49m 25s",
-   "hours": 30.8
+   "filament_g": 457.0,
+   "support_g": 104.2,
+   "part_g": 352.8,
+   "time": "1d 9h 12m 45s",
+   "hours": 33.2
   },
   {
    "part": "hood_FR",
-   "filament_g": 423.28,
-   "support_g": 110.7,
-   "part_g": 312.6,
-   "time": "1d 7h 0m 4s",
-   "hours": 31.0
+   "filament_g": 455.17,
+   "support_g": 102.4,
+   "part_g": 352.8,
+   "time": "1d 8h 57m 57s",
+   "hours": 33.0
   },
   {
    "part": "strip_jetson_a",
@@ -61,9 +61,9 @@
   }
  ],
  "total": {
-  "filament_g": 1172.8,
-  "support_g": 283.4,
-  "part_g": 889.4,
-  "hours": 83.8
+  "filament_g": 1254.7,
+  "support_g": 283.6,
+  "part_g": 971.2,
+  "hours": 89.6
  }
 }

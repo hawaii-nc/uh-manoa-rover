@@ -18,6 +18,8 @@ WORK = os.environ.get("ROVER_V6_WORK", os.path.expanduser("~/rover_v6_work"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "rover_v5", "cad"))
 sys.path.insert(0, HERE)
 
+import design_v6 as D  # noqa: E402
+
 RED, GREY, CTX, ORANGE = "#e74c3c", "#c9cdd3", "#e4e7eb", "#e8833a"
 REMOVED_V51 = ("raspberry_pi_5", "strip_pi_", "cam_front_", "cam_left", "cam_right", "hood_stereo_pod",
                "hood_stereo_back_cap", "hood_pod_", "usb_hub_")
@@ -65,13 +67,17 @@ def main():
         return out
 
     L, R = "corner_pod_left", "corner_pod_right"
+    CAM_L = [round(D.corner_origin(1).X), round(D.corner_origin(1).Y)]
+    CAM_R = [round(D.corner_origin(-1).X), round(D.corner_origin(-1).Y)]
+    r_pad = D.BR - D.SKIN - D.PAD / 2
+    PAD_AT = [round(D.CX + r_pad * 0.7071), round(D.CY + r_pad * 0.7071), 494]
     specs = [
         {"out": "v6_overview.png", "w": 1500, "h": 1000,
          "title": "Campus Rover v6: Jetson Orin Nano, T265 in the middle, depth cameras in the two front corners",
          "items": full(), "cam": {"dir": [1.0, 0.85, 0.55], "fov": 30, "zoom": 0.95},
          "labels": [{"text": "Intel RealSense T265", "at": [348, 0, 466]},
-                    {"text": "depth camera, left (45 deg out)", "at": [330, 232, 470]},
-                    {"text": "depth camera, right", "at": [332, -230, 470]},
+                    {"text": f"depth camera, left ({D.CORNER_YAW:g} deg out)", "at": [*CAM_L, 470]},
+                    {"text": "depth camera, right", "at": [*CAM_R, 470]},
                     {"text": "e-stop", "at": [-250, 110, 570]}]},
         {"out": "v6_front.png", "w": 1500, "h": 800, "title": "Front: the three cameras at 450 mm",
          "items": full(fit=("hood_FL", "hood_FR", L, R, "bumper_bar_left", "bumper_bar_right")),
@@ -85,13 +91,14 @@ def main():
                    it("hood_stereo_back_plate", fit=False)],
          "cam": {"dir": [1.0, 1.25, 0.55], "fov": 30, "zoom": 1.25},
          "labels": [{"text": "flange: 6x M3 through the skin", "at": [344, 125, 477]},
-                    {"text": "camera housing (plug room at both ends)", "at": [318, 238, 468]}]},
+                    {"text": "camera housing (plug room at both ends)", "at": [*CAM_L, 468]}]},
         {"out": "v6_corner_pod_inside.png", "w": 1400, "h": 1000,
          "title": "The same corner from inside (hood hidden): open back for the cable, 1/4-20 hole in the floor",
          "items": [it(L), it("depth_cam_left"), it("t265_pod"), it("t265"), it("hood_stereo_back_plate"),
                    it("hood_FL", op=0.12, fit=False)],
          "cam": {"dir": [-0.9, -0.55, 0.6], "fov": 30, "zoom": 0.95},
          "labels": [{"text": "T265 cradle: 2x M3 into its back", "at": [331, 0, 450]},
+                    {"text": "M3 nuts on a 3 mm pad inside the skin, under the flange", "at": PAD_AT},
                     {"text": "existing back plate (kept)", "at": [339, -80, 480]}]},
         {"out": "v6_bay.png", "w": 1500, "h": 1000,
          "title": "Bay from above (lid, tote and deck beams hidden): Jetson on tile T3 where the Pi 5 was",
