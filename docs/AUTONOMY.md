@@ -327,6 +327,7 @@ campus-rover drive --site uh_manoa --route A --gnss /dev/ttyACM0
 |---|---|---|---|---|---|---|---|
 | A, Mon 09:20, seed 1 | at 30 % | 34 | 550 s | 640 m | 0.44 m | none | 0 |
 | A, Mon 09:22, seed 7 | at 60 % | 54 | 549 s | 641 m | 0.51 m | none | 0 |
+| B, Mon 12:05, seed 2 | at 50 % | 0 | 326 s | 385 m | - | none | 0 |
 
 Each takes 2-3 minutes of computing on this container, about 25-30 ms per cycle. A cycle
 on the Jetson also includes the detector and stereo, so time it there (`ms` in the run log).
