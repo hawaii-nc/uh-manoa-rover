@@ -22,7 +22,7 @@ its plans and the layouts fitted from them are not passed on.
 |---|---|---|
 | 1 plans | `sheets.py` | Each PDF page to three masks at 0.3 ft/px: `plate` (anything drawn), `line` (dark line work), `non` (the light grey NON fill: corridors, lobbies, open areas). Reads the page label for its level, the north arrow for rotation, and the match lines that join sheet parts. 208 of 293 pages carry `/Rotate 90`, so coordinates go through the page's rotation matrix. |
 | 2 register | `stack.py` | Stacks the floors on each other by FFT cross-correlation, re-ranking candidates by how much plate they share, and joins the parts of a split floor at their match line. |
-| 3 georef | `place.py` | Fits the stack onto the building's mapped footprint: a rotation sweep bounded by the north arrow, Nelder-Mead on IoU, then a tie-break and a final snap against the lidar. |
+| 3 georef | `place.py` | Fits the stack onto the building's mapped footprint: a rotation sweep bounded by the north arrow, Nelder-Mead on IoU, then a tie-break and a final nudge against the lidar. The nudge may not give up more than `snap_max_fit_loss` of footprint overlap (see Known limits). |
 | 4 heights | `storeys.py` | Grade from a ring *outside* the footprint, because the ground under a building is interpolated. Each floor's roof from the lidar over the part of it nothing covers, so a penthouse and a main roof end up at their own heights. |
 | 5 build | `facade.py` + `blend.py` | Surfaces, then Blender: solidify, weld, sharp edges by angle, a 10 mm bevel on the edges a camera catches, Principled materials, GLB out. |
 
@@ -44,6 +44,16 @@ part of each floor's NON fill lying within one walkway depth of the outside wall
 as a balcony: slab, balustrade, columns, and the glazing moved to the back of it. Which
 elevations get one is read from the plan, not guessed; a floor that reads as all walkway
 is not believed and is built as a normal wall.
+
+**Sun shading.** A building whose sheet records `shading: eyebrows` or `shading: fins`
+gets it built: an eyebrow is the horizontal slab over a window head, fins are the
+vertical blades beside the jambs. Both stand out from the wall and throw the shadow the
+camera sees. The four projections are assumptions named in `twin/config.py` — the Space
+Inventory sheets draw rooms, not openings, and the lidar cannot resolve a 0.5 ft blade —
+and a building overrides any of them from its own photograph. `shading: lanai` is *not*
+built from the sheet: where a lanai is the building's own open walkway it is already
+drawn from the plan's NON fill by `gallery_bands`, and anywhere else its extent would be
+a guess.
 
 ## What a photograph has to answer first
 
@@ -87,6 +97,17 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
 
 ## Known limits
 
+- **The lidar nudge is held to the footprint.** Stage 3 ends by sliding the placed plan
+  onto the lidar's building cells, because mapped footprints drift. That mask is every
+  cell over 2.5 m, so it also holds the neighbours and the tree canopy, and chasing it
+  freely used to walk a building metres into the one next door. A nudge is now refused
+  if it costs more than `snap_max_fit_loss` (0.02) of footprint IoU. The allowance is in
+  IoU, so it is relative to the building: half a metre off a 60 m block is within it and
+  gets corrected, the same half metre off a 10 m hut is not. That is the conservative way
+  round, because UH's footprint is the surveyed number and the mask is a proxy.
+- **`fit_iou` is measured after the pose is final.** It used to be the number the angle
+  sweep scored, which is taken before the loose-group refit and the lidar nudge have
+  moved anything, so a flagged building could show a fit it did not have.
 - **The window module is an assumption.** The Space Inventory sheets draw rooms, not
   window openings, and the lidar cannot resolve them, so the 10 ft bay / 3 ft pier
   default is named as an assumption in `config.py`. A building whose photograph shows
