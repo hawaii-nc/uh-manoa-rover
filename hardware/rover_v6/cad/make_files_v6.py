@@ -1,0 +1,126 @@
+"""Print files from the v6 model: STL and 3MF in print orientation, and a table of sizes and bed fit.
+
+    python cad/make_files_v6.py                 # the parts that are new or changed in v6
+    python cad/make_files_v6.py --all           # every printed part
+
+Reads assemble_v6.py's output (parts.json + brep/). Files are named after the part as it sits in the rover; a left and
+a right part are mirror images, so print each.
+"""
+import argparse
+import json
+import math
+import os
+
+from build123d import Axis, GeomType, Mesher, Pos, Shape, Solid, export_stl
+
+WORK = os.environ.get("ROVER_V6_WORK", os.path.expanduser("~/rover_v6_work"))
+BEDS = {"220": (220.0, 220.0, 250.0), "256": (256.0, 256.0, 256.0)}   # common bed / Bambu P1S, X1C class
+NOTES = {
+    "t265_pod": "Flange face down; the 45 deg window chamfer prints without support. PETG or ASA. 4x M4 through "
+                "the hood front and the existing back plate; 2x M3x6 into the T265 (low torque, the threads are "
+                "shallow).",
+    "corner_pod_left": "Flange edge down, tree supports under the camera housing. PETG or ASA, 4 walls. 6x M3 "
+                       "with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor.",
+    "corner_pod_right": "Mirror of the left pod. Same settings.",
+    "hood_FL": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood "
+               "sections.",
+    "hood_FR": "Mirror of hood_FL.",
+    "strip_jetson_a": "Flat. M3 nuts slide into the channel underneath.",
+    "strip_jetson_b": "Flat.",
+}
+
+
+def flat_area_down(s):
+    zmin = s.bounding_box().min.Z
+    area = 0.0
+    for f in s.faces():
+        if f.geom_type != GeomType.PLANE:
+            continue
+        if f.normal_at().Z < -0.999 and abs(f.bounding_box().min.Z - zmin) < 0.05:
+            area += f.area
+    return area
+
+
+def orient(s):
+    """The axis-aligned orientation with the most flat area on the bed, then the turn about z that fits the bed."""
+    cands = [(), (("x", 90),), (("x", -90),), (("x", 180),), (("y", 90),), (("y", -90),)]
+    best, best_a = s, -1.0
+    for c in cands:
+        t = s
+        for ax, ang in c:
+            t = t.rotate(Axis.X if ax == "x" else Axis.Y, ang)
+        a = flat_area_down(t)
+        if a > best_a + 1:
+            best, best_a = t, a
+    fits = {}
+    for bed, (bx, by, bz) in BEDS.items():
+        fits[bed] = None
+        for ang in range(0, 90, 5):
+            bb = best.rotate(Axis.Z, ang).bounding_box()
+            if bb.size.X <= bx and bb.size.Y <= by and bb.size.Z <= bz:
+                fits[bed] = ang
+                break
+    turn = fits["220"] if fits["220"] is not None else (fits["256"] or 0)
+    out = best.rotate(Axis.Z, turn)
+    bb = out.bounding_box()
+    return Pos(-bb.center().X, -bb.center().Y, -bb.min.Z) * out, fits
+
+
+def write_3mf(s, path):
+    """3MF, if the tessellation is a closed oriented mesh (lib3mf checks); the STL is always written."""
+    for lin, ang in ((0.02, 0.1), (0.05, 0.2), (0.1, 0.3)):
+        try:
+            mf = Mesher()
+            mf.add_shape(s, linear_deflection=lin, angular_deflection=ang)
+            mf.write(path)
+            return True
+        except RuntimeError:
+            continue
+    return False
+
+
+def read_brep(path):
+    from OCP.BRep import BRep_Builder
+    from OCP.BRepTools import BRepTools
+    from OCP.TopoDS import TopoDS_Shape
+    sh = TopoDS_Shape()
+    BRepTools.Read_s(sh, path, BRep_Builder())
+    return Shape.cast(sh)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--src", default=os.path.join(WORK, "out"), help="assemble_v6.py output")
+    ap.add_argument("--dest", default=os.path.join(WORK, "out", "print"))
+    ap.add_argument("--all", action="store_true", help="every printed part, not only the v6 ones")
+    a = ap.parse_args()
+    os.makedirs(a.dest, exist_ok=True)
+    meta = json.load(open(os.path.join(a.src, "parts.json")))
+    rows = []
+    for m in meta:
+        if not m["printed"] or not (a.all or m["new_in_v6"]):
+            continue
+        part = read_brep(os.path.join(a.src, "brep", m["name"] + ".brep"))
+        note = NOTES.get(m["name"], "")
+        shells = sorted(part.shells(), key=lambda q: -abs(q.volume))
+        if len(shells) > 1:      # v4.5.1 hood pieces: a closed cavity behind the latch keeper. Printed solid.
+            part = Solid(shells[0])
+            note += f" The model has {len(shells) - 1} closed internal cavity(ies); the print file fills it."
+        s, fits = orient(part)
+        bb = s.bounding_box()
+        stl = os.path.join(a.dest, m["name"] + ".stl")
+        export_stl(s, stl, tolerance=0.02, angular_tolerance=0.1)
+        three_mf = write_3mf(s, os.path.join(a.dest, m["name"] + ".3mf"))
+        grams = s.volume / 1000 * 1.27 * 0.6           # PETG, ~60 % of solid with 4 walls + infill (rough)
+        rows.append({"part": m["name"], "size_mm": [round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1)],
+                     "fits_220_bed": fits["220"] is not None, "fits_256_bed": fits["256"] is not None,
+                     "est_g": round(grams), "3mf": three_mf, "notes": note.strip()})
+        r = rows[-1]
+        print(f"{m['name']:28s} {r['size_mm']}  220:{'yes' if r['fits_220_bed'] else 'no '}  "
+              f"256:{'yes' if r['fits_256_bed'] else 'no '}  ~{r['est_g']} g{'' if three_mf else '  (no 3MF)'}")
+    json.dump(rows, open(os.path.join(a.dest, "print_parts.json"), "w"), indent=1)
+    print(len(rows), "parts ->", a.dest, f"(~{math.fsum(r['est_g'] for r in rows):.0f} g)")
+
+
+if __name__ == "__main__":
+    main()

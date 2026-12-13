@@ -1,0 +1,103 @@
+"""Top view of what the three cameras cover (images/v6_camera_coverage.png). Numbers from design_v6.py.
+
+The depth cameras are drawn at 87 x 58 deg (RealSense D4xx class) and the T265 at its 163 deg fisheye field; change
+FIELD below for another camera. The checks in assemble_v6.py use the wider DEPTH_HFOV / DEPTH_VFOV on purpose.
+"""
+import math
+import os
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle, Wedge  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design_v6 as D  # noqa: E402
+
+FIELD = {"depth_h": 87.0, "depth_v": 58.0, "depth_range": 3.0, "t265": 163.0, "t265_range": 1.5}
+BLUE, ORANGE, INK, INK2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e6e6e6"
+
+
+def P(x, y):
+    """Rover (x forward, y left, m) -> plot (right, up)."""
+    return (-y, x)
+
+
+def main(out):
+    fig, ax = plt.subplots(figsize=(10, 9), dpi=150)
+    ax.set_aspect("equal")
+    ax.set_xlim(-2.6, 2.6)
+    ax.set_ylim(-0.9, 3.4)
+    ax.grid(color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    for s in ax.spines.values():
+        s.set_color(GRID)
+    ax.tick_params(colors=INK2, labelsize=9)
+    ax.set_xlabel("to the right of the rover (m)", color=INK2, fontsize=10)
+    ax.set_ylabel("ahead of the rover (m)", color=INK2, fontsize=10)
+
+    # rover: body, wheels
+    L, W, R = D.BL / 1000, D.BW / 1000, D.BR / 1000
+    ax.add_patch(FancyBboxPatch((-W / 2 + R, -L / 2 + R), W - 2 * R, L - 2 * R, boxstyle=f"round,pad={R}",
+                                fc="#f2f2f2", ec=INK2, lw=1.2, zorder=3))
+    for (x, y) in ((0.22, 0.316), (0.22, -0.316), (-0.22, 0.281), (-0.22, -0.281)):
+        px, py = P(x, y)
+        ax.add_patch(Rectangle((px - 0.032, py - 0.076), 0.064, 0.152, fc="#4d4d4d", ec="none", zorder=3))
+
+    # depth cameras
+    hf, rng = FIELD["depth_h"], FIELD["depth_range"]
+    ground = D.CAM_Z / 1000 / math.tan(math.radians(D.CORNER_TILT + FIELD["depth_v"] / 2))
+    for side in (1, -1):
+        o = D.corner_origin(side)
+        cx, cy = P(o.X / 1000, o.Y / 1000)
+        aim = 90 + side * D.CORNER_YAW          # plot angle (deg from +x of the plot); the rover's left is plot left
+        ax.add_patch(Wedge((cx, cy), rng, aim - hf / 2, aim + hf / 2, fc=BLUE, alpha=0.16, ec="none", zorder=1))
+        for e in (aim - hf / 2, aim + hf / 2):
+            t = math.radians(e)
+            ax.plot([cx, cx + rng * math.cos(t)], [cy, cy + rng * math.sin(t)], color=BLUE, lw=2, zorder=2)
+        ax.add_patch(Wedge((cx, cy), ground, aim - hf / 2, aim + hf / 2, fc="white", alpha=0.85, ec="none",
+                           zorder=1.5))
+        arc = [math.radians(aim - hf / 2 + i * hf / 40) for i in range(41)]
+        ax.plot([cx + ground * math.cos(t) for t in arc], [cy + ground * math.sin(t) for t in arc], color=BLUE,
+                lw=1.2, ls=(0, (4, 3)), zorder=2)
+        ta = math.radians(aim)
+        ax.text(cx + 1.9 * math.cos(ta), cy + 1.9 * math.sin(ta) + 0.35,
+                f"depth camera {'left' if side > 0 else 'right'}\n{hf:.0f}° wide, aimed {D.CORNER_YAW:.0f}° out",
+                ha="center", va="center", fontsize=10, color=INK, zorder=5)
+    o = D.corner_origin(-1)
+    ax.text(-o.Y / 1000 + 0.95, o.X / 1000 - 0.12, f"ground in view\nfrom {ground:.1f} m (dashed)", ha="left",
+            va="center", fontsize=9, color=INK2, zorder=5)
+
+    # T265
+    tx, ty = P(D.FRONT_X / 1000, 0)
+    tf, tr = FIELD["t265"], FIELD["t265_range"]
+    ax.add_patch(Wedge((tx, ty), tr, 90 - tf / 2, 90 + tf / 2, fc=ORANGE, alpha=0.10, ec="none", zorder=1.2))
+    ax.add_patch(Wedge((tx, ty), tr, 90 - tf / 2, 90 + tf / 2, fc="none", ec=ORANGE, lw=1.5, zorder=2.2))
+    ax.text(tx - 0.85, ty + 1.0, f"T265 fisheyes, {tf:.0f}°, to {tr:.1f} m here\n(tracking: pose, no depth map)",
+            ha="center", va="center", fontsize=10, color=INK, zorder=5)
+
+    # the strip straight ahead that neither depth camera sees
+    inner = []
+    for side in (1, -1):
+        o = D.corner_origin(side)
+        cx, cy = P(o.X / 1000, o.Y / 1000)
+        t = math.radians(90 + side * D.CORNER_YAW - side * hf / 2)
+        inner.append(((cx, cy), (cx + rng * math.cos(t), cy + rng * math.sin(t))))
+    (a0, a1), (b0, b1) = inner
+    ax.add_patch(Polygon([a0, a1, b1, b0], closed=True, fc="none", ec=INK2, hatch="///", lw=0, alpha=0.55,
+                         zorder=1.8))
+    gap = abs(a0[0] - b0[0])
+    ax.text(0, 2.75, f"no depth straight ahead:\na {gap:.2f} m strip (T265 sees it;\nbumper switches stop on contact)",
+            ha="center", va="center", fontsize=9.5, color=INK, zorder=5,
+            bbox={"fc": "white", "ec": GRID, "boxstyle": "round,pad=0.3"})
+    ax.set_title(f"Campus Rover v6: camera coverage from above (cameras at {D.CAM_Z / 1000:.2f} m)", color=INK,
+                 fontsize=12, loc="left")
+    fig.tight_layout()
+    fig.savefig(out)
+    print("wrote", out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "images",
+                                                             "v6_camera_coverage.png"))

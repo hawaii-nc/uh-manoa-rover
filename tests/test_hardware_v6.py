@@ -1,0 +1,105 @@
+"""The committed v6 rover files agree with each other (no CAD libraries needed).
+
+hardware/rover_v6 holds the FreeCAD model, the parts list, the checks and the print files,
+all written by the scripts in hardware/rover_v6/cad. These tests catch a rebuild that updated
+one of them and not the rest.
+"""
+
+import importlib.util
+import json
+import struct
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+import pytest
+
+V6 = Path(__file__).resolve().parents[1] / "hardware" / "rover_v6"
+GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_stereo_pod",
+        "hood_pod_", "pololu_d42v55f5")
+NEW = ("t265", "t265_pod", "depth_cam_left", "depth_cam_right", "corner_pod_left",
+       "corner_pod_right", "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b")
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, V6 / "cad" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def parts():
+    return {m["name"]: m for m in json.loads((V6 / "parts.json").read_text())}
+
+
+def test_freecad_file_holds_the_parts_list(parts):
+    with zipfile.ZipFile(V6 / "model" / "campus_rover_v6.FCStd") as z:
+        root = ET.fromstring(z.read("Document.xml"))
+        names = z.namelist()
+    types = {o.get("name"): o.get("type") for o in root.find("Objects").findall("Object")}
+    labels = {}
+    for o in root.find("ObjectData").findall("Object"):
+        if types[o.get("name")] != "Part::Feature":
+            continue
+        props = {p.get("name"): p for p in o.find("Properties").findall("Property")}
+        labels[props["Label"].find("String").get("value")] = props["Shape"].find("Part").get("file")
+    assert set(labels) == set(parts)
+    assert all(f in names for f in labels.values())
+
+
+def test_v6_removes_the_pi_and_webcams_and_adds_the_new_parts(parts):
+    assert not [n for n in parts if n.startswith(GONE)]
+    assert all(n in parts and parts[n]["new_in_v6"] for n in NEW)
+    assert "pololu_d42v55f12_jetson" in parts
+
+
+def test_checks_pass():
+    c = json.loads((V6 / "checks.json").read_text())
+    assert c["interference"]["hits_over_1mm3"] == []
+    assert c["lid_swing"]["hits_over_1mm3"] == []
+    views = {v["camera"]: v for v in c["camera_views"]}
+    assert views["depth_cam_left"]["blocked_pct"] == 0
+    assert views["depth_cam_right"]["blocked_pct"] == 0
+    assert views["t265"]["blocked_pct"] < 1
+    pods = c["corner_pod_stands_out_mm"]
+    assert pods["inside_bumper_line_x"] <= 372
+
+
+def _stl_box(path):
+    data = path.read_bytes()
+    (n,) = struct.unpack_from("<I", data, 80)
+    assert len(data) == 84 + 50 * n and n > 0
+    lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    for i in range(n):
+        v = struct.unpack_from("<12f", data, 84 + 50 * i)[3:]
+        for k in range(3):
+            c = v[k::3]
+            lo[k], hi[k] = min(lo[k], *c), max(hi[k], *c)
+    return [h - lo_ for lo_, h in zip(lo, hi, strict=True)]
+
+
+def test_print_files_match_the_table(parts):
+    table = json.loads((V6 / "print" / "print_parts.json").read_text())
+    printed_v6 = {n for n, m in parts.items() if m["new_in_v6"] and m["printed"]}
+    assert {t["part"] for t in table} == printed_v6
+    for t in table:
+        assert (V6 / "print" / f"{t['part']}.3mf").stat().st_size > 0
+        size = _stl_box(V6 / "print" / f"{t['part']}.stl")
+        assert size == pytest.approx(t["size_mm"], abs=0.6)
+        assert t["fits_256_bed"] and all(s <= 256 for s in size)
+
+
+def test_freecad_reader_rewrites_huge_fixed_point_numbers():
+    fcstd = _load("fcstd")  # stdlib only until it reads a shape
+    big = b"2" + b"0" * 100 + b".000000"
+    out = fcstd.exponent_form(b"1 0 " + big + b" -" + big + b" 12.5\n")
+    assert out == b"1 0 2e+100 -2e+100 12.5\n"
+
+
+def test_wiring_diagram_is_valid_svg(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["wiring_v6.py", str(tmp_path)])
+    _load("wiring_v6").main()
+    root = ET.parse(tmp_path / "wiring_v6.svg").getroot()
+    text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
+    assert "Jetson Orin Nano" in text and "Raspberry" not in text

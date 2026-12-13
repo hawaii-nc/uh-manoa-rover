@@ -1,0 +1,137 @@
+# Campus Rover v6 hardware
+
+v6 is v5.1 with new compute and new cameras:
+
+- **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
+- **Cameras:**
+  - An Intel RealSense T265 sits in the middle of the hood front, in the old stereo-bar opening.
+  - Two depth cameras (the silver ones) sit in the two front corners, aimed 45° out and 8° down.
+  - Together they replace the four webcams, their pods and the USB hub.
+
+The phone was already gone in v5. The Pi, its 5 V regulator and its strips are removed.
+
+The model no longer lives in Onshape. **The master is the FreeCAD file `model/campus_rover_v6.FCStd`.** FreeCAD is free (LGPL) and runs on Windows, macOS and Linux. The Python scripts in `cad/` rebuild the v6 parts, run the checks and write the print files.
+
+Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit, the wiring, and the first power-up on the Jetson.
+
+![v6 overview](images/v6_overview.png)
+
+| Path | What |
+|---|---|
+| `model/campus_rover_v6.FCStd` | The whole rover: 229 parts in 7 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
+| `print/` | Print files for the parts that are new or changed in v6: STL and 3MF, already in print orientation. `print_parts.json` lists each part's size, bed fit and mass |
+| `parts.json` | Every part: group, printed or bought, size and position, and whether it is new in v6 |
+| `checks.json` | Results of the checks: overlaps, lid swing, camera views, overall size |
+| `images/` | Renders, camera coverage, wiring diagram (`wiring_v6.svg` / `.png`) |
+| `BUILD_GUIDE.md` | The build guide |
+| `cad/design_v6.py` | The v6 parts, set by parameters: camera pods, T265 pod, Jetson strips. Every number says where it came from; `ASSUMED` marks the ones nobody has measured yet |
+| `cad/assemble_v6.py` | Builds v6 from a named model (the FreeCAD file, or the v5.1 STEP it was first made from). Runs the checks, writes the STEP, `parts.json` and meshes |
+| `cad/to_freecad.py` | Writes the FreeCAD file from `assemble_v6.py`'s output |
+| `cad/make_files_v6.py` | Print files (STL + 3MF) in print orientation |
+| `cad/review_v6.py`, `cad/review/index.html` | The design-review page: a 3D viewer in the browser with part groups, the lid, camera views and the checks |
+| `cad/renders_v6.py`, `cad/coverage_v6.py`, `cad/wiring_v6.py` | Renders, camera coverage plot, wiring diagram |
+| `cad/fcstd.py`, `cad/step_names.py` | Read a FreeCAD file or a named STEP without FreeCAD |
+| `cad/base/hood_front_v5_1.brep` | The two v5.1 hood front sections before the corner cut, so the cut can be made again |
+
+The large outputs are not in git: the STEP (30 MB) and the review model. The scripts write them.
+
+## Working in FreeCAD
+
+1. Install FreeCAD 1.0 or newer from [freecad.org](https://www.freecad.org/downloads.php) and open `model/campus_rover_v6.FCStd`.
+2. The tree has one group per subsystem:
+   - v6 cameras
+   - v6 compute
+   - body
+   - bay
+   - power and electronics
+   - frame
+   - drive and steering
+
+   Hide a group with the space bar. Click a part in the 3D view to find it in the tree.
+3. **Measure:** use *Measure* in the toolbar (FreeCAD 1.0) and click two edges or faces.
+4. **Print one part:**
+   - Select it in the tree, then *File → Export*.
+   - Pick *3MF* or *STL*. Your slicer can lay it flat.
+   - The files in `print/` are already oriented.
+5. **Share the whole model:** *File → Export → STEP with colors (\*.step)*. Any CAD program opens it, Onshape included.
+6. **Change a part:** each part is a plain solid. Either edit it in FreeCAD (for example *Part → Boolean* to cut a hole), or copy it into a *Part Design* body and add features to that.
+
+**Which parts the scripts own:** the v6 parts and the two hood front sections (`hood_FL`, `hood_FR`) are built by `cad/design_v6.py`. Running `assemble_v6.py` again rebuilds them and overwrites a change made to them in FreeCAD. Change those through the parameters in `design_v6.py`.
+
+Everything else comes through as it is in the FreeCAD file. A part you moved or reshaped in FreeCAD stays that way.
+
+## Rebuilding with the scripts
+
+You need Python 3.10 or newer, and FreeCAD for step 3. Run the commands from `hardware/rover_v6`.
+
+1. Make a Python environment for the CAD scripts:
+
+   ```bash
+   python -m venv cadenv
+   ```
+
+   ```bash
+   . cadenv/bin/activate
+   ```
+
+   ```bash
+   pip install build123d matplotlib numpy playwright pillow
+   ```
+
+2. Build the model and run the checks. Output goes to `$ROVER_V6_WORK/out` (default `~/rover_v6_work/out`):
+
+   ```bash
+   python cad/assemble_v6.py --source model/campus_rover_v6.FCStd
+   ```
+
+3. Write the FreeCAD file again. This needs FreeCAD's own Python, so run it inside FreeCAD. Under Linux without a screen, use `xvfb-run -a freecad` (the GUI keeps the colours):
+
+   ```bash
+   ROVER_V6_FCSTD=model/campus_rover_v6.FCStd freecad cad/to_freecad.py
+   ```
+
+4. Print files for the v6 parts. Add `--all` for every printed part on the rover:
+
+   ```bash
+   python cad/make_files_v6.py --dest print
+   ```
+
+5. The review page (then open `http://localhost:8000`):
+
+   ```bash
+   python cad/review_v6.py
+   ```
+
+   ```bash
+   cd ~/rover_v6_work/out/review && python -m http.server 8000
+   ```
+
+6. Renders, coverage plot and wiring diagram. `CHROMIUM` is only needed if Playwright has no browser of its own:
+
+   ```bash
+   python cad/renders_v6.py
+   ```
+
+   ```bash
+   python cad/coverage_v6.py
+   ```
+
+   ```bash
+   python cad/wiring_v6.py images png
+   ```
+
+**To change a camera or the Jetson:**
+1. Edit the numbers at the top of `cad/design_v6.py`. For example:
+   - `DEPTH` for the depth camera's size
+   - `CORNER_YAW` for how far out the corner cameras aim
+   - `JETSON_HOLES` for the board's hole spacing
+2. Run steps 2 to 4 again.
+3. Look at the checks it prints: overlaps, lid swing and camera views must still show no hits.
+
+The scripts also need `hardware/rover_v5/cad/` (shared helpers) and `src/campus_rover/viewer/vendor/` (three.js for the renders and the review page).
+
+## Where v6 came from
+
+v6 was built from the v5.1 assembly exported from Onshape as a named STEP. The STEP is not in git because it holds vendor models (the RobStride RS00, Onshape's standard bearings and screws). In the FreeCAD file, those are replaced by plain outside-size models of the same parts.
+
+The Onshape-only sources that are not in this repo elsewhere (the v4.4 FeatureScript and the v4 Python scripts) are kept in `hardware/onshape_archive/`.

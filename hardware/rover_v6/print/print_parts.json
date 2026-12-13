@@ -1,0 +1,93 @@
+[
+ {
+  "part": "corner_pod_left",
+  "size_mm": [
+   146.4,
+   146.4,
+   94.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 51,
+  "3mf": true,
+  "notes": "Flange edge down, tree supports under the camera housing. PETG or ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor."
+ },
+ {
+  "part": "corner_pod_right",
+  "size_mm": [
+   146.4,
+   146.4,
+   94.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 51,
+  "3mf": true,
+  "notes": "Mirror of the left pod. Same settings."
+ },
+ {
+  "part": "hood_FL",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 202,
+  "3mf": true,
+  "notes": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood sections. The model has 1 closed internal cavity(ies); the print file fills it."
+ },
+ {
+  "part": "hood_FR",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 202,
+  "3mf": true,
+  "notes": "Mirror of hood_FL. The model has 1 closed internal cavity(ies); the print file fills it."
+ },
+ {
+  "part": "strip_jetson_a",
+  "size_mm": [
+   106.0,
+   20.0,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat. M3 nuts slide into the channel underneath."
+ },
+ {
+  "part": "strip_jetson_b",
+  "size_mm": [
+   106.0,
+   20.0,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat."
+ },
+ {
+  "part": "t265_pod",
+  "size_mm": [
+   60.0,
+   210.0,
+   18.5
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 35,
+  "3mf": true,
+  "notes": "Flange face down; the 45 deg window chamfer prints without support. PETG or ASA. 4x M4 through the hood front and the existing back plate; 2x M3x6 into the T265 (low torque, the threads are shallow)."
+ }
+]
