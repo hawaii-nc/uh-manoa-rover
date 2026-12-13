@@ -1063,3 +1063,59 @@ def test_every_registration_entry_is_the_shape_the_pipeline_reads():
     for key, value in report.items():
         assert hasattr(value, "get"), f"{key} is {type(value).__name__}, not a mapping"
         assert 0.0 <= value.get("overlap", 1) <= 1.0
+
+
+# ------------------------------ the corridors travel with the part that drew them
+
+def _twin_dir(tmp_path, levels, georef):
+    """A stage-2 and stage-3 cache, enough for `placed_non` and `placed_levels`."""
+    from campus_rover.twin.data import jsave
+
+    jsave(dict(levels=levels), tmp_path / "levels.json")
+    jsave(georef, tmp_path / "georef.json")
+    return tmp_path
+
+
+def test_an_unjoined_part_takes_its_corridors_with_it(tmp_path):
+    """Stage 3 slides a part with no match line into the footprint on its own. Its
+    plate moves; before this its NON fill did not, so the open gallery was cut out of
+    the wall the part used to stand on."""
+    from campus_rover.twin.place import placed_non
+
+    levels = {"1": dict(
+        plate_wkt=box(0, 0, 100, 40).wkt,
+        non_wkt=box(0, 0, 100, 10).union(box(200, 0, 300, 10)).wkt,
+        parts={"A": box(0, 0, 100, 40).wkt, "B": box(200, 0, 300, 40).wkt},
+        non_parts={"A": box(0, 0, 100, 10).wkt, "B": box(200, 0, 300, 10).wkt},
+        part_names=["A", "B"], area_sf=8000)}
+    georef = dict(theta_deg=0.0, tx=0.0, ty=0.0, scale_m_per_ft=1.0,
+                  group_place={"B": dict(shift_ft=[-100.0, 0.0], fill=0.9)})
+    out = placed_non(_twin_dir(tmp_path, levels, georef), "1")
+    assert out.bounds[2] == pytest.approx(200.0), (
+        "B's corridors must follow B's 100 ft slide, not stay at 300")
+    assert out.area == pytest.approx(2000.0), "both parts' corridors are still there"
+
+
+def test_a_level_nudged_in_the_world_takes_its_corridors_too(tmp_path):
+    from campus_rover.twin.place import placed_non
+
+    levels = {"1": dict(plate_wkt=box(0, 0, 100, 40).wkt, non_wkt=box(0, 0, 100, 10).wkt,
+                        parts={"": box(0, 0, 100, 40).wkt},
+                        non_parts={"": box(0, 0, 100, 10).wkt},
+                        part_names=[""], area_sf=4000)}
+    georef = dict(theta_deg=0.0, tx=0.0, ty=0.0, scale_m_per_ft=1.0,
+                  level_shift_m={"1": [5.0, -2.0]})
+    out = placed_non(_twin_dir(tmp_path, levels, georef), "1")
+    assert out.bounds[0] == pytest.approx(5.0)
+    assert out.bounds[1] == pytest.approx(-2.0)
+
+
+def test_a_cache_written_before_the_split_still_reads(tmp_path):
+    """`non_parts` is new; a levels.json without it falls back to the whole fill."""
+    from campus_rover.twin.place import placed_non
+
+    levels = {"1": dict(plate_wkt=box(0, 0, 100, 40).wkt, non_wkt=box(0, 0, 100, 10).wkt,
+                        parts={"": box(0, 0, 100, 40).wkt}, part_names=[""], area_sf=4000)}
+    out = placed_non(_twin_dir(tmp_path, levels, dict(
+        theta_deg=0.0, tx=0.0, ty=0.0, scale_m_per_ft=1.0)), "1")
+    assert out.area == pytest.approx(1000.0)

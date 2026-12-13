@@ -332,10 +332,16 @@ def register(number: str, out_dir, cfg: dict) -> dict:
         # One sheet per (part, level), so each part appears once at this level.
         by_part = {part: unary_union([q for q in polys(geom) if q.area > floor]).wkt
                    for part, geom in zip(e["parts"], e["plate"], strict=True)}
+        # The NON fill is kept per part as well as whole: stage 3 slides an unjoined
+        # part into the footprint on its own, and the corridors drawn on that sheet have
+        # to travel with it, or the open gallery is cut out of the wrong place.
+        by_non = {part: unary_union([q for q in polys(geom)]).wkt
+                  for part, geom in zip(e["parts"], e["non"], strict=True)}
         levels_out[level] = dict(
             plate_wkt=whole.wkt,
             non_wkt=unary_union([n for n in e["non"] if not n.is_empty]).buffer(0).wkt,
-            parts=by_part, part_names=e["parts"], area_sf=round(whole.area))
+            parts=by_part, non_parts=by_non, part_names=e["parts"],
+            area_sf=round(whole.area))
 
     # ---- parts that joined on top of each other rather than beside each other
     # The parts of one level are different sheets of the same floor, so they tile: they

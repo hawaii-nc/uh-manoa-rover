@@ -450,5 +450,18 @@ def placed_non(out_dir, level: str = "1"):
     v = stacked["levels"].get(level)
     if not v:
         return Polygon()
-    return transform(wkt.loads(v["non_wkt"]),
-                     g["theta_deg"], g["tx"], g["ty"], g["scale_m_per_ft"])
+    # Same corrections as `placed_levels`: a part stage 3 slid into the footprint on its
+    # own carries its corridors with it, and a level nudged in world metres takes them
+    # too. Without this the gallery is cut from the walls' old position.
+    gp = g.get("group_place") or {}
+    non_parts = v.get("non_parts")
+    if non_parts:
+        pieces = [affinity.translate(wkt.loads(w), *gp[name]["shift_ft"]) if name in gp
+                  else wkt.loads(w) for name, w in non_parts.items()]
+        non = unary_union(pieces)
+    else:
+        non = wkt.loads(v["non_wkt"])
+    world = transform(non, g["theta_deg"], g["tx"], g["ty"], g["scale_m_per_ft"])
+    if level in g.get("level_shift_m", {}):
+        world = affinity.translate(world, *g["level_shift_m"][level])
+    return world
