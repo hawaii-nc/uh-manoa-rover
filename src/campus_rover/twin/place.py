@@ -216,6 +216,7 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
 
     # a part with no match line: slide it into the footprint area nothing else covers
     group_place: dict[str, dict] = {}
+    whole = fit_geom
     if loose:
         group_place = _place_loose(stacked, loose, fit_geom, footprint, pose)
         whole = unary_union([fit_geom] + [
@@ -225,17 +226,26 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
                                     outline(footprint)),
                      [theta, tx, ty], method="Nelder-Mead",
                      options=dict(xatol=0.02, fatol=1e-5))
-        theta, tx, ty = (float(v) for v in r.x)
-        best_iou = -r.fun
-        pose = [theta, tx, ty, scale]
+        cand = [float(v) for v in r.x]
+        # the refit is free in theta, so it can walk back out of the north-arrow window
+        window = gcfg.get("prior_window_deg", 35)
+        if prior is None or abs(((cand[0] - prior) + 180) % 360 - 180) <= window:
+            theta, tx, ty = cand
+            pose = [theta, tx, ty, scale]
 
     before = after = None
     reach = gcfg.get("lidar_refine_m", 4.0)
     if reach:
-        snapped, before, after = _snap_to_lidar(outline(fit_geom), pose, grids, reach)
+        snapped, before, after = _snap_to_lidar(
+            outline(whole), pose, grids, reach, footprint,
+            gcfg.get("snap_max_fit_loss", 0.02))
         if snapped is not None:
             theta, tx, ty = snapped
             pose = [theta, tx, ty, scale]
+
+    # report the overlap of the pose actually written, not of the pose the sweep scored:
+    # the loose-group refit and the lidar nudge both move it after `fit` has had its say
+    best_iou = iou(transform(outline(whole), *pose), outline(footprint))
 
     result = dict(north_prior=prior, theta_deg=theta, tx=tx, ty=ty, scale_m_per_ft=scale,
                   iou=best_iou, lidar_iou_before=before, lidar_iou_after=after,
@@ -286,8 +296,17 @@ def _place_loose(stacked, loose, fit_geom, footprint, pose) -> dict:
     return out
 
 
-def _snap_to_lidar(plan_outline, pose, grids, reach: float):
-    """Nudge the placed plan onto the lidar's building cells. Mapped footprints drift."""
+def _snap_to_lidar(plan_outline, pose, grids, reach: float, footprint=None,
+                   max_fit_loss: float = 0.02):
+    """Nudge the placed plan onto the lidar's building cells. Mapped footprints drift.
+
+    The lidar's "built" mask is every cell over 2.5 m, so it also holds the neighbours
+    and the tree canopy. Left to itself the nudge will happily slide a building several
+    metres into the next one for a fraction of a point of lidar overlap. UH's mapped
+    footprint is surveyed and the mask is a proxy, so the footprint wins ties: a nudge
+    that costs more than `max_fit_loss` of footprint IoU is refused, however much lidar
+    it gains. Pass `footprint=None` to nudge without that check.
+    """
     import cv2
 
     theta, tx, ty, scale = pose
@@ -311,19 +330,28 @@ def _snap_to_lidar(plan_outline, pose, grids, reach: float):
         union = ((m + built) > 0).sum()
         return float((m * built).sum() / union) if union else 0.0
 
+    F = outline(footprint) if footprint is not None else None
+    floor_iou = (iou(placed, F) - max_fit_loss) if F is not None else 0.0
+
+    def keeps_footprint(dtheta, dx, dy) -> bool:
+        if F is None:
+            return True
+        q = affinity.rotate(placed, dtheta, origin=placed.centroid)
+        return iou(affinity.translate(q, dx, dy), F) >= floor_iou
+
     before = score(0, 0, 0)
     best = (before, 0.0, 0.0, 0.0)
     for dtheta in (-1.0, -0.5, 0.0, 0.5, 1.0):
         for dx in np.arange(-reach, reach + 0.01, 0.5):
             for dy in np.arange(-reach, reach + 0.01, 0.5):
                 s = score(dtheta, dx, dy)
-                if s > best[0] + 1e-4:
+                if s > best[0] + 1e-4 and keeps_footprint(dtheta, dx, dy):
                     best = (s, dtheta, dx, dy)
     _, dtheta, dx, dy = best
     for ddx in (-0.25, 0, 0.25):
         for ddy in (-0.25, 0, 0.25):
             s = score(dtheta, dx + ddx, dy + ddy)
-            if s > best[0]:
+            if s > best[0] and keeps_footprint(dtheta, dx + ddx, dy + ddy):
                 best = (s, dtheta, dx + ddx, dy + ddy)
     after, dtheta, dx, dy = best
     if after <= before + 0.01:

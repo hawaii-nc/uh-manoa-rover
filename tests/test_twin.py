@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 import pytest
-from shapely.geometry import Polygon, box
+from shapely.geometry import Point, Polygon, box
 
 from campus_rover.twin import facade, storeys
 from campus_rover.twin.config import DEFAULTS, merge
@@ -805,3 +805,125 @@ def test_a_measured_roof_colour_tints_the_lidar_crop_but_replaces_an_aerial_one(
 
     assert evidence.read_sheet(_sheet(roof="#9b6259"))["materials"]["roof"] == "#9B6259"
     assert "roof" not in evidence.read_sheet(_sheet(roof=None)).get("materials", {})
+
+
+# --------------------------------------------------------------- stage 3: lidar nudge
+
+class SnapGrids:
+    """A plain nDSM raster: everything over 2.5 m counts as built."""
+
+    def __init__(self, tall, x0=-20.0, y1=60.0, res=0.5, shape=(160, 160)):
+        from campus_rover.twin.data import raster_poly
+        self.x0, self.y1, self.res, self.shape = x0, y1, res, shape
+        self.ndsm = np.where(
+            raster_poly(tall, x0, y1, res, shape).astype(bool), 6.0, 0.0
+        ).astype(np.float32)
+
+
+def test_the_lidar_nudge_may_not_walk_the_plan_off_its_mapped_footprint():
+    """The nDSM's built mask holds the neighbours too, so it alone is not enough.
+
+    Here the plan already sits exactly on UH's footprint, but the tall cells are 4 m
+    east of it -- the neighbour next door. Chasing them maximises lidar overlap and
+    abandons the surveyed footprint, so the nudge has to refuse.
+    """
+    from campus_rover.twin import place
+
+    footprint = box(10, 10, 20, 20)
+    plan = box(10, 10, 20, 20)                 # a perfect fit at the identity pose
+    grids = SnapGrids(box(14, 10, 24, 20))     # ... but the lidar is 4 m east
+    pose = [0.0, 0.0, 0.0, 1.0]
+
+    free, before, after = place._snap_to_lidar(plan, pose, grids, 4.0, footprint=None)
+    assert free is not None, "with no footprint to protect, the nudge chases the lidar"
+    assert free[1] > 2.0 and after > before
+
+    held, before2, after2 = place._snap_to_lidar(plan, pose, grids, 4.0,
+                                                 footprint=footprint)
+    assert held is None, "the nudge must not give up the surveyed footprint for lidar"
+    assert after2 == pytest.approx(before2)
+
+
+def test_the_lidar_nudge_still_corrects_a_drift_small_against_the_building():
+    """Refusing the big move must not refuse the real correction the nudge is for.
+
+    The allowance is in IoU, so it is relative: half a metre off a 60 m block is
+    within it and gets corrected, while the same half metre off a 10 m hut is not.
+    That is the conservative way round -- UH's footprint is the surveyed number.
+    """
+    from campus_rover.twin import place
+
+    footprint = box(0, 0, 60, 30)
+    plan = box(0, 0, 60, 30)
+    grids = SnapGrids(box(0.5, 0, 60.5, 30),       # half a metre out, as drift goes
+                      x0=-30.0, y1=70.0, res=0.5, shape=(240, 240))
+    pose = [0.0, 0.0, 0.0, 1.0]
+
+    moved, before, after = place._snap_to_lidar(plan, pose, grids, 4.0,
+                                                footprint=footprint)
+    assert moved is not None and after > before
+    assert 0.0 < moved[1] <= 1.0
+
+
+# ------------------------------------------------------------ stage 5a: sun shading
+
+def _shaded_spec(shading, **over):
+    """One glazed storey of a square building, with the given shading."""
+    cfg = merge(DEFAULTS, {"facade": dict(shading=shading, **over)})
+    spec = facade.Spec()
+    facade.wall(spec, box(0, 0, 20, 12), 0.0, 0.0, 4.0, cfg, names(), facade.WALL)
+    return spec
+
+
+def test_a_photographed_eyebrow_becomes_a_slab_over_every_window_head():
+    spec = _shaded_spec("eyebrows")
+    shades = [m for (k, _), m in spec.meshes.items() if k == facade.SHADE]
+    assert shades and sum(len(m.faces) for m in shades) > 0
+
+    z = [v[2] for m in shades for v in m.verts]
+    head = 4.0 - DEFAULTS["facade"]["head_ft"] * 0.3048
+    assert min(z) == pytest.approx(head, abs=0.02), "an eyebrow sits at the window head"
+    assert max(z) > head, "and has thickness"
+
+
+def test_a_photographed_fin_runs_the_full_height_of_the_opening():
+    spec = _shaded_spec("fins")
+    shades = [m for (k, _), m in spec.meshes.items() if k == facade.SHADE]
+    z = [v[2] for m in shades for v in m.verts]
+    sill = DEFAULTS["facade"]["sill_ft"] * 0.3048
+    head = 4.0 - DEFAULTS["facade"]["head_ft"] * 0.3048
+    assert min(z) == pytest.approx(sill, abs=0.02)
+    assert max(z) == pytest.approx(head, abs=0.02)
+
+
+def test_sun_shading_stands_out_from_the_wall_rather_than_cutting_into_it():
+    """It has to project, or it is a stripe of paint and throws no shadow."""
+    plate = box(0, 0, 20, 12)
+    for shading in ("eyebrows", "fins"):
+        spec = _shaded_spec(shading)
+        out = 0.0
+        for (k, _), m in spec.meshes.items():
+            if k != facade.SHADE:
+                continue
+            for v in m.verts:
+                out = max(out, Point(v[0], v[1]).distance(plate) if not
+                          plate.contains(Point(v[0], v[1])) else 0.0)
+        assert out > 0.2, f"{shading} must project past the wall face"
+
+
+def test_no_shading_is_built_where_no_photograph_recorded_any():
+    for shading in ("none", "lanai"):
+        spec = _shaded_spec(shading)
+        assert not [m for (k, _), m in spec.meshes.items()
+                    if k == facade.SHADE and m.faces], \
+            f"{shading!r} must not invent eyebrows or fins"
+
+
+def test_a_sheet_passes_only_shading_the_twin_can_actually_build():
+    """`lanai` is read off the plan's NON fill, so the sheet must not force one."""
+    from campus_rover.twin import evidence
+
+    for word, expected in (("fins", "fins"), ("eyebrows", "eyebrows"),
+                           ("lanai", None), ("none", None)):
+        got = evidence.read_sheet(_sheet(shading=word))
+        assert (got.get("facade") or {}).get("shading") == expected
