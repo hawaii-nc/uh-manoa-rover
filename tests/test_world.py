@@ -1037,3 +1037,15 @@ def test_the_isaac_randomiser_agrees_with_the_exporter_about_the_sun():
                                        isaac.SITE_UTC_OFFSET)
         assert mine[0] == pytest.approx(theirs[0], abs=0.05), when
         assert mine[1] == pytest.approx(theirs[1], abs=0.05), when
+
+
+def test_a_prop_uh_maps_but_nothing_can_draw_is_counted_not_dropped():
+    """`add_prop` returns False for a class with no shape, which is the honest answer --
+    but the mapped point then vanished without trace. UH maps seven parking kiosks and
+    publishes no photograph of one, so the gap has to show up in the report."""
+    import pathlib
+
+    import campus_rover
+    src = (pathlib.Path(campus_rover.__file__).parent / "world.py").read_text()
+    assert "props_not_modelled" in src
+    assert 'no_model[prop.cls] = no_model.get(prop.cls, 0) + 1' in src

@@ -31,6 +31,16 @@ layers:
     url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/12002
     reason: construction staging
 
+  # UH redraws buildings it has already mapped to say something about them. These join
+  # on the building number and contribute one attribute each; no second footprint.
+  housing_student:   {title: Student Housing, role: building_tag, tag: use, tag_field: PROP_TYPE, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/10001 }
+  housing_affiliated: {title: Affiliated Housing, role: building_tag, tag: use, tag_field: PROP_TYPE, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/10002 }
+  housing_ewc:       {title: East-West Center Housing, role: building_tag, tag: use, tag_field: PROP_TYPE, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/10003 }
+  housing_faculty:   {title: Faculty Housing, role: building_tag, tag: use, tag_field: PROP_TYPE, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/10004 }
+  # Which roofs carry photovoltaics. Recorded, not drawn: UH maps the building, not the
+  # array, and its per-system pages (PV_LINK on the LEED layer) are dead links.
+  buildings_pv:      {title: Buildings - With PV, role: building_tag, tag: pv, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9004 }
+
   # --- trees -----------------------------------------------------------------
   trees:
     title: Campus Arboretum / Trees
@@ -57,6 +67,10 @@ layers:
   skateboard_parking:   {title: Skateboard Parking, role: prop, prop_class: skateboard_rack, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9009 }
   biki_stops:           {title: Biki Bike Share Stops, role: prop, prop_class: bike_share_dock, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9003 }
   ev_charging:          {title: EV Charging Stations, role: prop, prop_class: ev_charger, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9005 }
+  # Drawn from UH's own photographs of them (see furniture.py for which).
+  ahu:                  {title: Ahu, role: prop, prop_class: ahu, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/6001 }
+  bike_repair:          {title: Bicycle Repair Stations, role: prop, prop_class: bike_repair, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9002 }
+  parking_kiosks:       {title: Visitor Staffed Kiosks, role: prop, prop_class: parking_kiosk, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3008 }
   mail_boxes:           {title: Mail Boxes, role: prop, prop_class: mailbox, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2008 }
   bulletin_boards:      {title: Community Bulletin Boards, role: prop, prop_class: bulletin_board, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2003 }
   recycling:            {title: Recycling, role: prop, prop_class: recycling_bin, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/11001 }
@@ -121,6 +135,35 @@ layers:
     radius_m: 40
     windows:
       - {days: weekdays, from: "11:00", to: "13:00", density: 5}
+
+  # Where people on campus are going. These are mostly rooms inside buildings, so no
+  # geometry comes from them; they weight the crowd towards the entrances that serve
+  # them. Densities are placeholders on the same footing as the ones above.
+  student_services:
+    title: Student service offices (admissions, housing, health, rec, ID, grad, store)
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/901
+    where: "KEYWORDS LIKE '%Office%' OR KEYWORDS LIKE '%Services%' OR KEYWORDS LIKE '%Center%'"
+    zone: student_service
+    radius_m: 45
+    windows:
+      - {days: weekdays, from: "08:00", to: "16:00", density: 4}
+  restrooms_ground:
+    title: 1st Floor and All-Gender Restrooms
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/5003
+    zone: restroom
+    radius_m: 25
+    windows:
+      - {days: weekdays, from: "08:00", to: "17:00", density: 3}
+  art_galleries:
+    title: Art Galleries
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/6002
+    zone: gallery
+    radius_m: 35
+    windows:
+      - {days: weekdays, from: "10:00", to: "16:00", density: 3}
 
   # --- georeferencing --------------------------------------------------------
   survey_benchmarks:

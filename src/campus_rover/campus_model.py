@@ -40,6 +40,7 @@ ROLES = {
     "construction",
     "tree",
     "plant",          # a surveyed plant that is not a tree: shrub, ground cover, fern
+    "building_tag",   # says something about a building already mapped: use, PV, LEED
     "prop",
     "accessible_entrance",
     "crowd_source",
@@ -77,6 +78,8 @@ class LayerSpec:
     default_height_m: float = 10.0
     species_field: str | None = None
     prop_class: str | None = None
+    tag: str | None = None            # building_tag: the attribute this layer contributes
+    tag_field: str | None = None      # the field to read it from; absent means True
     zone: str | None = None
     radius_m: float = 40.0
     windows: list[dict] = field(default_factory=list)
@@ -139,6 +142,9 @@ class CampusModel:
     crowd_sources: list[CrowdSource] = field(default_factory=list)
     gcps: list[PointFeature] = field(default_factory=list)
     vehicle_spawns: list[PointFeature] = field(default_factory=list)
+    # What UH's own overlays say about a building it has already mapped, by PROP_NUM:
+    # which are student or faculty housing, which carry PV, which are LEED rated.
+    building_tags: dict[str, dict] = field(default_factory=dict)
     missing_layers: list[str] = field(default_factory=list)
 
     # ---- queries -----------------------------------------------------------------
@@ -277,6 +283,20 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
             continue
         name = _pick(props, spec.name_field, NAME_FIELDS)
         name = str(name).strip() if name not in (None, "") else None
+
+        if spec.role == "building_tag":
+            # These overlays redraw buildings the main layer already has, to say something
+            # about them. Join on the building number and keep the attribute, not a second
+            # copy of the footprint.
+            number = props.get("PROP_NUM") or props.get("prop_num")
+            if not number:
+                continue
+            value = True if spec.tag_field is None else props.get(spec.tag_field)
+            if value in (None, "", "N"):
+                continue
+            model.building_tags.setdefault(str(number), {})[spec.tag or spec.key] = (
+                True if value is True else str(value).strip())
+            continue
 
         if spec.role == "building":
             for rings in _polygons(geom):

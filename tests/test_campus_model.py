@@ -167,3 +167,36 @@ def test_a_canopy_given_as_an_area_still_works():
         feature("Point", [0.0, 0.0], common_name="Kukui", canopyarea_m2=100.0)])
     assert model.trees[0].props["canopy_radius_m"] == pytest.approx(math.sqrt(100 / math.pi))
     assert model.trees[0].props["canopy_source"] == "measured_area"
+
+
+def test_an_overlay_tags_a_building_instead_of_redrawing_it():
+    """UH redraws buildings it has already mapped to say they are housing, or carry PV.
+
+    All 49 housing polygons and all 14 PV ones are in the main buildings layer already,
+    so taking them as buildings would put a second footprint on top of the first. They
+    join on the building number and leave one attribute behind.
+    """
+    model = CampusModel(crs="local")
+    add_layer(model, LayerSpec.from_dict("housing_faculty", {
+        "role": "building_tag", "tag": "use", "tag_field": "PROP_TYPE"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="9620D1", PROP_TYPE="HOUSING FACULTY")])
+    add_layer(model, LayerSpec.from_dict("buildings_pv", {
+        "role": "building_tag", "tag": "pv"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="9620D1"),
+         feature("Polygon", square(20, 0, 29, 9), PROP_NUM="1107")])
+
+    assert not model.buildings                      # no second copy of the footprint
+    assert model.building_tags == {"9620D1": {"use": "HOUSING FACULTY", "pv": True},
+                                   "1107": {"pv": True}}
+
+
+def test_a_tag_layer_skips_a_feature_with_nothing_to_say():
+    """The LEED layer marks PV as Y or N; an N is not a fact about a roof worth keeping,
+    and a feature with no building number cannot be joined to anything."""
+    model = CampusModel(crs="local")
+    add_layer(model, LayerSpec.from_dict("leed", {
+        "role": "building_tag", "tag": "pv", "tag_field": "PV"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="1107", PV="N"),
+         feature("Polygon", square(0, 0, 9, 9), PV="Y"),
+         feature("Polygon", square(0, 0, 9, 9), PROP_NUM="1263", PV="Y")])
+    assert model.building_tags == {"1263": {"pv": "Y"}}

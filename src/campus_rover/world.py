@@ -22,7 +22,14 @@ from pathlib import Path
 import numpy as np
 
 from .buildgen import generate_building
-from .furniture import drum_lamp, picnic_table, slat_bench, slotted_trash_can
+from .furniture import (
+    ahu,
+    bike_repair_station,
+    drum_lamp,
+    picnic_table,
+    slat_bench,
+    slotted_trash_can,
+)
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
 from .meshkit import Scene, stable_seed
@@ -352,7 +359,7 @@ class World:
     report: dict
 
 
-def mapped_facts(bid, name, tier, props, poly, dist, style) -> dict:
+def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None) -> dict:
     """What UH's own map says about a building, whatever built its geometry.
 
     Both paths -- the twin's facades from the floor plans, and the massing generator --
@@ -367,6 +374,10 @@ def mapped_facts(bid, name, tier, props, poly, dist, style) -> dict:
         "route_distance_m": None if dist is None else round(dist, 1),
         "year": _int(props.get("YEAR_BUILT")), "footprint_m2": round(poly.area),
         "number": props.get("PROP_NUM"), "sqft": _int(props.get("SQ_FT")),
+        # What UH's own overlays say about this building: student or faculty housing,
+        # whether its roof carries PV. The PV array itself is not drawn -- UH maps the
+        # building, not the panels -- so this is a recorded fact, not geometry.
+        "tags": dict(tags or {}),
         "centroid": [round(c.x, 1), round(c.y, 1)],
         "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
         "style": None if style is None else {
@@ -575,7 +586,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # Unity export read one shape of record. Its height and grade come from the
             # twin's own storey fit (in `info`), not from the lidar massing it replaced.
             buildings_report.append({
-                **mapped_facts(bid, name, tier, props, poly, dist, style),
+                **mapped_facts(bid, name, tier, props, poly, dist, style,
+                               model.building_tags.get(str(number))),
                 "style_source": "twin", "campus": True, "floors_source": "plan", **info})
             used_ids.add(bid)
             return
@@ -612,7 +624,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
             info = generate_building(scene, group, massing, style, door_points=near,
                                      roof_color=roof_grey(poly, rasters, roof_scale))
         buildings_report.append({
-            **mapped_facts(bid, name, tier, props, poly, dist, style),
+            **mapped_facts(bid, name, tier, props, poly, dist, style,
+                           model.building_tags.get(str(props.get("PROP_NUM")))),
             "style_source": source, "campus": campus,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
@@ -790,9 +803,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
     n_props: dict[str, int] = {}
     n_models: dict[str, int] = {}
+    no_model: dict[str, int] = {}     # mapped by UH, but this project has no shape for it
     prop_models = {a.cls: a for a in library.values() if a.cls not in ("car", "street_light")}
     prop_models.setdefault("trash_can", slotted_trash_can())
     prop_models["bench"] = slat_bench()              # UH's seating layer says bench or table
+    prop_models["ahu"] = ahu()                       # drawn from UH's photos of all three
+    prop_models["bike_repair"] = bike_repair_station()
     table_model, monument_cache = picnic_table(), {}
     for prop in model.props:
         x, y = prop.xy
@@ -835,6 +851,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         elif add_prop(scene, prop.cls, x, y, z, _seed(x, y)):
             scene.record("prop", prop.cls, x, y, z, (_seed(x, y) % 8) * math.pi / 4, cls=prop.cls)
             n_props[prop.cls] = n_props.get(prop.cls, 0) + 1
+        else:
+            # UH maps one of these here but nothing in the project knows its shape, and
+            # no photograph has said. Counted so the gap is visible rather than silent.
+            no_model[prop.cls] = no_model.get(prop.cls, 0) + 1
     # Street lights only where the campus surveyed one, and only with a real model.
     poles = cfg.light_poles or {}
     if poles and (site.root / poles["file"]).exists():
@@ -894,6 +914,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
         "plant_kinds": plant_kinds, "plant_size_source": plant_size,
+        "props_not_modelled": no_model,
         "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
