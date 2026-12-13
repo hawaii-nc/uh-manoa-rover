@@ -235,7 +235,9 @@ Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 
 - **Furniture** (`furniture.py`): drum-shade lamp poles at UH's surveyed pole positions, white slotted trash cans.
 - **Ground**: slab joints every 3 m in the concrete texture, running-bond brick pavers inside `paving.yaml` regions, curbs, walls and stairs no longer streaked.
 - **Sculptures and seating** (`monuments.py`, `furniture.py`): the twelve outdoor art pieces nearest the route at UH's surveyed points, wood-slat benches and picnic tables by UH's seating type, green terrace stairs and stair handrails where photos show them. Sizes are estimates from photos unless a title gives them (Krypton).
-- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, and a wet-pavement switch (**V**).
+- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, a cloud switch and a wet-pavement switch (**V**). The sun carries the light, not a fill: there is no ambient term, the hemisphere light is ground bounce at 0.22, and the sky's own contribution comes from the physical sky as an environment map. Under cloud those swap over -- the sun drops to a diffused 1.1 and the sky becomes the light. Before the swap, a fill light was doing most of the work: turning the sun off changed the picture's brightness by 10%, so shadows had almost nothing to subtract and the campus read flat.
+- **Shadow detail**: the shadow box follows the camera -- 70 m across in a walking or rover view, 420 m flying -- and is snapped to whole shadow texels so edges do not crawl as you move. A 4096 map over 140 m is 3.4 cm per texel, enough for a trunk, a railing or a bollard to cast its own shadow; the one fixed box it replaced was 19 cm per texel, which smears all three into the ground.
+- **Exposure** (explorer and dataset): metered off the frame, not set from the clock. The page draws a 64x36 thumbnail into an offscreen target, takes the geometric mean of its luminance and exposes for mid-grey. The reading is scene-referred (a render target does not apply tone mapping), so it is an absolute measurement and not a feedback loop. A scenario's `exposure` is a bias on that meter -- a camera set a stop over or under -- not an absolute, which the meter would undo. Label passes are never metered: tone-mapping a palette of class ids changes the ids.
 - **Route focus**: `build-explorer --focus 260` keeps what lies within 260 m of the route, so the hosted page's 64 MiB goes to the ground the rover drives on.
 
 ### Terrain and curbs
@@ -278,7 +280,7 @@ UH's campus map serves several photos per building (`<number>_01.jpg`, `_02.jpg`
 
 ## The viewer
 
-`index.html` has shadows (one sun over the whole corridor), which show the recesses of open galleries. URL options, used for screenshots: `?hide=tree,person` hides classes, `?sun=x,y,z` moves the sun, `?shadows=0` turns shadows off, `?labels=1` shows training labels, `?rover=0.4` puts the camera on the route at that fraction.
+`index.html` has shadows (one sun over the whole corridor), which show the recesses of open galleries. URL options, used for screenshots: `?hide=tree,person` hides classes, `?sun=x,y,z` moves the sun, `?shadows=0` turns shadows off, `?overcast=1` draws it under cloud, `?labels=1` shows training labels, `?rover=0.4` puts the camera on the route at that fraction.
 
 ## The explorer (walk through it and check it)
 

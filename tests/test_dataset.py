@@ -147,3 +147,83 @@ def test_a_dataset_reads_back_as_arrays_with_depth_in_meters(tmp_path):
     assert f["rgb"].shape == (4, 6, 3) and f["sem"].dtype == np.uint8 and f["trav"][0, 0] == 2
     assert f["depth_m"][1, 1] == pytest.approx(1.5) and np.isnan(f["depth_m"][0, 0])
     assert f["meta"]["place"] == 0
+
+
+def _page() -> str:
+    import pathlib
+
+    import campus_rover
+    return (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+
+
+def test_every_look_the_dataset_sends_is_one_the_page_reads():
+    """`setLook` destructures the object the dataset hands it, so a key the page does not
+    name is silently dropped: the frame is drawn under the previous frame's weather and its
+    metadata still claims the new one. That is worse than a crash -- the labels lie. This
+    pins the dataset's keys to the page's parameter list in both directions."""
+    import inspect
+    import re
+
+    from campus_rover import dataset
+
+    body = _page().split("setLook({", 1)[1].split("}) {", 1)[0]
+    # `overcast: cloud` renames it inside the function; the key is the part before the colon.
+    page_keys = {re.split(r"[:=]", part)[0].strip() for part in body.split(",")}
+    sent = set(re.findall(r'"(\w+)":', inspect.getsource(dataset.build_dataset)
+                          .split('look = {', 1)[1].split('}', 1)[0]))
+    sent.add("hour")
+    assert sent <= page_keys, f"the page ignores {sorted(sent - page_keys)}"
+    assert page_keys <= sent | {"wet"}, f"the dataset never sends {sorted(page_keys - sent)}"
+
+
+def test_the_browser_dataset_and_an_isaac_episode_draw_the_same_weather():
+    """Two renderers train the same policy. If the browser frames are 0% overcast and the
+    Isaac episodes are 35%, a model learns that cloud means 'simulated in Isaac'. The
+    numbers live in two files because `randomize.py` runs inside Isaac Sim, where this
+    package is not installed, so a test is the only thing holding them together."""
+    import pathlib
+    import re
+
+    import campus_rover
+    src = (pathlib.Path(campus_rover.__file__).parent
+           / "isaac_scripts" / "randomize.py").read_text()
+    cloud = float(re.search(r"overcast = rng\.random\(\) < ([\d.]+)", src).group(1))
+    wet = re.search(r'"wet": rng\.random\(\) < \(([\d.]+) if overcast else ([\d.]+)\)', src)
+    spec = DatasetSpec()
+    assert spec.overcast_share == cloud
+    assert spec.wet_share == (float(wet.group(2)), float(wet.group(1)))
+
+
+def test_a_label_pass_is_never_auto_exposed():
+    """The real pass is metered so a shaded frame is not black. A class-id pass must not be:
+    tone-mapping a palette of ids changes the ids, and every label in the frame is wrong."""
+    page = _page()
+    assert "metering = kind === 'real';" in page
+    assert "if (metering) settleExposure();" in page
+
+
+def test_the_dataset_draw_fits_the_shadows_and_the_exposure_itself():
+    """`STOP_PAGE_ANIMATION` takes the page's frame loop away, and the loop is where the
+    shadow box follows the camera and the meter runs. So `render()` has to do both on its
+    own, or every dataset frame is lit for wherever the camera stood last."""
+    page = _page()
+    from campus_rover.dataset import STOP_PAGE_ANIMATION
+
+    assert "requestAnimationFrame = () => 0" in STOP_PAGE_ANIMATION
+    draw = page.split("render(w, h, ratio", 1)[1].split("},", 1)[0]
+    for call in ("fitShadows(camera.position)", "settleExposure()"):
+        assert call in draw, f"the dataset's draw never calls {call}"
+
+
+def test_the_shadow_map_can_resolve_a_tree_trunk():
+    """A shadow map is only as good as its texel on the ground. Over the old +/-520 m box a
+    4096 map gave 25 cm per texel, which cannot draw the shadow of anything thinner than a
+    bollard -- the campus got one soft grey smear. The near box has to stay small enough
+    that a trunk casts a trunk."""
+    import re
+
+    page = _page()
+    half = float(re.search(r"const SHADOW_NEAR_M = ([\d.]+)", page).group(1))
+    size = float(re.search(r"shadow\.mapSize\.set\((\d+)", page).group(1))
+    texel = 2 * half / size
+    assert texel <= 0.05, f"{texel * 100:.0f} cm per shadow texel is coarser than a trunk"

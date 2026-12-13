@@ -229,16 +229,56 @@ const scene = new THREE.Scene();
 const skyColor = new THREE.Color(0x9fc4e8);
 scene.background = null;
 scene.fog = new THREE.Fog(skyColor, 300, 1500);
-const hemi = new THREE.HemisphereLight(0xeaf3ff, 0x8a8470, 0.9);
+// Clear tropical noon puts roughly 900 W/m2 of direct sun against 100-150 W/m2 of diffuse
+// sky: the sun is about 6-8x the fill, which is why a shadow in Manoa is a hole. Light the
+// scene the other way round and the sun stops mattering -- a flat ambient fill cannot be
+// occluded, so every shadow it drowns out is a shadow nothing can bring back. This used to
+// run at sun 2.6 against hemi 0.9 + ambient 0.2 + sky IBL, and switching the sun off
+// changed the frame's mean brightness by 10 %.
+const SUN_NOON = 11.0;              // clear-sky direct, scaled down by elevation in setTime
+const SUN_OVERCAST = 1.1;           // the disc is still there, just diffused
+const HEMI_CLEAR = 0.22;            // ground bounce; the sky's own light comes from the IBL
+const HEMI_OVERCAST = 0.95;         // under cloud the sky IS the light
+// Manoa is overcast or showering a good part of the day, and the two look nothing
+// alike: cloud turns the sky into one big soft source and the shadows go away. The
+// Isaac randomiser has drawn this per episode all along; the browser renderer, which
+// is what actually makes the training frames, had no way to say it.
+let overcast = false;
+const hemi = new THREE.HemisphereLight(0xeaf3ff, 0x8a8470, HEMI_CLEAR);
 scene.add(hemi);
-scene.add(new THREE.AmbientLight(0xffffff, 0.2));
-const sun = new THREE.DirectionalLight(0xfff4e0, 2.6);
+const sun = new THREE.DirectionalLight(0xfff4e0, SUN_NOON);
 sun.position.set(300, 500, 200);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
-Object.assign(sun.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 10, far: 1600 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.35;
+// The shadow box follows the camera (see `fitShadows`). Pinned to the world origin at
+// +-520 m it spent 4096 texels on 1 km of campus -- 25 cm each, coarser than a curb -- and
+// needed a 0.35 m normal bias to stay quiet, which pushed every contact shadow off its
+// object. Fitted to what the camera can see it is a few centimetres a texel.
+const SHADOW_NEAR_M = 70;           // rover and walking views: what is actually in frame
+const SHADOW_FAR_M = 420;           // flying over the campus
+Object.assign(sun.shadow.camera, { left: -SHADOW_NEAR_M, right: SHADOW_NEAR_M,
+  top: SHADOW_NEAR_M, bottom: -SHADOW_NEAR_M, near: 1, far: 1400 });
+sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
+let sunDir = new THREE.Vector3(0.4, 0.8, 0.45).normalize();
+
+// Keep the shadow box on the camera, snapped to whole texels so the shadow edges do not
+// crawl as the rover drives. Called once a frame; the box only moves when it has to.
+const _shadowAt = new THREE.Vector3(NaN, NaN, NaN);
+function fitShadows(target) {
+  const half = state.mode === 'fly' ? SHADOW_FAR_M : SHADOW_NEAR_M;
+  const texel = (2 * half) / sun.shadow.mapSize.x;
+  const x = Math.round(target.x / texel) * texel, z = Math.round(target.z / texel) * texel;
+  if (_shadowAt.x === x && _shadowAt.z === z && sun.shadow.camera.right === half) return;
+  _shadowAt.set(x, target.y, z);
+  sun.target.position.set(x, target.y, z);
+  sun.target.updateMatrixWorld();
+  sun.position.copy(sun.target.position).addScaledVector(sunDir, half * 3 + 200);
+  const c = sun.shadow.camera;
+  Object.assign(c, { left: -half, right: half, top: half, bottom: -half,
+                     near: 1, far: half * 6 + 400 });
+  c.updateProjectionMatrix();
+}
 
 // A physically based sky, with the sun where it really is over Honolulu at the chosen time.
 const sky = new Sky();
@@ -260,14 +300,70 @@ function sunDirection(hour, date = new Date()) {
 }
 let skyEnv = null;
 const envCache = new Map();
+
+// ---------------------------------------------------------------- the camera meters
+// A camera does not set its exposure from the clock, it sets it from what is in front of
+// it. The old curve read the sun's elevation, so a rover driving out of a sunlit lawn into
+// a building's shade saw no change at all -- and once the sun was given its real strength
+// against the sky, every shaded frame came out black.
+//
+// The meter draws a thumbnail of the frame into a render target. Tone mapping is not
+// applied on that path, so what comes back is the *scene's* brightness and does not move
+// when the exposure does (measured: 0.456 at noon and 0.345 at 08:00 on Dole St, both
+// unchanged across exposures from 0.06 to 2.0). That is the right input -- it means the
+// exposure follows from one reading rather than hunting for a fixed point.
+const METER_W = 64, METER_H = 36;
+const meterTarget = new THREE.WebGLRenderTarget(METER_W, METER_H,
+  { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
+const meterPixels = new Uint8Array(METER_W * METER_H * 4);
+// ASSUMPTION, calibrated against the noon frame on Dole St: scene 0.456 wants exposure
+// 0.75, so the product is 0.34. A little under photographic middle grey, because a rover
+// frame is mostly dark pavement and metering that to grey blows the sky out.
+const METER_GREY = 0.34;
+const EXPOSURE_RANGE = [0.06, 3.0];         // night to glare; outside this it is a bug
+let exposureBias = 1.0;                     // what the scenario asks for, on top of metering
+let metering = true;                        // off during the label passes
+
+function meterScene() {
+  const was = renderer.getRenderTarget();
+  renderer.setRenderTarget(meterTarget);
+  renderer.render(scene, camera);
+  renderer.readRenderTargetPixels(meterTarget, 0, 0, METER_W, METER_H, meterPixels);
+  renderer.setRenderTarget(was);
+  let logSum = 0, n = 0;
+  for (let i = 0; i < meterPixels.length; i += 4) {
+    const y = (0.2126 * meterPixels[i] + 0.7152 * meterPixels[i + 1]
+               + 0.0722 * meterPixels[i + 2]) / 255;
+    logSum += Math.log(Math.max(y, 0.002)); n++;
+  }
+  return Math.exp(logSum / n);              // geometric mean: one bright sky cannot run it
+}
+
+// `rate` 1 jumps straight to the reading (a still frame); less than 1 lags, the way a real
+// camera's metering lags for a moment when it drives from sun into shade.
+function autoExpose(rate = 1.0) {
+  if (!metering) return;
+  const want = (METER_GREY / Math.max(meterScene(), 0.002)) * exposureBias;
+  const next = renderer.toneMappingExposure * (1 - rate) + want * rate;
+  renderer.toneMappingExposure =
+    Math.min(EXPOSURE_RANGE[1], Math.max(EXPOSURE_RANGE[0], next));
+}
+
+// A still frame has no previous frame to lag from.
+function settleExposure() { autoExpose(1.0); }
 function setTime(hour) {
   const { el, dir } = sunDirection(hour);
   const e = Math.max(el, 0.04);
   sky.material.uniforms.sunPosition.value.copy(dir);
-  sun.position.copy(dir).multiplyScalar(900);
-  sun.intensity = 2.5 * Math.min(1, Math.sin(e) * 1.7);
+  sunDir.copy(dir).normalize();                              // fitShadows puts the box under it
+  // How much of the beam survives the air it crosses: short path overhead, long path at
+  // dawn. Not a dimmer -- it is why a low sun is weak and orange and casts long soft shade.
+  const through = Math.min(1, Math.sin(e) * 1.7);
+  sun.intensity = (overcast ? SUN_OVERCAST : SUN_NOON) * through;
   sun.color.setHSL(0.11, 0.55 * (1 - Math.min(1, Math.sin(e) * 2)) + 0.15, 0.93);       // warmer when low
-  hemi.intensity = 0.3 + 0.35 * Math.min(1, Math.sin(e) * 2);
+  // Under cloud the sky becomes the light source and the sun stops casting; in clear air
+  // the fill stays low so a shadow is still a hole.
+  hemi.intensity = (overcast ? HEMI_OVERCAST : HEMI_CLEAR) * (0.35 + 0.65 * Math.min(1, Math.sin(e) * 2));
   scene.fog.color.setHSL(0.58, 0.45, 0.55 + 0.25 * Math.min(1, Math.sin(e) * 2));
   skyColor.copy(scene.fog.color);
   const key = Math.round(hour * 100);                        // one sky environment per time, drawn once
@@ -277,8 +373,10 @@ function setTime(hour) {
     probe.add(s2); envCache.set(key, pmrem.fromScene(probe, 0.02)); s2.geometry.dispose();
   }
   skyEnv = envCache.get(key);
-  scene.environment = skyEnv.texture; scene.environmentIntensity = 0.28;
-  renderer.toneMappingExposure = 0.42 + 0.38 * Math.min(1, Math.sin(e) * 2);
+  scene.environment = skyEnv.texture; scene.environmentIntensity = overcast ? 0.75 : 0.30;
+  // A first guess only, so the first frame after a time change is not wild; `autoExpose`
+  // replaces it from the scene itself on the very next meter.
+  renderer.toneMappingExposure = (0.42 + 0.38 * Math.min(1, Math.sin(e) * 2)) * 0.52;
 }
 
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 4000);
@@ -998,7 +1096,7 @@ $('helpclose').onclick = () => { $('help').style.display = 'none'; };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 // ---------------------------------------------------------------- main
-let last = performance.now(), hudAt = 0, miniAt = 0;
+let last = performance.now(), hudAt = 0, miniAt = 0, meterAt = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (D) {
@@ -1007,6 +1105,9 @@ function frame(now) {
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
     if (now - hudAt > 120) { hud(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
+    fitShadows(state.mode === 'fly' ? orbit.target : camera.position);
+    // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
+    if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
   }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
@@ -1062,13 +1163,17 @@ function makeDatasetApi() {
       camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
       return { x: state.x, z: state.z, foot: state.foot };
     },
-    // light for the real look: hour, wet pavement, exposure scale, people on or off
-    setLook({ hour, wet: w, exposure, agents }) {
+    // light for the real look: hour, cloud, wet pavement, exposure scale, people on or off
+    setLook({ hour, wet: w, exposure, agents, overcast: cloud }) {
+      if (cloud !== undefined && cloud !== overcast) overcast = !!cloud;
       setTime(hour); if (w !== wet) { wet = w; applyWet(); }
-      renderer.toneMappingExposure *= exposure;
+      // the scenario's exposure is now a bias on the meter -- a camera set a stop over or
+      // under -- not an absolute, which the meter would immediately undo
+      exposureBias = exposure ?? 1.0;
       if (agentsRoot) agentsRoot.visible = agents;
     },
     pass(kind) {                     // 'real' | 'sem' | 'trav' | 'depth'
+      metering = kind === 'real';    // a class-id image has no exposure to meter
       if (saved) { for (const [m, mat] of saved) m.material = mat; scene.fog = saved.fog; scene.background = saved.bg; hide.forEach((o, i) => { o.visible = saved.vis[i]; }); saved = null; }
       overlays.forEach((o) => { o.visible = false; });          // markers, route and network never appear in a camera image
       if (kind === 'real') return;
@@ -1084,6 +1189,8 @@ function makeDatasetApi() {
     render(w, h, ratio = 1) {        // draws and returns the canvas as a PNG data URL
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.updateProjectionMatrix();
+      fitShadows(camera.position);   // this path never enters the frame loop
+      if (metering) settleExposure();
       renderer.render(scene, camera);
       return canvas.toDataURL('image/png');
     },
@@ -1108,6 +1215,7 @@ async function main() {
   indexGround();
   rings = D.buildings.map((b) => ({ b, ring: b.ring, x0: Math.min(...b.ring.map((p) => p[0])), x1: Math.max(...b.ring.map((p) => p[0])), z0: Math.min(...b.ring.map((p) => p[1])), z1: Math.max(...b.ring.map((p) => p[1])) }));
   buildNetwork(); buildRoutes(); refreshMarkers(); mapView(); setTime(q.has('hour') ? +q.get('hour') : 9.33); if (q.has('hour')) { if (![...$('hour').options].some((o) => +o.value === +q.get('hour'))) $('hour').add(new Option(q.get('hour') + ' h', q.get('hour'))); $('hour').value = q.get('hour'); } applyLook(); applyLayers();
+  if (q.get('overcast') === '1') { overcast = true; setTime(+$('hour').value); }
   if (q.get('wet') === '1') { wet = true; $('wet').setAttribute('aria-pressed', true); applyWet(); }
   $('route').innerHTML = Object.entries(D.routes).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
   renderTally(); renderList(); renderBuildings(); legend();

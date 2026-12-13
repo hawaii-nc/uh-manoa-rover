@@ -3,8 +3,8 @@
 For each frame the rover's camera is placed on the route (with the small errors a real rover
 makes) and the scene is drawn four ways from that one camera:
 
-- `rgb`    what the camera sees, in a random time of day, wet or dry pavement, exposure, with or
-           without people
+- `rgb`    what the camera sees, in a random time of day, clear or overcast, wet or dry
+           pavement, exposure, with or without people
 - `sem`    a class id per pixel (0 = sky; the ids are in `classes.json`)
 - `trav`   0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the same
            table `traversal.py` uses everywhere, so the label and the planner agree
@@ -78,8 +78,14 @@ class DatasetSpec:
     frames: int = 120
     spacing_m: float = 3.0             # candidate camera positions along the route
     hours: list = field(default_factory=lambda: [7.5, 9.33, 12.0, 15.5, 17.75])
-    wet_share: float = 0.3
-    exposure: tuple = (0.8, 1.2)       # scale on the sky's own exposure
+    # Weather is drawn the way an Isaac episode draws it (`isaac_scripts/randomize.py`):
+    # cloud first, then wet conditional on it, because Manoa's showers arrive with the
+    # cloud. A test pins both numbers to that file so the two training sources -- the
+    # browser renderer here and Isaac's RTX renderer there -- cannot drift apart and
+    # teach a model two different climates.
+    overcast_share: float = 0.35
+    wet_share: tuple = (0.15, 0.45)    # (clear, overcast)
+    exposure: tuple = (0.8, 1.2)       # a stop over or under: a bias on the camera's meter
     people_share: float = 0.8          # share of frames with people and vehicles drawn
     place_m: float = 80.0              # route length of one place
     split: tuple = (0.7, 0.15, 0.15)   # train, validation, test (by place)
@@ -250,8 +256,10 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
         aspect = camera.width / camera.height
         for n, sample in enumerate(chosen):
             pose = jitter_pose(sample, camera, rng)
+            cloud = bool(rng.random() < spec.overcast_share)
             look = {"hour": float(rng.choice(spec.hours)),
-                    "wet": bool(rng.random() < spec.wet_share),
+                    "overcast": cloud,
+                    "wet": bool(rng.random() < spec.wet_share[int(cloud)]),
                     "exposure": float(rng.uniform(*spec.exposure)),
                     "agents": bool(rng.random() < spec.people_share)}
             placed = page.evaluate("(a) => window.__dataset.setView(a)", {
@@ -343,7 +351,7 @@ Per frame, `frames/<id>_*`:
 
 | File | Content |
 |---|---|
-| `_rgb.jpg` | camera image ({width} x {height}): random time of day, wet or dry pavement, exposure, people or not, sensor noise |
+| `_rgb.jpg` | camera image ({width} x {height}): random time of day, clear or overcast sky, wet or dry pavement, exposure, people or not, sensor noise |
 | `_sem.png` | class id per pixel (8-bit); `classes.json` maps ids to names; 0 = sky |
 | `_trav.png` | 0 blocked, 1 conditional (grass, road, gravel), 2 traversable (walkway, ramp), 3 people and vehicles, 255 sky |
 | `_depth.png` | 16-bit, millimetres along the camera axis; 65535 = farther than 65 m |
