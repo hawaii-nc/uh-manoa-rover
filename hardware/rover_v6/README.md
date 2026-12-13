@@ -5,7 +5,7 @@ v6 is v5.1 with new compute and new cameras:
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
 - **Cameras:**
   - An Intel RealSense T265 sits in the middle of the hood front, in the old stereo-bar opening.
-  - Two depth cameras (the silver ones) sit in the two front corners, aimed 30° out and 8° down.
+  - Two Intel RealSense D435 (or D435i) depth cameras sit in the two front corners, aimed 30° out and 8° down.
   - Together they replace the four webcams, their pods and the USB hub.
 
 The phone was already gone in v5. The Pi, its 5 V regulator and its strips are removed.
@@ -146,6 +146,6 @@ The scripts also need `hardware/rover_v5/cad/` (shared helpers) and `src/campus_
 
 ## Where v6 came from
 
-v6 was built from the v5.1 assembly exported from Onshape as a named STEP. The STEP is not in git because it holds vendor models (the RobStride RS00, Onshape's standard bearings and screws). In the FreeCAD file, those are replaced by plain outside-size models of the same parts.
+v6 was built from the v5.1 assembly exported from Onshape as a named STEP. The STEP is not in git because it holds vendor models (the RobStride RS00, Onshape's standard bearings and screws). In the FreeCAD file, those are replaced by models drawn in `cad/design_v6.py` from the makers' published sizes: the RS00 with its holes, notches and XT30 socket, the PG13.5 glands and the roller lever switches, as well as the D435s and the Jetson kit. The bearings and screws are plain outside-size models. `BUILD_GUIDE.md` (section 5) lists the sources and what is still assumed.
 
 The Onshape-only sources that are not in this repo elsewhere (the v4.4 FeatureScript and the v4 Python scripts) are kept in `hardware/onshape_archive/`.

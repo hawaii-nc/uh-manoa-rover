@@ -2,28 +2,28 @@
  {
   "part": "corner_pod_left",
   "size_mm": [
-   152.0,
-   156.8,
-   94.0
+   149.2,
+   94.0,
+   129.0
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
-  "est_g": 95,
+  "est_g": 88,
   "3mf": true,
-  "notes": "Flange edge down, tree supports under the camera housing. PETG or ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor."
+  "notes": "Lies on the outer face of the flange's side strip (the part on the rover's side wall), the corner and the camera housing standing up; tree supports under the housing. PETG or ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor."
  },
  {
   "part": "corner_pod_right",
   "size_mm": [
-   152.0,
-   156.8,
-   94.0
+   142.7,
+   94.0,
+   129.0
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
-  "est_g": 95,
+  "est_g": 88,
   "3mf": true,
-  "notes": "Mirror of the left pod. Same settings."
+  "notes": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, inboard on the left pod and outboard on the right. Same settings."
  },
  {
   "part": "hood_FL",
@@ -34,7 +34,7 @@
   ],
   "fits_220_bed": false,
   "fits_256_bed": true,
-  "est_g": 341,
+  "est_g": 351,
   "3mf": true,
   "notes": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood sections. The model has 1 closed internal cavity(ies); the print file fills it."
  },
@@ -47,7 +47,7 @@
   ],
   "fits_220_bed": false,
   "fits_256_bed": true,
-  "est_g": 341,
+  "est_g": 351,
   "3mf": true,
   "notes": "Mirror of hood_FL. The model has 1 closed internal cavity(ies); the print file fills it."
  },

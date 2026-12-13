@@ -1,15 +1,38 @@
 # Campus Rover v6: design review
 
-What was tested, what holds up, what doesn't, and how hard v6 is to make. Reviewed 2026-12-13 against the committed model (`model/campus_rover_v6.FCStd`).
+What was tested, what holds up, what doesn't, and how hard v6 is to make. Reviewed 2026-12-13 against the committed model (`model/campus_rover_v6.FCStd`). Numbers marked "as built now" are from after the real parts were drawn in (section 0).
 
 **Short version.**
 - The layout works: nothing overlaps, the lid opens to 110°, every camera and the Jetson can be fitted and taken out with ordinary tools, and the build is mostly swapping parts on a v5.1 rover.
 - Two things in the design were changed after the review (both **done**, same day):
   1. **The corner cameras aimed too far out.** At 45° the two depth cameras never saw the middle of the rover's path. They now aim 30° out and cover the whole path width from 0.75 m past the bumper, inside stopping distance.
   2. **The corner pods bolted to a 1.2 mm hood skin.** The hood front sections now have a 3 mm pad inside the skin under each pod, so the bolts clamp 4.2 mm of hood.
-- Printing is the slow part: about **90 h and 1.25 kg of PETG**, two thirds of it the two hood front sections (33 h each).
+- Printing is the slow part: about **85 h and 1.22 kg of PETG**, three quarters of it the two hood front sections (33 to 34 h each).
 
 ---
+
+## 0. After the review: the real parts drawn in (same day)
+
+The silver cameras are **Intel RealSense D435 / D435i**. The model now draws the bought parts from their makers' published sizes instead of plain boxes (sources in the build guide, section 5):
+
+| Part | Before | Now |
+|---|---|---|
+| Depth cameras | a 124 x 29 x 27 mm box (D455 size) | D435: 90 x 25 x 25 mm with rounded ends, lens and projector places, the 1/4-20 thread, 2x M3 on the back, USB-C in the end away from the colour lens |
+| Corner pods | mirror images, 13 mm spare at each end of the camera | cut to the D435: 14 mm for a right-angle USB-C plug at the USB end only (inboard on the left pod, outboard on the right), 1 mm at the other end. Front reach 23.2 / 16.7 mm (was 26), side 3 mm (was 16.7); 76.6 cm³ (was 82.9) |
+| Jetson | three blocks: the board, the I/O row and a 35 mm tall heatsink block | the carrier board with its holes, the I/O connectors, the module on its SO-DIMM socket, heatsink, fan and 40-pin header |
+| RS00 motors | an outside-size cylinder | the RS00 with its output boss, rim notches, M3 holes and XT30(2+2) socket |
+| Motor cable glands | two cylinders | PG13.5: dome, hex, thread through the floor and lock nut |
+| Bumper switches | a block with a roller | subminiature roller lever switch with its two mounting holes, lever and roller |
+
+All the checks ran again (section 4) and pass:
+- overlaps: 0 in 36 pairs, now including the RS00s, glands and switches against everything;
+- lid swing to 110°: 0 hits;
+- D435 views 0 % blocked, ground seen from 0.56 m; the T265 is 0.18 % blocked (was 0.86 %) because the pods' outer ends are shorter;
+- the right-angle USB-C plug fits in its room with nothing in the way; every bolt, the tripod screw and the Jetson are reachable as before;
+- the D435 gives depth from about 0.18 m at 848 x 480 (Intel's tuning guide), not 0.52 m, so at 0.5 m past the bumper the depth cameras now cover 85 % of the path width (was 22 %);
+- printing: 1.22 kg and 85 h (was 1.25 kg and 90 h); each pod is 109 g and 7 h (was 140 g and 10 h).
+
+Still assumed: the Jetson's 86 x 58 mm hole pattern and its connector places, the D435's thread depth, the gland's hex size and the bumper switch's make. The tote is still a placeholder box, as decided.
 
 ## 1. What doesn't make sense (ranked)
 
@@ -26,7 +49,8 @@ Stopping from 1.2 m/s (the v5 cruise speed) with 0.3 s to react:
 | 45° (first drawing) | 0 % | 34 % | 30 % | 27 % | 19 % | never | ±88.5° |
 | 40° | 3 % | 62 % | 71 % | 79 % | 96 % | 3.25 m | ±83.5° |
 | 35° | 12 % | 90 % | 100 % | 100 % | 100 % | 1.25 m | ±78.5° |
-| **30° (as built now)** | 22 % | 100 % | 100 % | 100 % | 100 % | 0.75 m | ±73.5° |
+| 30° (at the review) | 22 % | 100 % | 100 % | 100 % | 100 % | 0.75 m | ±73.5° |
+| **30° with the D435's near limit (as built now)** | 85 % | 100 % | 100 % | 100 % | 100 % | 0.75 m | ±73.5° |
 
 The percentages are the share of the rover's path width seen by a depth camera at that distance past the bumper.
 
@@ -37,7 +61,7 @@ Both 35° and 30° were rebuilt and put through every check (overlaps, lid swing
 
 **Done:** `CORNER_YAW = 30` in `cad/design_v6.py`, and the model, print files, checks and images rebuilt. The two views now cross 0.73 m past the bumper; nearer than that a small triangle straight ahead has no depth (`images/v6_camera_coverage.png`).
 
-To reproduce the table: `python cad/coverage_v6.py --table`. It assumes a 0.52 m minimum depth range (D455 class at 848 x 480), an 87° wide view, and 0.3 s to react (`ASSUMED` in the script).
+To reproduce the table: `python cad/coverage_v6.py --table`. The review's rows assumed a 0.52 m minimum depth range (D455 class at 848 x 480). The script now uses the D435's 0.18 m at 848 x 480, which raises the 0.5 m column (85 / 69 / 53 / 37 % at 30 / 35 / 40 / 45°) and leaves the others as they were. It assumes an 87° wide view and 0.3 s to react (`ASSUMED` in the script).
 
 ### 1.2 The corner pods clamped a 1.2 mm skin (design, done: 3 mm pad)
 
@@ -65,7 +89,7 @@ Measured beside each of the six M3 holes, the stack was a 3.0 mm pod flange plus
 
 - The T265's face is flush with the hood skin, with no window.
 - The depth cameras sit behind a visor, but their faces are open.
-- The D455 and T265 have no water-resistance rating. The D457 is RealSense's sealed version.
+- The D435 and T265 have no water-resistance rating. The D457 is RealSense's sealed version.
 - Mānoa gets frequent showers.
 
 Either don't drive in rain, or add windows. A window in front of an IR projector reflects the pattern back into the depth sensors unless it is tilted and very close to the lens, so that needs a test with the real camera before it goes into the model.
@@ -94,9 +118,9 @@ The four USB-A ports on the Orin Nano developer kit share one internal hub, abou
 
 ### 1.8 Close in, nothing gives depth (accept, slow down)
 
-- The depth cameras see the ground from 0.52 m out from the body, and a D455-class camera gives no depth closer than about 0.5 m.
-- Below that, only the bumper switches stop the rover.
-- That is normal for this class of camera. It is a reason to slow down in crowds rather than a reason to change the pods.
+- The depth cameras see the ground from 0.56 m out from the body (0.52 m at the review, before the D435 pods). The D435 gives depth from about 0.18 m, so the limit is where the ground comes into view, not the camera.
+- Nearer than that, and in the small triangle straight ahead before the views cross (0.73 m), only the bumper switches stop the rover.
+- That is a reason to slow down in crowds rather than a reason to change the pods.
 
 ### 1.9 Smaller points
 
@@ -112,14 +136,15 @@ The four USB-A ports on the Orin Nano developer kit share one internal hub, abou
 - **Fits as modelled** (`checks.json`):
   - no overlaps;
   - the lid swings to 110° with no hits;
-  - the depth views are 0 % blocked, the T265's 0.86 % (at 30°);
+  - the depth views are 0 % blocked, the T265's 0.18 % (as built now; 0.86 % at the review);
   - the pods stay behind the bumper line and inside the wheel track;
   - the overall size is unchanged.
 - **Can be put together** (`assembly_checks.json`):
   - each depth camera slides out backward 120 mm with nothing in the way;
   - the camera's 1/4-20 screw is reachable from below;
   - the T265 pod pushes in, and its four nuts are reachable behind the back plate;
-  - the Jetson's USB plugs have 45 mm of room, and the board lifts straight out once the tote is out.
+  - the Jetson's USB plugs have 45 mm of room, and the board lifts straight out once the tote is out;
+  - (as built now) the D435's right-angle USB-C plug fits in its room with nothing in the way.
 - **Power budget.** About 35 W on a 12 V regulator rated 54 W (4.5 A, [Pololu #5577](https://www.pololu.com/product/5577)), in the old 5 V regulator's place and fuse.
 
 ## 3. How easy is it to make
@@ -130,20 +155,20 @@ Sliced with PrusaSlicer 2.7.2 (`cad/slice_v6.py`, settings in `cad/slice_petg.in
 
 | Part | Filament | of which support | Time | Bed |
 |---|---|---|---|---|
-| `hood_FL` | 457 g | 104 g | 33.2 h | 256 mm |
-| `hood_FR` | 455 g | 102 g | 33.0 h | 256 mm |
-| `corner_pod_left` | 139 g | 38 g | 9.8 h | 220 mm |
-| `corner_pod_right` | 140 g | 39 g | 10.1 h | 220 mm |
+| `hood_FL` | 471 g | 107 g | 33.9 h | 256 mm |
+| `hood_FR` | 464 g | 100 g | 33.3 h | 256 mm |
+| `corner_pod_left` | 109 g | 15 g | 6.9 h | 220 mm |
+| `corner_pod_right` | 108 g | 15 g | 6.9 h | 220 mm |
 | `t265_pod` | 48 g | 0.4 g | 2.5 h | 220 mm |
 | `strip_jetson_a`, `_b` | 8 g each | – | 0.5 h each | 220 mm |
-| **Total** | **1.25 kg** | **0.28 kg** | **90 h** | |
+| **Total** | **1.22 kg** | **0.24 kg** | **84.5 h** | |
 
-These are for the design as built now (30°, hood pads). At the review, with 45° and no pads, the set was 1.17 kg and 84 h.
+These are for the design as built now (30°, hood pads, D435 pods). At the review, with 45° and no pads, the set was 1.17 kg and 84 h; with 30° and the pads, before the D435 pods, 1.25 kg and 90 h.
 
 Times are for a moderate-speed profile. A faster printer is quicker, but the filament and support figures change much less.
 
 - **The hood sections are three quarters of the work.** They are v5.1's sections with a 3 mm pad added inside the corner and the corner opening and six M3 holes cut. Before the pad, already-printed v5.1 sections could have been cut to shape instead; now the pad has to be printed with them.
-- **The corner pods need support whichever way they lie.** All 26 axis and 45° orientations were sliced. The best one cuts support to 11 g, but stands the pod on an edge with no flat face on the bed, so it isn't usable. The orientation as filed (flange edge down, 38 g of support under the camera housing at 30°) is the practical one. Splitting the pod into a flat flange ring and a separate camera cradle would print both without support, at the cost of two more bolts and a joint.
+- **The corner pods need support whichever way they lie.** All 26 axis and 45° orientations were sliced. The best one cuts support to 11 g, but stands the pod on an edge with no flat face on the bed, so it isn't usable. The orientation as filed at the review (flange edge down, 38 g of support under the camera housing at 30°) was the practical one. The smaller D435 pods now lie on the flange's side strip with the housing standing up, which takes 15 g of support. Splitting the pod into a flat flange ring and a separate camera cradle would print both without support, at the cost of two more bolts and a joint.
 - **The T265 pod and the strips** print flat with almost no support.
 
 ### Assembly
@@ -170,6 +195,7 @@ Times are for a moderate-speed profile. A faster printer is quicker, but the fil
 | Path coverage against stopping distance | `cad/coverage_v6.py --table` | table in 1.1 |
 | Slicing: filament, support, time | `cad/slice_v6.py` | `print/slice_report.json` |
 | After the change: rebuild from the new FreeCAD file | `cad/assemble_v6.py --source model/campus_rover_v6.FCStd` | all 229 parts identical to the build that wrote it |
+| After the real parts were drawn in: all of the above again | every script above, then `cad/to_freecad.py` and a rebuild from the new FreeCAD file | 0 hits; all 229 parts identical after the round trip |
 | Repo tests: the committed files agree with each other | `pytest -q tests/test_hardware_v6.py` | pass |
 
-**Not tested**, because it needs the real parts: the silver cameras' make and size, the Jetson's hole spacing, real power draw and heat, and whether the cameras enumerate at USB 3 speed. The build guide lists these as assumptions.
+**Not tested**, because it needs the real parts: the Jetson's hole spacing, real power draw and heat, and whether the cameras enumerate at USB 3 speed. The build guide lists these as assumptions. The silver cameras' make, open at the review, is now known: RealSense D435 / D435i (section 0).

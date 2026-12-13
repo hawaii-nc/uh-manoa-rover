@@ -3,8 +3,8 @@
     python cad/make_files_v6.py                 # the parts that are new or changed in v6
     python cad/make_files_v6.py --all           # every printed part
 
-Reads assemble_v6.py's output (parts.json + brep/). Files are named after the part as it sits in the rover; a left and
-a right part are mirror images, so print each.
+Reads assemble_v6.py's output (parts.json + brep/). Files are named after the part as it sits in the rover. Print
+each left and right part: most are mirror images, the corner pods are not.
 """
 import argparse
 import json
@@ -19,9 +19,12 @@ NOTES = {
     "t265_pod": "Flange face down; the 45 deg window chamfer prints without support. PETG or ASA. 4x M4 through "
                 "the hood front and the existing back plate; 2x M3x6 into the T265 (low torque, the threads are "
                 "shallow).",
-    "corner_pod_left": "Flange edge down, tree supports under the camera housing. PETG or ASA, 4 walls. 6x M3 "
-                       "with washers and nuts inside; the camera's 1/4-20 screw goes up through the floor.",
-    "corner_pod_right": "Mirror of the left pod. Same settings.",
+    "corner_pod_left": "Lies on the outer face of the flange's side strip (the part on the rover's side wall), "
+                       "the corner and the camera housing standing up; tree supports under the housing. PETG or "
+                       "ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up "
+                       "through the floor.",
+    "corner_pod_right": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, "
+                        "inboard on the left pod and outboard on the right. Same settings.",
     "hood_FL": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood "
                "sections.",
     "hood_FR": "Mirror of hood_FL.",

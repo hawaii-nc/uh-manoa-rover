@@ -1,7 +1,7 @@
 """Top view of what the three cameras cover (images/v6_camera_coverage.png). Numbers from design_v6.py.
 
-The depth cameras are drawn at 87 x 58 deg (RealSense D4xx class) and the T265 at its 163 deg fisheye field; change
-FIELD below for another camera. The checks in assemble_v6.py use the wider DEPTH_HFOV / DEPTH_VFOV on purpose.
+The depth cameras (RealSense D435) are drawn at their 87 x 58 deg depth field and the T265 at its 163 deg fisheye
+field. The checks in assemble_v6.py add Intel's +-3 deg tolerance (FOV_MARGIN) on purpose.
 """
 import math
 import os
@@ -15,7 +15,7 @@ from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle, Wedge  # noqa
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import design_v6 as D  # noqa: E402
 
-FIELD = {"depth_h": 87.0, "depth_v": 58.0, "depth_range": 3.0, "t265": 163.0, "t265_range": 1.5}
+FIELD = {"depth_h": D.DEPTH_HFOV, "depth_v": D.DEPTH_VFOV, "depth_range": 3.0, "t265": 163.0, "t265_range": 1.5}
 BLUE, ORANGE, INK, INK2, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e6e6e6"
 
 
@@ -63,7 +63,7 @@ def main(out):
                 lw=1.2, ls=(0, (4, 3)), zorder=2)
         ta = math.radians(aim)
         ax.text(cx + 1.9 * math.cos(ta), cy + 1.9 * math.sin(ta) + 0.35,
-                f"depth camera {'left' if side > 0 else 'right'}\n{hf:.0f}° wide, aimed {D.CORNER_YAW:.0f}° out",
+                f"RealSense D435 {'left' if side > 0 else 'right'}\n{hf:.0f}° wide, aimed {D.CORNER_YAW:.0f}° out",
                 ha="center", va="center", fontsize=10, color=INK, zorder=5)
     o = D.corner_origin(-1)
     ax.text(-o.Y / 1000 + 0.95, o.X / 1000 - 0.12, f"ground in view\nfrom {ground:.1f} m (dashed)", ha="left",
@@ -116,7 +116,9 @@ def main(out):
 
 # ---------------------------------------------------------------- does depth cover the path the rover drives into?
 PATH_HALF_W = 0.357          # half the rover's overall width (m), checks.json overall_mm
-MIN_Z = 0.52                 # ASSUMED depth camera minimum distance (D455 class at 848 x 480), m
+MIN_Z = 424 / math.tan(math.radians(D.DEPTH_HFOV / 2)) * 0.050 / 126   # D435 at 848 x 480: focal length (px)
+                             # x 50 mm baseline / the 126 px disparity search (Intel's D4xx tuning guide):
+                             # 0.18 m. At 1280 x 720 it is 0.27 m (Intel: about 0.28 m)
 CRUISE = 1.2                 # m/s (rover_v5 BUILD_GUIDE)
 LATENCY = 0.3                # s from seeing to braking, ASSUMED
 

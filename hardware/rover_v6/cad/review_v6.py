@@ -104,10 +104,10 @@ def cameras():
     """Camera positions and aims for the viewer's view cones (from design_v6)."""
     import design_v6 as D
     out = []
-    for side, nm in ((1, "depth camera left"), (-1, "depth camera right")):
+    for side, nm in ((1, "D435 left"), (-1, "D435 right")):
         o = D.corner_origin(side)
         out.append({"name": nm, "at": [o.X, o.Y, o.Z], "yaw": side * D.CORNER_YAW, "tilt": D.CORNER_TILT,
-                    "hfov": 87.0, "vfov": 58.0, "kind": "depth"})
+                    "hfov": D.DEPTH_HFOV, "vfov": D.DEPTH_VFOV, "kind": "depth"})
     out.append({"name": "T265", "at": [D.FRONT_X, 0.0, D.CAM_Z], "yaw": 0.0, "tilt": D.T265_TILT,
                 "hfov": 140.0, "vfov": 110.0, "kind": "tracking"})
     return out

@@ -66,6 +66,36 @@ def test_checks_pass():
     assert pods["inside_bumper_line_x"] <= 372
 
 
+def test_depth_cameras_are_d435_size_and_the_pods_are_cut_to_them(parts):
+    """The corner cameras are RealSense D435s (90 x 25 x 25 mm), not the 124 mm D455-size box."""
+    for name in ("depth_cam_left", "depth_cam_right"):
+        m = parts[name]
+        size = [hi - lo for lo, hi in zip(m["min"], m["max"], strict=True)]
+        assert size[1] < 95 and size[2] < 30  # 90 mm long, aimed 30 deg out and 8 deg down
+        assert 45 < m["vol_cm3"] < 53  # inside the 52.9 cm3 stadium, less lens rings and threads
+    # the pods are not mirror images: the plug room is at the camera's USB end, which is the
+    # inboard (front) end on the left pod and the outboard end on the right
+    left, right = parts["corner_pod_left"], parts["corner_pod_right"]
+    assert left["max"][0] > right["max"][0] + 3
+    assert max(left["max"][0], right["max"][0]) <= 372  # behind the bumper line
+
+
+def test_bought_parts_are_drawn_from_their_makers_sizes(parts):
+    for side in ("left", "right"):
+        rs = parts[f"rs00_{side}"]
+        size = [hi - lo for lo, hi in zip(rs["min"], rs["max"], strict=True)]
+        assert size[0] == pytest.approx(57.0, abs=0.2) and size[2] == pytest.approx(57.0, abs=0.2)
+        assert rs["vol_cm3"] == pytest.approx(123.4, rel=0.03)  # RobStride's own RS00 model
+        sw = parts[f"roller_switch_{side}"]
+        assert sw["max"][2] - sw["min"][2] == pytest.approx(19.8, abs=0.1)  # Omron SS body height
+    for name in ("gland_motor_rear_left", "gland_motor_rear_right", "gland_servo_left",
+                 "gland_servo_right"):
+        g = parts[name]
+        assert g["max"][1] - g["min"][1] == pytest.approx(24.0, abs=0.2)  # PG13.5 hex, 24 AF
+    c = json.loads((V6 / "checks.json").read_text())
+    assert "RS00" in c["interference"]["checked"] and c["interference"]["pairs_tested"] >= 36
+
+
 def _stl_box_and_volume(path):
     """Box size (mm) and enclosed volume (cm3) of a binary STL."""
     data = path.read_bytes()
@@ -105,6 +135,7 @@ def test_corner_pods_clamp_the_hood_pad_and_every_nut_is_reachable():
         assert b["nut_driver_blocked_by"] == {}
     for cam in a["depth_cameras"]:
         assert cam["tripod_screw_tool_blocked_by"] == {}
+        assert cam["right_angle_usb_c_plug_blocked_by"] == {}
 
 
 def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate():

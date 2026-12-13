@@ -102,15 +102,17 @@
    "camera": "depth_cam_left",
    "slides_out_backward": "free for 120 mm",
    "tripod_screw_tool_blocked_by": {},
-   "gap_to_tote_mm": 25.9,
-   "pod_gap_to_tote_mm": 25.4
+   "right_angle_usb_c_plug_blocked_by": {},
+   "gap_to_tote_mm": 28.6,
+   "pod_gap_to_tote_mm": 27.6
   },
   {
    "camera": "depth_cam_right",
    "slides_out_backward": "free for 120 mm",
    "tripod_screw_tool_blocked_by": {},
-   "gap_to_tote_mm": 25.9,
-   "pod_gap_to_tote_mm": 25.4
+   "right_angle_usb_c_plug_blocked_by": {},
+   "gap_to_tote_mm": 28.6,
+   "pod_gap_to_tote_mm": 27.6
   }
  ],
  "t265_pod": {
@@ -170,13 +172,13 @@
  "jetson": {
   "usb_plug_room_45mm_blocked_by": {},
   "lift_out": "free for 150 mm (tote out)",
-  "gap_above_to_tote_mm": 55.9
+  "gap_above_to_tote_mm": 71.9
  },
  "usb_cable_run_m": {
   "runs": {
-   "depth_cam_left": 1.62,
+   "depth_cam_left": 1.66,
    "depth_cam_right": 1.86,
-   "t265": 1.69
+   "t265": 1.68
   },
   "note": "routed along the hood roof and the tub wall, plus a 150 mm loop at the hinge; add 10 % for ties and bends"
  }

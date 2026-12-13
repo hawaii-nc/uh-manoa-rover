@@ -147,36 +147,27 @@ def _cap_screw(orig, d, head_d, head_h):
     return sol.moved(Location(c))
 
 
-def _roller_switch(bb):
-    """Micro switch with roller lever, outside sizes: upright body, three solder tabs to the rear, roller at the
-    bottom front (read off a section of the v5.1 part)."""
-    from build123d import Cylinder
-    x0, x1, y0, y1, z0, z1 = bb.min.X, bb.max.X, bb.min.Y, bb.max.Y, bb.min.Z, bb.max.Z
-    yc = (y0 + y1) / 2
-    s = box(x0 + 4, x1 - 2, y0, y1, z0 + 0.5, z1)
-    for zt in (98.0, 104.0, 110.0):
-        s += box(x0, x0 + 4.5, yc - 0.4, yc + 0.4, z0 + zt - 95.1, z0 + zt - 93.1)
-    s += Pos(x1 - 2.4, yc, z0 + 2.4) * Cylinder(2.4, y1 - y0 - 1.0).rotate(Axis.X, 90)
-    return s
-
-
 def replace_vendor(parts):
-    """RS00, cable glands, roller switches and Onshape standard-library fasteners: own outside-size models, so the
-    model can be shared (the repository is public and these came with vendor or library CAD)."""
+    """RS00, cable glands, bumper switches and Onshape standard-library fasteners: drawn in design_v6.py / here from
+    the makers' published numbers, so the model can be shared (the repository is public and these came with vendor
+    or library CAD, or as plain stand-ins)."""
     out, log = {}, []
     for n, s in parts.items():
         bb = s.bounding_box()
         if n.startswith("rs00") and not n.startswith("rs00_skid"):
             if bb.size.X > 40:                       # the motor body (the small pieces are its connector)
                 side = 1 if bb.center().Y > 0 else -1
-                out[f"rs00_{'left' if side > 0 else 'right'}"] = D.rs00_envelope(side)
-                log.append(f"{n} -> RS00 outside-size model")
+                out[f"rs00_{'left' if side > 0 else 'right'}"] = D.rs00(side)
+                log.append(f"{n} -> RobStride RS00 (design_v6.rs00)")
             continue
         if n.startswith("gland_"):
-            out[n] = D.gland_envelope(bb); log.append(f"{n} -> gland outside-size model"); continue
+            out[n] = D.pg13_gland(bb.center().X, bb.center().Y)
+            log.append(f"{n} -> PG13.5 gland (design_v6.pg13_gland)")
+            continue
         if n.startswith("roller_switch_"):
             nm = n.split(" ")[0]
-            out[nm] = _roller_switch(bb); log.append(f"{n} -> {nm}"); continue
+            out[nm] = D.micro_switch(bb); log.append(f"{n} -> {nm}, roller lever micro switch (design_v6.micro_switch)")
+            continue
         if n.startswith("608ZZ bearing"):
             out[f"608zz_{len([k for k in out if k.startswith('608zz')]) + 1}"] = _ring(bb, 22.0, 8.0); continue
         if n.startswith("Hex nut") and "M8" in n:
@@ -381,7 +372,7 @@ def camera_views(p):
         yaw, tilt = side * yaw_l, math.radians(D.CORNER_TILT)
         lens = [o + Vector(-math.sin(yaw) * y, math.cos(yaw) * y, 0) + Vector(math.cos(yaw), math.sin(yaw), 0) * 0.9
                 for y in D.DEPTH_LENS_Y]
-        cams.append((nm, lens, yaw, tilt, D.DEPTH_HFOV, D.DEPTH_VFOV, "rect"))
+        cams.append((nm, lens, yaw, tilt, D.DEPTH_HFOV + D.FOV_MARGIN, D.DEPTH_VFOV + D.FOV_MARGIN, "rect"))
     lens = [Vector(D.FRONT_X + 1.3, y, D.CAM_Z) for y in (-D.T265_BASELINE / 2, D.T265_BASELINE / 2)]
     cams.append(("t265", lens, 0.0, math.radians(D.T265_TILT), 163.0, 163.0, "fisheye"))
     occl = {n: s for n, s in p.items() if n not in ("t265", "depth_cam_left", "depth_cam_right")
@@ -492,10 +483,12 @@ def main():
         print(" ", line)
     checks = {"source": os.path.basename(a.source), "parts": len(p), "changes": log}
     if not a.no_checks:
-        new = [n for n in V6_PARTS] + ["hood_FL", "hood_FR"]
+        bought = [n for n in p if n.startswith(("rs00_left", "rs00_right", "gland_", "roller_switch_"))]
+        new = [n for n in V6_PARTS] + ["hood_FL", "hood_FR"] + bought
         t = time.time()
         hits, pairs = interference(p, new)
-        checks["interference"] = {"checked": "every v6 part and the two cut hood pieces against every part",
+        checks["interference"] = {"checked": "every v6 part, the two cut hood pieces and the bought parts drawn here "
+                                             "(RS00, glands, bumper switches) against every part",
                                   "pairs_tested": pairs, "hits_over_1mm3": hits}
         print(f"interference: {len(hits)} hits in {pairs} pairs ({time.time() - t:.0f} s)")
         t = time.time()
@@ -510,9 +503,11 @@ def main():
         bb = Compound(list(p.values())).bounding_box()
         checks["overall_mm"] = {"x": [round(bb.min.X, 1), round(bb.max.X, 1)], "y": [round(bb.min.Y, 1),
                                 round(bb.max.Y, 1)], "z": [round(bb.min.Z, 1), round(bb.max.Z, 1)]}
-        lo = D.corner_pod(1).bounding_box()
-        checks["corner_pod_stands_out_mm"] = {"front": round(lo.max.X - D.FRONT_X, 1),
-                                              "side": round(lo.max.Y - D.BW / 2, 1),
+        lo, ro = p["corner_pod_left"].bounding_box(), p["corner_pod_right"].bounding_box()
+        checks["corner_pod_stands_out_mm"] = {"front_left": round(lo.max.X - D.FRONT_X, 1),
+                                              "front_right": round(ro.max.X - D.FRONT_X, 1),
+                                              "side_left": round(lo.max.Y - D.BW / 2, 1),
+                                              "side_right": round(-ro.min.Y - D.BW / 2, 1),
                                               "inside_bumper_line_x": D.FRONT_X + 27.0,
                                               "inside_wheel_track_y": 347.8}
     meta = write_outputs(p, a.out)

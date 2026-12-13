@@ -46,7 +46,7 @@ td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-
 <body>
 <header>
 <h1>Campus Rover v6</h1>
-<p>Jetson Orin Nano in the bay, a RealSense T265 in the middle of the hood front, depth cameras in both front corners. <span class="key"></span>Orange parts are new in v6.</p>
+<p>Jetson Orin Nano in the bay, a RealSense T265 in the middle of the hood front, a RealSense D435 in each front corner. <span class="key"></span>Orange parts are new in v6.</p>
 </header>
 <main>
 <div id="stage">
@@ -175,7 +175,7 @@ function buildChecks() {
   if (c.lid_swing) rows.push(['Lid opened 5–110°: hits', c.lid_swing.hits_over_1mm3.length ? `${c.lid_swing.hits_over_1mm3.length}` : 'none', !c.lid_swing.hits_over_1mm3.length]);
   for (const v of c.camera_views || []) rows.push([`${v.camera}: view blocked by the rover`, `${v.blocked_pct} %`, v.blocked_pct < 1]);
   for (const v of c.camera_views || []) rows.push([`${v.camera}: sees the ground from`, `${(v.nearest_ground_seen_from_body_mm / 1000).toFixed(2)} m out`, null]);
-  if (c.corner_pod_stands_out_mm) rows.push(['Corner pods stand out of the body', `${c.corner_pod_stands_out_mm.front} mm`, null]);
+  if (c.corner_pod_stands_out_mm) { const s = c.corner_pod_stands_out_mm; rows.push(['Corner pods stand out of the body (front, left / right)', `${s.front_left} / ${s.front_right} mm`, null]); rows.push(['Corner pods stand out of the side walls (left / right)', `${s.side_left} / ${s.side_right} mm`, null]); }
   if (c.overall_mm) { const o = c.overall_mm; rows.push(['Overall L × W × H', `${Math.round(o.x[1]-o.x[0])} × ${Math.round(o.y[1]-o.y[0])} × ${Math.round(o.z[1]-o.z[0])} mm`, null]); }
   $('#checks').innerHTML = rows.map(([a, b, ok]) => `<tr><td>${esc(a)}</td><td class="${ok ? 'ok' : ''}">${esc(b)}</td></tr>`).join('');
 }

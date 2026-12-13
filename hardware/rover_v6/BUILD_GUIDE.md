@@ -5,20 +5,22 @@ v6 keeps all of v5.1: frame, body, RS00 rear drive, steering, 48 V battery, bay 
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It does perception and navigation.
 - **Cameras:** three cameras replace the four webcams, their pods and the USB hub:
   - an Intel RealSense T265 in the middle of the hood front;
-  - two depth cameras (the silver ones), one in each front corner.
+  - two Intel RealSense D435 (or D435i) depth cameras, one in each front corner.
 
 The phone was already gone in v5. Build everything else as in the v5 guide (`../rover_v5/BUILD_GUIDE.md`). This guide covers only what changes.
+
+The bought parts in the model are drawn from their makers' published sizes, not as plain boxes: the D435s, the Jetson kit, the RS00 motors, the PG13.5 cable glands and the bumper switches (section 5 says where each number came from and which are still assumed). The tote is still the v5.1 placeholder box.
 
 ![v6 front](images/v6_front.png)
 
 | | v5.1 | v6 |
 |---|---|---|
 | Compute | Raspberry Pi 5 | Jetson Orin Nano developer kit (8 GB; the "Super" kit is the same board) |
-| Cameras | 4 webcams: a stereo pair in the hood front, one in each front corner, on a USB hub | T265 in the hood front (tracking: two fisheyes + IMU), and a depth camera in each front corner aimed 30° out, each on its own USB 3 port |
+| Cameras | 4 webcams: a stereo pair in the hood front, one in each front corner, on a USB hub | T265 in the hood front (tracking: two fisheyes + IMU), and a RealSense D435 in each front corner aimed 30° out, each on its own USB 3 port |
 | Compute power | 5 V regulator (D42V55F5) into the Pi's GPIO pins | 12 V regulator (D42V55F12, same footprint and place) into the Jetson's DC jack |
 | E-stop and bumper inputs | Pi GPIO with pull-ups in software | Jetson header pins 11, 13, 15 with 10 kΩ pull-ups on the wires (the Jetson has no software pull-ups) |
-| Printed parts new or changed | – | 7 parts: 2 corner pods, the T265 pod, 2 hood front sections, 2 slot strips. About 1.25 kg of PETG with support, 90 h of printing (section 1c) |
-| Size | 756 x 714 x 570 mm | the same. The corner pods stand 26 mm out of the hood at the front and 17 mm at the side, but stay behind the bumper line and inside the wheel track |
+| Printed parts new or changed | – | 7 parts: 2 corner pods, the T265 pod, 2 hood front sections, 2 slot strips. About 1.22 kg of PETG with support, 85 h of printing (section 1c) |
+| Size | 756 x 714 x 570 mm | the same. The corner pods stand 23 mm (left) and 17 mm (right) out of the hood at the front and 3 mm at the side, but stay behind the bumper line and inside the wheel track |
 | Runtime (estimate) | 9 to 13 h at 30 to 45 W | about 6 to 9.5 h at 42 to 67 W (the Jetson and depth cameras draw more than the Pi and webcams) |
 
 ---
@@ -51,8 +53,8 @@ The phone was already gone in v5. Build everything else as in the v5 guide (`../
 | 1 | 12 V regulator | input ≥ 60 V, 12 V, ≥ 3.5 A | Pololu D42V55F12 (#5577), 12 V 4.5 A, 12–60 V in | check Pololu |
 | 1 | DC barrel plug pigtail | 5.5 x 2.5 mm, center positive, 18 AWG | – | ~$3 |
 | 1 | RealSense T265 | – | you have it | – |
-| 2 | Depth camera ("the silver one") | fits 124 x 29 x 27 mm or smaller, 1/4-20 thread underneath | you have them | – |
-| 3 | USB 3 cable, 2 m | T265: USB 3 Micro-B. Depth cameras: their own port (USB-C on most). Use right-angle plugs at the depth cameras: the pods leave 13 mm at each end of the camera. Routed over the hinge the runs are 1.6 to 1.9 m, so the T265's own 1 m cable is too short | – | ~$8 each |
+| 2 | Intel RealSense D435 or D435i | 90 x 25 x 25 mm, 1/4-20 thread underneath, USB-C in one end. The pods are cut to this camera | you have them | – |
+| 3 | USB 3 cable, 2 m | T265: USB 3 Micro-B. D435s: USB-C at the camera, with a **right-angle plug whose cable leaves toward the back of the camera**. The pod leaves 14 mm beside the port (the model's plug head stands 12 mm out), so a straight plug (35 mm) doesn't fit. Routed over the hinge the runs are 1.6 to 1.9 m, so the T265's own 1 m cable is too short | – | ~$8 each |
 | 3 | 10 kΩ resistor, 1/4 W | – | – | – |
 | 2 | 1/4-20 x 5/16 in screw (about 8 mm) | 3 mm pod floor + 5 mm into the camera. Never longer than the camera's thread is deep | – | – |
 | 12 | M3 x 12 + 2 washers + nut | corner pods to the hood, 6 per pod, nuts inside. They clamp the 3 mm flange and 4.2 mm of hood (the skin and the pad inside it) | – | – |
@@ -71,11 +73,11 @@ Filament and time are from PrusaSlicer (`cad/slice_v6.py`, results in `print/sli
 
 | File | Qty | Size (mm) | Filament (of it support) | Time | Settings and notes |
 |---|---|---|---|---|---|
-| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 152 x 157 x 94 | 139 g (38 g) / 140 g (39 g) | 10 h each | PETG or ASA, 4 walls. Flange edge down, tree supports under the camera housing. Left and right are mirror images |
-| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 457 g (104 g) / 455 g (102 g) | 33 h each | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). Each has a 3 mm pad inside the skin round the corner opening, for the pod's nuts |
+| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 149 x 94 x 129 / 143 x 94 x 129 | 109 g (15 g) / 108 g (15 g) | 7 h each | PETG or ASA, 4 walls. Lies on the outer face of the flange's side strip, the housing standing up; tree supports under the housing. **Not mirror images:** the room for the USB plug is at the camera's USB end, inboard on the left pod and outboard on the right |
+| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 471 g (107 g) / 464 g (100 g) | 34 h / 33 h | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). Each has a 3 mm pad inside the skin round the corner opening, for the pod's nuts |
 | `t265_pod` | 1 | 60 x 210 x 18.5 | 48 g | 2.5 h | PETG or ASA. Flange face down; the 45° window chamfer prints without support |
 | `strip_jetson_a` / `strip_jetson_b` | 1 + 1 | 106 x 20 x 5 | 8 g each | 0.5 h each | PETG or PLA, flat. M3 nuts slide into the channel underneath |
-| **One set** | | | **1.25 kg (0.28 kg)** | **90 h** | |
+| **One set** | | | **1.22 kg (0.24 kg)** | **85 h** | |
 
 **Already have v5.1 hood sections printed?** The v6 `hood_FL` and `hood_FR` are the v5.1 sections with a 3 mm pad added inside the corner skin and the corner opening and six M3 holes cut. The pad is what the old sections lack, so they can't simply be cut to the new shape: the 1.2 mm skin alone is too thin to clamp (`REVIEW.md`, 1.2). Reprint them.
 
@@ -98,7 +100,7 @@ Swap the two front sections of the hood for the reprinted `hood_FL` and `hood_FR
    - From outside, push the pod's camera housing into the corner opening until the flange lies on the hood.
    - Fit 6x M3 x 12 from outside, with washers and nuts inside: two on the front wall, two on the side wall, two on the corner.
    - The nuts sit on the 3 mm pad inside the hood. Tighten them snug.
-2. **Plug the USB cable into the camera first.** The right-angle plug goes in the room at the end of the housing.
+2. **Plug the USB cable into the camera first.** The D435's USB-C port is in the end away from its colour lens. The right-angle plug goes in the room at that end of the housing (inboard on the left pod, outboard on the right), with the cable leaving backward.
 3. **Fit the camera.**
    - Open the lid. Slide the camera into the housing from behind until its face rests on the front lips.
    - The end stops keep it from sliding sideways.
@@ -127,6 +129,8 @@ The three cameras ride on the lid, so their cables cross the hinge.
 
 ### Step 6. Jetson and 12 V regulator
 ![bay from above](images/v6_bay.png)
+
+![Jetson on its strips](images/v6_jetson.png)
 
 1. **Slot strips.**
    - Bolt `strip_jetson_a` and `strip_jetson_b` to tile T3, where the Pi's strips were (y = 20.5 and 78.5 mm, both running along x).
@@ -167,7 +171,7 @@ The battery side is the same as v5 (`../rover_v5/BUILD_GUIDE.md`, section 4: ste
    - The header pins are 3.3 V only: never connect 5 V to them.
 5. **USB.**
    - T265 → USB-A port 1.
-   - Left depth camera → port 2. Right depth camera → port 3.
+   - Left D435 → port 2. Right D435 → port 3.
    - CANable → port 4.
    - No hub. The four ports share one hub inside the Jetson kit. Check the speeds after the first boot (section 4, step 6).
 
@@ -223,7 +227,7 @@ The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The P
 6. **Cameras.**
    - The T265 is discontinued. **librealsense 2.53.1 is the last release that supports it.**
    - Build that version on the Jetson with the RSUSB backend (`-DFORCE_RSUSB_BACKEND=ON`).
-   - It also drives RealSense D400 cameras. If the silver cameras are another make, their own SDK runs next to it.
+   - It also drives the D435s (they are D400 cameras).
    - Check that all three cameras enumerate:
 
      ```bash
@@ -239,58 +243,70 @@ The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The P
 
 Checked in CAD (`cad/assemble_v6.py`, results in `checks.json`):
 
-- **No overlaps:** every v6 part and both re-cut hood sections against every part of the rover: 0 overlaps over 1 mm³.
+- **No overlaps:** every v6 part, both re-cut hood sections and the bought parts drawn to their real shape (RS00s, glands, bumper switches) against every part of the rover: 36 pairs, 0 overlaps over 1 mm³.
 - **Lid swing:** the lid opened from 5° to 110° in 5° steps with the T265 pod, both corner pods and the cameras on it: 0 hits.
 - **Camera views:** rays cast from each lens over its field of view, against the whole rover:
-  - Depth cameras: 0 % blocked. Each sees the ground from 0.52 m out from the body.
-  - T265: 0.86 % blocked (a few rays at the edge of its fisheye clip the corner pods). It sees the ground from 0.07 m out.
-- **Size:** the corner pods stand 26 mm out from the hood at the front and 17 mm at the side. They stop 1 mm behind the bumper's front face and inside the front wheels. The overall size is unchanged.
+  - D435s: 0 % blocked. Each sees the ground from 0.56 m out from the body.
+  - T265: 0.18 % blocked (3 rays at the edge of its fisheye clip the left corner pod). It sees the ground from 0.07 m out.
+- **Size:** the corner pods stand 23.2 mm (left) and 16.7 mm (right) out from the hood at the front and 3 mm at the side. The left pod reaches further because its plug room is at the front end of its camera. Both stop at least 3.8 mm behind the bumper's front face and inside the front wheels. The overall size is unchanged.
 - **Print size:** every v6 part fits a 220 mm bed except the two hood sections, which need 256 mm (230 x 245 x 201).
 
 Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.json`), with a 10 mm cylinder for a nut driver and an 8 mm one for a key:
 
-- **Depth cameras:** each slides out backward 120 mm with nothing in the way, and the 1/4-20 screw is reachable from below.
+- **D435s:** each slides out backward 120 mm with nothing in the way, the 1/4-20 screw is reachable from below, and the right-angle USB-C plug fits in its room with nothing in the way. Each camera is 28.6 mm from the tote.
 - **T265 pod:** it pushes in from outside, and the four M4 nuts are reachable behind the back plate.
 - **Corner pod bolts:** all six nuts on each pod are reachable. Each bolt clamps the 3 mm flange and 4.2 mm of hood (1.2 mm skin + 3 mm pad).
-- **Jetson:** its USB plugs have 45 mm of room, and it lifts straight out once the tote is out.
-- **USB cable runs:** 1.62 m (left depth camera), 1.69 m (T265) and 1.86 m (right depth camera), hinge loop included.
+- **Jetson:** its plugs have 45 mm of room, it lifts straight out once the tote is out, and it has 72 mm clear above it to the tote.
+- **USB cable runs:** 1.66 m (left D435), 1.68 m (T265) and 1.86 m (right D435), hinge loop included.
 
 ### What the cameras cover
 
 ![camera coverage](images/v6_camera_coverage.png)
 
-- Each depth camera is aimed 30° out and is 87° wide, so it sees from 13.5° across the centre line to 73.5° out on its own side.
+- Each D435 is aimed 30° out and its depth is 87° wide, so it sees from 13.5° across the centre line to 73.5° out on its own side.
+- The D435 measures depth from about 0.18 m at 848 x 480 (0.27 m at 1280 x 720), nearer than the 0.56 m where the ground comes into its view, so the camera's own near limit doesn't cut the coverage.
 - The two views cross 0.73 m past the bumper. Nearer than that, a small triangle straight ahead has no depth.
 - The T265 sees that triangle, but it gives pose, not a depth map. librealsense's `t265_stereo.py` example can make a coarse disparity map from its two fisheyes.
 - The bumper switches stop the rover on contact.
 
 **Why 30°.** This is the share of the rover's 714 mm path width that a depth camera sees, at each distance past the bumper. From 1.2 m/s the rover needs about 1.1 m to stop at 1 m/s², or 1.8 m braking gently. v6 was first drawn at 45°, which never saw the middle of the path (`REVIEW.md`, 1.1).
 
-| `CORNER_YAW` in `cad/design_v6.py` | 1.0 m | 1.5 m | 2.0 m | 3.0 m | Whole width seen from |
-|---|---|---|---|---|---|
-| 45° (first drawing) | 34 % | 30 % | 27 % | 19 % | never |
-| 40° | 62 % | 71 % | 79 % | 96 % | 3.25 m |
-| 35° | 90 % | 100 % | 100 % | 100 % | 1.25 m |
-| **30° (as built)** | 100 % | 100 % | 100 % | 100 % | 0.75 m |
+| `CORNER_YAW` in `cad/design_v6.py` | 0.5 m | 1.0 m | 1.5 m | 2.0 m | 3.0 m | Whole width seen from |
+|---|---|---|---|---|---|---|
+| 45° (first drawing) | 37 % | 34 % | 30 % | 27 % | 19 % | never |
+| 40° | 53 % | 62 % | 71 % | 79 % | 96 % | 3.25 m |
+| 35° | 69 % | 90 % | 100 % | 100 % | 100 % | 1.25 m |
+| **30° (as built)** | 85 % | 100 % | 100 % | 100 % | 100 % | 0.75 m |
 
 `python cad/coverage_v6.py --table` prints it.
 
-To change the aim, edit `CORNER_YAW`, then run `assemble_v6.py`, `to_freecad.py` and `make_files_v6.py` again. The pods and hood openings are rebuilt to match, and the checks run again. 30° (as built, with the hood pad) has been through every check (overlaps, lid swing, camera views, tool access) with no hits. 45° and 35° passed the same checks before the pad was added.
+To change the aim, edit `CORNER_YAW`, then run `assemble_v6.py`, `to_freecad.py` and `make_files_v6.py` again. The pods and hood openings are rebuilt to match, and the checks run again. 30° (as built, with the hood pad and the D435 pods) has been through every check (overlaps, lid swing, camera views, tool access) with no hits. 45° and 35° passed the same checks with the earlier, larger pods, before the pad was added.
+
+### The bought parts as drawn
+
+![RS00 and gland](images/v6_drive_rear_left.png)
+
+![bumper switch](images/v6_bumper_switch.png)
 
 ### Where the numbers came from
 
 - **T265:** 108 x 24.5 x 12.5 mm, 2x M3 on the back 50 mm apart, 64 mm fisheye baseline, 163 ± 5° diagonal fisheye field (Intel's T265 datasheet and product page).
-- **Jetson Orin Nano developer kit:** 100 x 79 x 21 mm (NVIDIA). DC jack 9–20 V (NVIDIA's carrier board specification, as quoted on NVIDIA's forum). The 40-pin header follows NVIDIA's pinout: I2C on pins 3/5 is bus 7.
+- **RealSense D435 / D435i:** 90 x 25 x 25 mm with rounded ends, the lenses' places along the face, the depth origin 4.3 mm behind the face, the 1/4-20 thread 14.9 mm behind the face, 2x M3 on the back 45 mm apart and the USB-C port in the end away from the colour lens: measured from RealSense's own camera description for ROS ([`realsense2_description`](https://github.com/IntelRealSense/realsense-ros/tree/ros2-master/realsense2_description), Apache-2.0; its files are not copied here) and checked against Intel's D400 datasheet sizes. Depth field 87 x 58° (Intel). Nearest depth from Intel's tuning guide: MinZ = focal length (px) x 50 mm baseline / 126, about 0.18 m at 848 x 480.
+- **Jetson Orin Nano developer kit:** 100 x 79 x 21 mm (NVIDIA). The module is a 69.6 x 45 mm SO-DIMM card under a heatsink and fan. DC jack 9–20 V (NVIDIA's carrier board specification, as quoted on NVIDIA's forum). The 40-pin header follows NVIDIA's pinout: I2C on pins 3/5 is bus 7.
+- **RobStride RS00:** Ø57 x 52 mm with its output boss, the rim notches, the M3 holes on the back, ring and output, and the XT30(2+2) socket: measured from RobStride's own RS00 model as placed in the v5.1 assembly (not committed). The drawn part is within 2 % of the maker's volume.
+- **PG13.5 cable gland:** 21 mm panel hole, 6–12 mm cable, 27 mm above the panel, 9 mm thread (Hammond 1427NCG series data sheet).
+- **Bumper switch:** a subminiature hinge-roller lever switch, 19.8 x 10.2 x 6.4 mm body with 2x Ø2.35 holes 9.5 mm apart (Omron SS series data sheet; v5.1's block had the same size).
 - **Pololu D42V55F12:** 12 V, 4.5 A continuous, 12–60 V input ([Pololu #5577](https://www.pololu.com/product/5577)).
 - **Hood, body and the T265 opening:** the v5.1 model, and before it `rover_v4.py` (in `../onshape_archive/`).
 
 ### Assumptions (not measured)
 
-- **The silver depth cameras.** Their make and model aren't known.
-  - The pods are built for a camera up to 124 x 29 x 27 mm (RealSense D455 / Orbbec Gemini 335L size), held by a 1/4-20 thread under its middle, with its lenses within ±53.5 mm of the centre.
-  - The coverage plot uses an 87 x 58° field. The checks use 90 x 65° so the openings never clip the view.
-  - With the model number or a measurement, change `DEPTH`, `DEPTH_LENS_Y` and the fields in `cad/design_v6.py`, and run the scripts again.
-- **Jetson mounting holes:** 86 x 58 mm, the Jetson Nano kit's pattern. Measure your board. The strips' slots take any spacing along their length.
+- **D435 details the published model doesn't give:** how deep the 1/4-20 thread goes (5 mm assumed, so keep the screw at 8 mm) and the right-angle plug's size (12 mm out from the port, 13 mm tall, assumed). The checks give the view 3° more than the 87 x 58° field all round so the openings never clip it.
+- **Jetson mounting holes:** 86 x 58 mm. NVIDIA publishes the pattern only in the carrier board's design files. The Orin Nano kit has the Jetson Nano kit's outline and cases are sold to fit both, which points to the same pattern, but measure your board. The strips' slots take any spacing along their length.
+- **Jetson connectors:** the order and places of the plugs along the I/O edge and the 40-pin header's place are assumed. They are drawn for clearance checks only.
+- **PG13.5 gland hex:** 24 mm across flats (not in the data sheet extract).
+- **Bumper switch make:** v5.1 drew a plain block and named no make. The model is an Omron SS-class roller lever; check that yours has the same 9.5 mm hole spacing.
+- **Tote and battery:** both as in v5.1. The tote is still a placeholder box.
 - **Jetson height:** 35 mm is kept clear above the board, more than NVIDIA's 21 mm, so a taller fan fits.
 - **Power and runtime:**
   - The Jetson's draw depends on its mode and load (up to 25 W).

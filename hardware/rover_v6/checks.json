@@ -2,21 +2,21 @@
  "source": "campus_rover_v6.FCStd",
  "parts": 229,
  "changes": [
-  "gland_motor_rear_left -> gland outside-size model",
-  "gland_motor_rear_right -> gland outside-size model",
-  "gland_servo_left -> gland outside-size model",
-  "gland_servo_right -> gland outside-size model",
-  "roller_switch_left -> roller_switch_left",
-  "roller_switch_right -> roller_switch_right",
-  "rs00_left -> RS00 outside-size model",
-  "rs00_right -> RS00 outside-size model",
-  "hood_FL: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +27.6 cm3",
-  "hood_FR: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +27.6 cm3",
+  "gland_motor_rear_left -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_motor_rear_right -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_servo_left -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_servo_right -> PG13.5 gland (design_v6.pg13_gland)",
+  "roller_switch_left -> roller_switch_left, roller lever micro switch (design_v6.micro_switch)",
+  "roller_switch_right -> roller_switch_right, roller lever micro switch (design_v6.micro_switch)",
+  "rs00_left -> RobStride RS00 (design_v6.rs00)",
+  "rs00_right -> RobStride RS00 (design_v6.rs00)",
+  "hood_FL: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +36.2 cm3",
+  "hood_FR: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +36.4 cm3",
   "added t265_pod, t265, corner_pod_left, corner_pod_right, depth_cam_left, depth_cam_right, jetson_orin_nano, strip_jetson_a, strip_jetson_b"
  ],
  "interference": {
-  "checked": "every v6 part and the two cut hood pieces against every part",
-  "pairs_tested": 30,
+  "checked": "every v6 part, the two cut hood pieces and the bought parts drawn here (RS00, glands, bumper switches) against every part",
+  "pairs_tested": 36,
   "hits_over_1mm3": []
  },
  "lid_swing": {
@@ -29,22 +29,21 @@
    "rays": 1953,
    "blocked_pct": 0.0,
    "blocked_by": {},
-   "nearest_ground_seen_from_body_mm": 522.0
+   "nearest_ground_seen_from_body_mm": 561.0
   },
   {
    "camera": "depth_cam_right",
    "rays": 1953,
    "blocked_pct": 0.0,
    "blocked_by": {},
-   "nearest_ground_seen_from_body_mm": 522.0
+   "nearest_ground_seen_from_body_mm": 561.0
   },
   {
    "camera": "t265",
    "rays": 1632,
-   "blocked_pct": 0.86,
+   "blocked_pct": 0.18,
    "blocked_by": {
-    "corner_pod_right": 7,
-    "corner_pod_left": 7
+    "corner_pod_left": 3
    },
    "nearest_ground_seen_from_body_mm": 69.0
   }
@@ -64,8 +63,10 @@
   ]
  },
  "corner_pod_stands_out_mm": {
-  "front": 26.0,
-  "side": 16.7,
+  "front_left": 23.2,
+  "front_right": 16.7,
+  "side_left": 3.0,
+  "side_right": 3.0,
   "inside_bumper_line_x": 372.0,
   "inside_wheel_track_y": 347.8
  }

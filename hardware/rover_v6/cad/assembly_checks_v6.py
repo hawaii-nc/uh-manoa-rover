@@ -107,11 +107,13 @@ def main():
                 break
         o = D.corner_origin(side)
         L, H, Dd = D.DEPTH
-        hole = o + cam_dir(side, (-Dd / 2, 0, -H / 2 - D.WALL - 0.5))
+        hole = o + cam_dir(side, (-D.DEPTH_TRIPOD, 0, -H / 2 - D.WALL - 0.5))
         down = cam_dir(side, (0, 0, -1))
         key = hits(rod(hole, down, 80, KEY_R), lid, skip=(cam,))
+        plug = D.place_cam(D.depth_plug(), o, side * D.CORNER_YAW, D.CORNER_TILT)
         cams.append({"camera": cam, "slides_out_backward": free or "free for 120 mm",
                      "tripod_screw_tool_blocked_by": key,
+                     "right_angle_usb_c_plug_blocked_by": hits(plug, p, skip=(cam,)),
                      "gap_to_tote_mm": min_gap(p[cam], p["tote_544x376x226 (buy, placeholder)"]),
                      "pod_gap_to_tote_mm": min_gap(p[pod], p["tote_544x376x226 (buy, placeholder)"])})
     res["depth_cameras"] = cams
@@ -156,8 +158,9 @@ def main():
     hx, hz = A.LID_HINGE
     jet = Vector((jb.min.X + jb.max.X) / 2, jb.max.Y, jb.min.Z + 10)
     runs = {}
-    for name, start in (("depth_cam_left", D.corner_origin(1) + cam_dir(1, (-D.DEPTH[2], D.DEPTH[0] / 2 + 10, 0))),
-                        ("depth_cam_right", D.corner_origin(-1) + cam_dir(-1, (-D.DEPTH[2], -D.DEPTH[0] / 2 - 10, 0))),
+    plug = (-D.DEPTH[2], -D.DEPTH[0] / 2 - 8, 0)          # the USB-C plug's cable, at the camera's right end
+    for name, start in (("depth_cam_left", D.corner_origin(1) + cam_dir(1, plug)),
+                        ("depth_cam_right", D.corner_origin(-1) + cam_dir(-1, plug)),
                         ("t265", Vector(D.FRONT_X - D.T265[2] - 10, D.T265[0] / 2, D.CAM_Z))):
         top = 500.0                                       # under the hood roof, over the tote
         path = [start, Vector(start.X, start.Y, top), Vector(hx + 40, start.Y, top), Vector(hx + 40, 150, hz),
