@@ -55,6 +55,15 @@ class CameraSpec:
     lateral_jitter_m: float = 0.5      # sideways error on the path
     placeholder: bool = True
     note: str = ""
+    # The real camera (`rover/cameras.py` PROFILES) and this unit's own calibration. The
+    # width, height and hfov above are the *virtual view* the models see; the rover makes it
+    # by re-projecting the real lens, so swapping the camera is this one line.
+    profile: str | None = None
+    lens: dict | None = None
+    mono: bool | None = None           # None: as the profile says (the T265 is black and white)
+    mount_x_m: float = 0.0             # camera ahead of the rear axle
+    mount_y_m: float = 0.0             # camera left of the centre line
+    yaw_deg: float = 0.0               # + turned left
 
     @classmethod
     def load(cls, path: Path | None) -> CameraSpec:
@@ -64,13 +73,61 @@ class CameraSpec:
         unknown = set(data) - set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError(f"camera.yaml: unknown fields {sorted(unknown)}")
-        return cls(**data)
+        spec = cls(**data)
+        spec.check()
+        return spec
+
+    def camera_profile(self):
+        """The real camera with this unit's calibration, or None when no profile is named."""
+        if not self.profile:
+            return None
+        from .rover.cameras import get_profile
+
+        return get_profile(self.profile).with_lens(self.lens)
+
+    def is_mono(self) -> bool:
+        if self.mono is not None:
+            return bool(self.mono)
+        prof = self.camera_profile()
+        return bool(prof and prof.mono)
+
+    def view(self):
+        """The virtual pinhole view the models see."""
+        from .rover.cameras import Pinhole
+
+        return Pinhole.from_hfov(self.hfov_deg, self.width, self.height)
+
+    def mount(self):
+        from .rover.cameras import Mount
+
+        return Mount(self.mount_x_m, self.mount_y_m, self.height_m, self.yaw_deg, self.tilt_deg)
+
+    def rectifier(self):
+        """Real lens -> virtual view, or None when no profile is named."""
+        prof = self.camera_profile()
+        if prof is None:
+            return None
+        from .rover.cameras import Rectifier
+
+        return Rectifier(prof.lens_model(), self.view())
+
+    def check(self, min_coverage: float = 0.99) -> None:
+        """Refuse a virtual view wider than the real lens: the models would be trained on
+        image edges the camera cannot see."""
+        rect = self.rectifier()
+        if rect is not None and rect.coverage < min_coverage:
+            raise ValueError(
+                f"camera.yaml: a {self.hfov_deg:g} deg, {self.width}x{self.height} view is wider "
+                f"than the {self.profile} lens can fill ({rect.coverage:.0%} covered); narrow "
+                f"hfov_deg")
 
     def intrinsics(self) -> dict:
-        """Pinhole intrinsics in pixels (no lens distortion yet)."""
+        """Pinhole intrinsics in pixels of the virtual view (the real lens is re-projected to
+        it, so the models never see its distortion)."""
         fx = self.width / 2 / math.tan(math.radians(self.hfov_deg) / 2)
         return {"fx": round(fx, 3), "fy": round(fx, 3), "cx": self.width / 2, "cy": self.height / 2,
-                "width": self.width, "height": self.height, "distortion": None}
+                "width": self.width, "height": self.height, "distortion": None,
+                "camera": self.profile, "mono": self.is_mono()}
 
 
 @dataclass
@@ -101,6 +158,14 @@ STOP_PAGE_ANIMATION = "window.requestAnimationFrame = () => 0;"
 
 
 # ---- pure parts (tested offline) -----------------------------------------------------------
+
+
+def to_mono(rgb: np.ndarray) -> np.ndarray:
+    """What a black-and-white camera records, as three equal channels (the detectors want
+    three). Rec. 601 luma; a real monochrome sensor also sees some near-infrared, which the
+    render does not model."""
+    y = rgb[..., 0] * 0.299 + rgb[..., 1] * 0.587 + rgb[..., 2] * 0.114
+    return np.repeat(y[..., None], 3, axis=-1)
 
 
 def route_samples(legs: list[list], spacing: float) -> list[dict]:
@@ -282,6 +347,8 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
             if spec.noise_sigma:
                 arr += rng.normal(0, spec.noise_sigma, arr.shape)
             fid = f"{n:05d}"
+            if camera.is_mono():
+                arr = to_mono(arr)
             Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
                 out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
             Image.fromarray(sem.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_sem.png")
@@ -355,9 +422,12 @@ Per frame, `frames/<id>_*`:
 - The labels are exact for the model, not for the real campus. Where the model is wrong (a ramp that is not there, a missing curb cut) the label is wrong the same way. The explorer lists the places to check.
 - Traversability follows `traversal.py`: walkways and ramps are traversable; grass, road and gravel are conditional; stairs, curbs, walls, fences, buildings, trees and furniture are blocked; people and vehicles are their own class. The 8.3 % slope limit is the ADA figure, not your rover's.
 - The images are rendered, not photographed. Expect a domain gap: measure it against real footage before trusting a model trained only on this.
-- Intrinsics are an ideal pinhole: no lens distortion, no rolling shutter.
-
+- Intrinsics are an ideal pinhole: no lens distortion, no rolling shutter. That is on purpose: the rover re-projects its real lens to this same view (`rover/cameras.py`), so the models never see the distortion either.
+{mono}
 Camera: {intrinsics}
+"""  # noqa: E501
+
+MONO_NOTE = """- The camera is black and white (`{profile}`), so `_rgb.jpg` holds the same grey in all three channels.
 """  # noqa: E501
 
 
@@ -366,6 +436,7 @@ def readme(summary: dict, camera: CameraSpec) -> str:
     return README_TEMPLATE.format(
         warning=PLACEHOLDER_WARNING if camera.placeholder else "", frames=summary["frames"],
         train=c["train"], val=c["val"], test=c["test"], width=camera.width, height=camera.height,
+        mono=MONO_NOTE.format(profile=camera.profile) if camera.is_mono() else "",
         intrinsics=json.dumps(summary["intrinsics"]))
 
 

@@ -891,6 +891,126 @@ def cmd_build_model(args) -> int:
     return 0
 
 
+def cmd_reliable(args) -> int:
+    """Plan for on-time arrival a set share of runs, using the crowd model's spread and the
+    rover's own counts."""
+    import numpy as np
+
+    from .reliability import CrowdCounts, Uncertainty, best_departure, plan_reliable
+
+    site = load_site(args.site, args.sites_dir)
+    planner = RoutePlanner.from_site(site)
+    depart = WeekTime.parse(args.time)
+    waypoints = _route_nodes(site, planner, args.route)
+    unc = Uncertainty.from_site(site)
+    if args.percentile is not None:
+        unc.percentile = args.percentile
+    if args.samples is not None:
+        unc.samples = args.samples
+    counts_path = Path(args.counts) if args.counts else site.root / "cache" / "crowd_counts.jsonl"
+    counts = CrowdCounts.load(counts_path)
+    try:
+        if args.wait:
+            best, deps = best_departure(planner, waypoints, depart, args.wait, args.step, unc,
+                                        counts)
+            rp = best.plan
+        else:
+            rp = plan_reliable(planner, waypoints, depart, unc, counts)
+    except NoRouteError as e:
+        print(f"no route: {e}", file=sys.stderr)
+        return 1
+    pct = unc.percentile
+    route = site.routes[args.route]
+    print(f"{site.name} · route {route.key}: {route.label}")
+    print(f"depart {depart} · aim: on time {pct:.0f} runs in 100 · {unc.samples} scenarios · "
+          f"{len(counts.counts)} counted passes\n")
+    for i, leg in enumerate(rp.legs):
+        if len(rp.legs) > 1:
+            print(f"leg {i + 1}")
+        print(f"  {'route':<46}{'mean':>6}{'p50':>6}{f'p{pct:.0f}':>6}{'people':>8}")
+        for j, o in enumerate(leg[:6]):
+            mark = "*" if j == 0 else " "
+            print(f"{mark} {o.label[:46]:<46}{o.mean_s / 60:>6.1f}{o.q(50) / 60:>6.1f}"
+                  f"{o.q(pct) / 60:>6.1f}{np.percentile(o.people, pct):>8.0f}")
+    print("  (minutes after departure; people passed on a bad day)\n")
+    for reason in rp.reasons():
+        print(f"- {reason}")
+    if args.wait:
+        now_q = deps[0].arrive_q()
+        when = depart.plus_seconds(best.wait_min * 60)
+        if best.wait_min > 0:
+            print(f"- Leave at {when} (wait {best.wait_min:g} min): on time by "
+                  f"{depart.plus_seconds(best.arrive_q())} {pct:.0f} runs in 100, vs. "
+                  f"{depart.plus_seconds(now_q)} leaving now.")
+        else:
+            print(f"- Leave now: waiting up to {args.wait:g} min does not arrive sooner "
+                  f"{pct:.0f} runs in 100 (by {depart.plus_seconds(now_q)}).")
+    print(f"\nAssumed: {unc.describe()}. Counts in {counts_path} replace them walkway by "
+          f"walkway.")
+    return 0
+
+
+MODELS_DIR_HELP = "where the models are (default cache/models, or $CAMPUS_ROVER_MODELS)"
+
+
+def _models_dir(args) -> Path:
+    from .rover.models import DEFAULT_MODELS_DIR
+
+    return Path(args.dir) if args.dir else DEFAULT_MODELS_DIR
+
+
+def cmd_fetch_models(args) -> int:  # pragma: no cover - network
+    from .rover.models import MODELS, fetch_models
+
+    keys = args.models or ["dfine_s"]
+    if keys == ["all"]:
+        keys = list(MODELS)
+    for path in fetch_models(keys, _models_dir(args)):
+        print(f"  {path}")
+    return 0
+
+
+def cmd_bench_models(args) -> int:  # pragma: no cover - timing, run on the rover
+    from .rover.detect import Detector
+
+    for key in args.models or ["dfine_s", "rfdetr_nano"]:
+        det = Detector.load(key, _models_dir(args))
+        print(json.dumps(det.benchmark(runs=args.runs)))
+    return 0
+
+
+def cmd_detect(args) -> int:
+    """Run the detector on image files and print what it finds (and draw it with --out)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    from .rover.detect import Detector
+
+    try:
+        det = Detector.load(args.model, _models_dir(args), score_threshold=args.threshold)
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    for path in args.images:
+        img = Image.open(path)
+        arr = np.asarray(img.convert("L") if args.mono else img.convert("RGB"))
+        found = det(arr)
+        print(f"{path}: {len(found)} found")
+        for d in found:
+            print(f"  {d.kind:<9}{d.name:<14}{d.score:5.2f}  " +
+                  " ".join(f"{v:.0f}" for v in d.box))
+        if args.out:
+            out = Image.fromarray(arr).convert("RGB")
+            draw = ImageDraw.Draw(out)
+            for d in found:
+                draw.rectangle(d.box, outline=(255, 64, 64), width=3)
+                draw.text((d.box[0] + 3, d.box[1] + 3), f"{d.kind} {d.score:.2f}",
+                          fill=(255, 255, 0))
+            Path(args.out).mkdir(parents=True, exist_ok=True)
+            out.save(Path(args.out) / (Path(path).stem + "_detect.jpg"))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="campus-rover", description=__doc__)
     p.add_argument("--sites-dir", type=Path, default=DEFAULT_SITES_DIR)
@@ -913,6 +1033,43 @@ def build_parser() -> argparse.ArgumentParser:
     sweep.add_argument("--end", default="17:00")
     sweep.add_argument("--step", type=int, default=15, help="minutes")
     sweep.set_defaults(func=cmd_sweep)
+
+    rel = sub.add_parser("reliable",
+                         help="plan for on-time arrival a set share of runs (crowd spread)")
+    rel.add_argument("--site", required=True)
+    rel.add_argument("--route", required=True)
+    rel.add_argument("--time", required=True, help="e.g. 'Mon 09:24'")
+    rel.add_argument("--percentile", type=float, help="on time this share of runs (default 90)")
+    rel.add_argument("--samples", type=int, help="scenarios to simulate (default 400)")
+    rel.add_argument("--counts", help="the rover's crowd counts (default "
+                     "sites/<site>/cache/crowd_counts.jsonl)")
+    rel.add_argument("--wait", type=float, default=0,
+                     help="also try leaving up to this many minutes later")
+    rel.add_argument("--step", type=float, default=1, help="minutes between departures tried")
+    rel.set_defaults(func=cmd_reliable)
+
+    fm = sub.add_parser("fetch-models",
+                        help="download the rover's open-source vision models (Apache/MIT)")
+    fm.add_argument("models", nargs="*", help="keys from rover/models.py, or 'all' "
+                    "(default: dfine_s)")
+    fm.add_argument("--dir", help=MODELS_DIR_HELP)
+    fm.set_defaults(func=cmd_fetch_models)
+
+    bm = sub.add_parser("bench-models", help="time the detectors on this machine (the Jetson)")
+    bm.add_argument("models", nargs="*")
+    bm.add_argument("--dir", help=MODELS_DIR_HELP)
+    bm.add_argument("--runs", type=int, default=50)
+    bm.set_defaults(func=cmd_bench_models)
+
+    dt = sub.add_parser("detect", help="run the detector on photos and list what it finds")
+    dt.add_argument("images", nargs="+")
+    dt.add_argument("--model", default="dfine_s")
+    dt.add_argument("--dir", help=MODELS_DIR_HELP)
+    dt.add_argument("--threshold", type=float, default=0.4)
+    dt.add_argument("--mono", action="store_true",
+                    help="feed black and white, as the T265 sees")
+    dt.add_argument("--out", help="folder for copies with the boxes drawn")
+    dt.set_defaults(func=cmd_detect)
 
     imp = sub.add_parser("import-osm", help="download the site's walkway graph from OSM")
     imp.add_argument("--site", required=True)

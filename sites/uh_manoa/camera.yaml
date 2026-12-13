@@ -1,17 +1,34 @@
-# The rover's camera, used by `campus-rover build-dataset`.
+# The rover's camera, used by `campus-rover build-dataset` and by the rover's own perception.
 #
-# PLACEHOLDER VALUES: nobody has measured the real rover yet. Replace them with the real
-# numbers, set `placeholder: false`, and build the dataset again: a model trained on these
-# values expects a camera that does not exist.
-height_m: 0.7            # lens above the ground
-tilt_deg: 0.0            # + looks up
-hfov_deg: 90.0           # horizontal field of view
+# To swap the camera, change `profile:` to another entry in src/campus_rover/rover/cameras.py
+# (t265, d435_color, usb_webcam) or add one there. Nothing else has to change: the models see
+# the virtual view below, and the rover re-projects whatever lens it has into that view.
+profile: t265            # Intel RealSense T265 (left fisheye): black and white, global shutter
+# lens:                  # this unit's own calibration; `rs-enumerate-devices -c` prints it
+#   fx: 286.0
+#   fy: 286.0
+#   cx: 424.0
+#   cy: 400.0
+#   k: [-0.0065, 0.0415, -0.0385, 0.0066]
+
+# The virtual view the models see (and the dataset renders). 100 deg keeps a person at 10 m
+# about 45 px tall; the T265 fills all of it. `campus-rover` refuses a view wider than the lens.
+hfov_deg: 100.0
 width: 640
 height: 480
+
+# PLACEHOLDER mount: nobody has measured the real rover yet. Replace with the real numbers, set
+# `placeholder: false`, and build the dataset again: a model trained on these values expects a
+# camera that does not sit where the real one does.
+height_m: 0.7            # lens above the ground
+tilt_deg: 0.0            # + looks up
+mount_x_m: 0.5           # ahead of the rear axle (the front axle is at 0.44 m)
+mount_y_m: 0.0           # left of the centre line
+yaw_deg: 0.0             # + turned left
 # Errors a real rover makes on the path (the camera is moved by a random amount within these):
 height_jitter_m: 0.04
 tilt_jitter_deg: 3.0
 yaw_jitter_deg: 20.0     # heading error against the route
 lateral_jitter_m: 0.5    # sideways error on the path
 placeholder: true
-note: "Placeholder camera, not the real rover."
+note: "T265 profile with typical lens numbers; mount position not yet measured."

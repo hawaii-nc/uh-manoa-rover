@@ -93,6 +93,9 @@ Robust splat-training methods (SpotLessSplats, WildGaussians, and similar) are r
 | ⭐ **MMDetection3D** | Multi-camera BEV models (BEVFusion camera branch, BEVDet, etc.) and nuScenes-style tooling | ✅ Apache 2.0 |
 | **BEVFormer** | Transformer multi-camera → BEV | ✅ Apache 2.0 |
 | **timm** | Pretrained image backbones | ✅ Apache 2.0 |
+| ⭐ **D-FINE** (S) | The rover's detector (`rover/models.py`, ONNX from onnx-community) | ✅ Apache 2.0 |
+| **RF-DETR** (Nano) | Alternative detector to compare on the Jetson | ✅ Apache 2.0 |
+| ~~Ultralytics YOLO (v5/v8/11)~~ | Not used: owner's decision is Apache/MIT only | 🟡 AGPL-3.0 |
 | **Depth Anything V2 (Small)** | Monocular depth as an extra perception cue | ✅ Apache 2.0 (larger models are 🔶) |
 | ⭐ **ByteTrack** | Multi-object tracking of people/bikes/animals | ✅ MIT |
 | ⭐ **Trajectron++** + **trajdata** | Pedestrian trajectory prediction and dataset loaders | ✅ MIT / Apache 2.0 |
@@ -116,6 +119,7 @@ Pretraining datasets to check: COCO (✅ CC BY 4.0 annotations); nuScenes, Waymo
 
 | Library | What for | License |
 |---|---|---|
+| ⭐ **librealsense** v2.53.1 | T265 driver (the last release that supports it) | ✅ Apache 2.0 |
 | ⭐ **ROS 2** (Humble/Jazzy) | Robot middleware | ✅ Apache 2.0 |
 | ⭐ **Nav2** | Navigation plumbing + classical baselines | ✅ Apache 2.0 |
 | ⭐ **robot_localization** | EKF: phone GPS + phone IMU + wheel odometry | ✅ BSD |

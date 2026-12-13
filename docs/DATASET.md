@@ -32,6 +32,12 @@ and the errors a real rover makes (heading, sideways position, body rocking). **
 placeholders**; set the real ones and `placeholder: false`, then build again. A dataset made with a
 placeholder camera says so in its README.
 
+The images are always the camera's fixed *view* (640×480, 100° here), not the raw lens: on the
+rover the real lens (`profile: t265`, two fisheyes) is remapped into that view, so a model trained
+on this dataset runs unchanged when the camera is swapped (`docs/AUTONOMY.md`). `build-dataset`
+refuses a view wider than the lens can fill. The T265 is black and white, so with that profile the
+`_rgb.jpg` images are written in gray (three equal channels) to match what the rover sees.
+
 ## What a frame is
 
 | File | Content |

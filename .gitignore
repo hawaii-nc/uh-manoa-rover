@@ -7,3 +7,5 @@ dist/
 build/
 out/
 sites/*/cache/
+# downloaded model weights (campus-rover fetch-models)
+cache/
