@@ -754,6 +754,10 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
         WALL: dict(base=m["wall"], **render),
         GROUND_WALL: dict(base=m["ground_wall"], **stone),
         BAND: dict(base=m.get("roof_parapet", m["wall"]), **stone),
+        # Eyebrows and fins are the same poured concrete as the spandrel band, and
+        # deliberately carry its colour: no photograph has been read for a separate
+        # sunshade colour, so inventing one would be a guess.
+        SHADE: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         PIER: dict(base=m["wall"], **render),
         REVEAL: dict(base=m["wall"], roughness=0.88, metallic=0.0,
                      texture=tex("concrete"), texture_scale_m=1.3),

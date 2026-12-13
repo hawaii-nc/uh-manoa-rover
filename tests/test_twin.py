@@ -979,6 +979,18 @@ def test_squaring_to_the_footprint_never_loses_a_fit_the_arrow_already_had():
     assert extra[0][0] >= plain[0][0] - 1e-6
 
 
+def test_every_surface_the_twin_emits_survives_the_trip_into_the_world():
+    """`into_world.add_to_scene` drops any kind the spec's material table has no entry
+    for, so a kind that is built but not tabled renders in the preview and then
+    vanishes from the explorer, Isaac, Unity and the dataset alike."""
+    cfg = merge(DEFAULTS, {"facade": {"shading": "eyebrows", "gallery": True}})
+    spec = facade.Spec()
+    facade.wall(spec, box(0, 0, 20, 12), 0.0, 0.0, 4.0, cfg, names(), facade.WALL)
+    emitted = {kind for (kind, _), m in spec.meshes.items() if m.faces}
+    missing = sorted(emitted - set(facade.material_table(cfg)))
+    assert not missing, f"built but not in the material table, so dropped: {missing}"
+
+
 def test_every_surface_the_twin_can_emit_is_classed_for_the_world():
     """An unclassed kind falls through to "building", which silently mislabels a
     window or a door. The map has to name every kind the facade builder emits."""
