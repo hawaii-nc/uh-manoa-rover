@@ -38,7 +38,8 @@ except ImportError:                     # pragma: no cover - only runs inside Bl
 
 SMOOTH_ANGLE_DEG = 26.0                 # shallower than this is one smooth surface
 BEVEL_M = 0.010                         # a cast-concrete arris, not a sharp line
-BEVEL_KINDS = {"wall", "ground_wall", "band", "pier", "parapet", "reveal", "column", "soffit"}
+BEVEL_KINDS = {"wall", "ground_wall", "band", "pier", "parapet", "reveal", "column",
+               "soffit", "shade"}
 WELD_M = 1e-4
 
 

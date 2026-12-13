@@ -30,6 +30,11 @@ DEFAULTS: dict = {
         "prior_window_deg": 60,
         "prior_penalty_per_deg": 0.003,
         "lidar_refine_m": 4.0,
+        # How much mapped-footprint overlap the lidar nudge may give up. The lidar's
+        # "built" mask is every cell over 2.5 m, so it holds the neighbours and the
+        # canopy too; the footprint is surveyed. ASSUMPTION, named because no source
+        # gives it: 0.02 lets the nudge correct real drift, not leave the footprint.
+        "snap_max_fit_loss": 0.02,
     },
     # Floor elevations from the lidar.
     "heights": {
@@ -43,6 +48,15 @@ DEFAULTS: dict = {
     # The facade itself. `module_ft` is one window bay; `pier_ft` the solid between bays.
     "facade": {
         "band_depth_ft": 1.6,         # how far the slab band stands out past the glass
+        # Sun shading, built only where a photograph recorded it on the style sheet.
+        # ASSUMPTIONS, named because the Space Inventory sheets draw rooms and not
+        # openings, and the lidar cannot resolve a 0.5 ft blade: a building overrides
+        # any of these from its own photograph, cited.
+        "eyebrow_depth_ft": 2.0,      # how far the slab over a head projects
+        "eyebrow_thick_ft": 0.5,
+        "eyebrow_overhang_ft": 0.5,   # how far it runs past the opening each side
+        "fin_depth_ft": 1.5,          # how far a vertical blade beside a jamb projects
+        "fin_width_ft": 0.5,
         "sill_ft": 3.0,               # spandrel height above the floor
         "head_ft": 1.0,               # solid band under the floor above
         # ASSUMPTION, named because no source gives it. The bay rhythm is not in the

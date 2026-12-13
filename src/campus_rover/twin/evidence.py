@@ -33,6 +33,10 @@ _NUMBER = re.compile(r"/(?:PDF/|building_images/)([0-9]{4}[A-Z0-9]*?)(?:_[0-9]+)
 # What a sheet's own vocabulary means for the twin's geometry.
 OPEN_GROUND = {"arcade"}            # ground floor on columns, not walled
 CORRIDORS = {"open", "enclosed"}    # the only two answers that count as evidence
+# The sun shading the twin can build. `lanai` is deliberately not here: where a lanai
+# is the building's own open walkway the gallery is read off the plan's NON fill
+# (`facade.gallery_bands`), and anywhere else its extent would be a guess.
+SHADING = {"eyebrows", "fins"}
 
 
 def number_of(sheet: dict) -> str | None:
@@ -99,6 +103,12 @@ def read_sheet(sheet: dict) -> dict:
         out.setdefault("facade", {})["blank"] = True
     if sheet.get("ground_floor") in OPEN_GROUND:
         out.setdefault("facade", {})["open_ground"] = True
+    if sheet.get("shading") in SHADING:
+        # Eyebrows and fins stand out from the wall and throw the shadow the camera
+        # sees. Only the two the twin can build are passed on: a `lanai` is already
+        # drawn where the plan's own NON fill says the walkway is (`gallery_bands`),
+        # and inventing one anywhere else would be guessing at its extent.
+        out.setdefault("facade", {})["shading"] = sheet["shading"]
     return out
 
 

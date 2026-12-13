@@ -50,6 +50,7 @@ SOFFIT = "soffit"
 COLUMN = "column"
 DECK = "deck"
 BALUSTRADE = "balustrade"
+SHADE = "shade"            # eyebrows and fins: sun shading off the facade
 INTERIOR = "interior"
 
 MIN_GALLERY_M2 = 9.0        # a smaller edge strip of NON fill is a lobby, not a walkway
@@ -310,6 +311,8 @@ def wall(spec: Spec, geom, z_base: float, z_floor: float, z_top: float,
     module = f["module_ft"] * FT
     mullion = f["mullion_ft"] * FT
     band_proj = f.get("band_proj_m", 0.07)
+    # sun shading, only ever what a photograph recorded in the style sheet
+    shading = f.get("shading") or "none"
 
     geom = geom.buffer(0)
     if geom.is_empty:
@@ -373,6 +376,9 @@ def wall(spec: Spec, geom, z_base: float, z_floor: float, z_top: float,
                     opening(spec, a, b, s0, s1, z_sill, z_head, reveal, materials,
                             "window", mullion, f.get("transom", True),
                             back=f.get("glass_back_m", 0.6))
+                    if shading in ("eyebrows", "fins"):
+                        sunshade(spec, a, b, s0, s1, z_sill, z_head, f,
+                                 materials, shading)
     piers = unary_union(rects).intersection(geom)
     if door_cuts:
         piers = piers.difference(unary_union(door_cuts))
@@ -457,6 +463,42 @@ def _turns(coords, a, b, limit_deg: float = 15.0) -> bool:
         return True
     dot = max(-1.0, min(1.0, u0[0] * u1[0] + u0[1] * u1[1]))
     return math.degrees(math.acos(dot)) > limit_deg
+
+
+def sunshade(spec: Spec, p, q, s0: float, s1: float, z0: float, z1: float,
+             f: dict, materials: dict, kind: str) -> None:
+    """Sun shading standing out from the facade, where a photograph records it.
+
+    Two kinds show up on UH's buildings from the path: an *eyebrow*, the horizontal slab
+    over a window head, and *fins*, the vertical blades beside the jambs. Both read
+    strongly at close range -- they are what stops a 1960s concrete classroom block from
+    looking like a flat ribbon of glass, and they throw the hard shadow the camera sees.
+
+    Neither is in the Space Inventory sheets, which draw rooms and not openings, and
+    neither survives in the lidar. The projections are therefore named assumptions in
+    `twin/config.py`, and a building overrides them only from its own photograph. The
+    material is the band's: these are the same poured concrete as the spandrel, and no
+    photograph has been read for a separate sunshade colour.
+    """
+    u, n, L = _frame2d(p, q)
+    if u is None or s1 - s0 < 1e-3 or z1 - z0 < 1e-3:
+        return
+    if kind == "eyebrows":
+        depth = f.get("eyebrow_depth_ft", 2.0) * FT
+        thick = f.get("eyebrow_thick_ft", 0.5) * FT
+        over = f.get("eyebrow_overhang_ft", 0.5) * FT
+        if depth > 1e-3 and thick > 1e-3:
+            spec.prism(SHADE, materials[BAND],
+                       _strip(p, u, n, max(s0 - over, 0.0), min(s1 + over, L), -depth),
+                       z1, z1 + thick, cap="both")
+    elif kind == "fins":
+        depth = f.get("fin_depth_ft", 1.5) * FT
+        width = f.get("fin_width_ft", 0.5) * FT
+        if depth > 1e-3 and width > 1e-3:
+            for s in (s0, s1):
+                spec.prism(SHADE, materials[BAND],
+                           _strip(p, u, n, s - width / 2, s + width / 2, -depth),
+                           z0, z1, cap="both")
 
 
 def _strip(origin, u, n, s0: float, s1: float, depth: float) -> Polygon:
