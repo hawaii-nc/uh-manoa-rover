@@ -27,7 +27,7 @@ CLASS = {
     "wall": "building", "ground_wall": "building", "band": "building",
     "pier": "building", "reveal": "building", "parapet": "building",
     "soffit": "building", "column": "building", "deck": "building",
-    "balustrade": "building",
+    "balustrade": "building", "shade": "building",
     "glass": "window", "frame": "window", "interior": "window",
     "door": "door",
     "roof": "roof",

@@ -977,3 +977,18 @@ def test_squaring_to_the_footprint_never_loses_a_fit_the_arrow_already_had():
     plain = place.fit(plan, footprint, 2, False, prior=0.0, window=60)
     extra = place.fit(plan, footprint, 2, False, prior=0.0, window=60, aligned=aligned)
     assert extra[0][0] >= plain[0][0] - 1e-6
+
+
+def test_every_surface_the_twin_can_emit_is_classed_for_the_world():
+    """An unclassed kind falls through to "building", which silently mislabels a
+    window or a door. The map has to name every kind the facade builder emits."""
+    from campus_rover.twin.into_world import CLASS
+
+    cfg = merge(DEFAULTS, {"facade": {"shading": "fins", "gallery": True}})
+    spec = facade.Spec()
+    facade.wall(spec, box(0, 0, 20, 12), 0.0, 0.0, 4.0, cfg, names(), facade.WALL,
+                doors=[{"x": 10.0, "y": 0.0, "angle": 0.0}])
+    emitted = {kind for (kind, _), m in spec.meshes.items() if m.faces}
+    emitted |= set(facade.material_table(DEFAULTS))
+    missing = sorted(emitted - set(CLASS))
+    assert not missing, f"no world class for {missing}"
