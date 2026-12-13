@@ -39,6 +39,7 @@ ROLES = {
     "building",
     "construction",
     "tree",
+    "plant",          # a surveyed plant that is not a tree: shrub, ground cover, fern
     "prop",
     "accessible_entrance",
     "crowd_source",
@@ -132,6 +133,7 @@ class CampusModel:
     buildings: list[Building] = field(default_factory=list)
     closures: list[Area] = field(default_factory=list)
     trees: list[PointFeature] = field(default_factory=list)
+    plants: list[PointFeature] = field(default_factory=list)
     props: list[PointFeature] = field(default_factory=list)
     entrances: list[PointFeature] = field(default_factory=list)
     crowd_sources: list[CrowdSource] = field(default_factory=list)
@@ -291,13 +293,16 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
         else:
             cls = {
                 "tree": "tree",
+                "plant": "plant",
                 "prop": spec.prop_class or spec.key,
                 "accessible_entrance": spec.prop_class or "entrance",
                 "gcp": "gcp",
                 "vehicle_spawn": "vehicle_spawn",
             }[spec.role]
             extra = {}
-            if spec.role == "tree":
+            if spec.role in ("tree", "plant"):
+                # The same survey, read the same way: UH publishes its trees and its
+                # shrubs, ground cover and ferns on one layer with one set of fields.
                 species = _pick(props, spec.species_field, SPECIES_FIELDS)
                 if species:
                     extra["species"] = str(species)
@@ -324,6 +329,7 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
                         extra["type"] = str(props[key]).strip().lower()
             target = {
                 "tree": model.trees,
+                "plant": model.plants,
                 "prop": model.props,
                 "accessible_entrance": model.entrances,
                 "gcp": model.gcps,

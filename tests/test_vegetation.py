@@ -254,3 +254,36 @@ def test_a_palm_crown_is_as_wide_as_the_survey_says():
     scale = scene.instances[0].scale
     s = scale if isinstance(scale, float) else scale[0]
     assert FROND_LENGTH["coconut"] * s == pytest.approx(1.9, abs=0.05)
+
+
+@pytest.mark.parametrize(("name", "habit", "kind"), [
+    ("Lāʻī, Kī, Ti", "Other", "ti"),                 # 235 of the 416 UH marks "Other"
+    ("Palapalai", "Fern", "fern"),                   # not ti: "palapalai" ends in "lai"
+    ("Kupukupu, Sword Fern", "Fern", "fern"),
+    ("Mock Orange, Privit", "Shrub", "bush"),
+    ("Mondo Grass, Lily Turf", "GroundCover", "grass"),
+    ("Oleander", "Shrub", "bush"),
+    (None, "GroundCover", "grass"),                  # no name: the habit still decides
+])
+def test_a_surveyed_plant_takes_the_shape_its_species_or_habit_says(name, habit, kind):
+    from campus_rover.vegetation import plant_kind
+
+    assert plant_kind(name, "", habit) == kind
+
+
+def test_a_surveyed_plant_is_as_wide_as_uh_measured_it():
+    """UH gives a canopy diameter for 948 of its 1005 non-tree plants. Used, the plant is
+    that wide; absent, the old random jitter stands in and the build says which it did."""
+    scene = Scene(origin=(0, 0, 0))
+    cache: dict = {}
+    how = place_ground_cover(scene, cache, "bush", 0.0, 0.0, 0.0, seed=3, lod=0, radius=1.1)
+    asset = scene.assets[scene.instances[0].asset]
+    own = max(float(asset.size[0]), float(asset.size[1])) / 2.0
+    s = scene.instances[0].scale[0]
+    assert how == "measured" and own * s == pytest.approx(1.1, abs=0.05)
+
+    # A hedge row entered as one point: stretched to the band, and said to be clamped.
+    assert place_ground_cover(scene, cache, "bush", 5.0, 0.0, 0.0, seed=4, lod=0,
+                              radius=10.7) == "clamped"
+    # No reading at all: the random size, as before.
+    assert place_ground_cover(scene, cache, "bush", 9.0, 0.0, 0.0, seed=5, lod=0) == "jittered"

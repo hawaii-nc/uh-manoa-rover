@@ -32,7 +32,7 @@ from .physics import MODEL_COLLISION, collision_for, collision_stats
 from .style import Style, background_style, load_styles, slug, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
-from .vegetation import place_ground_cover, place_tree
+from .vegetation import place_ground_cover, place_tree, plant_kind
 
 GRASS, WALKWAY, ROAD = 0, 1, 2
 SURFACE_NAMES = {GRASS: "grass", WALKWAY: "walkway", ROAD: "road"}
@@ -725,6 +725,37 @@ def build_world(site, scenario=None, route_key: str | None = None,
         tree_shapes[arch] = tree_shapes.get(arch, 0) + 1
         n_trees += 1
 
+    # UH's surveyed shrubs, ground cover and ferns, each at the position and the width the
+    # survey gives it. These stand at the rover's camera height along the walkway, so they
+    # are placed before the procedural beds below and those beds then leave them alone.
+    plant_kinds: dict[str, int] = {}
+    plant_size = {"measured": 0, "clamped": 0, "jittered": 0,
+                  "scan_measured": 0, "scan": 0}
+    surveyed_plants = []
+    for pl in model.plants:
+        x, y = pl.xy
+        if not inside(x, y, 1.0):
+            continue
+        q = pl.props
+        z = float(rasters.ground_z(x, y))
+        near = route_line is None or route_line.distance(Point(x, y)) <= 110
+        kind = plant_kind(q.get("species"), str(q.get("family") or ""),
+                          str(q.get("habit") or ""))
+        seed = _seed(round(x, 1), round(y, 1))
+        how = place_ground_cover(scene, veg_cache, kind, x, y, z, seed,
+                                 lod=0 if near else 1, library=library,
+                                 radius=q.get("canopy_radius_m"))
+        scene.record("plant", kind, x, y, z, (seed % 360) * math.pi / 180,
+                     model=_scan_name(library, kind), species=q.get("species"),
+                     family=q.get("family"), habit=q.get("habit"),
+                     crown_radius_m=(None if not q.get("canopy_radius_m")
+                                     else round(float(q["canopy_radius_m"]), 2)),
+                     size_from=how, source="UH campus map, All Plants layer")
+        plant_kinds[kind] = plant_kinds.get(kind, 0) + 1
+        plant_size[how] = plant_size.get(how, 0) + 1
+        surveyed_plants.append((x, y))
+        n_plants += 1
+
     # Ground cover in the surveyed planter beds near the route: ti plants, ferns, grass tufts and
     # low bushes, the mix UH's photos show at the base of Holmes Hall, Campus Center and
     # Architecture. Positions are the planter polygons; the mix is read off those photos.
@@ -735,6 +766,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
         for part in (q for g in planter_polys for q in getattr(g, "geoms", [g])):
             d_route = route_line.distance(part)
             if part.geom_type != "Polygon" or d_route > 100 or part.area < 1.0:
+                continue
+            # A bed UH has surveyed is planted with what UH recorded, not with a mix.
+            if any(part.covers(Point(px, py)) for px, py in surveyed_plants):
                 continue
             want = int(min(part.area * (0.9 if d_route < 50 else 0.35), 70))
             xs0, ys0, xs1, ys1 = part.bounds
@@ -859,6 +893,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
         "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
+        "plant_kinds": plant_kinds, "plant_size_source": plant_size,
         "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},

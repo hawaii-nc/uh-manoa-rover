@@ -39,6 +39,17 @@ layers:
     species_field: VERNACULAR
     where: "STATUS = 'Living'"
 
+  # UH surveys its shrubs, ground cover and ferns on the same layer as its trees
+  # (8001 "All Plants", 5896 specimens against the 3617 living trees of 8010). Only the
+  # non-trees are taken here, so nothing is placed twice. These are what stands beside
+  # the walkway at the rover's camera height, where the beds were procedural scatter.
+  plants:
+    title: Campus Arboretum / All Plants (not trees)
+    role: plant
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8001
+    species_field: VERNACULAR
+    where: "STATUS = 'Living' AND PLHABIT <> 'Tree'"
+
   # --- static props (sim objects + perception classes) ------------------------
   outdoor_seating:      {title: Outdoor Seating, role: prop, prop_class: bench, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2010 }
   emergency_call_boxes: {title: Emergency Call Boxes, role: prop, prop_class: emergency_call_box, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2004 }

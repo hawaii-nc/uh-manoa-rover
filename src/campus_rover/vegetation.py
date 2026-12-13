@@ -19,6 +19,7 @@ from __future__ import annotations
 import functools
 import io
 import math
+import re
 
 import numpy as np
 
@@ -42,6 +43,38 @@ SPECIES = [
     (("pūhala", "puhala", "screwpine", "pandan", "hala"), "screwpine"),
     (("paperbark", "melaleuca", "eucalyptus", "ironwood", "norfolk"), "narrow"),
 ]
+# A plant that is not a tree: which of the four ground-cover shapes stands in for it.
+# `PLHABIT` on UH's plant layer says Shrub, GroundCover, Fern or Other, and the species
+# name is read first because the biggest single group, 235 of the 416 marked Other, is
+# ti -- a shape this module already draws. First match wins, as in SPECIES above.
+PLANT_SPECIES = [
+    (("fern", "palapalai", "kupukupu", "lauaʻe", "laua'e", "ʻamaʻu", "amau",
+      "laukahi", "ladder brake"), "fern"),
+    (("ti", "kī", "ki", "lāʻī", "la'i", "cordyline"), "ti"),
+    (("grass", "lily turf", "mondo", "ʻukiʻuki", "ukiuki", "sedge", "puʻukaʻa",
+      "puukaa", "makaloa", "liriope"), "grass"),
+]
+PLANT_HABITS = {"fern": "fern", "groundcover": "grass", "shrub": "bush", "other": "bush"}
+# How far a ground-cover prototype may be stretched to match a measured canopy. UH
+# records a few readings over 10 m: those are hedge rows and beds entered as one point,
+# and stretching one bush mesh that far would be inventing a shape the survey does not
+# describe. Such a plant is drawn at the top of this band and counted as clamped.
+PLANT_SCALE_BAND = (0.35, 3.0)
+
+
+def plant_kind(species: str | None, family: str | None = "", habit: str | None = "") -> str:
+    """Which ground-cover shape stands in for a plant UH did not record as a tree."""
+    name = (species or "").lower()
+    for words, kind in PLANT_SPECIES:
+        # Whole words only. These names are short -- "ti", "ki", "lai" -- and plain
+        # substring matching reads "Palapalai", a fern, as a ti plant.
+        if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", name) for w in words):
+            return kind
+    if "polypodiaceae" in (family or "").lower() or "fern" in (family or "").lower():
+        return "fern"
+    return PLANT_HABITS.get((habit or "").strip().lower().replace(" ", ""), "bush")
+
+
 # Prototype crown radii to snap to, so one mesh serves many trees. The spread of each
 # list is UH's own measurement: `CANOPY_DIAMETER_M` on the arboretum layer, halved, over
 # the 3414 trees that carry it, grouped by the archetype `archetype_for` picks. The old
@@ -533,7 +566,10 @@ SCAN_SCALE_BAND = (0.6, 1.4)
 
 
 def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
-                       library: dict | None = None) -> None:
+                       library: dict | None = None, radius: float | None = None) -> str:
+    """Place one ground-cover plant. With `radius` -- a canopy the survey measured -- the
+    prototype is scaled to that width instead of jittered; returns "measured", "clamped"
+    or "jittered" so the build can say which it did."""
     if library:
         from .assets import stand_ins, variants
 
@@ -544,11 +580,25 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
             asset = got[int(rng.integers(len(got)))]
             want = height / max(float(asset.size[2]), 1e-3)
             if SCAN_SCALE_BAND[0] <= want <= SCAN_SCALE_BAND[1]:
-                scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283), height)
-                return
+                # The scan carries the measured width too, when the survey gives one;
+                # `scaled_model` keeps it in proportion so it stays a plant.
+                scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283),
+                             height, radius)
+                return "scan_measured" if radius else "scan"
     key = (kind, lod, seed % 3)
     if key not in cache:
         cache[key] = shrub(kind, lod, seed % 3)
     rng = np.random.default_rng(seed)
-    s = rng.uniform(0.8, 1.35)
-    scene.place(cache[key], "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))
+    asset = cache[key]
+    how = "jittered"
+    if radius:
+        # The prototype is about a metre across; scale it so it is as wide as the survey
+        # measured, rather than at a random size near its drawn one.
+        own = max(float(asset.size[0]), float(asset.size[1])) / 2.0
+        want = float(radius) / max(own, 1e-3)
+        s = min(max(want, PLANT_SCALE_BAND[0]), PLANT_SCALE_BAND[1])
+        how = "measured" if s == want else "clamped"
+    else:
+        s = rng.uniform(0.8, 1.35)
+    scene.place(asset, "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))
+    return how
