@@ -17,6 +17,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 - Isaac Sim (the training target): `campus-rover fetch-assets --site uh_manoa && campus-rover fetch-pbr --site uh_manoa`, then `campus-rover build-isaac --site uh_manoa --out out/isaac --scenario class_change --time 2026-03-21T10:30`; the rover is `campus-rover build-rover --out out/isaac/rover_v5.usda --site uh_manoa` (see `docs/ISAAC.md`)
 - Reliable route (on time 90 runs in 100, crowd spread and the rover's own counts): `campus-rover reliable --site demo_campus --route B --time "Mon 11:10" --wait 10`
 - Rover vision models (Apache/MIT only, pinned by SHA-256, into `cache/models/`): `campus-rover fetch-models dfine_s rfdetr_nano`, then `campus-rover detect photo.jpg --mono` and, on the Jetson, `campus-rover bench-models` (see `docs/AUTONOMY.md`)
+- Drive a route (the main loop): `campus-rover drive --site demo_campus --route A --sim --time "Mon 09:20"` in the simulator; on the rover `--dry-run` (cameras, no Pi) or plain, with `--gnss /dev/ttyACM0` (see `docs/AUTONOMY.md`)
 - Unity export (labelled meshes + placements Unity dresses): `campus-rover build-unity --site uh_manoa --out out/unity_uh --scenario class_change`, then in Unity *Tools → Campus Rover → Import Export Folder…* (package in `unity/com.uhmanoa.campusrover`, see `docs/UNITY.md`)
 
 ## Map of the code
@@ -37,7 +38,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Unity | `unity_export.py` (geometry GLBs, placements, fallback models, classes, site frame) + `unity/com.uhmanoa.campusrover` (C# importer, Dress Map, randomizer); every placed thing is recorded with `Scene.record` in `world.py` / `agents.py` |
 | Buildings from plans | `twin/`: `sheets.py` (PDF to masks) -> `stack.py` (register floors) -> `place.py` (fit to footprint + lidar) -> `storeys.py` (floor heights) -> `facade.py` (surfaces) + `blend.py` (Blender) ; `terrain.py` (campus-wide lidar grid), `evidence.py` (what the photos establish), `pipeline.py` (tiers and QA), `report.py`, `preview.py`, per-building sheets in `sites/<site>/twin/<id>.yaml` |
 | What the photos say | `photos.py` (cache UH's building photos), readings recorded in `sites/<site>/buildings/<id>.yaml`: `corridors`, `wall`/`trim`/`glass`, `bay_m`, `window_ratio`, `ground_floor` |
-| Rover onboard (Jetson + Pi) | `rover/`: `cameras.py` (lens models, camera profiles, rectify to the fixed view, stereo), `models.py` (model registry), `detect.py`, `track.py`, `local_plan.py` (Ackermann arcs on a cost-to-go grid), `safety.py`, `link.py` (Jetson-Pi UDP, watchdog); `reliability.py` (percentile route choice, crowd counts); `docs/AUTONOMY.md` |
+| Rover onboard (Jetson + Pi) | `rover/`: `cameras.py` (lens models, camera profiles, rectify to the fixed view, stereo), `models.py` (model registry), `detect.py`, `track.py`, `local_plan.py` (Ackermann arcs on a cost-to-go grid), `safety.py`, `link.py` (Jetson-Pi UDP, watchdog), `localize.py` (T265 pose, GNSS), `route.py` (progress, lookahead), `perception.py` (frames to a percept), `autopilot.py` (one cycle), `drive.py` (the loop, the hardware, the stack from a site), `sim.py` (closed-loop test world); `reliability.py` (percentile route choice, crowd counts); `docs/AUTONOMY.md` |
 | Older flat export | `usd_export.py`, `viz.py` |
 
 Docs: `docs/TWIN.md` (buildings from UH's floor plans), `docs/ISAAC.md` (Isaac Sim workflow), `docs/UNITY.md` (Unity workflow), `docs/ROUTE_PHOTOS.md` (what UH's photos of the route show and what the model takes from them), `docs/SCOPE.md` (whole project), `docs/CAMPUS_3D_PLAN.md` (3D plan and progress), `docs/WORLD.md` (how the world is built, known limits).
@@ -60,6 +61,7 @@ Before generating any mesh, texture or attribute (building colours, door positio
 - Never turn "no evidence" into "no": a crossing's `curb_cut` is `True` only with evidence (a mapped ramp or a gap in the curb), otherwise `None` (unknown), and the planner only refuses `False`.
 - When there is no passable route, say why (`blockers`) and where; do not relax a limit or add a link to make one appear. Each assumption is named in `WalkParams` or `Limits`.
 - The camera is swapped in `sites/<site>/camera.yaml` (`profile:` and an optional `lens:` calibration); models and labels only ever see the fixed virtual view. Rover models must be Apache/MIT/BSD (`rover/models.py` `ALLOWED_LICENCES`; no Ultralytics/AGPL), and their weights stay in `cache/`.
+- The simulator's people are made up: `drive --sim` and `--dry-run` never write crowd counts; only real drives add to `sites/<site>/cache/crowd_counts.jsonl`.
 - Friction values in `physics.py` are placeholders until measured with the real rover; curb height (15 cm) is an assumption because the lidar cannot resolve it.
 - Close hairline gaps *before* removing blocked shapes, and erase blocked shapes from the raster: rasterising bleeds a cell, which would bridge a 0.3 m wall.
 

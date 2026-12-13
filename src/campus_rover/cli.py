@@ -979,6 +979,96 @@ def cmd_bench_models(args) -> int:  # pragma: no cover - timing, run on the rove
     return 0
 
 
+def cmd_drive(args) -> int:
+    """Drive a route: in the simulator (--sim), on the bench without the Pi (--dry-run), or
+    on the rover."""
+    import math
+
+    from .rover.drive import (
+        SimIO,
+        build_autopilot,
+        run,
+        sim_world_for,
+        tick_logger,
+        week_time_now,
+    )
+    from .rover.localize import Pose2D
+
+    site = load_site(args.site, args.sites_dir)
+    depart = WeekTime.parse(args.time) if args.time else week_time_now(site)
+    counts = None
+    if not args.sim and not args.dry_run:
+        counts = Path(args.counts) if args.counts else site.root / "cache" / "crowd_counts.jsonl"
+    try:
+        setup = build_autopilot(site, args.route, depart, counts_path=counts,
+                                clock_week=(lambda: depart) if args.sim else None)
+    except (NoRouteError, ValueError) as e:
+        print(f"no route: {e}", file=sys.stderr)
+        return 1
+    ap = setup.autopilot
+    if args.heading is not None:                 # compass bearing -> map angle
+        x, y = ap.route.xy[0]
+        ap.start_pose = Pose2D(x, y, math.radians(90.0 - args.heading))
+    print(f"{site.name} · route {args.route} · depart {depart} · "
+          f"{setup.plan.chosen.label} ({ap.route.length_m:.0f} m)")
+    for reason in setup.plan.reasons():
+        print(f"- {reason}")
+    log = args.log or str(Path("out") / "runs" / f"{site.name}_{args.route}_"
+                          f"{'sim' if args.sim else 'rover'}.jsonl")
+    on_tick = tick_logger(Path(log), echo=print, echo_every_s=args.echo_s)
+    if args.sim:
+        world = sim_world_for(setup, site, depart, seed=args.seed, crowd=not args.no_crowd,
+                              obstacle_at=args.obstacle_at)
+        print(f"simulator: {len(world.walkers)} people on the route's walkways, "
+              f"{len(world.boxes)} obstacle(s)\n")
+        last = run(ap, SimIO(world), max_s=args.max_s, on_tick=on_tick)
+        on_tick.close()
+        print(f"\n{last.state}: {last.reason}")
+        print(f"{world.t:.0f} s for {world.distance_m:.0f} m; closest to a person "
+              f"{world.min_person_gap_m:.2f} m; collision: {world.collided or 'none'}; "
+              f"new routes: {ap.replans}. Log: {log}")
+        return 0 if last.state == "arrived" else 2
+    return _drive_rover(args, site, setup, on_tick, log)  # pragma: no cover - hardware
+
+
+def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - hardware
+    from .dataset import CameraSpec
+    from .rover.detect import Detector
+    from .rover.drive import DEFAULT_PI, STATUS_PORT, GnssReader, RoverIO, T265Source, UdpLink, run
+    from .rover.perception import CameraPerception
+
+    cam_path = site.root / "camera.yaml"
+    camera = CameraSpec.load(cam_path if cam_path.exists() else None)
+    if camera.placeholder:
+        print("warning: camera.yaml still holds placeholder mount numbers", file=sys.stderr)
+    try:
+        detector = Detector.load(args.model, _models_dir(args))
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    source = T265Source(camera.mount_x_m, camera.mount_y_m, camera.yaw_deg,
+                        Path(args.wheel_config) if args.wheel_config else None)
+    link = None
+    if not args.dry_run:
+        host, _, port = (args.pi or f"{DEFAULT_PI[0]}:{DEFAULT_PI[1]}").partition(":")
+        link = UdpLink((host, int(port or DEFAULT_PI[1])), ("", args.listen or STATUS_PORT))
+    else:
+        setup.autopilot.params.require_status = False
+    gnss = GnssReader(args.gnss, site.crs) if args.gnss else None
+    io = RoverIO(source, CameraPerception(camera, detector), link, gnss)
+    try:
+        last = run(setup.autopilot, io, max_s=args.max_s, on_tick=on_tick)
+    finally:
+        on_tick.close()
+        source.close()
+        if gnss is not None:
+            gnss.close()
+        if link is not None:
+            link.close()
+    print(f"\n{last.state}: {last.reason}. Log: {log}")
+    return 0 if last.state == "arrived" else 2
+
+
 def cmd_detect(args) -> int:
     """Run the detector on image files and print what it finds (and draw it with --out)."""
     import numpy as np
@@ -1070,6 +1160,36 @@ def build_parser() -> argparse.ArgumentParser:
                     help="feed black and white, as the T265 sees")
     dt.add_argument("--out", help="folder for copies with the boxes drawn")
     dt.set_defaults(func=cmd_detect)
+
+    dr = sub.add_parser("drive", help="drive a route: --sim (simulator), --dry-run (bench, "
+                        "no Pi), or on the rover")
+    dr.add_argument("--site", required=True)
+    dr.add_argument("--route", required=True)
+    dr.add_argument("--time", help="week time to plan for, e.g. 'Mon 09:20' (default: now, "
+                    "in the site's time zone)")
+    dr.add_argument("--sim", action="store_true", help="drive in the simulator")
+    dr.add_argument("--seed", type=int, default=0, help="simulator: which crowd")
+    dr.add_argument("--no-crowd", action="store_true", help="simulator: no people")
+    dr.add_argument("--obstacle-at", type=float,
+                    help="simulator: a bench-sized box on the route this share of the way")
+    dr.add_argument("--dry-run", action="store_true",
+                    help="rover cameras and planning, but send nothing to the Pi")
+    dr.add_argument("--pi", help="the Pi's address host:port (default 192.168.50.2:9100)")
+    dr.add_argument("--listen", type=int, help="UDP port for the Pi's status (default 9101)")
+    dr.add_argument("--gnss", help="serial port of the GNSS receiver, e.g. /dev/ttyACM0")
+    dr.add_argument("--wheel-config", help="the T265's wheel-odometry calibration JSON")
+    dr.add_argument("--heading", type=float,
+                    help="compass bearing the rover faces at the start (default: along the "
+                    "first walkway)")
+    dr.add_argument("--model", default="dfine_s")
+    dr.add_argument("--dir", help=MODELS_DIR_HELP)
+    dr.add_argument("--counts", help="where crowd counts go (default "
+                    "sites/<site>/cache/crowd_counts.jsonl; never written in --sim or "
+                    "--dry-run)")
+    dr.add_argument("--log", help="run log, one JSON line per cycle (default out/runs/...)")
+    dr.add_argument("--max-s", type=float, help="stop after this many seconds")
+    dr.add_argument("--echo-s", type=float, default=30.0, help="seconds between progress lines")
+    dr.set_defaults(func=cmd_drive)
 
     imp = sub.add_parser("import-osm", help="download the site's walkway graph from OSM")
     imp.add_argument("--site", required=True)

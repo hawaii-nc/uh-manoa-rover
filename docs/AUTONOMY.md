@@ -16,7 +16,8 @@ Decisions behind it (owner, 2026-12-13):
 | Position | Add a GNSS receiver (u-blox M10 class) to correct the T265's drift |
 | Training | On the owner's own RTX GPU |
 
-Nothing here has run on the rover yet. Numbers marked *estimate* are to be measured on the
+Nothing here has run on the rover yet; the whole loop has run in a simple simulator
+(section 7). Numbers marked *estimate* are to be measured on the
 Jetson (see [Measuring on the Jetson](#measuring-on-the-jetson)).
 
 ---
@@ -175,7 +176,7 @@ campus-rover bench-models dfine_s rfdetr_nano
 **Ground and obstacles** (`local_plan.LocalGrid`).
 - Stereo points mark a cell blocked where they stand more than 10 cm above the lowest ground within 20 cm. That catches a 15 cm curb but not a 1:12 ramp.
 - Overhangs above 1.8 m and points past 4 m are ignored.
-- Traversability labels (blocked / conditional / traversable, the same classes as `traversal.py`) mark cells blocked or costly. **No segmentation model exists yet**: it is to be trained on `build-dataset` output (section 8).
+- Traversability labels (blocked / conditional / traversable, the same classes as `traversal.py`) mark cells blocked or costly. **No segmentation model exists yet**: it is to be trained on `build-dataset` output (section 9).
 
 ## 5. Choosing the route that arrives on time
 
@@ -259,21 +260,104 @@ from the rover calibrate them; `describe()` prints them under every answer.
 - **Watchdog.** `Watchdog` stops on its own 0.25 s after the last good command.
 - **Steering geometry.** `ackermann_angles` turns the planner's steering angle into the two servos' angles about one turn centre.
 
-## 7. Where the rover is (designed, not yet written)
+## 7. The main loop
 
-- **T265 pose.** The T265's VIO gives a smooth local pose but drifts over hundreds of metres. Feed it the wheel odometry from the Pi (the T265 accepts it through librealsense's wheel-odometry input), which cuts drift on long straight walkways.
-- **GNSS.** A u-blox M10-class receiver on the Jetson gives a few metres of absolute position in the open, and worse next to buildings and under monkeypod canopies. Use it as a weak correction, not as truth.
-- **Fusion.** An EKF fuses VIO + wheels + GNSS. The result is then matched to the surveyed walkway network (`walknet.py`): the rover is on a walkway, so a 3 m GNSS error across a 4 m walkway is resolved by the map.
-- `robot_localization` (ROS 2) does the EKF if the stack moves to ROS; otherwise a small EKF in Python is enough at 20 Hz.
+`campus-rover drive` (`rover/drive.py`, `rover/autopilot.py`). One thread on the Jetson runs one
+cycle every 0.1 s:
 
-## 8. What is not done yet
+```
+percept = perception(newest T265 frame pair)        # rectify, detect, track, stereo
+tick    = autopilot.step(percept, now, pi_status, gnss_fix)
+send(tick.command)                                  # UDP to the Pi
+```
 
-- **The main loop on the Jetson.** Camera → rectify → detect/track → grid → choose → supervise → link. Each piece exists and is tested; the loop that runs them on the T265's frames, and its timing, is next.
-- **The Pi side.** The RobStride CAN driver, the PCA9685 servo output and the e-stop/bumper inputs around `link.Watchdog`. The BUILD_GUIDE still describes the Pi with webcams; update its wiring for the Jetson, the T265, the GNSS and the 48 V to 19 V regulator.
-- **Localization** (section 7).
-- **Segmentation for traversability.** Train on `build-dataset` frames on the RTX GPU, in mono, at the 640×480 view. Choose an Apache/MIT architecture and check the weights' licence as well as the code's (SegFormer's, for one, is non-commercial).
+**What happens in one cycle** (`Autopilot.step`):
+
+1. **The Pi's word first.**
+   - A bumper ends the run: the rover touched something it did not see, and a person should look before it drives again.
+   - The e-stop halts it; 3 s after release it drives on.
+   - No status from the Pi for 1 s means stop: without it the e-stop state and the speed are unknown.
+2. **Where am I.** The T265 pose through the localizer (section 8). From that comes how far along the route the rover is, and the point 3 m further on to steer for. More than 8 m off the route means the *position* is wrong, not the route: stop and say so.
+3. **What is around.**
+   - **Grid.** A local grid from this frame's stereo points.
+   - **Obstacles.** Obstacles seen in the last 4 s are kept in the T265's frame, so they stay put while the rover turns away from them.
+   - **People.** They come from the tracker. Their pixels are masked out of the stereo points, because they move and would leave trails of blocked cells. People are also remembered for 2.5 s at their last velocity, because the camera sees 100° ahead and someone passing alongside is out of view just when closest. The simulator showed why: without this memory the rover sped up past people it could no longer see, within 0.1 m of them.
+4. **Arc, speed, limits** (section 6). The rover also slows down in time to stop at the end of the route.
+5. **Blocked.**
+   - No arc fits: wait.
+   - Still blocked after 8 s, or 30 s without a metre of progress along the route: close that walkway for this run and plan again from the node behind.
+   - No route left, or a sixth new route needed: stop and say why.
+6. **Counting.** People standing on the walkway being driven (between its ends, at most 3 m to the side) are counted once each. When the rover leaves the walkway, the number goes to `sites/<site>/cache/crowd_counts.jsonl` for the reliable planner (section 5). Someone seen ahead on the next walkway counts there, not here.
+
+**States** (`Tick.state`, in the run log):
+
+| State | Meaning |
+|---|---|
+| `starting` | no camera frame or no Pi status yet |
+| `driving` | moving; any limits named in the reason |
+| `waiting` | blocked: stopped, and for how long |
+| `halted` | e-stop, bumper or a silent Pi |
+| `lost` | the position is too far from the route |
+| `stuck` | no way on; the reason says why and where |
+| `arrived` | at the goal |
+
+Every cycle writes one JSON line to `out/runs/` (the default log path): state, reason, speed,
+steering, pose, progress, people, clear distance and timings. No images.
+
+**How to run it:**
+
+```bash
+campus-rover drive --site demo_campus --route A --sim --time "Mon 09:20" --obstacle-at 0.3
+campus-rover drive --site uh_manoa --route A --dry-run
+campus-rover drive --site uh_manoa --route A --gnss /dev/ttyACM0
+```
+
+- **Simulator.** `--sim` runs on simulated time with `rover/sim.py`.
+  - The rover is a kinematic bicycle behind the same watchdog the Pi runs.
+  - Obstacles are boxes seen as stereo points within 4 m and 100°.
+  - People walk the route's walkways at the crowd model's density for that time. They wait for the rover rather than walk into it, but do not dodge.
+  - It has no slopes, walkway edges or lighting, and its odometry is perfect: it tests the loop and the planner's logic, not perception.
+- **Bench run.** `--dry-run` runs the real cameras and planning on the rover and sends nothing to the Pi.
+- **On the rover.** Plain `drive` adds the Pi link and, with `--gnss`, the receiver.
+- **Crowd counts.** Only real drives add counts, never `--sim` or `--dry-run`: the simulator's people are made up.
+
+**Simulated drives on `demo_campus`** (seed noted; route A takes the south path at a class change):
+
+| Route, time, seed | Box on the route | People | Time | Distance | Closest to a person | Collisions | New routes |
+|---|---|---|---|---|---|---|---|
+| A, Mon 09:20, seed 1 | at 30 % | 34 | 550 s | 640 m | 0.44 m | none | 0 |
+| A, Mon 09:22, seed 7 | at 60 % | 54 | 549 s | 641 m | 0.51 m | none | 0 |
+
+Each takes 2-3 minutes of computing on this container, about 25-30 ms per cycle. A cycle
+on the Jetson also includes the detector and stereo, so time it there (`ms` in the run log).
+
+## 8. Where the rover is
+
+`rover/localize.py`.
+
+- **T265 pose.** The T265's visual-inertial tracking gives a smooth pose that drifts over hundreds of metres.
+  - `t265_rover_pose` turns its axes (x right, y up, z backwards) into a ground pose and moves it from the camera to the rear axle using the mount in `camera.yaml`.
+  - With `--wheel-config` (the T265's wheel-odometry calibration JSON), the Pi's wheel speed is fed to the T265, which cuts drift on long straight walkways.
+- **GNSS.** A u-blox receiver on USB sends NMEA. `parse_gga` checks each sentence and reads the fix, and `pyproj` puts it in the site's coordinates.
+  - Error is taken as HDOP × 2 m (assumption).
+  - Next to buildings and under monkeypod canopies it is worse than HDOP says.
+- **Fusion.** `Localizer` keeps the shift and turn from the T265's frame to the map as a 3-number Kalman filter.
+  - **Start.** It begins where the rover was put down: the route's first node, facing along the first walkway, or `--heading` (compass degrees).
+  - **Drift.** Its uncertainty grows with distance driven: 2 % of distance and 2° per 100 m, assumptions until measured.
+  - **Fixes.** Each GNSS fix pulls it back. A fix outside the 99.9 % region is refused, such as a reflection off a building. Five refused in a row mean the filter is the one that is wrong, and it reopens.
+- **Map matching** is not done yet. Snapping to the surveyed walkway network (`walknet.py`) would settle the across-walkway error a few metres of GNSS leave.
+
+## 9. What is not done yet
+
+- **The Pi side.**
+  - The program around `link.Watchdog`: RobStride velocity commands over SocketCAN, PCA9685 servo pulses from `ackermann_angles`, e-stop and bumper inputs, status back.
+  - The BUILD_GUIDE still describes the Pi with webcams. Update its wiring for the Jetson, the T265, the GNSS and the 48 V to 19 V regulator.
+- **Untried on the hardware.** `T265Source`, `GnssReader` and `RoverIO` are written against librealsense's and pyserial's interfaces but have not run on the hardware. The T265 wheel-odometry direction in particular needs checking on the rover.
+- **Map matching** (section 8).
+- **Segmentation for traversability.** Train on `build-dataset` frames on the RTX GPU, in mono, at the 640×480 view, so walkway edges, lawn and planters enter the grid (`Percept.ground`). Choose an Apache/MIT architecture and check the weights' licence as well as the code's (SegFormer's, for one, is non-commercial).
 - **Fine-tuning the detector on mono frames** from the rover and from the sim, with campus chickens and cats.
-- **Calibration.** The camera mount, the T265 unit's own lens numbers, the reaction time in `SafetyLimits` and the friction values in `physics.py` are all placeholders.
+- **Calibration.** The camera mount, the T265 unit's own lens numbers, the reaction time in `SafetyLimits`, the localizer's drift numbers and the friction values in `physics.py` are all placeholders.
+- **Tuning.** The planner weights should be tuned in Isaac Sim with the `class_change` crowd, which has walkway edges, slopes and real camera frames.
 
 ## Measuring on the Jetson
 

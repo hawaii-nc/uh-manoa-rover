@@ -13,4 +13,10 @@ Modules:
 - `local_plan`: pick a steering arc and speed for a car-steered rover
 - `safety`: the limits no plan may break (stopping distance, people, stale data)
 - `link`: the Jetson-to-Pi command packets and the Pi's watchdog
+- `localize`: the T265's pose on the ground, GNSS, and the filter holding them to the map
+- `route`: progress along the planned route and the point to steer for
+- `perception`: one camera frame pair to a `Percept` (detect, track, stereo)
+- `autopilot`: one cycle, from a percept to the command for the Pi
+- `drive`: the main loop, the hardware it talks to, and the whole stack built from a site
+- `sim`: a small closed-loop world to drive the autopilot in
 """

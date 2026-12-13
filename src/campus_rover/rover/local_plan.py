@@ -346,14 +346,20 @@ def choose(grid: LocalGrid, goal_xy: tuple[float, float], people: list[Person] =
                 worst_reason = "a person is in the way"
                 continue
             end = path[-1]
-            mid = end[:2] + ref * np.array([math.cos(end[2]), math.sin(end[2])])
+            # progress: the closest the arc gets to the goal (so a fast arc that would carry
+            # past the lookahead point is not marked down for it; the point moves on anyway)
+            mids = path[:, :2] + ref * np.stack([np.cos(path[:, 2]), np.sin(path[:, 2])], 1)
             if use_ctg:
-                ie, je, ine = grid.index(mid)
-                d1 = float(ctg[ie, je]) if ine else float(np.hypot(*(goal - mid))) + c0
+                ie, je, ine = grid.index(mids)
+                d_on = np.where(ine, ctg[ie, je], np.hypot(*(goal - mids).T) + c0)
+                d1 = float(d_on.min())
                 progress = (d0 - d1) / reach if math.isfinite(d1) else -1.0
             else:
-                progress = (d0 - float(np.hypot(*(goal - mid)))) / reach
-            bearing = math.atan2(goal[1] - end[1], goal[0] - end[0])
+                progress = (d0 - float(np.hypot(*(goal - mids).T).min())) / reach
+            reached = float(np.hypot(*(goal - mids).T).min()) < 0.5
+            # facing the goal at the end; an arc that reaches it should face on the way it came
+            bearing = (math.atan2(goal[1], goal[0]) if reached
+                       else math.atan2(goal[1] - end[1], goal[0] - end[0]))
             heading_err = abs(math.atan2(math.sin(bearing - end[2]), math.cos(bearing - end[2])))
             score = (params.w_progress * progress - params.w_heading * heading_err / math.pi
                      - params.w_cost * cell_cost - params.w_people * people_cost

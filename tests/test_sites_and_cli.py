@@ -160,11 +160,13 @@ def test_every_third_party_import_is_a_declared_dependency():
     supplies = {"cv2": "opencv-python-headless", "skimage": "scikit-image",
                 "PIL": "pillow", "yaml": "pyyaml", "fitz": "pymupdf",
                 "pxr": "usd-core", "mapbox_earcut": "mapbox-earcut",
-                "mpl_toolkits": "matplotlib"}
+                "mpl_toolkits": "matplotlib", "serial": "pyserial"}
     # `bpy`, `bmesh` and `mathutils` ship inside Blender, which `fetch-people` and the
     # twin's Blender stages ask the user to install themselves (see CLAUDE.md); numpy
-    # comes with every extra that needs it.
-    exempt = {"campus_rover", "bpy", "bmesh", "mathutils", "numpy"}
+    # comes with every extra that needs it. `pyrealsense2` for the T265 must be built from
+    # librealsense 2.53.1 on the rover (the PyPI wheels are later releases without the T265;
+    # docs/AUTONOMY.md), so no extra can name it.
+    exempt = {"campus_rover", "bpy", "bmesh", "mathutils", "numpy", "pyrealsense2"}
 
     src = root / "src" / "campus_rover"
     missing = {}
