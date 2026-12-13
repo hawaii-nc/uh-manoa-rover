@@ -129,6 +129,14 @@ layers:
     url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2006
 
   # --- vehicles (cars/carts in sim) ----------------------------------------------
-  visitor_parking:      {title: Visitor Parking Stalls, role: vehicle_spawn, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3007 }
-  accessible_parking:   {title: Accessible Parking Stalls, role: vehicle_spawn, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/7001 }
-  parking_structures:   {title: Zone 20 Parking Structures, role: vehicle_spawn, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3009 }
+  # UH maps every permit stall on campus, not just the visitor ones: 2469 of them, each
+  # with its zone. They are where the parked cars go.
+  permit_parking:       {title: Parking Permit Zones, role: vehicle_spawn, prop_class: car_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3002 }
+  hui_car_share:        {title: Hui Car Share, role: vehicle_spawn, prop_class: car_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/13003 }
+  # Moped and motorcycle bays. No CC0 moped model exists (checked Poly Haven's 522), so
+  # these are carried as data and counted, and nothing is drawn in them yet.
+  moped_parking:        {title: Moped/Motorcycle Parking, role: vehicle_spawn, prop_class: moped_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3001 }
+  visitor_moped:        {title: Visitor Moped/Motorcycle Parking, role: vehicle_spawn, prop_class: moped_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3006 }
+  visitor_parking:      {title: Visitor Parking Stalls, role: vehicle_spawn, prop_class: car_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3007 }
+  accessible_parking:   {title: Accessible Parking Stalls, role: vehicle_spawn, prop_class: car_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/7001 }
+  parking_structures:   {title: Zone 20 Parking Structures, role: vehicle_spawn, prop_class: car_stall, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/3009 }

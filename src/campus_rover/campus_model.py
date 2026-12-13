@@ -297,7 +297,9 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
                 "prop": spec.prop_class or spec.key,
                 "accessible_entrance": spec.prop_class or "entrance",
                 "gcp": "gcp",
-                "vehicle_spawn": "vehicle_spawn",
+                # `prop_class` names what parks here: a car stall and a moped bay are
+                # both spawns, but only one of them is a car.
+                "vehicle_spawn": spec.prop_class or "vehicle_spawn",
             }[spec.role]
             extra = {}
             if spec.role in ("tree", "plant"):

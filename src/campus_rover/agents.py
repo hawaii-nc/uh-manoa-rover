@@ -514,7 +514,15 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     for stall in model.vehicle_spawns if model else []:
         x, y = stall.xy
-        if inside(x, y) and rng.random() < scenario.parked_share:
+        if not inside(x, y):
+            continue
+        if stall.cls == "moped_stall":
+            # UH maps 48 moped and motorcycle bays. Nothing free models a moped -- Poly
+            # Haven has none in its 522 -- so the bay is counted and left empty rather
+            # than filled with a guess at the shape of one.
+            counts["moped_stall_empty"] = counts.get("moped_stall_empty", 0) + 1
+            continue
+        if rng.random() < scenario.parked_share:
             car(x, y, road_heading(x, y) + math.pi / 2)
             counts["car"] += 1
     for seg in roads:
