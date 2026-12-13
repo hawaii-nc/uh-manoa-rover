@@ -662,14 +662,21 @@ def massing_building(steps: list, footprint, cfg: dict, materials: dict,
     base = grade - 0.35
     storey = cfg["heights"].get("tier_b_floor_m", 3.8)
     parapet = cfg["heights"].get("parapet_m", 0.9) * 0.7
-    for region, top in steps:
+    # A door belongs to one volume: the step whose wall it stands closest to. Handing
+    # the whole list to every step would cut the same mapped door into each of them.
+    mine: dict[int, list] = {}
+    for d in doors:
+        here = Point(d["x"], d["y"])
+        mine.setdefault(min(range(len(steps)),
+                            key=lambda i: steps[i][0].distance(here)), []).append(d)
+    for idx, (region, top) in enumerate(steps):
         floors = max(1, int(round((top - grade) / storey)))
         pitch = (top - grade) / floors
         for k in range(floors):
             z0 = grade + k * pitch
             wall(spec, region, base if k == 0 else z0 - 0.35, z0, z0 + pitch,
                  cfg, materials, GROUND_WALL if k == 0 else WALL,
-                 doors=doors if k == 0 else ())
+                 doors=mine.get(idx, ()) if k == 0 else ())
         deck = region.buffer(-0.3, join_style=2)
         spec.flat(ROOF, materials[ROOF], deck, top + 0.02, uv=roof_uv)
         spec.prism(PARAPET, materials[PARAPET], region.difference(deck), top, top + parapet)

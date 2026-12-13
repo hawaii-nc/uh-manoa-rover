@@ -1156,3 +1156,23 @@ def test_a_door_the_facade_could_not_place_is_reported_as_not_placed():
     spec = facade.massing_building([(region, 12.0)], region, DEFAULTS, names(), 0.0,
                                    doors=[{"x": 15.0, "y": -40.0, "angle": 0.0}])
     assert not spec.notes.get("doors_placed")
+
+
+def test_a_mapped_door_is_cut_into_one_volume_not_every_step():
+    """Lidar massing is several stepped volumes. Handing the door list to each of them
+    cut the same surveyed door into all of them: UH's four doors on Business
+    Administration came back as ten."""
+    low, high = box(0, 0, 30, 18), box(30, 0, 50, 18)
+    spec = facade.massing_building([(low, 8.0), (high, 16.0)], low.union(high),
+                                   DEFAULTS, names(), 0.0,
+                                   doors=[{"x": 15.0, "y": 0.0, "angle": 0.0}])
+    assert spec.notes["doors_placed"] == 1, "one mapped door, one opening"
+
+
+def test_each_door_lands_on_the_volume_it_stands_against():
+    low, high = box(0, 0, 30, 18), box(30, 0, 50, 18)
+    spec = facade.massing_building([(low, 8.0), (high, 16.0)], low.union(high),
+                                   DEFAULTS, names(), 0.0,
+                                   doors=[{"x": 15.0, "y": 0.0, "angle": 0.0},
+                                          {"x": 40.0, "y": 0.0, "angle": 0.0}])
+    assert spec.notes["doors_placed"] == 2
