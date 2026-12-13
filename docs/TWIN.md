@@ -21,7 +21,7 @@ its plans and the layouts fitted from them are not passed on.
 | Stage | Module | What it does |
 |---|---|---|
 | 1 plans | `sheets.py` | Each PDF page to three masks at 0.3 ft/px: `plate` (anything drawn), `line` (dark line work), `non` (the light grey NON fill: corridors, lobbies, open areas). Reads the page label for its level, the north arrow for rotation, and the match lines that join sheet parts. 208 of 293 pages carry `/Rotate 90`, so coordinates go through the page's rotation matrix. |
-| 2 register | `stack.py` | Stacks the floors on each other by FFT cross-correlation, re-ranking candidates by how much plate they share, and joins the parts of a split floor at their match line. |
+| 2 register | `stack.py` | Stacks the floors on each other by FFT cross-correlation, re-ranking candidates by how much plate they share, and joins the parts of a split floor at their match line. A part that lands on top of the ones already placed instead of beside them is handed to stage 3 to position by footprint (see Known limits). |
 | 3 georef | `place.py` | Fits the stack onto the building's mapped footprint: a rotation sweep bounded by the north arrow, Nelder-Mead on IoU, then a tie-break and a final nudge against the lidar. The nudge may not give up more than `snap_max_fit_loss` of footprint overlap (see Known limits). |
 | 4 heights | `storeys.py` | Grade from a ring *outside* the footprint, because the ground under a building is interpolated. Each floor's roof from the lidar over the part of it nothing covers, so a penthouse and a main roof end up at their own heights. |
 | 5 build | `facade.py` + `blend.py` | Surfaces, then Blender: solidify, weld, sharp edges by angle, a 10 mm bevel on the edges a camera catches, Principled materials, GLB out. |
@@ -97,6 +97,16 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
 
 ## Known limits
 
+- **A sheet part can join on top of its neighbour.** The parts of one level are
+  different sheets of the same floor, so they tile — they meet at the match line and
+  barely overlap. When `match_line_offset` reads the wrong line it returns a near-zero
+  offset rather than failing, and the part lands on the one before it. Biomedical
+  Sciences had six parts at level 1 whose centroids were all within 7 ft of each other,
+  77% overlap, so its plan covered 15% of its footprint and read as a bad fit rather
+  than a bad stack. A part covering the ones already kept by more than
+  `max_part_overlap` is now placed by footprint instead, like any part with no match
+  line. The offset itself is not fixed: a building with several such parts can still
+  end up on lidar massing, and will say so.
 - **The lidar nudge is held to the footprint.** Stage 3 ends by sliding the placed plan
   onto the lidar's building cells, because mapped footprints drift. That mask is every
   cell over 2.5 m, so it also holds the neighbours and the tree canopy, and chasing it
