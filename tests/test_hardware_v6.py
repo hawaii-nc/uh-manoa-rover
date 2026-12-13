@@ -66,17 +66,21 @@ def test_checks_pass():
     assert pods["inside_bumper_line_x"] <= 372
 
 
-def _stl_box(path):
+def _stl_box_and_volume(path):
+    """Box size (mm) and enclosed volume (cm3) of a binary STL."""
     data = path.read_bytes()
     (n,) = struct.unpack_from("<I", data, 80)
     assert len(data) == 84 + 50 * n and n > 0
     lo, hi = [float("inf")] * 3, [float("-inf")] * 3
+    vol = 0.0
     for i in range(n):
         v = struct.unpack_from("<12f", data, 84 + 50 * i)[3:]
         for k in range(3):
             c = v[k::3]
             lo[k], hi[k] = min(lo[k], *c), max(hi[k], *c)
-    return [h - lo_ for lo_, h in zip(lo, hi, strict=True)]
+        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = v[0:3], v[3:6], v[6:9]
+        vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6
+    return [h - lo_ for lo_, h in zip(lo, hi, strict=True)], vol / 1000
 
 
 def test_print_files_match_the_table(parts):
@@ -85,9 +89,34 @@ def test_print_files_match_the_table(parts):
     assert {t["part"] for t in table} == printed_v6
     for t in table:
         assert (V6 / "print" / f"{t['part']}.3mf").stat().st_size > 0
-        size = _stl_box(V6 / "print" / f"{t['part']}.stl")
+        size, vol = _stl_box_and_volume(V6 / "print" / f"{t['part']}.stl")
         assert size == pytest.approx(t["size_mm"], abs=0.6)
+        # the print file is the part as modelled now (a hood file fills a 1.5 cm3 inner pocket)
+        assert vol == pytest.approx(parts[t["part"]]["vol_cm3"], rel=0.01)
         assert t["fits_256_bed"] and all(s <= 256 for s in size)
+
+
+def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate():
+    table = {t["part"]: t for t in json.loads((V6 / "print" / "print_parts.json").read_text())}
+    report = json.loads((V6 / "print" / "slice_report.json").read_text())
+    rows = {r["part"]: r for r in report["parts"]}
+    assert set(rows) == set(table)
+    for name, r in rows.items():
+        assert r["part_g"] + r["support_g"] == pytest.approx(r["filament_g"], abs=0.2)
+        assert table[name]["est_g"] == pytest.approx(r["part_g"], rel=0.2)
+    total = sum(r["filament_g"] for r in rows.values())
+    assert report["total"]["filament_g"] == pytest.approx(total, abs=0.5)
+
+
+def test_slice_reader_counts_support_and_skips_retracts(tmp_path):
+    g = tmp_path / "x.gcode"
+    g.write_text(";TYPE:Perimeter\nG1 X1 Y1 E10\nG1 E-0.8\nG1 E0.8\n;TYPE:Support material\n"
+                 "G1 X2 Y2 E5\n; total filament used [g] = 0.36\n"
+                 "; estimated printing time (normal mode) = 1d 2h 30m 0s\n")
+    r = _load("slice_v6").read_gcode(str(g))
+    per_mm = 3.14159265 * 0.875 ** 2 * 1.27 / 1000
+    assert r["support_g"] == pytest.approx(5 * per_mm, abs=0.05)
+    assert r["hours"] == 26.5
 
 
 def test_freecad_reader_rewrites_huge_fixed_point_numbers():

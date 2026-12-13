@@ -98,6 +98,55 @@ def main(out):
     print("wrote", out)
 
 
+# ---------------------------------------------------------------- does depth cover the path the rover drives into?
+PATH_HALF_W = 0.357          # half the rover's overall width (m), checks.json overall_mm
+MIN_Z = 0.52                 # ASSUMED depth camera minimum distance (D455 class at 848 x 480), m
+CRUISE = 1.2                 # m/s (rover_v5 BUILD_GUIDE)
+LATENCY = 0.3                # s from seeing to braking, ASSUMED
+
+
+def corner_at(side, yaw):
+    a = math.radians(side * yaw)
+    return D.CX + D.CORNER_FACE_R * math.cos(a), side * D.CY + D.CORNER_FACE_R * math.sin(a)
+
+
+def path_covered(yaw, ahead, hfov=None, step=0.005):
+    """Share of the rover's path width that a depth camera sees, `ahead` m in front of the bumper."""
+    hfov = hfov or FIELD["depth_h"]
+    x = D.BUMPER_X / 1000 + ahead
+    n = ok = 0
+    y = -PATH_HALF_W
+    while y <= PATH_HALF_W + 1e-9:
+        n += 1
+        for side in (1, -1):
+            cx, cy = (c / 1000 for c in corner_at(side, yaw))
+            bearing = math.degrees(math.atan2(y - cy, x - cx)) - side * yaw
+            dist = math.hypot(x - cx, y - cy)
+            if abs(bearing) <= hfov / 2 and dist * math.cos(math.radians(bearing)) >= MIN_Z:
+                ok += 1
+                break
+        y += step
+    return ok / n
+
+
+def stop_distance(decel):
+    return CRUISE * LATENCY + CRUISE ** 2 / (2 * decel)
+
+
+def path_table(yaws=(45, 40, 35, 30)):
+    print(f"stopping from {CRUISE} m/s with {LATENCY} s to react: {stop_distance(1.0):.2f} m at 1 m/s2, "
+          f"{stop_distance(0.5):.2f} m at 0.5 m/s2 (past the bumper)")
+    print("aim  | path width with depth at 0.5 / 1.0 / 1.5 / 2.0 / 3.0 m ahead | fully covered from | outer edge")
+    for yaw in yaws:
+        shares = [path_covered(yaw, d) for d in (0.5, 1.0, 1.5, 2.0, 3.0)]
+        full = next((d / 100 for d in range(0, 1001, 5) if path_covered(yaw, d / 100) >= 0.999), None)
+        print(f"{yaw:>3}° | " + " / ".join(f"{s:4.0%}" for s in shares)
+              + f" | {f'{full:.2f} m' if full is not None else 'never (10 m)':>12} | ±{yaw + FIELD['depth_h'] / 2:.1f}°")
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "images",
-                                                             "v6_camera_coverage.png"))
+    if "--table" in sys.argv:
+        path_table()
+    else:
+        main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "images",
+                                                                 "v6_camera_coverage.png"))

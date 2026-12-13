@@ -19,15 +19,19 @@ Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit
 | Path | What |
 |---|---|
 | `model/campus_rover_v6.FCStd` | The whole rover: 229 parts in 7 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
-| `print/` | Print files for the parts that are new or changed in v6: STL and 3MF, already in print orientation. `print_parts.json` lists each part's size, bed fit and mass |
+| `print/` | Print files for the parts that are new or changed in v6: STL and 3MF, already in print orientation. `print_parts.json` lists each part's size, bed fit and mass; `slice_report.json` the slicer's filament, support and time |
 | `parts.json` | Every part: group, printed or bought, size and position, and whether it is new in v6 |
 | `checks.json` | Results of the checks: overlaps, lid swing, camera views, overall size |
+| `assembly_checks.json` | Can it be put together: tool reach, camera insertion, bolt grip, clearances, USB cable runs |
+| `REVIEW.md` | Design review: what holds up, what should change, and how much work it is to print and build |
 | `images/` | Renders, camera coverage, wiring diagram (`wiring_v6.svg` / `.png`) |
 | `BUILD_GUIDE.md` | The build guide |
 | `cad/design_v6.py` | The v6 parts, set by parameters: camera pods, T265 pod, Jetson strips. Every number says where it came from; `ASSUMED` marks the ones nobody has measured yet |
 | `cad/assemble_v6.py` | Builds v6 from a named model (the FreeCAD file, or the v5.1 STEP it was first made from). Runs the checks, writes the STEP, `parts.json` and meshes |
 | `cad/to_freecad.py` | Writes the FreeCAD file from `assemble_v6.py`'s output |
 | `cad/make_files_v6.py` | Print files (STL + 3MF) in print orientation |
+| `cad/assembly_checks_v6.py` | The assembly checks (`assembly_checks.json`) |
+| `cad/slice_v6.py`, `cad/slice_petg.ini` | Slices the print files with PrusaSlicer's command line (`print/slice_report.json`) |
 | `cad/review_v6.py`, `cad/review/index.html` | The design-review page: a 3D viewer in the browser with part groups, the lid, camera views and the checks |
 | `cad/renders_v6.py`, `cad/coverage_v6.py`, `cad/wiring_v6.py` | Renders, camera coverage plot, wiring diagram |
 | `cad/fcstd.py`, `cad/step_names.py` | Read a FreeCAD file or a named STEP without FreeCAD |
@@ -94,6 +98,16 @@ You need Python 3.10 or newer, and FreeCAD for step 3. Run the commands from `ha
 
    ```bash
    python cad/make_files_v6.py --dest print
+   ```
+
+   Then the assembly checks and, with PrusaSlicer installed, the slicer report:
+
+   ```bash
+   python cad/assembly_checks_v6.py
+   ```
+
+   ```bash
+   python cad/slice_v6.py
    ```
 
 5. The review page (then open `http://localhost:8000`):

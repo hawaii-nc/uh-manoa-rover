@@ -111,7 +111,9 @@ def main():
         stl = os.path.join(a.dest, m["name"] + ".stl")
         export_stl(s, stl, tolerance=0.02, angular_tolerance=0.1)
         three_mf = write_3mf(s, os.path.join(a.dest, m["name"] + ".3mf"))
-        grams = s.volume / 1000 * 1.27 * 0.6           # PETG, ~60 % of solid with 4 walls + infill (rough)
+        # PETG at 4 walls + 20 % infill. These parts are mostly walls, so they print almost solid: the slicer
+        # (slice_v6.py) puts them at 0.81 to 0.96 of solid. Support comes on top: see print/slice_report.json.
+        grams = s.volume / 1000 * 1.27 * 0.9
         rows.append({"part": m["name"], "size_mm": [round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1)],
                      "fits_220_bed": fits["220"] is not None, "fits_256_bed": fits["256"] is not None,
                      "est_g": round(grams), "3mf": three_mf, "notes": note.strip()})

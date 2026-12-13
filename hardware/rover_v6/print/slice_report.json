@@ -1,0 +1,69 @@
+{
+ "slicer": "PrusaSlicer-2.7.2+UNKNOWN based on Slic3r (with GUI support)",
+ "profile": "slice_petg.ini",
+ "orientation": "as filed in print/",
+ "parts": [
+  {
+   "part": "corner_pod_left",
+   "filament_g": 134.69,
+   "support_g": 34.5,
+   "part_g": 100.2,
+   "time": "9h 10m 45s",
+   "hours": 9.2
+  },
+  {
+   "part": "corner_pod_right",
+   "filament_g": 134.65,
+   "support_g": 34.4,
+   "part_g": 100.2,
+   "time": "9h 15m 32s",
+   "hours": 9.3
+  },
+  {
+   "part": "hood_FL",
+   "filament_g": 416.12,
+   "support_g": 103.4,
+   "part_g": 312.7,
+   "time": "1d 6h 49m 25s",
+   "hours": 30.8
+  },
+  {
+   "part": "hood_FR",
+   "filament_g": 423.28,
+   "support_g": 110.7,
+   "part_g": 312.6,
+   "time": "1d 7h 0m 4s",
+   "hours": 31.0
+  },
+  {
+   "part": "strip_jetson_a",
+   "filament_g": 8.07,
+   "support_g": 0,
+   "part_g": 8.1,
+   "time": "31m 39s",
+   "hours": 0.5
+  },
+  {
+   "part": "strip_jetson_b",
+   "filament_g": 8.07,
+   "support_g": 0,
+   "part_g": 8.1,
+   "time": "31m 39s",
+   "hours": 0.5
+  },
+  {
+   "part": "t265_pod",
+   "filament_g": 47.93,
+   "support_g": 0.4,
+   "part_g": 47.5,
+   "time": "2h 29m 18s",
+   "hours": 2.5
+  }
+ ],
+ "total": {
+  "filament_g": 1172.8,
+  "support_g": 283.4,
+  "part_g": 889.4,
+  "hours": 83.8
+ }
+}
