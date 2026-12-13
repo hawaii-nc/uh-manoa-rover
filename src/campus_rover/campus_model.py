@@ -41,6 +41,8 @@ ROLES = {
     "tree",
     "plant",          # a surveyed plant that is not a tree: shrub, ground cover, fern
     "building_tag",   # says something about a building already mapped: use, PV, LEED
+    "plant_tag",      # says something about a plant already surveyed: native, lei, ...
+    "region",         # a named area the site sits in, recorded but not built
     "prop",
     "accessible_entrance",
     "crowd_source",
@@ -57,6 +59,7 @@ TREE_FIELDS = {
     "height_m": "height_m", "trunk_diameter_m": "dbh_m",
     "canopy_diameter_m": "canopy_diameter_m", "canopy_area_m2": "canopyarea_m2",
     "habit": "plhabit", "family": "family", "status": "status",
+    "uhcp_id": "uhcp_id",          # UH's own specimen id, which the tag layers join on
 }
 NUMERIC_TREE_FIELDS = ("height_m", "trunk_diameter_m", "canopy_diameter_m", "canopy_area_m2")
 SPECIES_FIELDS = ["common_name", "commonname", "species", "sci_name", "scientific_name", "name"]
@@ -80,6 +83,7 @@ class LayerSpec:
     prop_class: str | None = None
     tag: str | None = None            # building_tag: the attribute this layer contributes
     tag_field: str | None = None      # the field to read it from; absent means True
+    tag_key: str | None = None        # the field to join on; absent means PROP_NUM
     zone: str | None = None
     radius_m: float = 40.0
     windows: list[dict] = field(default_factory=list)
@@ -145,6 +149,11 @@ class CampusModel:
     # What UH's own overlays say about a building it has already mapped, by PROP_NUM:
     # which are student or faculty housing, which carry PV, which are LEED rated.
     building_tags: dict[str, dict] = field(default_factory=dict)
+    # What UH's plant overlays say about a specimen it has already surveyed, by UHCP_ID:
+    # native, canoe, lei, medicinal, comestible, IUCN-listed, dedicated, exceptional.
+    plant_tags: dict[str, list[str]] = field(default_factory=dict)
+    # Named areas the site sits in, kept as rings so a build can say which ones it covers.
+    regions: list[Area] = field(default_factory=list)
     missing_layers: list[str] = field(default_factory=list)
 
     # ---- queries -----------------------------------------------------------------
@@ -284,11 +293,35 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
         name = _pick(props, spec.name_field, NAME_FIELDS)
         name = str(name).strip() if name not in (None, "") else None
 
+        if spec.role == "region":
+            label = _pick(props, spec.name_field, NAME_FIELDS) or props.get("ILIAINA")
+            for rings in _polygons(geom):
+                model.regions.append(
+                    Area(rings=rings, reason=str(label).strip() if label else spec.key,
+                         layer=spec.key))
+            continue
+
+        if spec.role == "plant_tag":
+            # The same specimens as the arboretum layer, re-published under a heading.
+            # Keep the heading against UH's id for the plant, not another copy of it.
+            for key in ("UHCP_ID", "uhcp_id"):
+                if props.get(key):
+                    tags = model.plant_tags.setdefault(str(props[key]), [])
+                    label = spec.tag or spec.key
+                    if label not in tags:
+                        tags.append(label)
+                    break
+            continue
+
         if spec.role == "building_tag":
             # These overlays redraw buildings the main layer already has, to say something
             # about them. Join on the building number and keep the attribute, not a second
             # copy of the footprint.
-            number = props.get("PROP_NUM") or props.get("prop_num")
+            # Most of these overlays carry the building number. The LEED one does not:
+            # it identifies a building by the abbreviation printed on the map, so the
+            # join key is named by the layer and `world` looks a building up by either.
+            number = (props.get(spec.tag_key) if spec.tag_key
+                      else props.get("PROP_NUM") or props.get("prop_num"))
             if not number:
                 continue
             value = True if spec.tag_field is None else props.get(spec.tag_field)

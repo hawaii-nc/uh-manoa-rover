@@ -39,6 +39,7 @@ layers:
   housing_faculty:   {title: Faculty Housing, role: building_tag, tag: use, tag_field: PROP_TYPE, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/10004 }
   # Which roofs carry photovoltaics. Recorded, not drawn: UH maps the building, not the
   # array, and its per-system pages (PV_LINK on the LEED layer) are dead links.
+  buildings_leed:    {title: LEED Buildings, role: building_tag, tag: leed, tag_field: LEED_STAT, tag_key: PRINT_ABBREV, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9006 }
   buildings_pv:      {title: Buildings - With PV, role: building_tag, tag: pv, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/9004 }
 
   # --- trees -----------------------------------------------------------------
@@ -59,6 +60,17 @@ layers:
     url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8001
     species_field: VERNACULAR
     where: "STATUS = 'Living' AND PLHABIT <> 'Tree'"
+
+  # UH re-publishes the same specimens under cultural and conservation headings. These
+  # join on UH's own plant id and leave a label on the tree or plant already surveyed.
+  plants_native:     {title: Native Plants, role: plant_tag, tag: native, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8009 }
+  plants_canoe:      {title: Canoe Plants, role: plant_tag, tag: canoe, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8002 }
+  plants_lei:        {title: Lei Plants, role: plant_tag, tag: lei, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8007 }
+  plants_medicinal:  {title: Medicinal Plants, role: plant_tag, tag: medicinal, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8008 }
+  plants_comestible: {title: Comestible Plants, role: plant_tag, tag: comestible, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8004 }
+  plants_iucn:       {title: IUCN Red List, role: plant_tag, tag: iucn_red_list, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8006 }
+  trees_dedicated:   {title: Dedicated Trees, role: plant_tag, tag: dedicated, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8005 }
+  trees_exceptional: {title: City & County Exceptional Trees, role: plant_tag, tag: exceptional, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/8003 }
 
   # --- static props (sim objects + perception classes) ------------------------
   outdoor_seating:      {title: Outdoor Seating, role: prop, prop_class: bench, url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2010 }
@@ -139,15 +151,34 @@ layers:
   # Where people on campus are going. These are mostly rooms inside buildings, so no
   # geometry comes from them; they weight the crowd towards the entrances that serve
   # them. Densities are placeholders on the same footing as the ones above.
-  student_services:
-    title: Student service offices (admissions, housing, health, rec, ID, grad, store)
+  points_of_interest:
+    # All 232 of them. UH also publishes ten of these again as one-feature layers
+    # (admissions, the campus store, health services and so on); every one of those ten
+    # is in here by name, so this layer stands for them too.
+    title: Points of Interest
     role: crowd_source
     url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/901
-    where: "KEYWORDS LIKE '%Office%' OR KEYWORDS LIKE '%Services%' OR KEYWORDS LIKE '%Center%'"
-    zone: student_service
-    radius_m: 45
+    where: "STATUS = 'Active'"
+    zone: point_of_interest
+    radius_m: 40
     windows:
-      - {days: weekdays, from: "08:00", to: "16:00", density: 4}
+      - {days: weekdays, from: "08:00", to: "16:30", density: 2}
+  atms:
+    title: ATM
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2001
+    zone: errand
+    radius_m: 25
+    windows:
+      - {days: weekdays, from: "09:00", to: "17:00", density: 2}
+  mail_services:
+    title: Mail Services
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2009
+    zone: errand
+    radius_m: 25
+    windows:
+      - {days: weekdays, from: "09:00", to: "16:00", density: 2}
   restrooms_ground:
     title: 1st Floor and All-Gender Restrooms
     role: crowd_source
@@ -164,6 +195,30 @@ layers:
     radius_m: 35
     windows:
       - {days: weekdays, from: "10:00", to: "16:00", density: 3}
+
+  all_gender_restrooms:
+    title: All-Gender Restrooms
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/5001
+    zone: restroom
+    radius_m: 25
+    windows:
+      - {days: weekdays, from: "08:00", to: "17:00", density: 2}
+  campus_errands:
+    title: Mail and Printing Services
+    role: crowd_source
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/2011
+    zone: errand
+    radius_m: 30
+    windows:
+      - {days: weekdays, from: "09:00", to: "16:00", density: 2}
+
+  # --- named areas (recorded in world.json, nothing is built from them) --------
+  ili_aina:
+    title: ‘Ili ‘Āina Boundaries
+    role: region
+    url: https://map.hawaii.edu/server/rest/services/OneMap_Public/MA_OneMapPublic/MapServer/6004
+    name_field: ILIAINA
 
   # --- georeferencing --------------------------------------------------------
   survey_benchmarks:

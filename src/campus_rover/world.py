@@ -359,6 +359,19 @@ class World:
     report: dict
 
 
+def building_tags_for(model, props) -> dict:
+    """Every tag UH's overlays leave on this building, by whichever key each one uses.
+
+    The housing and PV layers identify a building by its number; the LEED layer by the
+    abbreviation printed on the map. A building answers to both.
+    """
+    out: dict = {}
+    for key in (props.get("PROP_NUM"), props.get("ABBREV1"), props.get("ABBREV2")):
+        if key:
+            out.update(model.building_tags.get(str(key), {}))
+    return out
+
+
 def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None) -> dict:
     """What UH's own map says about a building, whatever built its geometry.
 
@@ -587,7 +600,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # twin's own storey fit (in `info`), not from the lidar massing it replaced.
             buildings_report.append({
                 **mapped_facts(bid, name, tier, props, poly, dist, style,
-                               model.building_tags.get(str(number))),
+                               building_tags_for(model, props)),
                 "style_source": "twin", "campus": True, "floors_source": "plan", **info})
             used_ids.add(bid)
             return
@@ -625,7 +638,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      roof_color=roof_grey(poly, rasters, roof_scale))
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
-                           model.building_tags.get(str(props.get("PROP_NUM")))),
+                           building_tags_for(model, props)),
             "style_source": source, "campus": campus,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
@@ -700,6 +713,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     tree_shapes: dict = {}
     n_plants = 0
     tree_size = {"surveyed": 0, "lidar": 0, "default": 0}   # where each tree's height came from
+    plant_labels: dict[str, int] = {}   # UH's own headings: native, lei, dedicated, ...
     crown_size = {"measured": 0, "from_height": 0}          # and where its crown width came from
     for t in model.trees:
         x, y = t.xy
@@ -727,8 +741,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
                           str(p.get("family") or ""), str(p.get("habit") or ""),
                           _seed(round(x, 1), round(y, 1)), lod=0 if near else 1,
                           library=library)
+        tags = model.plant_tags.get(str(p.get("uhcp_id") or ""), [])
+        for label in tags:
+            plant_labels[label] = plant_labels.get(label, 0) + 1
         scene.record("tree", arch, x, y, z, (_seed(round(x, 1), round(y, 1)) % 360) * math.pi / 180,
-                     model=_scan_name(library, arch),
+                     model=_scan_name(library, arch), tags=tags,
                      species=p.get("species"), family=p.get("family"), habit=p.get("habit"),
                      height_m=round(height, 2), crown_radius_m=round(radius, 2),
                      trunk_diameter_m=float(p.get("trunk_diameter_m") or 0.3),
@@ -758,8 +775,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
         how = place_ground_cover(scene, veg_cache, kind, x, y, z, seed,
                                  lod=0 if near else 1, library=library,
                                  radius=q.get("canopy_radius_m"))
+        tags = model.plant_tags.get(str(q.get("uhcp_id") or ""), [])
+        for label in tags:
+            plant_labels[label] = plant_labels.get(label, 0) + 1
         scene.record("plant", kind, x, y, z, (seed % 360) * math.pi / 180,
-                     model=_scan_name(library, kind), species=q.get("species"),
+                     model=_scan_name(library, kind), tags=tags, species=q.get("species"),
                      family=q.get("family"), habit=q.get("habit"),
                      crown_radius_m=(None if not q.get("canopy_radius_m")
                                      else round(float(q["canopy_radius_m"]), 2)),
@@ -914,7 +934,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
         "plant_kinds": plant_kinds, "plant_size_source": plant_size,
-        "props_not_modelled": no_model,
+        "props_not_modelled": no_model, "plant_labels": plant_labels,
+        # The traditional land divisions the site covers, from UH's own boundary layer.
+        # Recorded only: nothing is built from them.
+        "ili_aina": sorted({a.reason for a in model.regions
+                            if a.layer == "ili_aina" and a.reason
+                            and any(inside(px, py, 1.0) for ring in a.rings for px, py in ring)}),
         "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
