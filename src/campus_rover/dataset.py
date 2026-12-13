@@ -39,6 +39,17 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from .optics import (
+    LensSpec,
+    add_noise,
+    distortion_dict,
+    padded_sensor,
+    source_maps,
+    vignette_gain,
+    warp_bilinear,
+    warp_nearest,
+)
+
 
 @dataclass
 class CameraSpec:
@@ -53,6 +64,7 @@ class CameraSpec:
     tilt_jitter_deg: float = 3.0
     yaw_jitter_deg: float = 20.0       # heading error against the route
     lateral_jitter_m: float = 0.5      # sideways error on the path
+    lens: LensSpec = field(default_factory=LensSpec)
     placeholder: bool = True
     note: str = ""
 
@@ -60,17 +72,26 @@ class CameraSpec:
     def load(cls, path: Path | None) -> CameraSpec:
         if path is None or not Path(path).exists():
             return cls()
-        data = yaml.safe_load(Path(path).read_text()) or {}
+        data = dict(yaml.safe_load(Path(path).read_text()) or {})
         unknown = set(data) - set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError(f"camera.yaml: unknown fields {sorted(unknown)}")
+        lens = data.get("lens")
+        if isinstance(lens, dict):
+            strange = set(lens) - set(LensSpec.__dataclass_fields__)
+            if strange:
+                raise ValueError(f"camera.yaml: unknown lens fields {sorted(strange)}")
+            data["lens"] = LensSpec(**lens)
         return cls(**data)
 
     def intrinsics(self) -> dict:
-        """Pinhole intrinsics in pixels (no lens distortion yet)."""
+        """Intrinsics in pixels, for the image as it is written: the pinhole matrix and the
+        lens applied on top of it. `distortion` is named the way OpenCV names it, so
+        `cv2.undistort` with those five numbers undoes exactly what was done here."""
         fx = self.width / 2 / math.tan(math.radians(self.hfov_deg) / 2)
         return {"fx": round(fx, 3), "fy": round(fx, 3), "cx": self.width / 2, "cy": self.height / 2,
-                "width": self.width, "height": self.height, "distortion": None}
+                "width": self.width, "height": self.height,
+                "distortion": distortion_dict(self.lens), "lens": self.lens.to_dict()}
 
 
 @dataclass
@@ -90,8 +111,7 @@ class DatasetSpec:
     place_m: float = 80.0              # route length of one place
     split: tuple = (0.7, 0.15, 0.15)   # train, validation, test (by place)
     supersample: int = 2               # the real image is drawn at this multiple, then shrunk
-    noise_sigma: float = 2.0           # sensor noise on the real image, in 8-bit levels
-    jpeg_quality: int = 92
+    jpeg_quality: int = 92             # sensor noise lives on the camera's lens, not here
     seed: int = 7
 
 
@@ -253,7 +273,22 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
         page.evaluate(HIDE_PAGE_UI)
         classes = page.evaluate("window.__dataset.classes()")
         names = {c["id"]: c["name"] for c in classes}
-        aspect = camera.width / camera.height
+        ss = spec.supersample
+        # A barrel-distorted corner is fed by a ray that lands outside the pinhole frame, so
+        # every pass is drawn on a wider sensor at the same focal length and warped down to
+        # the output. Sized once, so the colour pass and the label passes are framed alike.
+        lens = camera.lens
+        pad = padded_sensor(camera.width, camera.height, camera.hfov_deg, lens)
+        maps_rgb = None if lens.ideal else source_maps(
+            camera.width, camera.height, camera.hfov_deg, lens, pad, ss=ss)
+        maps_lbl = None if lens.ideal else source_maps(
+            camera.width, camera.height, camera.hfov_deg, lens, pad, ss=1)
+        vignette = vignette_gain(camera.width, camera.height, camera.hfov_deg, lens)
+        aspect = pad["aspect"]
+        if not lens.ideal:
+            progress(f"  lens: k1={lens.k1} k2={lens.k2}, drawn on a"
+                     f" {pad['render_w']}x{pad['render_h']} sensor ({pad['grew_by']:.2f}x)"
+                     f" at {pad['hfov_deg']:.1f} deg and warped down")
         for n, sample in enumerate(chosen):
             pose = jitter_pose(sample, camera, rng)
             cloud = bool(rng.random() < spec.overcast_share)
@@ -264,21 +299,28 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
                     "agents": bool(rng.random() < spec.people_share)}
             placed = page.evaluate("(a) => window.__dataset.setView(a)", {
                 "x": pose["x"], "z": pose["z"], "yaw": pose["yaw"], "pitch": pose["pitch"],
-                "eye": pose["eye"], "hfov": camera.hfov_deg, "aspect": aspect})
+                "eye": pose["eye"], "hfov": pad["hfov_deg"], "aspect": aspect})
             if not placed:
                 skipped += 1
                 continue
             page.evaluate("(l) => window.__dataset.setLook(l)", look)
-            ss = spec.supersample
             page.evaluate("() => window.__dataset.pass('real')")
-            rgb = Image.fromarray(png_array(page.evaluate(
-                f"window.__dataset.render({camera.width * 1}, {camera.height * 1}, {ss})")))
-            rgb = rgb.resize((camera.width, camera.height), Image.LANCZOS)
+            drawn = png_array(page.evaluate(
+                f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, {ss})"))
+            if maps_rgb is None:
+                shrunk = Image.fromarray(drawn)
+            else:
+                # Distort at the supersampled size, then shrink: warping the small image
+                # would alias the corners, where the lens moves pixels furthest.
+                shrunk = Image.fromarray(np.clip(
+                    warp_bilinear(drawn.astype(np.float32), maps_rgb), 0, 255).astype(np.uint8))
+            rgb = shrunk.resize((camera.width, camera.height), Image.LANCZOS)
             passes = {}
             for kind in ("sem", "trav", "depth"):
                 page.evaluate(f"() => window.__dataset.pass('{kind}')")
-                passes[kind] = png_array(page.evaluate(
-                    f"window.__dataset.render({camera.width}, {camera.height}, 1)"))
+                raw = png_array(page.evaluate(
+                    f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, 1)"))
+                passes[kind] = raw if maps_lbl is None else warp_nearest(raw, maps_lbl)
             page.evaluate("() => window.__dataset.pass('real')")
             sem, trav = passes["sem"][..., 0], passes["trav"][..., 0]
             depth = decode_depth_mm(passes["depth"])
@@ -286,9 +328,9 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
             if near.size == 0 or np.median(near) < 300:
                 skipped += 1                       # pressed against a wall or inside a crown
                 continue
-            arr = np.asarray(rgb).astype(np.float32)
-            if spec.noise_sigma:
-                arr += rng.normal(0, spec.noise_sigma, arr.shape)
+            # The lens darkens the corners, then the sensor adds its own grain on top.
+            arr = np.asarray(rgb).astype(np.float32) * vignette[..., None]
+            arr = add_noise(arr, lens, rng)
             fid = f"{n:05d}"
             Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
                 out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
@@ -339,7 +381,7 @@ def write_outputs(out_dir: Path, rows: list, classes: list, camera: CameraSpec, 
     return summary
 
 
-PLACEHOLDER_WARNING = """> **The camera in this dataset is a placeholder.** Its height, tilt, field of view and resolution are guesses until the real rover's numbers go in `camera.yaml` and the dataset is built again. A model trained on it will expect this camera.
+PLACEHOLDER_WARNING = """> **The camera in this dataset is a placeholder.** Its height, tilt, field of view and resolution are guesses, and so are its lens distortion, vignetting, colour fringing and noise, until the real rover's numbers go in `camera.yaml` and the dataset is built again. A model trained on it will expect this camera. The pose values come off a tape measure; the lens values come off a chequerboard and one call to `cv2.calibrateCamera`.
 
 """  # noqa: E501
 
@@ -372,7 +414,10 @@ Camera: {intrinsics}
 def readme(summary: dict, camera: CameraSpec) -> str:
     c = summary["split_counts"]
     return README_TEMPLATE.format(
-        warning=PLACEHOLDER_WARNING if camera.placeholder else "", frames=summary["frames"],
+        # The lens is as much the camera as the tripod height is: either one still being a
+        # guess means a model trained here expects hardware that does not exist.
+        warning=(PLACEHOLDER_WARNING if camera.placeholder or camera.lens.placeholder else ""),
+        frames=summary["frames"],
         train=c["train"], val=c["val"], test=c["test"], width=camera.width, height=camera.height,
         intrinsics=json.dumps(summary["intrinsics"]))
 

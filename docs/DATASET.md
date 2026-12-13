@@ -28,15 +28,32 @@ CAMPUS_ROVER_CHROMIUM=/path/to/chromium campus-rover build-dataset ...
 ## The camera
 
 `sites/uh_manoa/camera.yaml` holds the rover's camera: height, tilt, horizontal field of view, resolution,
-and the errors a real rover makes (heading, sideways position, body rocking). **The values in it are
-placeholders**; set the real ones and `placeholder: false`, then build again. A dataset made with a
-placeholder camera says so in its README.
+the errors a real rover makes (heading, sideways position, body rocking), and under `lens:` the optics and
+the sensor. **Every value in it is a placeholder**; set the real ones and `placeholder: false` (on the camera
+and on the lens, separately), then build again. A dataset made with either still a placeholder says so in
+its README.
+
+The frames are not a pinhole. Each one goes through:
+
+| | What | Measured by |
+|---|---|---|
+| `k1`, `k2` | radial distortion, the OpenCV Brown-Conrady model. Written into every frame's intrinsics under the usual names, so `cv2.undistort(img, K, [k1, k2, 0, 0, 0])` undoes exactly what the build did | a chequerboard and `cv2.calibrateCamera` |
+| `vignette` | corner falloff, as the share of the `cos**4` off-axis law left uncorrected. At 90 deg the raw law takes 85 % of the light out of the corner, which is why real modules correct most of it | a flat grey wall, evenly lit |
+| `chroma_px` | lateral chromatic aberration: red-to-blue separation at the image corner. The three channels are warped separately | the same chequerboard, per channel |
+| `read_noise`, `shot_noise` | sensor grain, with a floor that ignores the signal and a part that grows as its square root, so a shadow comes out relatively grainier than a highlight | the lens cap on, then a grey card at several exposures |
+
+A barrel-distorted corner is fed by a ray that falls outside the pinhole frame, so every pass is drawn on a
+sensor 1.28x wider (820x616 for a 640x480 frame) at the same focal length and warped down. The colour pass is
+warped before it is shrunk, so the corners do not alias; the label and depth passes are warped nearest, because
+the mean of class 3 and class 9 is not a class and the mean of 1.2 m and 40 m is a depth at neither the railing
+nor the wall behind it. All four passes share one sensor size, so the labels are framed exactly as the image
+they label.
 
 ## What a frame is
 
 | File | Content |
 |---|---|
-| `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), wet or dry pavement, exposure, people or not, sensor noise |
+| `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), clear or overcast, wet or dry pavement, exposure, people or not, through the lens and the sensor above |
 | `_sem.png` | class id per pixel, `classes.json` has the names; 0 is sky |
 | `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the table in `traversal.py` |
 | `_depth.png` | 16-bit millimetres along the camera axis; 65535 means farther than 65 m |
@@ -59,8 +76,9 @@ boundary; for a stricter test leave a place or two unused between them.
 - The 8.3 % slope limit is the ADA ramp figure, not your rover's.
 - Images are rendered, not photographed. Measure the gap against real footage before relying on a model
   trained only on this.
-- Not simulated yet: lens distortion, rolling shutter, motion blur, rain on the lens. They belong in the camera
-  settings once the real camera is known.
+- Still not simulated: rolling shutter, motion blur, rain on the lens, auto-exposure lag. Lens distortion,
+  vignetting, colour fringing and signal-dependent noise are simulated, but from placeholder coefficients:
+  the shapes are right and the numbers are not yet the rover's.
 
 ## Reading it
 

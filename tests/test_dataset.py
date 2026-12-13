@@ -95,10 +95,19 @@ def test_the_camera_file_is_validated_and_gives_pinhole_intrinsics(tmp_path):
 
 
 def test_the_readme_says_when_the_camera_is_only_a_placeholder():
+    """A measured tripod height on an invented lens is still an invented camera, so the
+    warning stands until both have been measured."""
+    from campus_rover.optics import LensSpec
+
     summary = {"frames": 10, "split_counts": {"train": 7, "val": 2, "test": 1},
                "intrinsics": CameraSpec().intrinsics()}
+    real_lens = LensSpec(placeholder=False)
     assert "placeholder" in readme(summary, CameraSpec())
-    assert "placeholder" not in readme(summary, CameraSpec(placeholder=False))
+    assert "placeholder" in readme(summary, CameraSpec(placeholder=False))
+    assert "placeholder" in readme(summary, CameraSpec(lens=real_lens))
+    measured = CameraSpec(placeholder=False, lens=real_lens)
+    summary["intrinsics"] = measured.intrinsics()
+    assert "placeholder" not in readme(summary, measured)
     assert DatasetSpec().split == (0.7, 0.15, 0.15)
 
 

@@ -13,5 +13,17 @@ height_jitter_m: 0.04
 tilt_jitter_deg: 3.0
 yaw_jitter_deg: 20.0     # heading error against the route
 lateral_jitter_m: 0.5    # sideways error on the path
+# The lens and the sensor, also PLACEHOLDERS: plausible for a cheap wide-angle module, not
+# measurements. k1/k2 are the OpenCV radial coefficients and are written into every frame's
+# intrinsics, so cv2.undistort with them undoes exactly what the build did. Measuring them
+# is a chequerboard, twenty photographs and one call to cv2.calibrateCamera.
+lens:
+  k1: -0.28              # barrel; negative is barrel in the OpenCV sense
+  k2: 0.09
+  vignette: 0.35         # share of the cos^4 off-axis falloff left uncorrected
+  chroma_px: 0.6         # red-to-blue separation at the image corner, pixels
+  read_noise: 1.4        # 8-bit levels, signal-independent
+  shot_noise: 0.9        # 8-bit levels at mid-grey; grows as sqrt(signal)
+  placeholder: true
 placeholder: true
 note: "Placeholder camera, not the real rover."
