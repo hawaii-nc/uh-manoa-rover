@@ -20,6 +20,7 @@ from campus_rover.schedule import WeekTime
 from campus_rover.site import PlannerParams
 from campus_rover.traversal import (
     BLOCKED,
+    CODE,
     CONDITIONAL,
     TRAVERSABLE,
     UNKNOWN_CODE,
@@ -463,3 +464,61 @@ def test_the_two_crown_classes_do_not_share_a_cached_prototype():
         by_cls.setdefault(scene.assets[i.asset].cls, set()).add(i.asset)
     assert set(by_cls) == {"canopy", "tree"}
     assert not (by_cls["canopy"] & by_cls["tree"]), "one prototype cannot be both"
+
+
+# ---- a building footprint is an outline, not a wall ---------------------------------------
+
+
+def _with_buildings(walk_box, bld_box, standing_m, open_corridors=(), ground=True):
+    """A walkway under a building footprint, with the lidar told what stands there."""
+    res, n = 0.5, 160
+    bbox = (0.0, 0.0, n * res, n * res)
+    nan = np.full((n, n), np.nan)
+    dtm = np.zeros((n, n))
+    bldg = nan.copy()
+    if standing_m is not None:
+        bldg[:] = standing_m
+    rasters = Rasters(0.0, 0.0, res, dtm, bldg, nan.copy(), np.full((n, n), np.inf),
+                      np.full((n, n), 1 if ground else 0, dtype=np.uint16))
+    return build_traversability([(walk_box, "walkway", None)], rasters, bbox, [bld_box],
+                                res=res, open_corridor_polys=list(open_corridors))
+
+
+def test_a_coarse_footprint_does_not_take_away_surveyed_walkway():
+    """Where the lidar finds nothing standing and its pulses reached the ground, the outline
+    is simply wider than the building -- the massing refuses to draw one there for the same
+    reason, so the raster must not block the walkway UH surveyed."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 20)
+    grid = _with_buildings(walk, bld, standing_m=None)
+    walkway = grid["cls"] == grid["names"].index("walkway")
+    building = grid["cls"] == grid["names"].index("building")
+    assert not building.any(), "nothing stands there, so nothing is a building"
+    assert (grid["level"][walkway] == CODE[TRAVERSABLE]).all()
+    assert grid["surveyed_surface_kept_m2"] > 400
+
+
+def test_a_building_the_lidar_can_see_still_blocks_the_walkway_under_it():
+    grid = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=9.0)
+    building = grid["cls"] == grid["names"].index("building")
+    assert building.any() and (grid["level"][building] == CODE[BLOCKED]).all()
+    assert grid["surveyed_surface_kept_m2"] == 0.0
+
+
+def test_a_photograph_of_an_open_ground_floor_keeps_the_walkway_under_it():
+    """`corridors: open` is a reading off UH's own photograph. Blocking the walkway anyway
+    would be turning evidence into "no", which the project rules forbid."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)   # the footprint runs past the walkway
+    shut = _with_buildings(walk, bld, standing_m=9.0)
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])
+    assert open_["surveyed_surface_kept_m2"] > shut["surveyed_surface_kept_m2"] == 0.0
+    walkway = open_["cls"] == open_["names"].index("walkway")
+    assert (open_["level"][walkway] == CODE[TRAVERSABLE]).all()
+    # and only where UH surveyed a surface: the rest of the footprint stays a building
+    assert (open_["cls"] == open_["names"].index("building")).any()
+
+
+def test_no_lidar_under_a_footprint_is_not_a_reason_to_open_it():
+    """No ground returns means the pulses never got there, not that the outline is wrong."""
+    grid = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=None,
+                           ground=False)
+    assert grid["surveyed_surface_kept_m2"] == 0.0

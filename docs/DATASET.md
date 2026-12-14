@@ -164,6 +164,26 @@ row's class shares against the file it describes -- and counts the weather the s
 set with one lighting condition says so before anyone trains on it. `--sample N` checks N frames
 spread across the set, both ends included, instead of all of them.
 
+### The labels against the planner's own raster
+
+The checks above are internal: they prove the four passes agree with each other and with
+`classes.json`. They cannot catch the two halves of the project disagreeing about the same patch of
+ground -- the camera saying "open walkway" where `traversability.npz` says "building". That is the
+error that matters, because a model trained on one is deployed against the other.
+
+```bash
+campus-rover check-dataset --dir out/dataset --against sites/uh_manoa/cache/traversability.npz
+```
+
+Every pixel that has a depth is unprojected with its own frame's pose and intrinsics, the points
+within 25 cm of the ground and 25 m of the camera are looked up in the raster, and the report gives
+the share that agree plus the worst disagreeing pairs, each marked `!`. It is a measurement, not a
+check that can pass: the two are built from the same survey but not by the same code, and the gap is
+the thing to shrink. The first run read 82.5 % agreement over 5.3 M ground pixels and named two
+causes -- the label pass ignoring the slope rule (6.6 %) and building footprints stamped over
+surveyed walkway (20.2 % once the set covered the whole network). Both are fixed above; re-run it
+after any change to either side.
+
 ## What to trust
 
 - Labels are exact for the **model**. The model has known doubts, all listed in the explorer: the crossing of

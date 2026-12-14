@@ -240,6 +240,24 @@ Each semantic class is `traversable`, `conditional` or `blocked`:
 
 Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 15 % blocked. The build writes a ground raster (level, slope, cost map with the rover's radius kept clear) and `traversability.json`, the class-to-level table for labelling rendered images. The same table is written onto every USD prim as `campus:traversability`. The levels are a policy: whether a rover may use a road or a 10 % grade is the rover's rule, and `Limits` and `LEVELS` are the places to change it.
 
+**A building footprint is a label outline, not a wall.** Stamping the whole of one as `building`
+throws away UH's own survey of what is on the ground inside it. At UH, 22,858 m2 of surveyed
+walkway, ramp and stepping stone -- 23 % of all of it -- falls inside a mapped building
+footprint: galleries, breezeways, porte-cocheres and the slack in a hand-drawn outline. The 3D
+world draws that pavement (the massing already refuses to raise a building where nothing stands),
+so a camera sees open concrete exactly where the planner saw a wall. That was the single largest
+disagreement between the rendered labels and the raster: of the pixels the camera called
+traversable and the raster called blocked, 75 % were footprint, and `check-dataset --against`
+measured the pair at 20 % of all ground pixels. Two kinds of cell are now given back, each on
+evidence already in hand: the lidar finds nothing standing on the cell *and* its pulses reached
+the ground, so the outline is simply coarser than the building (2,924 m2); or the building's own
+photograph says `corridors: open`, so the walkway really does run under it (7,692 m2 over 62
+buildings). Everything else stays blocked -- no photograph is not a photograph saying "open", and
+the explorer asks for the missing ones. `build-traversal` prints the area it kept (15,468 m2) and
+`world.json` is unchanged; the traversable share of the mapped ground rose from 10.6 % to 12.2 %,
+and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
+relaxed into a route.
+
 ### Crossings, ramps and goals (`crossings.py`, `walknet.py`, `planner.landmark_goals`)
 
 - **Crossings.** UH's data has no crosswalk layer. `build-walknet` finds every place walkable ground faces walkable ground across a road (about 800 in the corridor, a ladder of near-identical lines along any road with a sidewalk each side) and ranks them by evidence: 36 `marked` (19 of them on HDOT's surveyed paint alone, which also gives the real width; the rest OpenStreetMap through Overture), 54 `supported` (a UH ramp or a gap in the curb at both ends), and 868 `candidate`. Only the first three are used for routes. `curb_cut` is True only with a mapped ramp or curb gap at both ends. Zebra paint appears at `marked` and `confirmed` crossings only; the bar size is an assumption.

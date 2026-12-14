@@ -118,12 +118,29 @@ class Limits:
 
 
 def build_traversability(features, rasters, bbox, building_polys=(), discs=(), limits=None,
-                         res: float = 0.5) -> dict:
+                         res: float = 0.5, open_corridor_polys=()) -> dict:
     """Rasterize the ground into traversability.
 
     features: [(polygon, land-cover class, paint)]; building_polys: footprints (blocked);
-    discs: [(x, y, radius)] for trunks and furniture (blocked). Returns arrays on a grid
-    of `res` meters (row 0 = south): level, slope, cost, class index, and the class names.
+    discs: [(x, y, radius)] for trunks and furniture (blocked);
+    open_corridor_polys: the footprints of buildings whose own photograph says the ground
+    floor is open (`corridors: open` in the style sheet). Returns arrays on a grid of `res`
+    meters (row 0 = south): level, slope, cost, class index, and the class names.
+
+    A building footprint is a label outline, not a wall. Blocking the whole of one throws
+    away UH's own survey of what is on the ground inside it -- 21,115 m2 of surveyed
+    walkway, ramp and stepstone at UH, which the 3D world draws and a camera therefore sees
+    as open pavement while the planner calls it a building. Two kinds of cell are given
+    back, each on evidence the project already holds:
+
+    - the lidar finds nothing standing on the cell and its pulses reached the ground, so the
+      outline is simply coarser than the building (2,924 m2 at UH, and the massing refuses
+      to draw a building there for the same reason);
+    - the building's photograph says its corridors are open, so the walkway really does run
+      under it (7,692 m2).
+
+    Everything else stays blocked. No photograph is not a photograph saying "open", and the
+    explorer asks for the missing ones.
     """
     from PIL import Image, ImageDraw
     from scipy import ndimage
@@ -149,13 +166,22 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
                 for hole in part.interiors:
                     draw.polygon([((x - x0) / res, (y - y0) / res) for x, y in hole.coords],
                                  fill=0)
+    # Buildings and obstacles go on a mask of their own, so the land cover underneath them
+    # survives long enough to be asked about.
+    surveyed = np.isin(np.asarray(img),
+                       [index[n] for n in GROUND_SURFACES if n in index])
+    over = Image.new("L", (cols, rows), 0)
+    draw_over = ImageDraw.Draw(over)
     for poly in building_polys:
-        draw.polygon(px(poly), fill=index["building"])
+        draw_over.polygon(px(poly), fill=index["building"])
+    kept = _surface_kept(surveyed, np.asarray(over) > 0, open_corridor_polys, rasters,
+                         bbox, res, px, (rows, cols))
     for x, y, r in discs:
         cx, cy = (x - x0) / res, (y - y0) / res
-        draw.ellipse([cx - r / res, cy - r / res, cx + r / res, cy + r / res],
-                     fill=index["obstacle"])
-    cls_idx = np.asarray(img)
+        draw_over.ellipse([cx - r / res, cy - r / res, cx + r / res, cy + r / res],
+                          fill=index["obstacle"])
+    stamped = np.asarray(over)
+    cls_idx = np.where((stamped > 0) & ~kept, stamped, np.asarray(img))
 
     lut = np.full(len(names), UNKNOWN_CODE, dtype=np.uint8)
     for n, i in index.items():
@@ -191,7 +217,50 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     walk = base == CODE[TRAVERSABLE]
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
     return {"level": level, "slope": slope, "cost": cost, "cls": cls_idx, "names": names,
-            "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded}
+            "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
+            "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1)}
+
+
+def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, res, px,
+                  shape) -> np.ndarray:
+    """Cells of surveyed walking surface a building footprint must not take away.
+
+    Either the lidar finds nothing standing there and reached the ground -- the outline is
+    coarser than the building -- or the building's own photograph says its corridors are open.
+    """
+    from PIL import Image, ImageDraw
+
+    kept = np.zeros(shape, bool)
+    candidates = surveyed & under_building
+    if not candidates.any():
+        return kept
+    if getattr(rasters, "dsm_bldg", None) is not None:
+        from .massing import MIN_BUILDING_HEIGHT
+
+        standing = _sample(rasters, rasters.dsm_bldg - rasters.dtm, res, shape, bbox)
+        reached = _sample(rasters, rasters.ground_n.astype(float), res, shape, bbox)
+        nothing_standing = ~(np.isfinite(standing) & (standing >= MIN_BUILDING_HEIGHT))
+        kept |= candidates & nothing_standing & (reached > 0)
+    if open_corridor_polys:
+        img = Image.new("L", (shape[1], shape[0]), 0)
+        draw = ImageDraw.Draw(img)
+        for poly in open_corridor_polys:
+            for part in getattr(poly, "geoms", [poly]):
+                if part.geom_type == "Polygon" and len(part.exterior.coords) >= 4:
+                    draw.polygon(px(part), fill=1)
+        kept |= candidates & (np.asarray(img) > 0)
+    return kept
+
+
+def _sample(rasters, arr, res, shape, bbox):
+    """`arr` on the traversability grid, nearest cell (the two grids are usually the same)."""
+    rows, cols = shape
+    x0, y0 = bbox[0], bbox[1]
+    c = np.clip(((x0 + (np.arange(cols) + 0.5) * res - rasters.x0) / rasters.res).astype(int),
+                0, arr.shape[1] - 1)
+    r = np.clip(((y0 + (np.arange(rows) + 0.5) * res - rasters.y0) / rasters.res).astype(int),
+                0, arr.shape[0] - 1)
+    return arr[np.ix_(r, c)]
 
 
 def _resample(rasters, res, shape, x0, y0):

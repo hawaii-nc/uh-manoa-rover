@@ -328,6 +328,7 @@ def find_crossings(site, by: dict, bbox, marked, params):
 def cmd_build_traversal(args) -> int:
     """Label the ground traversable / conditional / blocked, with a slope and a cost map."""
     from .lidar import Rasters
+    from .style import Style, load_styles, slug
     from .traversal import (
         Limits,
         build_traversability,
@@ -350,10 +351,17 @@ def cmd_build_traversal(args) -> int:
              for t in model.trees]
     discs += [(p.xy[0], p.xy[1], 0.35) for p in model.props
               if p.cls not in ("vending_machine", "water_refill")]
+    # Which buildings have a photograph saying their ground floor is open. Without it the
+    # raster would block UH's own surveyed walkway where it runs under a building, which is
+    # turning evidence into "no" -- the one thing the project rules forbid.
+    styles = load_styles(site.root / cfg.styles)
+    open_corridors = [building_polygon(b) for b in model.buildings
+                      if (styles.get(slug(b.name or "")) or
+                          Style(id="", corridors=None)).corridors == "open"]
     grid = build_traversability(features, rasters, rasters.bounds,
                                 [building_polygon(b) for b in model.buildings], discs,
                                 Limits(args.free_slope, args.blocked_slope, args.rover_radius),
-                                res=args.res)
+                                res=args.res, open_corridor_polys=open_corridors)
     out = site.root / "cache"
     save_grid(grid, out / "traversability.npz")
     save_lut(out / "traversability.json")
@@ -361,6 +369,9 @@ def cmd_build_traversal(args) -> int:
     print(f"{site.name}: traversability grid {grid['level'].shape[1]} x {grid['level'].shape[0]}"
           f" cells of {args.res} m -> {out / 'traversability.npz'}")
     print(f"  {summarize(grid)}")
+    print(f"  {len(open_corridors)} buildings photographed with open corridors; "
+          f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
+          f"inside a building footprint")
     return 0
 
 
@@ -443,9 +454,15 @@ def cmd_blockers(args) -> int:
 
 def cmd_check_dataset(args) -> int:
     """Check a built dataset holds together before anything trains on it."""
-    from .dataset_audit import audit, report
+    from .dataset_audit import audit, compare_raster, report
 
     result = audit(Path(args.dir), sample=args.sample)
+    if args.against:
+        # The one check that leaves the dataset folder: the planner's own raster, built by
+        # different code from the same open data. Reported, not failed: the two legitimately
+        # differ round a trunk disc and along a curb edge.
+        result["vs_raster"] = compare_raster(Path(args.dir), Path(args.against),
+                                             sample=args.sample)
     print(report(result))
     if result["problems"]:
         return 1
@@ -1205,6 +1222,9 @@ def build_parser() -> argparse.ArgumentParser:
     chk.add_argument("--dir", required=True, help="the dataset folder")
     chk.add_argument("--sample", type=int,
                      help="check this many frames pixel by pixel (default: all of them)")
+    chk.add_argument("--against", metavar="TRAVERSABILITY.NPZ",
+                     help="also compare each frame's ground labels with the planner's raster "
+                          "(sites/<site>/cache/traversability.npz, from build-traversal)")
     chk.set_defaults(func=cmd_check_dataset)
 
     cross = sub.add_parser("crossings-to-walk",

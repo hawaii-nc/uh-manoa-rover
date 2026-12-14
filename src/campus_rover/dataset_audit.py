@@ -260,6 +260,92 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
     }
 
 
+# ---- against the planner's own raster -----------------------------------------------------
+
+LEVEL_NAMES = {0: "blocked", 1: "conditional", 2: "traversable", TRAV_DYNAMIC: "dynamic",
+               TRAV_OVERHEAD: "overhead", 255: "unknown"}
+
+
+def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
+                   radius_m: float = 25.0, band_m: float = 0.25) -> dict:
+    """Does the camera call the ground what the planner's raster calls it?
+
+    The strongest check there is, because the two come from different code over different
+    data structures: the raster is `build_traversability` rasterizing land-cover polygons,
+    the image is the 3D world drawn through a shader. Every pixel with a depth is unprojected
+    with the frame's own pose and intrinsics; the ones that land within `band_m` of the
+    ground and `radius_m` of the camera are looked up in the raster and compared.
+
+    Perfect agreement is not the target and never will be: the raster blocks a disc of ground
+    round every trunk and prop, which in a photograph is still visible pavement beside the
+    trunk, and a curb or a low wall is a mesh edge rather than a whole cell. What matters is
+    the shape of the disagreement, so the result is the whole matrix, not one number.
+    """
+    import math
+
+    from PIL import Image
+
+    from .traversal import load_grid
+
+    grid = load_grid(grid_path)
+    lvl, res, gx0, gy0 = grid["level"], grid["res"], grid["x0"], grid["y0"]
+    cam = json.loads((root / "dataset.json").read_text())["intrinsics"]
+    fx, fy, cx, cy = cam["fx"], cam["fy"], cam["cx"], cam["cy"]
+    rows = {r["id"]: r for r in (json.loads(line) for line in
+            (root / "metadata.jsonl").read_text().splitlines() if line.strip())}
+    ids = sorted(rows)
+    if sample and sample < len(ids):
+        span = (len(ids) - 1) / (sample - 1) if sample > 1 else 0.0
+        ids = sorted({ids[round(i * span)] for i in range(sample)})
+
+    pairs: Counter = Counter()
+    checked = 0
+    for fid in ids:
+        f_depth = root / "frames" / f"{fid}_depth.png"
+        f_trav = root / "frames" / f"{fid}_trav.png"
+        if not (f_depth.exists() and f_trav.exists()):
+            continue
+        depth = np.asarray(Image.open(f_depth)).astype(np.float64)
+        trav = np.asarray(Image.open(f_trav))
+        if depth.shape != trav.shape:
+            continue
+        r = rows[fid]
+        yaw, pitch = math.radians(r["yaw_deg"]), math.radians(r["pitch_deg"])
+        h, w = depth.shape
+        ys, xs = np.mgrid[0:h, 0:w]
+        # The depth pass stores distance along the camera axis, not along the ray, so the
+        # camera-space point is (x/fx, -y/fy, -1) times that distance directly.
+        dz = depth / 1000.0
+        ray = np.stack([(xs - cx) / fx * dz, -(ys - cy) / fy * dz, -dz], -1)
+        cp, sp, cw, sw = math.cos(pitch), math.sin(pitch), math.cos(yaw), math.sin(yaw)
+        rot = (np.array([[cw, 0, sw], [0, 1, 0], [-sw, 0, cw]])
+               @ np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]]))     # the viewer's YXZ
+        world = ray @ rot.T
+        # Viewer axes to the site CRS: x east, -z north, y up from the camera.
+        sx = r["site_xy"][0] + world[..., 0]
+        sy = r["site_xy"][1] - world[..., 2]
+        off_ground = np.abs(r["camera_height_m"] + world[..., 1])
+        near = ((depth > 0) & (depth < DEPTH_FAR) & (off_ground < band_m)
+                & (np.hypot(world[..., 0], world[..., 2]) < radius_m))
+        if not near.any():
+            continue
+        rr = ((sy[near] - gy0) / res).astype(np.int64)
+        cc = ((sx[near] - gx0) / res).astype(np.int64)
+        on = (rr >= 0) & (rr < lvl.shape[0]) & (cc >= 0) & (cc < lvl.shape[1])
+        if not on.any():
+            continue
+        pairs.update(zip(lvl[rr[on], cc[on]].tolist(), trav[near][on].tolist(), strict=True))
+        checked += 1
+    total = sum(pairs.values())
+    same = sum(n for (a, b), n in pairs.items() if a == b)
+    return {"frames": checked, "ground_px": total,
+            "agree": round(same / total, 4) if total else 0.0,
+            "pairs": [{"raster": LEVEL_NAMES.get(a, str(a)),
+                       "camera": LEVEL_NAMES.get(b, str(b)), "px": n,
+                       "share": round(n / total, 4)}
+                      for (a, b), n in pairs.most_common(12)] if total else []}
+
+
 def _readable(counts: Counter) -> dict:
     """The raw tallies, with the grade one turned into the share it is really saying."""
     out = dict(counts)
@@ -288,6 +374,14 @@ def report(result: dict) -> str:
         out.append(f"  {k.replace('_', ' ')}: {v}")
     if result.get("placeholder_camera"):
         out.append("  NOTE: the camera that drew this is still a placeholder")
+    vs = result.get("vs_raster")
+    if vs:
+        out.append(f"\n  against the planner's raster: {vs['ground_px']:,} ground pixels over "
+                   f"{vs['frames']} frames, {vs['agree']:.1%} agree")
+        for p in vs["pairs"]:
+            mark = " " if p["raster"] == p["camera"] else "!"
+            out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "
+                       f"{p['share']:6.1%}")
     problems = result["problems"]
     if not problems:
         out.append("\nevery check passed")
