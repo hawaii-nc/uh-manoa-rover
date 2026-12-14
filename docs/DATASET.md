@@ -209,13 +209,17 @@ Each `!` row carries three readings, and all three are needed to act on one:
   drew walkway" is a footprint over a surveyed path; "the camera drew a building slab" is the same
   ground called by two names, which is a different fix.
 - **on a cell edge** -- the share whose raster cell touches a cell the camera's own answer would
-  have been right about. The raster is a 0.5 m grid: a cell holding a 0.2 m kerb is blocked for
-  the planner and mostly pavement in the picture, and a pixel a few centimetres over the line is
-  the grid rather than the two models differing. Blank where the camera's answer is not one a cell
-  can give -- a person is `dynamic` and no cell is, so there is no edge of one to be near.
+  have been right about. The raster is a grid of square cells: one holding a 0.2 m kerb is blocked
+  for the planner and mostly pavement in the picture, and a pixel a few centimetres over the line
+  is the grid rather than the two models differing. Blank where the camera's answer is not one a
+  cell can give -- a person is `dynamic` and no cell is, so there is no edge of one to be near.
 
-A row that is nearly all edge is resolution and will not come down without a finer raster. On the
-180-frame set that measured 89.2 % agreement, every remaining row read 71-93 % on a cell edge.
+A row that is nearly all edge is resolution. On the 180-frame set that measured 89.2 % agreement,
+against a 0.5 m raster, every remaining row read 71-93 % on a cell edge, and the thin classes were
+the reason: UH surveys a kerb at 0.15 m across and a wall at 0.28 m, and at 0.5 m the grid stamped
+2.06x the area it surveyed as a thin barrier. `build-traversal` builds at 0.25 m now (1.37x), and
+reports the ratio every time, so this row can be read as resolution or as a real disagreement
+rather than guessed at.
 
 ## What to trust
 

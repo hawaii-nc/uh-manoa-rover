@@ -402,16 +402,31 @@ the model is wrong by a portico it did not build, not by a hole it invented. `_o
 records `open_ground_m2`, `open_ground_share`, `open_ground_faces` and `open_ground_depth_m` in
 the spec and in `status.csv`, which is what caught Bachman in the first place.
 
-**Still open: the sheet-built and lidar-built buildings.** The twin carries 71 % of the surveyed
-walking surface that runs under a building; the other 29 % is under buildings built from a style
-sheet (`buildgen`) or from lidar massing, and those still raise a solid prism over it. The
-planner calls that ground traversable and the camera sees a wall. `check-dataset --against`
+**The same rule without a plan.** A building `buildgen` raises from a style sheet and lidar
+massing has no non-room fill to narrow the band, so UH's survey does that job instead: the
+opening is the band in from a read wall, clipped to the walking surface UH surveyed inside the
+footprint. The wall is cut where the apron ends rather than opened whole, and where the walls
+read open would still take more than half the ground plate it is refused and the reason recorded
+-- a portico is a band along a wall, and nothing in the evidence says a building is on stilts.
+Run on the campus that opens 910 m2 over eight buildings (Art 224, Saunders 260, FSSC 162,
+Bilger 136, Bachman 102, Webster 25; Kennedy and Moore stay closed), of which only the two that
+are not twin-built -- FSSC and Bilger -- actually reach the world today.
+
+Running it on the real campus is what caught all three of its mistakes. Clipped to nothing,
+Saunders Hall opened 1,995 m2 of a 2,036 m2 plate; opened whole-wall, a band covering a third of
+a wall swallowed the rest of it; summed instead of unioned, every corner was counted twice.
+
+**Still open: the thin barriers, and the resolution underneath them.** `check-dataset --against`
 measures what is left: of 23.3 M ground pixels over 178 frames, 1.6 % are raster-traversable and
 camera-blocked, 99 % of them on walkway land cover -- but 80 % of that row sits on a cell
 boundary, and of the rest the camera drew a curb over 46 % and a building over 20 %. So the
-building-over-walkway part of it is about 0.06 % of the frame, not the 2 % the raw row reads as.
-`openground.wall_faces` is site-agnostic and takes any `inside(x, y)`, so the same rule can bound
-a `buildgen` ground floor; nobody has wired it there yet.
+building-over-walkway part is about 0.06 % of the frame, not the 2 % the raw row reads as, and
+the curb part is bigger. UH surveys a curb at 0.15 m across; a 0.5 m cell cannot hold one, so
+the grid stamped 18,359 m2 of thin barrier against the 8,892 m2 UH surveyed. `build-traversal`
+builds at 0.25 m now -- 1.37x instead of 2.06x, traversable 13.1 % -> 13.9 % of the mapped
+ground -- and prints the ratio every time. 0.125 m would reach 1.07x for sixteen times the
+cells. Nothing is relaxed by any of this: the curb is still stamped and still blocked, drawn at
+the width UH measured instead of the width of a cell.
 
 **A crossing that never joined the network is not a crossing.** `build-walknet` used to report
 one number for this -- "203 not on the network" -- which hid the only part of it that matters.
