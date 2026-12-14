@@ -463,6 +463,7 @@ const CAT = { break: ['#d32f2f', 'Break in map'], blocked: ['#e53935', 'Blocked 
   gap: ['#fb8c00', 'Gap link'], crosswalk: ['#1e88e5', 'Crosswalk'], steep: ['#8e24aa', 'Steep'],
   'crossing-needed': ['#ff1744', 'Crossing needed'], ramp: ['#00acc1', 'Ramp'], unverified: ['#607d8b', 'Grey building'],
   'walled-walkway': ['#f4511e', 'Walkway walled in'],
+  'corridor-conflict': ['#ef6c00', 'Walkway vs photo'],
   'off-campus': ['#90a4ae', 'Not a UH building'],
   plan: ['#00897b', 'Built from plans'], twin: ['#26a69a', 'Facade from UH floor plans'],
   style: ['#7cb342', 'Low-confidence look'], note: ['#111', 'My notes'] };
@@ -1049,6 +1050,7 @@ function openBuilding(id, fly = true) {
     ${s.confidence ? `<span>Confidence</span><span>${esc(s.confidence)}</span>` : ''}
     ${s.wall ? `<span>Wall</span><span>${esc(s.wall)}</span>` : ''}${s.windows ? `<span>Windows</span><span>${esc(s.windows)}</span>` : ''}
     ${s.corridors ? `<span>Corridors</span><span>${esc(s.corridors)} (from a photo)</span>` : ''}
+    ${b.walk_inside_m ? `<span>Walkway inside</span><span>${fmt(b.walk_inside_m)} m of UH's surveyed network${s.corridors === 'open' ? ' (the open corridors explain it)' : ''}</span>` : ''}
     <span>Height</span><span>${fmt(b.height_m, 1)} m (lidar roof)</span>
     <span>Floors</span><span>${f.floors ?? '?'}${f.floors_source ? ' (' + esc(f.floors_source) + ')' : ''}</span>
     <span>Footprint</span><span>${fmt(b.footprint_m2)} m²${b.sqft ? ` · ${fmt(b.sqft)} sq ft listed` : ''}</span>

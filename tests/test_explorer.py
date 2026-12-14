@@ -282,6 +282,78 @@ def test_a_building_drawn_over_a_surveyed_walkway_is_flagged():
     assert {c["cat"] for c in none} == {"unverified"}       # no network to check against
     assert WALK_IN_FOOTPRINT_M > 0
 
+    # The question is asked of researched buildings too. It used to run only where there was
+    # no style sheet at all, which on the real campus asked about 4 of the 63 footprints with
+    # walkway through them.
+    photographed = dict(row, style_source="sheet",
+                        style={"corridors": "enclosed", "wall": "#ccc"})
+    _, conflict = _buildings({"buildings": [photographed]}, frame, through)
+    assert [c["cat"] for c in conflict] == ["corridor-conflict"]
+    assert conflict[0]["sev"] == 2
+    assert "photographed as enclosed" in conflict[0]["title"]
+
+    # `corridors: open` is the explanation, so there is nothing to ask.
+    rows, open_ = _buildings(
+        {"buildings": [dict(row, style_source="sheet", style={"corridors": "open"})]},
+        frame, through)
+    assert [c["cat"] for c in open_] == []
+    assert rows[0]["walk_inside_m"] > WALK_IN_FOOTPRINT_M   # still measured and shown
+
+
+def test_the_lidar_says_whether_the_path_runs_under_the_building_or_beside_it():
+    """Two different faults look the same in the footprint: a real passage under the
+    building, and an outline drawn wider than the building it describes. The first needs a
+    photograph of the ground floor, the second needs the footprint fixed, and the lidar
+    tells them apart -- is there a roof over the path or is there nothing standing?"""
+    import networkx as nx
+    import numpy as np
+
+    from campus_rover.explorer import _buildings
+    from campus_rover.graph import CampusGraph
+    from campus_rover.lidar import Rasters
+
+    class FakePlanner:
+        def __init__(self, pts):
+            g = nx.Graph()
+            for i, (x, y) in enumerate(pts):
+                g.add_node(str(i), x=x, y=y)
+                if i:
+                    g.add_edge(str(i - 1), str(i), kind="walkway", length=2.0)
+            self.graph = CampusGraph(g)
+
+        def passable(self, d):
+            return True
+
+    def rasters(roof: float | None) -> Rasters:
+        n, res = 400, 0.5
+        nan = np.full((n, n), np.nan)
+        bld = nan.copy()
+        if roof is not None:
+            bld[:] = roof
+        return Rasters(0.0, 0.0, res, np.zeros((n, n)), bld, nan.copy(),
+                       np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+
+    through = FakePlanner([(100.0 + t, 115.0) for t in range(0, 41, 2)])
+    row = {"id": "cch_9", "name": "SOMETHING", "number": None, "tier": "A",
+           "style_source": "sheet", "campus": True, "height_m": 10.0, "style": {},
+           "footprint_m2": 900.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    roofed, ck = _buildings({"buildings": [dict(row)]}, frame, through, rasters(11.5))
+    assert [c["cat"] for c in ck] == ["walled-walkway"]
+    assert "under a roof the lidar measures 11.5 m up" in ck[0]["title"]
+    assert roofed[0]["walk_under_m"] > 25 and roofed[0]["walk_roof_m"] == 11.5
+
+    bare, ck2 = _buildings({"buildings": [dict(row)]}, frame, through, rasters(None))
+    assert [c["cat"] for c in ck2] == ["walled-walkway"]
+    assert "nothing standing over" in ck2[0]["title"]
+    assert not bare[0]["walk_under_m"]
+
+    # With no lidar to ask, the question is still asked -- it just cannot say which it is.
+    _, ck3 = _buildings({"buildings": [dict(row)]}, frame, through, None)
+    assert [c["cat"] for c in ck3] == ["walled-walkway"]
+
 
 def test_an_unknown_category_does_not_blank_the_page():
     """Belt as well as braces: the lookup falls back instead of throwing."""

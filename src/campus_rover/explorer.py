@@ -203,7 +203,7 @@ def collect(site, world: World) -> dict:
     checks.extend(_network_checks(planner, frame, piece_of))
     route_pts = [(p[0] - 0, p[2]) for r in routes.values() for leg in r["legs"] for p in leg["pts"]]
     checks.extend(_ramp_checks(site, world, frame, route_pts))
-    buildings, building_checks = _buildings(report, frame, planner)
+    buildings, building_checks = _buildings(report, frame, planner, world.rasters)
     checks.extend(building_checks)
     for c in checks:
         # Stable ids (a place, or a building), so your marks survive a rebuild of the data.
@@ -439,40 +439,66 @@ WALK_IN_FOOTPRINT_M = 8.0   # worth asking about; shorter than this is a clipped
 UH_SLAB_SHARE = 0.3
 
 
-def _walk_inside(planner, ring) -> float:
-    """Metres of passable surveyed walkway, ramp or stairs inside a footprint.
+def _walk_index(planner):
+    """Every passable edge of the surveyed network, indexed for footprint lookups."""
+    from shapely.geometry import LineString
+    from shapely.strtree import STRtree
+
+    lines = [LineString([planner.graph.xy(u), planner.graph.xy(v)])
+             for u, v, d in planner.graph.g.edges(data=True) if planner.passable(d)]
+    return (STRtree(lines), lines) if lines else None
+
+
+def _walk_inside(index, ring, rasters=None) -> tuple[float, float, float]:
+    """Surveyed walkway inside a footprint: (metres under the building, metres with nothing
+    standing over them, the median roof height over the first).
 
     A footprint with walkway through it is a building with a way under or through it: an open
     ground floor, a breezeway, a porte-cochere. Drawing it solid walls off a path UH's own
     survey says is walkable, and the dataset's depth and traversability labels then agree
-    with the wall. Measured on the real campus before this check existed: 385 m of network
-    ran through buildings drawn solid."""
-    from shapely.geometry import LineString, Polygon
+    with the wall. Measured on the real campus: 5,754 m of passable network runs through 63
+    of the 153 footprints. The lidar splits that into 5,182 m with a building standing over
+    it -- a real passage under the building, roofs 7 to 27 m up -- and 572 m with nothing
+    standing, where the outline is simply wider than the building. Only 1,982 m of the first
+    is explained by a photograph saying `corridors: open`; 1,734 m runs under buildings
+    photographed as enclosed and 1,466 m under buildings with no reading at all. The check
+    used to run only on buildings with no style sheet, so it asked about 4 of those 63."""
+    import numpy as np
+    from shapely.geometry import Polygon
 
+    if index is None:
+        return 0.0, 0.0, 0.0
     poly = Polygon(ring)
     if not poly.is_valid:
         poly = poly.buffer(0)
     if poly.is_empty:
-        return 0.0
-    g = planner.graph.g
-    total = 0.0
-    minx, miny, maxx, maxy = poly.bounds
-    for u, v, d in g.edges(data=True):
-        if not planner.passable(d):
-            continue
-        a, b = planner.graph.xy(u), planner.graph.xy(v)
-        if max(a[0], b[0]) < minx or min(a[0], b[0]) > maxx:
-            continue
-        if max(a[1], b[1]) < miny or min(a[1], b[1]) > maxy:
-            continue
-        line = LineString([a, b])
-        if line.intersects(poly):
-            total += line.intersection(poly).length
-    return total
+        return 0.0, 0.0, 0.0
+    tree, lines = index
+    segs = [seg for i in tree.query(poly)
+            if not (seg := lines[i].intersection(poly)).is_empty and seg.length > 0]
+    total = float(sum(seg.length for seg in segs))
+    if not segs or rasters is None or getattr(rasters, "dsm_bldg", None) is None:
+        return total, 0.0, 0.0
+    from .massing import MIN_BUILDING_HEIGHT
+
+    over = rasters.dsm_bldg - rasters.dtm
+    rows, cols = over.shape
+    under, tops = 0.0, []
+    for seg in segs:
+        pts = np.array([seg.interpolate(t, normalized=True).coords[0]
+                        for t in np.linspace(0, 1, max(2, int(seg.length / 0.25) + 1))])
+        c = np.clip(((pts[:, 0] - rasters.x0) / rasters.res).astype(int), 0, cols - 1)
+        r = np.clip(((pts[:, 1] - rasters.y0) / rasters.res).astype(int), 0, rows - 1)
+        v = over[r, c]
+        roofed = np.isfinite(v) & (v >= MIN_BUILDING_HEIGHT)
+        under += seg.length * float(roofed.mean())
+        tops.extend(v[roofed].tolist())
+    return under, total - under, float(np.median(tops)) if tops else 0.0
 
 
-def _buildings(report: dict, frame: _Frame, planner=None):
+def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):
     buildings, checks = [], []
+    walk_idx = _walk_index(planner) if planner is not None else None
     for b in report["buildings"]:
         cx, cy = b["centroid"]
         height = b["height_m"]
@@ -483,30 +509,62 @@ def _buildings(report: dict, frame: _Frame, planner=None):
             "floors", "floors_source", "floor_height", "windows", "doors", "blocks", "pitched",
             "columns", "room_walls", "slab_edges", "plan_layout", "fit_iou", "qa",
             "triangles") if b.get(k) is not None}
+        under_m, clear_m, roof_m = _walk_inside(walk_idx, b["ring"], rasters)
+        walk_m = under_m + clear_m
+        corridors = (b.get("style") or {}).get("corridors")
         buildings.append({
             "id": b["id"], "name": b["name"], "abbrev": b.get("abbrev"),
             "number": b.get("number"), "tier": b["tier"], "how": b["style_source"],
             "campus": b["campus"], "year": b.get("year"),
             "height_m": height, "footprint_m2": b["footprint_m2"], "sqft": b.get("sqft"),
             "route_m": b.get("route_distance_m"), "pos": pos, "ring": ring,
-            "style": b.get("style"), "facts": facts})
+            "style": b.get("style"), "facts": facts,
+            "walk_inside_m": round(walk_m, 1) if walk_m else None,
+            "walk_under_m": round(under_m, 1) if under_m else None,
+            "walk_roof_m": round(roof_m, 1) if under_m else None})
         title = f"{b['name'].title()} ({b.get('abbrev') or b['id']})"
-        if b["style_source"] == "unverified" and b["tier"] != "C":
-            # How much of UH's own walkway network runs through this footprint. With no
-            # photo saying whether the ground floor is open, the model draws it solid, and
-            # that is a wall across a surveyed path -- the one question worth asking first.
-            walk_m = _walk_inside(planner, b["ring"]) if planner is not None else 0.0
-            if walk_m >= WALK_IN_FOOTPRINT_M:
+        # How much of UH's own walkway network runs through this footprint, and whether a
+        # photograph explains it. `open` is the explanation and needs nothing further; the
+        # other two are questions, and they are asked of every building, not only the ones
+        # with no style sheet at all.
+        if walk_m >= WALK_IN_FOOTPRINT_M and corridors != "open":
+            # The lidar says which of the two it is: a roof over the path means a real
+            # passage under the building; nothing standing means the outline is wider than
+            # the building and the walls are drawn in the wrong place.
+            where = (f"{under_m:.0f} m of it runs under a roof the lidar measures "
+                     f"{roof_m:.1f} m up" if under_m >= WALK_IN_FOOTPRINT_M else
+                     f"the lidar finds nothing standing over {clear_m:.0f} m of it, so the "
+                     f"outline is wider than the building")
+            if corridors == "enclosed":
+                checks.append({
+                    "cat": "corridor-conflict", "sev": 2, "pos": pos, "building": b["id"],
+                    "title": f"{title}: {walk_m:.0f} m of surveyed walkway runs through a "
+                             f"footprint photographed as enclosed ({where})",
+                    "why": f"Two pieces of evidence disagree, and {where}. "
+                           "UH's own land-cover survey "
+                           "draws walkway through this footprint, which means there is a "
+                           "way under or through the building; the photograph this "
+                           "building's style sheet cites says its corridors are enclosed. "
+                           "Usually one of three things: the footprint is drawn around a "
+                           "covered lanai or arcade that is outside the walls, the ground "
+                           "floor has a through-passage the upper floors do not, or the "
+                           "reading was taken from an upper-floor photo. The model follows "
+                           "the photograph and walls it in, so the training labels call "
+                           "that path blocked. Which is it?"})
+            else:
                 checks.append({
                     "cat": "walled-walkway", "sev": 3, "pos": pos, "building": b["id"],
                     "title": f"{title}: {walk_m:.0f} m of surveyed walkway runs through it, "
-                             f"and it is drawn solid",
-                    "why": "UH's own walkway survey puts a path through this footprint, so "
+                             f"and it is drawn solid ({where})",
+                    "why": f"{where.capitalize()}. "
+                           "UH's own walkway survey puts a path through this footprint, so "
                            "there is a way under or through the building -- an open ground "
                            "floor, a breezeway, an arcade. Nothing says so, so the model "
                            "walls it in, and the training labels call that path blocked. "
                            "Is the ground floor open here? One photograph settles it."})
-            elif not b["campus"] and (b.get("uh_slab_share") or 0) < UH_SLAB_SHARE:
+        if (b["style_source"] == "unverified" and b["tier"] != "C"
+                and walk_m < WALK_IN_FOOTPRINT_M):
+            if not b["campus"] and (b.get("uh_slab_share") or 0) < UH_SLAB_SHARE:
                 # UH's own survey has no building here, so this is a neighbour's and there is
                 # nothing to research. Say so rather than asking an unanswerable question.
                 checks.append({
