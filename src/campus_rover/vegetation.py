@@ -343,8 +343,12 @@ def _crown_cards(b: _Builder, rng, radius, thickness, count, size, flat=0.0, hol
 # ---- prototypes ---------------------------------------------------------------------------
 
 
-def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
-    """A crown prototype with its base on z = 0 and the trunk top at the origin."""
+def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy") -> Asset:
+    """A crown prototype with its base on z = 0 and the trunk top at the origin.
+
+    `cls` is "canopy" for a crown the rover drives under and "tree" for one low enough to
+    hit: the two are the same geometry labelled differently, which is the whole point.
+    """
     rng = np.random.default_rng(seed * 7919 + int(radius * 10))
     b = _Builder()
     if archetype in ("coconut", "feather_palm", "fan_palm"):
@@ -395,7 +399,7 @@ def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
                    "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
                    "narrow": "fine"}[archetype]
             height = thickness
-    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}", "tree",
+    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}_{cls}", cls,
                   [b.primitive(texture(tex))],
                   {"archetype": archetype, "height": float(height), "radius": float(radius)})
     return asset
@@ -492,8 +496,15 @@ def scaled_model(scene, asset, group: str, x, y, z, yaw: float, height: float,
     scene.place(asset, group, x, y, z, yaw, scale=(sh, sh, sv))
 
 
+# How high a crown has to start before the rover drives under it rather than into it. The
+# rover's tallest point is the camera mast at 0.7 m; 0.4 m of margin covers the pitch of the
+# ground and a frond hanging below the crown's own base.
+CANOPY_CLEARANCE_M = 1.1
+
+
 def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, family, habit,
-               seed: int, lod: int, library: dict | None = None) -> str:
+               seed: int, lod: int, library: dict | None = None,
+               report: dict | None = None, clearance_m: float = CANOPY_CLEARANCE_M) -> str:
     """A tree of the right shape: trunk and limbs in the scene, the crown a shared prototype.
     With `library`, a scanned CC0 model is used for the archetypes that have an honest
     stand-in (see assets.PLANT_ASSETS / TREE_ASSETS); the rest keep the procedural shape.
@@ -511,6 +522,10 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             asset = got[int(rng.integers(len(got)))]     # one specimen, not the whole tray
             scaled_model(scene, asset, "trees", x, y, z, rng.uniform(0, 6.283),
                          max(float(height), 2.0), radius)
+            # A scan is one mesh: its trunk and its leaves cannot be told apart, so it stays
+            # `tree` and the whole thing is blocked. Counted, so world.json says how many.
+            if report is not None:
+                report["scan_not_split"] = report.get("scan_not_split", 0) + 1
             return arch
     rng = np.random.default_rng(seed)
     palm = arch in ("coconut", "feather_palm", "fan_palm")
@@ -527,10 +542,15 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             pts, radii = [pts[0], pts[-1]], [radii[0], radii[-1]]
         v, f = trunk_tube([p + np.array([x, y, z]) for p in pts], radii, 10 if not lod else 5)
         mesh.add([tuple(r) for r in v], [list(r) for r in f])
+    # The crown sits on the trunk top, so where that is says whether the rover goes under it.
+    crown_cls = "canopy" if float(top[2]) >= clearance_m else "tree"
+    if report is not None:
+        key_r = "crown_overhead" if crown_cls == "canopy" else "crown_within_reach"
+        report[key_r] = report.get(key_r, 0) + 1
     if palm:
-        key = (arch, 1.0, lod, seed % 2)
+        key = (arch, 1.0, lod, seed % 2, crown_cls)
         if key not in cache:
-            cache[key] = crown(arch, 1.0, lod, seed % 2)
+            cache[key] = crown(arch, 1.0, lod, seed % 2, crown_cls)
         # The prototype's fronds are FROND_LENGTH long at radius 1.0, so dividing by that
         # makes the crown the radius the survey measured. The old divisor of 3.0 was not
         # any palm's frond length: a 15 m coconut took the fallback radius of height x 0.3
@@ -544,9 +564,9 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
         return arch
     classes = CROWN_CLASSES[arch]
     cls = min(classes, key=lambda c: abs(c - radius))
-    key = (arch, cls, lod, seed % 2)
+    key = (arch, cls, lod, seed % 2, crown_cls)
     if key not in cache:
-        cache[key] = crown(arch, cls, lod, seed % 2)
+        cache[key] = crown(arch, cls, lod, seed % 2, crown_cls)
     asset = cache[key]
     sh = min(max(radius / cls, 0.6), 1.5)
     sv = min(max((height - top[2]) / max(asset.meta["height"], 0.5), 0.55), 1.7)

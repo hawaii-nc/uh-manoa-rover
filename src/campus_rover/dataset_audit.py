@@ -34,6 +34,7 @@ SKY_ID = 0
 SKY_TRAV = 255
 DEPTH_FAR = 65535
 TRAV_DYNAMIC = 3
+TRAV_OVERHEAD = 4    # a tree crown the rover drives under: not on its way, not in it
 # A frame that is 95 % one class carries almost no signal and skews the class balance of
 # everything around it. Not an error -- a camera really can be pressed against a wall -- but
 # worth counting, because a run full of them means the route sampling went wrong.
@@ -78,7 +79,8 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
         if (root / "classes.json").exists() else {"sem": {}, "sem_level": {}}
     sem_names = {int(k): v for k, v in classes["sem"].items()}
     levels = classes["sem_level"]
-    codes = {"blocked": 0, "conditional": 1, "traversable": 2, "dynamic": TRAV_DYNAMIC}
+    codes = {"blocked": 0, "conditional": 1, "traversable": 2, "dynamic": TRAV_DYNAMIC,
+             "overhead": TRAV_OVERHEAD}
     # A surface the rover stands on may read lower than its class because of the grade: a
     # steep walkway is conditional or blocked. Nothing may ever read *higher* than its class,
     # and nothing that is not a surface may move at all -- a building pixel is blocked, full

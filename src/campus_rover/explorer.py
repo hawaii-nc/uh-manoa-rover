@@ -101,7 +101,7 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
         export_glb(world.scene, files[name], lite=True, only=keep,
                    instances=name == "world_objects.glb",
                    assets=assets, max_texture_px=texture_px,
-                   lite_textured=LITE_TEXTURED_WALLS if wall_texture else ("tree",))
+                   lite_textured=LITE_TEXTURED_WALLS if wall_texture else ("tree", "canopy"))
     sizes = {n: p.stat().st_size for n, p in files.items()}
     over = {n: s for n, s in sizes.items() if s > max_file_mb * 2**20}
     if over:

@@ -383,7 +383,9 @@ def test_the_grade_never_moves_something_that_is_not_a_surface():
 def test_the_grade_never_makes_blocked_ground_drivable():
     from campus_rover.traversal import LEVELS, level_of, level_on_slope
 
-    order = {BLOCKED: 0, CONDITIONAL: 1, TRAVERSABLE: 2, "dynamic": 3}
+    # "dynamic" and "overhead" are not on the ladder at all: neither is a surface, so the
+    # grade cannot move them. They are checked as fixed points instead.
+    order = {BLOCKED: 0, CONDITIONAL: 1, TRAVERSABLE: 2, "dynamic": 3, "overhead": 4}
     for cls in LEVELS:
         for slope in (0.0, 0.05, 0.1, 0.3, 3.0):
             assert order[level_on_slope(cls, slope)] <= order[level_of(cls)], (cls, slope)
@@ -411,3 +413,53 @@ def test_the_raster_and_the_label_rule_agree_cell_for_cell():
     assert (want == level[inside]).all()
     assert set(np.unique(level[inside])) == {CODE[BLOCKED], CODE[CONDITIONAL],
                                              CODE[TRAVERSABLE]}
+
+
+def test_a_tree_is_a_trunk_the_rover_goes_round_and_a_crown_it_drives_under():
+    """Both were `tree` and both were blocked, which nothing else in the project agreed with:
+    physics collides with the bark and not the leaves, and the raster blocks the trunk disc
+    and leaves the ground under the crown traversable."""
+    from campus_rover.physics import collision_for
+    from campus_rover.traversal import OVERHEAD, level_of
+
+    assert level_of("tree") == BLOCKED and level_of("canopy") == OVERHEAD
+    assert collision_for("tree", "bark") and not collision_for("tree", "leaves_0")
+    assert not collision_for("canopy", "leaves_0")
+
+
+def test_a_crown_high_enough_is_its_own_class_and_a_low_one_is_not():
+    from campus_rover.meshkit import Scene
+    from campus_rover.vegetation import CANOPY_CLEARANCE_M, place_tree
+
+    def crown_classes(height):
+        scene, cache, report = Scene(), {}, {}
+        place_tree(scene, cache, 0.0, 0.0, 0.0, height, 2.0, 0.3, "Monkeypod", "Fabaceae",
+                   "Tree", seed=1, lod=0, report=report)
+        placed = {scene.assets[i.asset].cls for i in scene.instances}
+        drawn = {cls for (_, cls, _), m in scene.parts.items() if m.count}
+        return placed, drawn, report
+
+    placed, drawn, report = crown_classes(14.0)             # a full-grown tree
+    assert placed == {"canopy"} and drawn == {"tree"}       # crown overhead, trunk drawn
+    assert report == {"crown_overhead": 1}
+    placed, drawn, report = crown_classes(2.0)              # a sapling the rover would hit
+    assert placed == {"tree"} and report == {"crown_within_reach": 1}
+    assert CANOPY_CLEARANCE_M > 0.7, "the rover's camera mast is 0.7 m up"
+
+
+def test_the_two_crown_classes_do_not_share_a_cached_prototype():
+    """One cache, two classes: a key that ignored the class would hand the second tree the
+    first one's label."""
+    from campus_rover.meshkit import Scene
+    from campus_rover.vegetation import place_tree
+
+    scene, cache, report = Scene(), {}, {}
+    for n, h in enumerate((14.0, 2.0, 16.0, 2.2)):
+        place_tree(scene, cache, 10.0 * n, 0.0, 0.0, h, 2.0, 0.3, "Monkeypod", "Fabaceae",
+                   "Tree", seed=1, lod=0, report=report)
+    assert report == {"crown_overhead": 2, "crown_within_reach": 2}
+    by_cls = {}
+    for i in scene.instances:
+        by_cls.setdefault(scene.assets[i.asset].cls, set()).add(i.asset)
+    assert set(by_cls) == {"canopy", "tree"}
+    assert not (by_cls["canopy"] & by_cls["tree"]), "one prototype cannot be both"

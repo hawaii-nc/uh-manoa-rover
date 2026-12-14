@@ -60,7 +60,7 @@ they label.
 |---|---|
 | `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), clear or overcast, wet or dry pavement, exposure, people or not, through the lens and the sensor above |
 | `_sem.png` | class id per pixel, `classes.json` has the names; 0 is sky |
-| `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the table in `traversal.py`, **and its slope rule** |
+| `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 4 overhead, 255 sky; the table in `traversal.py`, **and its slope rule** |
 | `_depth.png` | 16-bit millimetres along the camera axis; 65535 means farther than 65 m |
 
 `metadata.jsonl` adds the pose, lighting, class shares, and where the route runs relative to the camera
@@ -84,6 +84,27 @@ conditional and vertical, and reading its face as a grade would call every gate 
 (`slope_rule`), and `check-dataset` enforces the invariant in both directions — a graded
 surface may read *below* its class level, nothing may ever read above it, and nothing that is
 not a surface may move at all. `_sem.png` is unaffected: a steep walkway is still a walkway.
+
+### A tree is a trunk and a crown, and the rover meets them differently
+
+The rover goes round a trunk and drives under a crown. Both used to be class `tree` and both
+were `blocked`, which nothing else in the project agreed with: `physics.PART_RULES` collides
+with the bark and not the leaves, and the planner's raster blocks the trunk disc and leaves
+the ground under the crown traversable. Only the camera label called a canopy impassable —
+and `tree` is **14.4 % of all pixels** on this campus, 91 % of them more than 1.2 m off the
+ground and 72 % more than 5 m up. A model trained on that learns that the leafy mass ahead
+of it is a wall, which on a campus like Mānoa means refusing most of the walkways.
+
+So the crown is its own class, `canopy`, with its own level, `overhead` (code **4**): not on
+the rover's way and not in it. The split is exact rather than a threshold on the image,
+because the crown is placed on the trunk top and UH measured both — of its 3,626 trees,
+96.6 % have their crown base at or above 1.1 m (the rover's 0.7 m camera mast plus margin),
+median 4.59 m. The other 123 are saplings and low shrubs whose crown the rover really would
+hit: those stay `tree` and stay blocked. A scanned CC0 tree model is one mesh whose trunk and
+leaves cannot be told apart, so it stays `tree` as well; `world.json` counts all three cases
+under `tree_crown_reach`.
+
+If a consumer wants the old behaviour, read code 4 as blocked. Nothing else moved.
 
 ## Splits are by place
 

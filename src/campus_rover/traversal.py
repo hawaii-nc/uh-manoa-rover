@@ -25,7 +25,9 @@ import numpy as np
 
 TRAVERSABLE, CONDITIONAL, BLOCKED = "traversable", "conditional", "blocked"
 DYNAMIC = "dynamic"        # people, vehicles, animals: avoided, never a surface
+OVERHEAD = "overhead"      # above the rover: it drives under this, it does not go round it
 CODE = {BLOCKED: 0, CONDITIONAL: 1, TRAVERSABLE: 2}
+DYNAMIC_CODE, OVERHEAD_CODE = 3, 4      # label-image codes; the ground raster holds neither
 UNKNOWN_CODE = 255
 
 LEVELS = {
@@ -37,6 +39,14 @@ LEVELS = {
     "stairs": BLOCKED, "curb": BLOCKED, "wall": BLOCKED, "planter": BLOCKED, "water": BLOCKED,
     # structures and things standing on the ground
     "building": BLOCKED, "window": BLOCKED, "door": BLOCKED, "roof": BLOCKED, "tree": BLOCKED,
+    # A tree is its trunk, which the rover goes round, and its crown, which it drives under.
+    # Both were `tree` and both were blocked, which nothing else in the project agrees with:
+    # `physics.PART_RULES` collides with the bark and not the leaves, and the planner's
+    # raster blocks the trunk disc and leaves the ground under the crown traversable. Of
+    # UH's 3,626 trees 96.6 % have their crown base at or above 1.1 m (median 4.59 m), and
+    # 91 % of the `tree` pixels in a built dataset are more than 1.2 m off the ground. A
+    # crown low enough for the rover to hit stays `tree`; the rest is `canopy`.
+    "canopy": OVERHEAD,
     "bench": BLOCKED, "trash_can": BLOCKED, "recycling_bin": BLOCKED, "bike_rack": BLOCKED,
     "skateboard_rack": BLOCKED, "bike_share_dock": BLOCKED, "emergency_call_box": BLOCKED,
     "ev_charger": BLOCKED, "mailbox": BLOCKED, "bulletin_board": BLOCKED, "art_piece": BLOCKED,

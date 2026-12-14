@@ -805,6 +805,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
     tree_size = {"surveyed": 0, "lidar": 0, "default": 0}   # where each tree's height came from
     plant_labels: dict[str, int] = {}   # UH's own headings: native, lei, dedicated, ...
     crown_size = {"measured": 0, "from_height": 0}          # and where its crown width came from
+    # Whether each crown is high enough that the rover drives under it (`canopy`, overhead)
+    # or low enough to hit (`tree`, blocked). See vegetation.CANOPY_CLEARANCE_M.
+    crown_reach: dict = {}
     for t in model.trees:
         x, y = t.xy
         if not inside(x, y, 1.0):
@@ -830,7 +833,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                           float(p.get("trunk_diameter_m") or 0.3), p.get("species"),
                           str(p.get("family") or ""), str(p.get("habit") or ""),
                           _seed(round(x, 1), round(y, 1)), lod=0 if near else 1,
-                          library=library)
+                          library=library, report=crown_reach)
         tags = model.plant_tags.get(str(p.get("uhcp_id") or ""), [])
         for label in tags:
             plant_labels[label] = plant_labels.get(label, 0) + 1
@@ -1023,6 +1026,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
         "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
+        "tree_crown_reach": crown_reach,
         "plant_kinds": plant_kinds, "plant_size_source": plant_size,
         "props_not_modelled": no_model, "plant_labels": plant_labels,
         # The city surveyed each roof as Flat, Pitched or Complex; the lidar measures
@@ -1166,12 +1170,12 @@ VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-do
 # Classes that keep their texture in a `lite` world even though `lite` means "drop them".
 # A trunk is one of the things the rover's camera is nearest to and has to recognise, and a
 # smooth grey one does not read as a tree; bark is a single shared image.
-LITE_TEXTURED = ("tree",)
+LITE_TEXTURED = ("tree", "canopy")
 # Walls and roofs as well, for a world the camera works in rather than one to share: at
 # close range flat colour does not read as plaster. It is not the default because a
 # textured face cannot share its vertices with its neighbours, which on the UH corridor
 # costs about 30 MB — most of what `lite` saves.
-LITE_TEXTURED_WALLS = ("tree", "building", "roof")
+LITE_TEXTURED_WALLS = ("tree", "canopy", "building", "roof")
 
 
 def texture_info() -> dict:
@@ -1520,7 +1524,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
         m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.astype(np.int32).ravel()))
         m.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
-        m.CreateDoubleSidedAttr().Set(cls in ("tree",))
+        m.CreateDoubleSidedAttr().Set(cls in ("tree", "canopy"))
         if smooth_deg:
             m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(
                 isaac.vertex_normals(local, faces, smooth_deg).astype(np.float32)))

@@ -289,3 +289,38 @@ def test_a_set_with_no_slope_rule_still_demands_the_class_level_exactly(tmp_path
     (root / "classes.json").write_text(json.dumps(c))
     _retrav(root, "00002", lambda sem, trav: np.where(sem == 3, 1, trav).astype(np.uint8))
     assert "trav is sem put through the level table" in checks(audit(root))
+
+
+def test_a_canopy_pixel_is_overhead_and_a_trunk_pixel_is_blocked(tmp_path):
+    """The two halves of a tree carry different levels, and neither may take the other's."""
+    root = build(tmp_path, frames=24, places=12)
+    c = json.loads((root / "classes.json").read_text())
+    c["sem"]["50"] = "canopy"
+    c["sem_level"]["canopy"] = "overhead"
+    c["sem_level"]["tree"] = "blocked"
+    c["sem"]["51"] = "tree"
+    (root / "classes.json").write_text(json.dumps(c))
+
+    def two_trees(sem, trav):
+        sem = sem.copy()
+        sem[0:6, 0:8] = 50                      # a crown high in the frame
+        sem[14:, 0:3] = 51                      # the trunk, reaching the ground
+        trav[0:6, 0:8] = 4
+        trav[14:, 0:3] = 0
+        Image.fromarray(sem).save(root / "frames" / "00002_sem.png")
+        return trav
+
+    _retrav(root, "00002", two_trees)
+    row = [json.loads(line) for line in (root / "metadata.jsonl").read_text().splitlines()]
+    sem = np.asarray(Image.open(root / "frames" / "00002_sem.png"))
+    for r in row:                               # keep the metadata honest about the change
+        if r["id"] == "00002":
+            r["classes"] = {c["sem"][str(int(i))]: round(int(n) / sem.size, 4)
+                            for i, n in zip(*np.unique(sem, return_counts=True), strict=True)}
+    (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in row) + "\n")
+    r = audit(root)
+    assert r["problems"] == [], report(r)
+
+    # and a crown labelled blocked is now a mistake, not the old default
+    _retrav(root, "00002", lambda sem, trav: np.where(sem == 50, 0, trav).astype(np.uint8))
+    assert "trav is sem put through the level table" in checks(audit(root))
