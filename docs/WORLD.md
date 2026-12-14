@@ -54,17 +54,29 @@ Generic "background" buildings are only allowed more than 120 m from the route. 
 |---|---|
 | Lidar ground vs. Honolulu 5 ft contours (3,837 points) | Median difference 0.46 m, 90 % within 1.64 m |
 | Lidar ground vs. State 100 ft contour (207 points) | Median difference 0.58 m |
-| Lidar building heights vs. Honolulu footprint heights (78 buildings) | Median difference 2.2 m; 62 % within 3 m |
+| Lidar roof heights vs. the city's 3D building layer, Z_Max − Z_Min (61 buildings) | Median difference −0.21 m, median absolute 0.58 m; 79 % within 3 m |
+| Lidar roof type vs. the city's surveyed ROOFTYPE (54 buildings that state one) | 50 agree, 1 differs, 3 too complex to call |
+| Lidar roof heights vs. the Honolulu footprint layer's `gis_height` (78 buildings) | Median difference −2.79 m; 49 % within 3 m |
 
-The contour check found that the lidar files measure height from a different reference: they sat a steady 21.8 m above both contour sets. `world.vertical_shift_m: -21.8` in `site.yaml` corrects that. The building-height gap is expected: Honolulu's figure is highest point minus lowest ground, ours is the main roof above typical ground.
+The contour check found that the lidar files measure height from a different reference: they sat a steady 21.8 m above both contour sets. `world.vertical_shift_m: -21.8` in `site.yaml` corrects that.
+
+The two height checks disagree because they measure different things, and the disagreement is the point of running both. The city's 3D building layer publishes a top and a base elevation per building, which is the same quantity the lidar measures, and the two agree to a median 0.58 m. The footprint layer's `gis_height` is a photogrammetric highest point minus the lowest ground anywhere under the polygon, so on a slope it is larger by roughly the fall across the building; against it the model reads 2.8 m low. Reading the lidar three other ways (raw 98th percentile, raw maximum, unfiltered roof) moves that figure to −0.9 m and +0.6 m but never gets it within 3 m for more than 61 % of buildings, so nothing is gained by chasing it. The model keeps the roof above the ground beside the building, which is what a rover's camera sees and what the 3D layer confirms.
+
+### Whether a footprint is a building at all
+
+A footprint layer carries polygons with nothing under them, and the massing used to turn each into a full-height box. A footprint is now drawn only where the lidar finds something standing on it, measured against the ground at each cell rather than one base elevation for the whole footprint — on the Manoa slope the bare ground climbs several metres across a footprint and used to count as building. A cell with no building return but with ground returns is open to the sky and is left open, which keeps courtyards, lightwells and the gaps between wings from being roofed over.
+
+A real building covers 94-100 % of its own footprint by this measure. Eight footprints covered 0-6 % and are not drawn; they are listed in `world.json` under `footprint_with_no_building` with the measured share, the height they would have been given, and how far they are from the route. The two largest are named for what they are: the UH Tennis Complex (9,241 m², 1.8 % solid) was a 12 m building over an acre of open-air courts, and Andrews Outdoor Theatre (1,241 m², 6.3 %) was a 12 m building over an amphitheatre. A 1,248 m² unnamed city polygon 113 m from the route had 174 m of UH's own surveyed walkway and eight stair runs inside it. Campus-wide 92 % of footprint area is still drawn: 159,624 m² of 172,858 m².
+
+Where a building is real but a surveyed walkway still runs through its footprint, the model has no photograph saying whether the ground floor is open, so it draws it solid and raises a `walled-walkway` check naming the metres. Four buildings near the route carry one, at 9, 49, 71 and 77 m of walkway each.
 
 ## What is in it
 
 | Part | Count (UH corridor) |
 |---|---|
-| Campus buildings, each with a photo-based style sheet | 95 |
-| Other buildings from city and OSM footprints | 64: 13 near the route as plain grey, 51 far background |
-| Open areas left to the terrain (tennis courts, amphitheatre) | 2 |
+| Campus buildings, each with a photo-based style sheet | 94 |
+| Other buildings from city and OSM footprints | 82: 8 near the route as plain grey, the rest far background |
+| Open areas left to the terrain (tennis courts, amphitheatre) | 2 named, plus 8 footprints the lidar found nothing standing on |
 | Doors | 16, on 8 buildings |
 | Ground polygons | 3,880: walkways, roads, lawns, planters, ramps, gravel, courts, water |
 | Stair treads | 1,518 |
@@ -348,7 +360,9 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | 59 buildings' only 3D roof comes from a commercial vendor | The city's layer carries CyberCity3D geometry alongside its own NGA and survey data. It is counted and left out by default, as the Maxar imagery is; `fetch-roofs --use-restricted` takes it on | The owner's call on the vendor's licence |
 | HDOT's sidewalk survey adds nothing here | It covers state-route footways only, and none fall inside the built corridor: the fetch returns 0 features. The source stays registered, with that zero in `provenance.json` | Nothing; UH's own land cover already maps the campus walkways |
 | Most buildings have no door | UH maps only automatic doors: 16 in the corridor | Your photos or notes of where entrances are |
-| 13 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
+| 4 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
+| 4 buildings are drawn solid across a surveyed walkway | 9 to 77 m of UH's own walkway network runs through each footprint, so each has a way under or through it, and nothing says whether the ground floor is open. The model does not guess; the dataset's labels therefore call those paths blocked | One photograph each, then `corridors` in the style sheet. The explorer lists them under "Walkway walled in" |
+| A footprint that runs past the lidar tile is drawn only where the lidar reaches | The corridor raster covers the route, not the whole island. The lower campus parking structure extends 30 m south of it | A wider lidar fetch for that site |
 | Styles come from one photo each; 47 of them from small thumbnails | UH's campus-map photos | Your corrections; more photos |
 | No street-level photography | Mapillary's hosts are allowed, but its API needs an access token and the owner has chosen not to add one; its campus coverage is thin anyway. KartaView and Openverse are blocked by this environment's network rules. Wikimedia Commons was checked and holds about a dozen usable building exteriors near campus out of 251 geotagged files, which matched exactly one building that lacks corridor evidence | Your own 360 or phone footage of the routes |
 | One 9 m crossing blocks the full trip | Campus Center to Architecture is 198 m of which 188 m is surveyed walkway; the remaining 9.25 m crosses Campus Rd on a crossing nothing has verified. UH maps a curb ramp 7.7 m from the south landing and nothing at the north, so it stays a `candidate` and the planner refuses it. Campus Rd is not a state route, so HDOT's survey cannot reach it | Walk it and record it in `crossings.yaml`; `campus-rover crossings-to-walk` ranks it first |
