@@ -66,6 +66,15 @@ GROUND_SURFACES = frozenset({
     "sports_court", "road_marking",
 })
 
+# The classes UH surveys as a ribbon narrower than a cell: a curb is 0.15 m wide, a wall
+# 0.28 m, a stepstone 0.25 m. Rasterised at 0.5 m each one fills whole cells, so the grid
+# blocks more ground than UH surveyed -- measured on the campus, 20,464 m2 stamped against
+# 10,754 m2 surveyed, and 9,205 m2 of what the difference covers is surveyed walking
+# surface. The stamp is kept (a rover cannot cross a 15 cm curb, and thinning it would
+# bridge a wall, which `build-walknet` depends on not happening), but the build reports
+# the gap instead of hiding it, and a finer `--res` narrows it.
+THIN_BARRIERS = frozenset({"curb", "wall", "rock_wall", "stepstone", "stairs"})
+
 
 def level_of(semantic_class: str) -> str:
     """Traversability level of a semantic class. Unknown classes are blocked, never free."""
@@ -239,10 +248,31 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     walk = base == CODE[TRAVERSABLE]
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
     return {"level": level, "slope": slope, "cost": cost, "cls": cls_idx, "names": names,
+            "thin_barrier_m2": _thin_barriers(features, cls_idx, names, res),
             "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
             "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1),
             "surveyed_surface_m2": {k: round(float(m.sum()) * res * res, 1)
                                     for k, m in kept_why.items()}}
+
+
+def _thin_barriers(features, cls_idx, names, res: float) -> dict:
+    """How much wider the grid's thin barriers are than the ribbons UH surveyed.
+
+    A curb is 0.15 m across and a cell is 0.5 m, so the stamp cannot be narrower than
+    three times the survey. That is the conservative direction -- the rover is kept off
+    ground it could in fact stand on, never let onto a curb -- but it is an error, it is
+    most of what `check-dataset` sees as the camera and the planner disagreeing along a
+    cell edge, and it belongs in the record rather than in a footnote.
+    """
+    from shapely.ops import unary_union
+
+    parts = [g for g, c, _ in features if c in THIN_BARRIERS]
+    surveyed = unary_union(parts).area if parts else 0.0
+    ids = [i for i, n in enumerate(names) if n in THIN_BARRIERS]
+    stamped = float(np.isin(cls_idx, ids).sum()) * res * res if ids else 0.0
+    return {"surveyed": round(surveyed, 1), "stamped": round(stamped, 1),
+            "wider_by": round(stamped / surveyed, 2) if surveyed else None,
+            "res_m": res}
 
 
 def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, res, px,

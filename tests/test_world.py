@@ -358,16 +358,47 @@ def test_a_u_shaped_plate_caps_every_piece_of_its_soffit():
     # front one reaches across the gap to the back one's
     from campus_rover.massing import Block, Massing
 
-    front = Polygon([(0, 0), (30, 0), (30, 5), (0, 5)])
-    back = Polygon([(0, 10), (30, 10), (30, 15), (0, 15)])
+    front = Polygon([(0, 0), (30, 0), (30, 20), (0, 20)])
+    back = Polygon([(0, 30), (30, 30), (30, 50), (0, 50)])
     massing = Massing(0.0, 12.0, [Block(front, 12.0), Block(back, 12.0)])
-    apron = _open_apron(massing, Style(id="t", bay_m=4.0), ["s"], 4.0)
+    apron, why = _open_apron(massing, Style(id="t", bay_m=4.0), ["s"], 4.0, None)
+    assert why == ""
     pieces = _soffit_strip(apron, (0, 0), (30, 0), 0.0, -1.0)
     assert len(pieces) == 2, [round(g.area) for g in pieces]
 
     info = generate_building(Scene(), "b", massing, Style(id="t", floors=3, bay_m=4.0),
                              open_faces=["s"], open_depth=4.0)
-    assert info["open_ground_m2"] > 100
+    assert info["open_ground_m2"] == pytest.approx(2 * 30 * 4.0, abs=2.0)
+
+
+def test_a_building_the_evidence_would_put_on_stilts_is_refused_and_says_so():
+    """A portico is a band along a wall. Where the walls read open would take more than
+    half the ground plate, nothing in the evidence says the building stands on stilts, so
+    it is left closed and the reason is recorded -- the model is then wrong by a portico
+    it did not build, which is the safe way round."""
+    massing = box_massing(box(0, 0, 20, 7), 0.0, 12.0)      # 7 m deep: 4 m from n and s
+    info = generate_building(Scene(), "b", massing, Style(id="t", floors=3, bay_m=4.0),
+                             open_faces=["n", "s"], open_depth=4.0)
+    assert "open_ground_m2" not in info
+    assert "stilts" in info["open_ground_refused"]
+
+
+def test_the_opening_is_clipped_to_where_uh_surveyed_people_walking():
+    """Without a floor plan the band alone would open rooms too. UH's survey says which
+    part of it is walked on."""
+    from shapely.geometry import box as sbox
+
+    massing = box_massing(box(0, 0, 30, 20), 0.0, 12.0)
+    style = Style(id="t", floors=3, bay_m=4.0)
+    wide = generate_building(Scene(), "b", massing, style, open_faces=["s"], open_depth=4.0)
+    walked = generate_building(Scene(), "b", massing, style, open_faces=["s"],
+                               open_depth=4.0, open_region=sbox(0, 0, 10, 20))
+    assert wide["open_ground_m2"] == pytest.approx(30 * 4.0, abs=2.0)
+    assert walked["open_ground_m2"] == pytest.approx(10 * 4.0, abs=3.0)
+    none = generate_building(Scene(), "b", massing, style, open_faces=["s"], open_depth=4.0,
+                             open_region=sbox(100, 100, 110, 110))
+    assert "open_ground_m2" not in none
+    assert "surveyed walking surface" in none["open_ground_refused"]
 
 
 def test_a_single_storey_building_is_not_opened():

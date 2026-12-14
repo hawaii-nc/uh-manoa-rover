@@ -53,7 +53,8 @@ def floor_height(massing: Massing, style: Style) -> tuple[int, float]:
 
 def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                       door_points=(), roof_color: str | None = None,
-                      open_faces=(), open_depth: float | None = None) -> dict:
+                      open_faces=(), open_depth: float | None = None,
+                      open_region=None) -> dict:
     """Build one building. `door_points` are mapped door positions (x, y): doors are
     only placed there, never guessed. `roof_color` is used when the style sheet
     leaves the roof colour open (e.g. a grey measured from lidar).
@@ -62,6 +63,9 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     people walk) says stand open at the ground: those keep no ground-storey wall, and
     the floor above spans the gap on columns. `open_depth` is how far in the opening
     runs, one structural bay unless a photograph measured it -- see `openground`.
+    `open_region` is UH's surveyed walking surface: without a floor plan it is the only
+    thing that says where inside that band the ground is walked rather than built on,
+    and the opening is clipped to it.
     """
     wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster")
     trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster")
@@ -83,11 +87,11 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     floors, fh = floor_height(massing, style)
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
-    apron = _open_apron(massing, style, open_faces, open_depth)
+    apron, apron_why = _open_apron(massing, style, open_faces, open_depth, open_region)
     column = scene.mesh(group, "building", trim_mat)
     soffit = scene.mesh(group, "building", trim_mat)
-    open_m2 = 0.0
-    n_columns = 0
+    open_strips: list = []
+    posts: set = set()      # where a column already stands, so two runs do not share one
 
     for block in massing.blocks:
         top = base + block.height
@@ -95,7 +99,11 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         cap_z = top - (PARAPET_M if flat and block.polygon.area > 40 else 0.0)
         roof.polygon_cap(block.polygon, cap_z)
         for ring in polygon_rings(block.polygon):
-            for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+            for edge in zip(ring, ring[1:] + ring[:1], strict=True):
+              # An opening runs for part of a wall, not all of it, so the wall is cut at
+              # the edge of the apron and each run is built on its own.
+              for p, q, in_apron in _split_edge(apron, *edge,
+                                                tall=block.height > fh + 1.0):
                 length = math.dist(p, q)
                 if length < 0.3:
                     continue
@@ -105,15 +113,14 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 if outside >= block.height - 0.6:
                     continue                             # buried in a taller or equal block
                 at_ground = outside < 1.0
-                open_here = (at_ground and apron is not None and block.height > fh + 1.0
-                             and _edge_in(apron, p, q, nx, ny))
+                open_here = at_ground and in_apron
                 if open_here:
                     # the floor above spans the gap; the wall starts at its underside
                     walls.wall(p, q, base + fh, top)
                     for strip in _soffit_strip(apron, p, q, nx, ny):
                         soffit.polygon_cap(strip, base + fh, up=False)
-                        open_m2 += strip.area
-                    n_columns += _columns(column, p, q, length, base, fh, style)
+                        open_strips.append(strip)
+                    _columns(column, p, q, length, base, fh, style, posts)
                 else:
                     walls.wall(p, q, base - FOUNDATION_M if at_ground else base + outside, top)
                 if flat and cap_z < top:                 # inside face of the parapet
@@ -134,15 +141,29 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
            "windows": n_windows, "doors": doors, "pitched": massing.pitched}
     if apron is not None:
-        out.update(open_ground_faces=list(open_faces), open_ground_m2=round(open_m2, 1),
-                   open_ground_columns=n_columns)
+        out.update(open_ground_faces=list(open_faces),
+                   open_ground_m2=round(_strip_area(open_strips), 1),
+                   open_ground_columns=len(posts))
+    if apron_why:
+        out["open_ground_refused"] = apron_why
     return out
 
 
-def _open_apron(massing: Massing, style: Style, open_faces, open_depth):
-    """The band in from the walls read open, or None when none were."""
+MAX_OPEN_SHARE = 0.5    # past this it is not a portico, and nothing says the building is
+                        # on stilts: refused and reported rather than built
+
+
+def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_region=None):
+    """The band in from the walls read open, clipped to where UH surveyed people walking.
+
+    Returns `(apron, why_not)`. A sheet-built building has no floor plan, so the band and
+    the survey are the whole of the evidence: the band says how far in a portico reaches,
+    the survey says where inside it the ground is walked on rather than built on. Where
+    the two together would open more than half the plate, nothing in the evidence says
+    the building stands on stilts, so it is refused and the reason recorded.
+    """
     if not open_faces or not massing.blocks:
-        return None
+        return None, ""
     from shapely.ops import unary_union
 
     from .openground import face_apron
@@ -150,15 +171,60 @@ def _open_apron(massing: Massing, style: Style, open_faces, open_depth):
     depth = float(open_depth or style.bay_m)
     plate = unary_union([b.polygon for b in massing.blocks])
     apron = face_apron(plate, list(open_faces), depth)
-    return None if apron is None or apron.is_empty else apron
+    if apron is None or apron.is_empty:
+        return None, ""
+    if open_region is not None:
+        apron = apron.intersection(open_region.buffer(0.3))
+        if apron.is_empty:
+            return None, "no surveyed walking surface behind the walls read open"
+    share = apron.area / plate.area if plate.area else 0.0
+    if share > MAX_OPEN_SHARE:
+        return None, (f"the walls read open would take {share:.0%} of the ground plate,"
+                      f" which is a building on stilts and not a portico")
+    return apron, ""
 
 
-def _edge_in(apron, p, q, nx: float, ny: float) -> bool:
-    """Is this wall one of the ones the apron covers? Asked a step inside it."""
+def _strip_area(strips) -> float:
+    """The soffit area, counted once: two walls' bands overlap at every corner."""
+    if not strips:
+        return 0.0
+    from shapely.ops import unary_union
+
+    return unary_union(strips).area
+
+
+def _split_edge(apron, p, q, tall: bool, step: float = 0.5) -> list:
+    """Cut one wall into the runs the apron covers and the runs it does not.
+
+    Returns `[(p, q, in_apron), ...]` along the wall. With no apron, or on a block too
+    low to have a floor above to span the gap, the wall comes back whole and closed.
+    """
+    length = math.dist(p, q)
+    if apron is None or not tall or length < 1.0:
+        return [(p, q, False)]
     from shapely.geometry import Point
 
-    mx, my = (p[0] + q[0]) / 2 - nx * 0.3, (p[1] + q[1]) / 2 - ny * 0.3
-    return bool(apron.contains(Point(mx, my)))
+    from .meshkit import wall_normal
+
+    nx, ny = wall_normal(p, q)
+    n = max(int(round(length / step)), 1)
+    hits = []
+    for i in range(n):
+        s = (i + 0.5) / n
+        x = p[0] + (q[0] - p[0]) * s - nx * 0.3
+        y = p[1] + (q[1] - p[1]) * s - ny * 0.3
+        hits.append(bool(apron.contains(Point(x, y))))
+    if not any(hits):
+        return [(p, q, False)]
+    out = []
+    start = 0
+    for i in range(1, n + 1):
+        if i == n or hits[i] != hits[start]:
+            a = (p[0] + (q[0] - p[0]) * start / n, p[1] + (q[1] - p[1]) * start / n)
+            b = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+            out.append((a, b, hits[start]))
+            start = i
+    return out
 
 
 def _soffit_strip(apron, p, q, nx: float, ny: float) -> list:
@@ -179,16 +245,24 @@ def _soffit_strip(apron, p, q, nx: float, ny: float) -> list:
             if g.geom_type == "Polygon" and g.area >= 1.0]
 
 
-def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style) -> int:
-    """Posts along an opened wall, on the bay the style sheet measured off a photograph."""
+def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style,
+             posts: set) -> None:
+    """Posts along an opened wall, on the bay the style sheet measured off a photograph.
+
+    `posts` carries the ones already standing: a wall cut into runs shares its ends, and
+    two coincident boxes are a z-fighting seam in every renderer that sees them.
+    """
     size = min(max(style.bay_m * 0.12, 0.25), 0.6)
     n = max(int(round(length / max(style.bay_m, 1.0))), 1)
     for k in range(n + 1):
         t = k / n
         x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+        key = (round(x, 2), round(y, 2))
+        if key in posts:
+            continue
+        posts.add(key)
         mesh.box((x, y, base + fh / 2 - FOUNDATION_M / 2),
                  (size, size, fh + FOUNDATION_M))
-    return n + 1
 
 
 def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark) -> int:

@@ -776,7 +776,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
             info = generate_building(scene, group, massing, style, door_points=near,
                                      roof_color=roof_grey(poly, rasters, roof_scale),
                                      open_faces=faces,
-                                     open_depth=style.open_ground_depth_m)
+                                     open_depth=style.open_ground_depth_m,
+                                     open_region=walk_surface)
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
                            building_tags_for(model, props), said),

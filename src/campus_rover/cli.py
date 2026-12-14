@@ -418,6 +418,13 @@ def cmd_build_traversal(args) -> int:
               f"has nothing standing on it (the outline is coarser than the building) and "
               f"{split['photographed_open']:,.0f} m2 is under a ground floor photographed as "
               f"open; the two overlap")
+    thin = grid.get("thin_barrier_m2") or {}
+    if thin.get("wider_by"):
+        print(f"  thin barriers (curb, wall, rock wall, stepstone, stairs): UH surveyed "
+              f"{thin['surveyed']:,.0f} m2, the {thin['res_m']} m grid stamps "
+              f"{thin['stamped']:,.0f} m2 -- {thin['wider_by']}x, because a 0.15 m curb "
+              f"cannot be drawn narrower than a cell. The rover is kept off ground it "
+              f"could stand on, never let onto a curb; a finer --res narrows it")
     print(f"  {len(open_corridors)} buildings whose photograph puts walkway under them; "
           f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
           f"inside a building footprint")

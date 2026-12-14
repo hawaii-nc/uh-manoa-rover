@@ -549,3 +549,27 @@ def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
     split = grid["surveyed_surface_m2"]
     both = split["no_building_standing"] + split["photographed_open"]
     assert both > grid["surveyed_surface_kept_m2"] == split["no_building_standing"] > 0
+
+
+def test_the_build_says_how_much_wider_its_thin_barriers_are_than_the_survey():
+    """A curb UH surveys at 0.15 m cannot be stamped narrower than a cell. That is the
+    safe direction, but it is an error and the build reports it rather than hiding it."""
+    from campus_rover.traversal import build_traversability
+
+    rasters = ground(bbox=(0, 0, 40, 40))
+    # 40 m of curb, 0.2 m wide, across a lawn: 8 m2 surveyed
+    features = [(box(0, 0, 40, 40), "grass", None), (box(0, 20, 40, 20.2), "curb", None)]
+    grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+    thin = grid["thin_barrier_m2"]
+    assert thin["surveyed"] == pytest.approx(8.0, abs=0.5)
+    assert thin["stamped"] >= 15.0, thin           # at least one whole row of cells
+    assert thin["wider_by"] >= 2.0
+    assert thin["res_m"] == 0.5
+
+    finer = build_traversability(features, rasters, (0, 0, 40, 40), res=0.25)
+    assert finer["thin_barrier_m2"]["wider_by"] < thin["wider_by"], "a finer grid is closer"
+
+    # nothing thin surveyed: nothing to report
+    plain = build_traversability([(box(0, 0, 40, 40), "grass", None)], rasters,
+                                 (0, 0, 40, 40), res=0.5)
+    assert plain["thin_barrier_m2"]["wider_by"] is None
