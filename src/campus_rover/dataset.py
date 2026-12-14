@@ -169,11 +169,11 @@ def route_samples(legs: list[list], spacing: float) -> list[dict]:
 
 # Columns of an explorer edge record (`explorer.py`): the two ends, then the kind, the
 # connected piece, width, slope, flags, the impassable reason (-1 = passable) and length.
-E_PIECE, E_WHY = 7, 11
+E_PIECE, E_FLAGS, E_WHY = 7, 10, 11
 
 
 def network_samples(edges: list, spacing: float, piece: int | None = None,
-                    both_ways: bool = True) -> list[dict]:
+                    both_ways: bool = True, skip_flags: int = 0) -> list[dict]:
     """Camera poses every `spacing` m along every passable edge of the surveyed network.
 
     A planned route is one corridor. The rover has to work everywhere it can drive, and the
@@ -182,8 +182,17 @@ def network_samples(edges: list, spacing: float, piece: int | None = None,
     largest connected passable piece -- the ground a rover can reach without being carried
     over something -- and, unless `both_ways` is off, facing each way along it, because a
     corridor looking back down itself is a different picture of the same place.
+
+    `skip_flags` drops edges carrying any of those flag bits. `FLAG_UNDER_SOLID` is the one
+    that matters: UH's survey draws walkway under 63 of the campus's footprints, and where no
+    photograph says the ground floor is open the model walls it in. A camera standing there
+    is inside the geometry, and because a wall is drawn one-sided it renders a view out
+    through walls that are not there -- a picture of a place that does not exist, with
+    labels that agree with it, so no other check catches it. Measured on a 539-frame set
+    before this: 49 frames, 9 %, stood inside a building drawn solid.
     """
-    usable = [e for e in edges if e[E_WHY] == -1]
+    usable = [e for e in edges if e[E_WHY] == -1
+              and not (skip_flags and int(e[E_FLAGS]) & skip_flags)]
     if not usable:
         return []
     if piece is None:
@@ -545,8 +554,15 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
         raise SystemExit("this explorer folder was built with --hosted (text chunks); build one "
                          "without it for the dataset")
     if spec.coverage == "network":
-        samples = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways)
+        from .explorer import FLAG_UNDER_SOLID
+
+        samples = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways,
+                                  skip_flags=FLAG_UNDER_SOLID)
+        walled = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways)
         where = f"the drivable network ({len(samples)} poses)"
+        if len(walled) > len(samples):
+            progress(f"  {len(walled) - len(samples)} poses skipped for standing inside a "
+                     f"building the model draws with no way through")
     elif spec.coverage == "route":
         legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
                 if leg["pts"]]

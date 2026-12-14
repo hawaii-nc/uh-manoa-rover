@@ -31,6 +31,7 @@ KINDS = ["walkway", "ramp", "stairs", "crosswalk"]
 FLAG_GAP, FLAG_CLOSED, FLAG_CUT_UNKNOWN, FLAG_CUT_YES, FLAG_CUT_NO = 1, 2, 4, 8, 16
 FLAG_TIER = {"candidate": 32, "supported": 64, "marked": 128, "confirmed": 256}
 FLAG_CURB_RAMP, FLAG_ACCESS_RAMP = 512, 1024
+FLAG_UNDER_SOLID = 2048     # runs under a building the model draws with no way through
 
 # Ground classes whose geometry stands up (curbs, steps, walls); they go in their own file.
 STRUCTURE_CLASSES = {"curb", "stairs", "wall", "planter"}
@@ -152,6 +153,7 @@ def collect(site, world: World) -> dict:
     piece_of = {n: i for i, comp in enumerate(pieces) for n in comp}
     why: list[str] = []
     edges = []
+    solid = _solid_footprints(report["buildings"])
     for u, v, d in g.edges(data=True):
         a, b = planner.graph.xy(u), planner.graph.xy(v)
         flags = (FLAG_GAP if d.get("gap") else 0) | (FLAG_CLOSED if d["closed"] else 0)
@@ -166,6 +168,8 @@ def collect(site, world: World) -> dict:
             reason = reason.split(" (")[0]          # "too steep"; the grade is its own column
             if reason not in why:
                 why.append(reason)
+        if _under_solid(solid, world.rasters, a, b):
+            flags |= FLAG_UNDER_SOLID
         lift = 0.25
         edges.append([*frame.at(*a, lift=lift), *frame.at(*b, lift=lift),
                       KINDS.index(d["kind"]), piece_of[u], round(d.get("width") or 0, 1),
@@ -494,6 +498,69 @@ def _walk_inside(index, ring, rasters=None) -> tuple[float, float, float]:
         under += seg.length * float(roofed.mean())
         tops.extend(v[roofed].tolist())
     return under, total - under, float(np.median(tops)) if tops else 0.0
+
+
+def _solid_footprints(buildings: list):
+    """Footprints of buildings the model draws with no way through them, indexed.
+
+    A photograph saying `corridors: open` is the one thing that puts a walkway under a
+    building, so those are left out: the camera standing in a breezeway is a real picture of a
+    real place. Everything else is drawn solid, and a camera standing inside it is not."""
+    from shapely.geometry import Polygon
+    from shapely.strtree import STRtree
+
+    polys = []
+    for b in buildings:
+        if (b.get("style") or {}).get("corridors") == "open":
+            continue
+        ring = b.get("ring")
+        if not ring or len(ring) < 4:
+            continue
+        poly = Polygon(ring)
+        poly = poly if poly.is_valid else poly.buffer(0)
+        if not poly.is_empty:
+            polys.append(poly)
+    return (STRtree(polys), polys) if polys else None
+
+
+def _under_solid(index, rasters, a, b, step: float = 0.5) -> bool:
+    """Does most of this edge run under a building that is drawn solid?
+
+    Both halves have to hold. Inside the footprint, because that is where the walls are
+    drawn; and a roof over it in the lidar, because a footprint drawn wider than its building
+    leaves open pavement inside the outline, which the massing and the traversability raster
+    both already treat as open. Dropping those poses would throw away ground the project says
+    is drivable."""
+    import numpy as np
+    from shapely.geometry import LineString
+
+    if index is None:
+        return False
+    tree, polys = index
+    line = LineString([a, b])
+    near = [polys[i] for i in tree.query(line)] if line.length else []
+    if not near:
+        return False
+    n = max(2, int(line.length / step) + 1)
+    pts = [line.interpolate(t, normalized=True) for t in np.linspace(0, 1, n)]
+    hits = 0
+    for pt in pts:
+        if not any(poly.contains(pt) for poly in near):
+            continue
+        if rasters is None or getattr(rasters, "dsm_bldg", None) is None:
+            hits += 1
+            continue
+        from .massing import MIN_BUILDING_HEIGHT
+
+        c = int((pt.x - rasters.x0) / rasters.res)
+        r = int((pt.y - rasters.y0) / rasters.res)
+        rows, cols = rasters.dsm_bldg.shape
+        if not (0 <= r < rows and 0 <= c < cols):
+            continue
+        over = rasters.dsm_bldg[r, c] - rasters.dtm[r, c]
+        if np.isfinite(over) and over >= MIN_BUILDING_HEIGHT:
+            hits += 1
+    return hits > len(pts) / 2
 
 
 def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):

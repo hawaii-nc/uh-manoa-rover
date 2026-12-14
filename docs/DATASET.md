@@ -85,6 +85,23 @@ conditional and vertical, and reading its face as a grade would call every gate 
 surface may read *below* its class level, nothing may ever read above it, and nothing that is
 not a surface may move at all. `_sem.png` is unaffected: a steep walkway is still a walkway.
 
+### The camera is never put inside a building
+
+UH's own land-cover survey draws walkway through 63 of the 153 footprints in the corridor,
+5,754 m of it. Where a photograph says `corridors: open` that is the explanation and the
+camera belongs there -- a breezeway is a real place the rover drives through. Where nothing
+says so, the model walls the building in, and a pose inside it puts the camera inside the
+geometry. Because a wall is drawn one-sided, the render then looks *out through walls that
+are not there*: a picture of a place that does not exist, with depth and label passes that
+agree with it perfectly, so no internal check can catch it. Measured on a 539-frame set
+before this: 49 frames, 9 %, stood inside a building drawn solid, with 31 % of their pixels
+building against 10 % elsewhere.
+
+`build-explorer` now marks each network edge that runs under such a building -- inside the
+footprint *and* with a roof over it in the lidar, because a footprint drawn wider than its
+building leaves open pavement that the massing and the traversability raster both already
+treat as drivable -- and `build-dataset` skips those poses and says how many.
+
 ### A tree is a trunk and a crown, and the rover meets them differently
 
 The rover goes round a trunk and drives under a crown. Both used to be class `tree` and both

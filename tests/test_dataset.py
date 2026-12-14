@@ -477,3 +477,55 @@ def test_the_shadow_map_can_resolve_a_tree_trunk():
     size = float(re.search(r"shadow\.mapSize\.set\((\d+)", page).group(1))
     texel = 2 * half / size
     assert texel <= 0.05, f"{texel * 100:.0f} cm per shadow texel is coarser than a trunk"
+
+
+def test_a_camera_is_not_placed_inside_a_building_drawn_solid():
+    """A footprint with UH's walkway through it and no photograph of its ground floor is
+    drawn solid. A pose there puts the camera inside the geometry, and because a wall is
+    one-sided it renders a view out through walls that are not there -- with labels that
+    agree, so nothing else catches it."""
+    from campus_rover.dataset import E_FLAGS, network_samples
+    from campus_rover.explorer import FLAG_UNDER_SOLID
+
+    def edge(x0, x1, flags=0):
+        # ends, kind, piece, width, slope, flags, why (-1 = passable), length
+        return [x0, 0.0, 0.0, x1, 0.0, 0.0, 0, 0, 2.5, 0.0, flags, -1, abs(x1 - x0)]
+
+    edges = [edge(0, 40), edge(100, 140, FLAG_UNDER_SOLID)]
+    assert edges[1][E_FLAGS] == FLAG_UNDER_SOLID
+    both = network_samples(edges, 8.0, both_ways=False)
+    kept = network_samples(edges, 8.0, both_ways=False, skip_flags=FLAG_UNDER_SOLID)
+    assert len(both) == 2 * len(kept) > 0
+    assert all(s["x"] < 100 for s in kept)
+    # and an unrelated flag bit does not drop it
+    assert len(network_samples(edges, 8.0, both_ways=False, skip_flags=1)) == len(both)
+
+
+def test_a_photographed_open_ground_floor_is_not_a_solid_building():
+    """`corridors: open` is the evidence that puts a walkway under a building, so a camera in
+    that breezeway is a real picture of a real place and stays in the set. A footprint drawn
+    wider than its building is not solid over the extra ground either -- the lidar finds
+    nothing standing there, which is what the massing and the raster already go by."""
+    import numpy as np
+
+    from campus_rover.explorer import _solid_footprints, _under_solid
+    from campus_rover.lidar import Rasters
+
+    ring = [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]
+    shut = {"id": "a", "ring": ring, "style": {"corridors": "enclosed"}}
+    open_ = {"id": "b", "ring": ring, "style": {"corridors": "open"}}
+    assert _solid_footprints([open_]) is None
+    idx = _solid_footprints([shut])
+    assert idx is not None
+
+    n, res = 400, 0.5
+    nan = np.full((n, n), np.nan)
+    roofed = Rasters(0.0, 0.0, res, np.zeros((n, n)), np.full((n, n), 9.0), nan.copy(),
+                     np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+    bare = Rasters(0.0, 0.0, res, np.zeros((n, n)), nan.copy(), nan.copy(),
+                   np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+    through, past = ((105.0, 115.0), (125.0, 115.0)), ((140.0, 115.0), (160.0, 115.0))
+    assert _under_solid(idx, roofed, *through)
+    assert not _under_solid(idx, bare, *through)        # outline wider than the building
+    assert not _under_solid(idx, roofed, *past)         # nowhere near it
+    assert not _under_solid(_solid_footprints([open_]), roofed, *through)
