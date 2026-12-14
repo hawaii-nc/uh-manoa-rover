@@ -607,7 +607,8 @@ def test_wall_height_is_measured_or_left_flat():
                                    (box(0, 20, 5, 20.3), "curb", "red"),
                                    (box(0, 30, 5, 35), "not_a_class", None)],
                            rasters, rasters.bounds)
-    assert report["walls"] == {"measured": 1, "flat": 1}
+    assert report["walls"] == {"measured": 1, "assumed_curb_height": 1,
+                               "why_assumed": {"under something taller": 1}}
     assert report["polygons"] == {"wall": 2, "walkway": 1, "curb": 1}
     classes = {(cls, mat) for (_, cls, mat), m in scene.parts.items() if m.count}
     assert ("curb", "paint_red_concrete") in classes and ("walkway", "ground_walkway") in classes
@@ -1296,3 +1297,45 @@ def test_a_blocked_route_says_why_and_where_not_only_that_it_is_blocked(demo_wor
     assert st["from"] == (10.0, 0.0) and st["to"] == (20.0, 0.0)
     assert st["length_m"] == 9.0 and len(st["leg"]) == 2
     assert Crossing((0, 0), (1, 0), 1.0, "candidate").tier == "candidate"
+
+
+def test_a_wall_under_a_tree_is_measured_at_its_own_top_not_the_canopy():
+    """A wall is a strip a cell or two wide, so its footprint collects whatever stands over
+    it. Letting the canopy outvote the wall read 307 of UH's 830 walls as taller than 3.5 m
+    and so as unmeasurable; only the returns that could be a wall top are counted."""
+    from campus_rover.ground import wall_reading
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    low = np.full(rasters.shape, np.nan)
+    r0, c0 = rasters.cell(10.0, 10.0)
+    r1, c1 = rasters.cell(14.0, 24.0)
+    low[r0:r1 + 1, c0:c1 + 1] = 112.0               # canopy over most of the footprint
+    low[r0 + 2:r0 + 6, c0:c1 + 1] = 101.2           # the wall itself, 1.2 m, in a few cells
+    rasters.dsm_low = low
+    h, why = wall_reading(box(10, 10, 14, 24), rasters)
+    assert why == "measured" and h == pytest.approx(1.2)
+
+
+def test_a_wall_the_lidar_cannot_measure_is_still_something_the_camera_can_see():
+    """Draped flat, a surveyed wall the planner blocks is invisible in the camera image, so
+    the label says impassable where the picture shows open pavement. It is drawn at the
+    assumed curb height instead, and counted with the reason."""
+    from campus_rover.ground import UNMEASURED_WALL_M, add_landcover, wall_reading
+    from campus_rover.meshkit import Scene
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    rasters.dsm_low = np.full(rasters.shape, np.nan)
+    r0, c0 = rasters.cell(10.0, 10.0)
+    r1, c1 = rasters.cell(14.0, 24.0)
+    rasters.dsm_low[r0:r1 + 1, c0:c1 + 1] = 100.03      # a kerb-high edge, below the grid
+    low = box(10, 10, 14, 24)
+    assert wall_reading(low, rasters) == (None, "nothing standing")
+    scene = Scene()
+    report = add_landcover(scene, [(low, "wall", None)], rasters, rasters.bounds)
+    assert report["walls"]["assumed_curb_height"] == 1
+    assert report["walls"]["why_assumed"] == {"nothing standing": 1}
+    zs = np.concatenate([m.arrays()[0][:, 2] for (_, cls, _), m in scene.parts.items()
+                         if cls == "wall" and m.count])
+    top = float(rasters.ground_z(12.0, 17.0)) + UNMEASURED_WALL_M
+    assert zs.max() == pytest.approx(top, abs=1e-6)        # a step, not a painted strip
+    assert UNMEASURED_WALL_M > 0.1, "a 2 cm strip is not something a camera can see"

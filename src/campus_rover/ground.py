@@ -8,7 +8,8 @@ terrain and raises the ones that stand up:
 - curbs stand one standard curb height above it
 - stair treads are flat, each at the ground height measured under it, so a
   flight of stairs comes out as real steps
-- walls rise to the height the lidar measured, or stay flat when it measured none
+- walls rise to the height the lidar measured, or to the assumed curb height when it
+  could not measure one (counted, with the reason, in `world.json`)
 
 Lines painted on the ground (parking stalls, sports fields) become thin strips.
 """
@@ -24,6 +25,13 @@ from .meshkit import Scene, triangulate_polygon
 CURB_HEIGHT_M = 0.15     # standard 6-inch curb; the lidar grid is too coarse to measure it
 STAIR_SKIRT_M = 0.7      # how far each tread's sides reach down, to close the risers
 WALL_RANGE_M = (0.2, 3.5)   # measured wall heights outside this are not trusted
+# A wall UH surveyed but the lidar could not measure is drawn this high rather than draped
+# flat. UH files these polygons in its Curbs layer (ESRI_TYPE "Curbs", SURFACE_TYPE "Wall"),
+# and a footprint whose lidar cells read below WALL_RANGE_M[0] holds nothing taller than the
+# grid can resolve, so a curb is the honest floor. It is an assumption, the same one
+# CURB_HEIGHT_M is, and `world.json` counts every wall that carries it: draped flat instead,
+# a surveyed obstacle the planner blocks would be invisible to the camera that has to see it.
+UNMEASURED_WALL_M = CURB_HEIGHT_M
 GRID_M = 3.0             # large polygons are cut into pieces this size to follow slopes
 
 # semantic class -> (texture, tint, how it is built)
@@ -127,12 +135,21 @@ def add_stair_tread(mesh, poly, ground_z) -> float:
     return z
 
 
-def measured_height(poly, rasters) -> float | None:
-    """Height of a low wall: the lowest solid lidar returns inside it, above the ground."""
+def wall_reading(poly, rasters) -> tuple[float | None, str]:
+    """Height of a low wall, and what the lidar had to say if it could not be measured.
+
+    A wall is a strip a cell or two wide, so its footprint also collects whatever stands
+    over it -- an eave, a tree, the building it runs along. Taking the median of every solid
+    return inside it lets the canopy outvote the wall: of UH's 830 wall polygons the plain
+    median read above 3.5 m on 307. Only the returns that could be a wall top are counted,
+    which is the lowest solid surface standing in the footprint and what this was always
+    meant to measure. It takes UH from 157 measured walls to 249, and where both readings
+    exist they agree to a median 0.07 m.
+    """
     import shapely
 
     if getattr(rasters, "dsm_low", None) is None:
-        return None
+        return None, "no low-return raster"
     x0, y0, x1, y1 = poly.bounds
     r0, c0 = rasters.cell(x0, y0)
     r1, c1 = rasters.cell(x1, y1)
@@ -142,9 +159,19 @@ def measured_height(poly, rasters) -> float | None:
     gx, gy = np.meshgrid(xs, ys)
     values = window[shapely.contains_xy(poly.buffer(0.15), gx, gy) & np.isfinite(window)]
     if len(values) < 3:
-        return None
-    h = float(np.median(values))
-    return h if WALL_RANGE_M[0] <= h <= WALL_RANGE_M[1] else None
+        return None, "too little lidar in the footprint"
+    lo, hi = WALL_RANGE_M
+    top = values[(values >= lo) & (values <= hi)]
+    if len(top) >= 3:
+        return float(np.median(top)), "measured"
+    # Nothing in the footprint reads like a wall top. Which way it failed says what is there.
+    return None, ("under something taller" if (values > hi).mean() > (values < lo).mean()
+                  else "nothing standing")
+
+
+def measured_height(poly, rasters) -> float | None:
+    """Height of a low wall: the lowest solid lidar returns inside it, above the ground."""
+    return wall_reading(poly, rasters)[0]
 
 
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
@@ -157,7 +184,7 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
 
     x0, y0, x1, y1 = bbox
     counts: dict[str, int] = {}
-    walls = {"measured": 0, "flat": 0}
+    walls = {"measured": 0, "assumed_curb_height": 0, "why_assumed": {}}
     stair_z = []
 
     for poly, cls, paint in features:
@@ -188,12 +215,13 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
             elif how == "stairs":
                 stair_z.append(add_stair_tread(mesh, part, rasters.ground_z))
             elif how == "wall":
-                h = measured_height(part, rasters)
-                walls["measured" if h else "flat"] += 1
+                h, why = wall_reading(part, rasters)
                 if h:
-                    raise_polygon(mesh, part, rasters.ground_z, h)
+                    walls["measured"] += 1
                 else:
-                    drape(mesh, part, rasters.ground_z, lift=0.02)
+                    walls["assumed_curb_height"] += 1
+                    walls["why_assumed"][why] = walls["why_assumed"].get(why, 0) + 1
+                raise_polygon(mesh, part, rasters.ground_z, h or UNMEASURED_WALL_M)
             counts[label] = counts.get(label, 0) + 1
     return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z)}
 
