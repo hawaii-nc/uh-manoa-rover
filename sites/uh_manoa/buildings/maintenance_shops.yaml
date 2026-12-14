@@ -12,11 +12,14 @@ ground_floor: arcade
 solid: true
 corridors: enclosed
 confidence: medium
-notes: 'Industrial shed with open work bays under a canopy. Corridors: enclosed (photo 1194_01 shows a closed
-  shed; the open bays are work bays under a canopy, not a walkway.)'
+notes: 'Industrial shed with open work bays under a canopy. Corridors: enclosed (photo 1194_01 shows a
+  closed shed; the open bays are work bays under a canopy, not a walkway.) Walkway under: blocked. Photo
+  1194_01 shows the open side of the shed to be work bays under a canopy, not a way through, so a surveyed
+  path inside this footprint would not be one a rover could take.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1194_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1194_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1194_03.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1194.pdf
+walkway_under: blocked

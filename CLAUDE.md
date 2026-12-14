@@ -35,7 +35,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Isaac Sim | `isaac.py` (sky and sun over Manoa, PBR binding, angle-weighted normals, physics scene, camera prim), `pbr.py` (CC0 colour material sets), `rover_usd.py` (the rover as an articulation), `isaac_scripts/randomize.py` (per-episode sun, cloud, wet, wear, crowd) |
 | Unity | `unity_export.py` (geometry GLBs, placements, fallback models, classes, site frame) + `unity/com.uhmanoa.campusrover` (C# importer, Dress Map, randomizer); every placed thing is recorded with `Scene.record` in `world.py` / `agents.py` |
 | Buildings from plans | `twin/`: `sheets.py` (PDF to masks) -> `stack.py` (register floors) -> `place.py` (fit to footprint + lidar) -> `storeys.py` (floor heights) -> `facade.py` (surfaces) + `blend.py` (Blender) ; `terrain.py` (campus-wide lidar grid), `evidence.py` (what the photos establish), `pipeline.py` (tiers and QA), `report.py`, `preview.py`, per-building sheets in `sites/<site>/twin/<id>.yaml` |
-| What the photos say | `photos.py` (cache UH's building photos), readings recorded in `sites/<site>/buildings/<id>.yaml`: `corridors`, `wall`/`trim`/`glass`, `bay_m`, `window_ratio`, `ground_floor` |
+| What the photos say | `photos.py` (cache UH's building photos), readings recorded in `sites/<site>/buildings/<id>.yaml`: `corridors`, `walkway_under`, `wall`/`trim`/`glass`, `bay_m`, `window_ratio`, `ground_floor` |
 | Older flat export | `usd_export.py`, `viz.py` |
 
 Docs: `docs/TWIN.md` (buildings from UH's floor plans), `docs/ISAAC.md` (Isaac Sim workflow), `docs/UNITY.md` (Unity workflow), `docs/ROUTE_PHOTOS.md` (what UH's photos of the route show and what the model takes from them), `docs/SCOPE.md` (whole project), `docs/CAMPUS_3D_PLAN.md` (3D plan and progress), `docs/WORLD.md` (how the world is built, known limits).
@@ -49,6 +49,7 @@ Before generating any mesh, texture or attribute (building colours, door positio
 - Procedural looks (`background_style`) are only for background buildings more than `tier_b_m` (120 m) from the route.
 - Every style sheet cites its source. Doors are placed only at mapped door points.
 - `world.json` records each source with its retrieval date and the cross-checks; keep that true.
+- `corridors` (does the circulation above run in the open air?) decides the geometry; `walkway_under` (does UH's surveyed walking surface inside this footprint run under an open ground level -- piers, a portico, an undercroft?) decides the ground, and wins over `corridors` where a photograph has read it. Both come from a photograph and nothing else; `Style.ground_passage` is the one rule that combines them.
 - A floor plan is only used to build a building when its style sheet says `corridors: open` or `corridors: enclosed`, taken from a photo. A plan does not say whether a corridor is open to the air; do not guess it. Floor plans and the layouts fitted from them stay in `cache/` (UH asks that they are not passed on); never commit them or UH's photos.
 
 ## Rules for the rover network

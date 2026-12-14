@@ -254,7 +254,7 @@ def cmd_build_walknet(args) -> int:
     # records it. Only `enclosed` stops the planner; no photograph is not a no.
     styles = load_styles(site.root / cfg.styles)
     corridors = [(building_polygon(b),
-                  (styles.get(slug(b.name or "")) or Style(id="", corridors=None)).corridors,
+                  (styles.get(slug(b.name or "")) or Style(id="")).ground_passage(),
                   b.name) for b in model.buildings]
     graph, rep = build_walk_graph(by, rasters, bbox, crossings, params,
                                   building_polys=[building_polygon(b) for b in model.buildings],
@@ -398,8 +398,8 @@ def cmd_build_traversal(args) -> int:
     # turning evidence into "no" -- the one thing the project rules forbid.
     styles = load_styles(site.root / cfg.styles)
     open_corridors = [building_polygon(b) for b in model.buildings
-                      if (styles.get(slug(b.name or "")) or
-                          Style(id="", corridors=None)).corridors == "open"]
+                      if (styles.get(slug(b.name or "")) or Style(id="")).ground_passage()
+                      == "open"]
     grid = build_traversability(features, rasters, rasters.bounds,
                                 [building_polygon(b) for b in model.buildings], discs,
                                 Limits(args.free_slope, args.blocked_slope, args.rover_radius),
@@ -418,7 +418,7 @@ def cmd_build_traversal(args) -> int:
               f"has nothing standing on it (the outline is coarser than the building) and "
               f"{split['photographed_open']:,.0f} m2 is under a ground floor photographed as "
               f"open; the two overlap")
-    print(f"  {len(open_corridors)} buildings photographed with open corridors; "
+    print(f"  {len(open_corridors)} buildings whose photograph puts walkway under them; "
           f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
           f"inside a building footprint")
     return 0

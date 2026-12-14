@@ -42,6 +42,9 @@ class Style:
     solid: bool = True                 # False = an open area (courts, amphitheatre): not built
     corridors: str | None = None       # "open" (galleries, balconies) or "enclosed", from a photo
                                        # or plan; None = unknown, so a floor plan is not used
+    walkway_under: str | None = None   # "open" or "blocked": does UH's surveyed walking surface
+                                       # inside this footprint run under an open ground level
+                                       # (piers, a portico, an undercroft)? From a photo only.
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
@@ -59,6 +62,8 @@ class Style:
         check(self.confidence in CONFIDENCE, f"confidence must be one of {sorted(CONFIDENCE)}")
         check(self.corridors in (None, "open", "enclosed"),
               "corridors must be open, enclosed or left out")
+        check(self.walkway_under in (None, "open", "blocked"),
+              "walkway_under must be open, blocked or left out")
         check(self.floors is None or 1 <= self.floors <= 60, "floors must be 1-60")
         check(1.0 <= self.bay_m <= 12.0, "bay_m must be 1-12 m")
         check(0.1 <= self.window_ratio <= 0.95, "window_ratio must be 0.1-0.95")
@@ -67,6 +72,23 @@ class Style:
             if key == "roof" and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
+
+    def ground_passage(self) -> str | None:
+        """Can UH's surveyed walking surface run under this building? "open", "enclosed", None.
+
+        `corridors` answers a different question -- whether the circulation *above* is open
+        to the air -- and the two can both be true: the Art Building has enclosed galleries
+        over a wing standing on piers with its ground level open right through, and Kennedy
+        Theatre has its lobby behind glass under a portico anyone walks across. Where a
+        photograph has settled the ground separately, `walkway_under` is the answer; where it
+        has not, an open corridor still means an open ground floor, which is how this was read
+        before the field existed.
+        """
+        if self.walkway_under == "open":
+            return "open"
+        if self.walkway_under == "blocked":
+            return "enclosed"
+        return self.corridors
 
     @classmethod
     def from_dict(cls, data: dict) -> Style:

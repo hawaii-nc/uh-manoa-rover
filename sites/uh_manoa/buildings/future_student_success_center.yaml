@@ -12,11 +12,15 @@ window_ratio: 0.7
 shading: eyebrows
 ground_floor: arcade
 confidence: medium
-notes: '1956, the former Sinclair Library: sandstone-faced columns, louvred window bands, open ground floor. Floor
-  plans show 4 floors plus basement and mezzanine. Corridors: enclosed (photo 1133_01 shows circulation inside,
-  with the glazing in the outside wall plane.)'
+notes: '1956, the former Sinclair Library: sandstone-faced columns, louvred window bands, open ground
+  floor. Floor plans show 4 floors plus basement and mezzanine. Corridors: enclosed (photo 1133_01 shows
+  circulation inside, with the glazing in the outside wall plane.) Walkway under: open. Photo 1133_01
+  is taken standing in it: a deep covered loggia under the upper floors, paved in the same concrete as
+  the walk outside, carried on sandstone-faced piers with the glazed entrance set well back behind them.
+  The paving runs through between the piers, open to the air on the long side.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1133_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1133.pdf
 corridors: enclosed
+walkway_under: open

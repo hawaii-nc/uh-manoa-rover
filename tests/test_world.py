@@ -1355,3 +1355,51 @@ def test_an_unnamed_footprint_is_checked_against_uhs_own_survey():
     assert _slab_share((tree, slabs), box(50, 50, 70, 70)) == 0.0      # a neighbour's
     # a clipped corner: 1 m2 of 400, well under the share the explorer asks about
     assert _slab_share((tree, slabs), box(29, 29, 49, 49)) == pytest.approx(0.0025, abs=6e-4)
+
+
+def test_the_ground_floor_and_the_corridors_above_are_two_different_questions():
+    """`corridors` says whether the circulation above is open to the air; `walkway_under`
+    says whether UH's surveyed walking surface inside the footprint runs under an open
+    ground level. Both can be true at once -- the Art Building has enclosed galleries over a
+    wing standing on piers -- so the ground has its own field, read from its own photograph,
+    and it wins where it has been read."""
+    import pytest
+
+    from campus_rover.style import Style
+
+    def passage(corridors, under):
+        s = Style(id="x", corridors=corridors, walkway_under=under)
+        s.validate()
+        return s.ground_passage()
+
+    # with no reading of its own, an open corridor still means an open ground floor
+    assert passage("open", None) == "open"
+    assert passage("enclosed", None) == "enclosed"
+    assert passage(None, None) is None                 # no evidence is not a no
+
+    # a photograph of the ground overrides the corridors above, either way
+    assert passage("enclosed", "open") == "open"
+    assert passage("open", "blocked") == "enclosed"
+    assert passage(None, "open") == "open"
+    assert passage(None, "blocked") == "enclosed"
+
+    with pytest.raises(ValueError, match="walkway_under"):
+        Style(id="x", walkway_under="maybe").validate()
+
+
+def test_every_uh_sheet_that_answers_the_ground_cites_a_photograph():
+    """`walkway_under` moves what the planner calls blocked, so it is not a field anyone
+    gets to set from a hunch: the sheet has to carry the photograph it was read off."""
+    from pathlib import Path
+
+    from campus_rover.style import load_styles
+
+    sheets = Path("sites/uh_manoa/buildings")
+    if not sheets.exists():                            # not shipped with the package
+        return
+    answered = {k: s for k, s in load_styles(sheets).items() if s.walkway_under}
+    assert answered, "the UH site records at least one reading"
+    for key, style in answered.items():
+        photos = [u for u in style.sources if "building_images" in str(u)]
+        assert photos, f"{key}: walkway_under with no photograph in sources"
+        assert "Walkway under:" in style.notes, f"{key}: no note saying what the photo shows"

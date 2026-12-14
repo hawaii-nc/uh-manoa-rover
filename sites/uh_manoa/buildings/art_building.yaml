@@ -19,11 +19,17 @@ notes: '1975. Low grey concrete with glass gallery walls around a garden court. 
   and an open-air terrace above. Both readings are true of different wings, and this field holds one value
   for the building, so it stays `enclosed` (the conservative geometry: walls on the plan outline). UH''s
   walkway survey draws 379 m of path through this footprint, 339 m of it under a roof the lidar measures
-  10.8 m up, which is the open-piered wing. Worth splitting the building, or deciding which wing the route
-  passes.'
+  10.8 m up, which is the open-piered wing. The ground is now answered on its own in `walkway_under`;
+  what is left is the facade geometry, which still carries one value for both wings. Walkway under: open.
+  Photo 1049_02 shows that wing''s ground level from outside -- paved ground running in under the slab
+  between bush-hammered concrete piers, palms growing up past it, fixed concrete benches, a person walking
+  through, and daylight on the far side. UH''s survey draws its walkway through that footprint, and it
+  is outdoor surface, not a corridor; `corridors` stays `enclosed` for the galleries above and the plan''s
+  geometry.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1049_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1049_02.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf
 corridors: enclosed
+walkway_under: open

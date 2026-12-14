@@ -299,6 +299,38 @@ def test_a_building_drawn_over_a_surveyed_walkway_is_flagged():
     assert [c["cat"] for c in open_] == []
     assert rows[0]["walk_inside_m"] > WALK_IN_FOOTPRINT_M   # still measured and shown
 
+    # And `walkway_under` answers the ground on its own, whatever the corridors above do.
+    # The Art Building has enclosed galleries over a wing standing on piers: the photograph
+    # of the piers settles the walkway, and the question stops being asked.
+    _, settled = _buildings(
+        {"buildings": [dict(row, style_source="sheet",
+                            style={"corridors": "enclosed", "walkway_under": "open"})]},
+        frame, through)
+    assert [c["cat"] for c in settled] == []
+
+    # A photograph can settle it the other way too -- the Maintenance Shops' open side is
+    # work bays under a canopy, not a way through -- and then it is a conflict, not a blank.
+    _, shut = _buildings(
+        {"buildings": [dict(row, style_source="sheet", style={"walkway_under": "blocked"})]},
+        frame, through)
+    assert [c["cat"] for c in shut] == ["corridor-conflict"]
+
+
+def test_the_sheet_and_the_page_read_the_ground_by_the_same_rule():
+    """The report hands the style sheet on as a plain dict, so the page works the answer out
+    again from the fields instead of calling `Style.ground_passage`. Two copies of a rule
+    drift; this is the test that says they have not."""
+    from campus_rover.explorer import _ground_passage
+    from campus_rover.style import Style
+
+    for corridors in (None, "open", "enclosed"):
+        for under in (None, "open", "blocked"):
+            style = Style(id="x", corridors=corridors, walkway_under=under)
+            style.validate()
+            assert _ground_passage({"style": {"corridors": corridors, "walkway_under": under}}) \
+                == style.ground_passage(), (corridors, under)
+    assert _ground_passage({}) is None                      # no sheet at all is not a no
+
 
 def test_the_lidar_says_whether_the_path_runs_under_the_building_or_beside_it():
     """Two different faults look the same in the footprint: a real passage under the

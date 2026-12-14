@@ -580,10 +580,26 @@ def _solid_footprints(buildings: list):
     fact, these flags and the dataset's camera poses cannot drift apart."""
     from .walknet import passage_index
 
-    return passage_index([(b["ring"], (b.get("style") or {}).get("corridors"), b.get("name"))
-                          for b in buildings
-                          if (b.get("style") or {}).get("corridors") != "open"
+    return passage_index([(b["ring"], _ground_passage(b), b.get("name")) for b in buildings
+                          if _ground_passage(b) != "open"
                           and b.get("ring") and len(b["ring"]) >= 4])
+
+
+def _ground_passage(b: dict) -> str | None:
+    """What a photograph says about walking under this building: open, enclosed or nothing.
+
+    `walkway_under` is the sheet's answer to that question on its own; `corridors` answers
+    about the circulation above and stands in where the ground was never read separately.
+    `Style.ground_passage` is the same rule, and the report hands the style sheet on as a
+    plain dict, so the two are kept in step by the test that compares them.
+    """
+    style = b.get("style") or {}
+    under = style.get("walkway_under")
+    if under == "open":
+        return "open"
+    if under == "blocked":
+        return "enclosed"
+    return style.get("corridors")
 
 
 def _under_solid(index, rasters, a, b, step: float = 0.5) -> bool:
@@ -624,7 +640,7 @@ def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):
             "triangles") if b.get(k) is not None}
         under_m, clear_m, roof_m = _walk_inside(walk_idx, b["ring"], rasters)
         walk_m = under_m + clear_m
-        corridors = (b.get("style") or {}).get("corridors")
+        corridors = _ground_passage(b)
         buildings.append({
             "id": b["id"], "name": b["name"], "abbrev": b.get("abbrev"),
             "number": b.get("number"), "tier": b["tier"], "how": b["style_source"],
@@ -657,7 +673,7 @@ def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):
                            "UH's own land-cover survey "
                            "draws walkway through this footprint, which means there is a "
                            "way under or through the building; the photograph this "
-                           "building's style sheet cites says its corridors are enclosed. "
+                           "building's style sheet cites says the ground is walled in. "
                            "Usually one of three things: the footprint is drawn around a "
                            "covered lanai or arcade that is outside the walls, the ground "
                            "floor has a through-passage the upper floors do not, or the "

@@ -313,12 +313,39 @@ photograph says `corridors: open`, so the walkway really does run under it. Ever
 the explorer asks for the missing ones. `build-traversal` prints the candidate area and both
 reasons, because the two overlap and the split is the thing worth watching: UH's survey draws
 31,208 m2 of walking surface inside a footprint, 7,374 m2 of it with nothing standing on the cell
-and 11,438 m2 under a ground floor photographed as open, and 18,081 m2 over 70 photographed
+and 14,474 m2 under a ground floor photographed as open, and 20,857 m2 over 75 photographed
 buildings comes back. Those numbers move every time a sheet gains a `corridors` reading, so the
 build prints them rather than the docs carrying them; `world.json` is unchanged and
-the traversable share of the mapped ground rose from 10.6 % to 12.6 %,
+the traversable share of the mapped ground rose from 10.6 % to 13.0 %,
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
+
+**A ground floor and the corridors above it are two different questions.** `corridors` says
+whether the circulation above is open to the air. It decides the geometry: an open corridor puts
+the glazed wall metres behind a walkway, so `build-twin` will not use a floor plan without it. It
+was also, until now, the only thing that could put UH's surveyed walkway under a building. That
+conflated two readings, and the explorer kept saying so: seven footprints photographed as
+`enclosed` had UH's own survey drawing walkway straight through them, four of those under a roof
+the lidar measures 10-25 m up. The Art Building's own sheet had been carrying the answer in prose
+for weeks -- enclosed galleries on one wing, a second wing standing on bush-hammered piers with
+its ground level open right through, 339 m of surveyed path under it.
+
+So the sheet now has `walkway_under`, read from a photograph and from nothing else: does UH's
+surveyed walking surface inside this footprint run under an open ground level? It answers the
+ground on its own and wins over `corridors` where it has been read; where it has not, an open
+corridor still means an open ground floor, which is how this was read before. Six readings were
+taken off UH's photographs: Art Building (1049_02, paved ground running in between the piers,
+palms through the slab, a person walking through), Future Student Success Center (1133_01, a deep
+loggia on sandstone piers with the entrance glazing set well back), Kennedy Theatre (1183_01, an
+open portico on square columns with the lobby doors behind), Moore Hall (1175_01, the folded
+canopy spanning between two wings with daylight and the court visible through), Bachman Hall
+(1107_01, sky and palms visible between the portico columns), and one the other way --
+Maintenance Shops (1194_01, the open side is work bays under a canopy, not a way through).
+
+It moved 553 m of UH's surveyed walkway from `enclosed` to `open` on the network (2,438 -> 2,991 m
+open, 1,690 -> 1,137 m enclosed, `unknown` unchanged at 702 m) and 2,776 m2 into the raster's kept
+surface. `Style.ground_passage` is the rule, in one place; the explorer reads the sheet as a plain
+dict and a test compares the two copies over every combination so they cannot drift.
 
 **A crossing that never joined the network is not a crossing.** `build-walknet` used to report
 one number for this -- "203 not on the network" -- which hid the only part of it that matters.
