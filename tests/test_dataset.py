@@ -326,6 +326,40 @@ def test_a_small_dataset_is_drawn_in_a_browser(tmp_path, monkeypatch):
     assert result["problems"] == [], report(result)
     assert result["checked"] == result["frames"] >= 1
 
+    # The slope rule the page applies has to be the one traversal.py defines: if the two
+    # drift apart, the camera labels and the planner disagree about the same ground and
+    # nothing says so.
+    from campus_rover.traversal import GROUND_SURFACES, slope_rule
+
+    page_data = json.loads((tmp_path / "x" / "data.json").read_text())
+    assert page_data["levels"]["slope"] == slope_rule()
+    drawn = {c for c in classes["sem"].values()}
+    assert set(classes["sem_graded"]) == (GROUND_SURFACES & drawn)
+    assert classes["slope_rule"] == slope_rule()
+
+    # And the page has to *use* it. demo_campus is flat, so the rule changes nothing there;
+    # force the thresholds below any possible grade and every surface the rover stands on
+    # must go blocked, while every other class stays exactly where it was. That is the whole
+    # invariant -- the grade may lower a surface's level, and may touch nothing else.
+    page_data["levels"]["slope"] = dict(slope_rule(), free_slope=-1.0, blocked_slope=-1.0)
+    (tmp_path / "x" / "data.json").write_text(json.dumps(page_data))
+    build_dataset(tmp_path / "x", tmp_path / "d3", cam,
+                  DatasetSpec(frames=3, spacing_m=5, supersample=1), progress=lambda m: None)
+    graded_ids = {int(i) for i, n in classes["sem"].items() if n in GROUND_SURFACES}
+    moved = 0
+    for f in sorted((tmp_path / "d" / "frames").glob("*_trav.png")):
+        was = np.asarray(Image.open(f))
+        now = np.asarray(Image.open(tmp_path / "d3" / "frames" / f.name))
+        onsem = np.asarray(Image.open(tmp_path / "d" / "frames"
+                                      / f.name.replace("_trav", "_sem")))
+        surface = np.isin(onsem, sorted(graded_ids))
+        assert (now[surface] == 0).all(), f.name           # every surface reads blocked
+        assert (now[~surface] == was[~surface]).all(), f.name   # nothing else moved at all
+        moved += int((surface & (was != now)).sum())
+    assert moved > 0, "the page never drew a surface, so the test proved nothing"
+    (tmp_path / "x" / "data.json").write_text(json.dumps(
+        dict(page_data, levels=dict(page_data["levels"], slope=slope_rule()))))
+
     # Two browsers drawing alternate frames must produce the same labels as one browser
     # drawing all of them -- which is only true because every frame's draws come from its own
     # number. (The colour pass is a different matter: measured on this container, two

@@ -473,6 +473,30 @@ const LABEL = { grass: 0x4caf50, walkway: 0xffd54f, road: 0x455a64, building: 0x
   planter: 0x8bc34a, gravel: 0xbdbdbd, rock: 0x616161, dirt: 0xa1887f, water: 0x2962ff,
   sports_court: 0x00bfa5, road_marking: 0xffffff, street_light: 0xffeb3b, bench: 0x9c27b0 };
 const TRAV = { traversable: 0x2e9e4f, conditional: 0xf2b01e, blocked: 0xc62828, dynamic: 0x1e6bd6 };
+// The slope rule, the same one traversal.py applies to the planner's raster. The class table
+// alone calls a walkway traversable however steep; the planner drops it to conditional past
+// `free` and to blocked past `blocked`, and a camera label that disagreed would teach a rover
+// to drive up ground its own planner refuses. Only a surface it stands on is graded: a gate is
+// conditional and vertical, and reading its face as a grade would call every gate blocked.
+let SURFACE = new Set(), FREE_SLOPE = 0.083, BLOCK_SLOPE = 0.15;
+function readSlopeRule() {
+  const r = D.levels && D.levels.slope;
+  if (!r) return;                    // an older data.json: fall back to the class table alone
+  SURFACE = new Set(r.surfaces || []);
+  if (r.free_slope != null) FREE_SLOPE = r.free_slope;
+  if (r.blocked_slope != null) BLOCK_SLOPE = r.blocked_slope;
+}
+const graded = (cls) => SURFACE.has(cls) && ['traversable', 'conditional'].includes(D.levels.levels[cls]);
+function levelOnSlope(cls, slope) {
+  const lvl = D.levels.levels[cls] || 'blocked';
+  if (!graded(cls) || slope == null) return lvl;
+  if (slope > BLOCK_SLOPE) return 'blocked';
+  return lvl === 'traversable' && slope > FREE_SLOPE ? 'conditional' : lvl;
+}
+// Shared by the on-screen look and the label pass: the grade comes off the surface's own
+// normal, so a ramp is read where it is steep and not where the class table says it is flat.
+const SLOPE_VERT = 'varying vec2 vUv; varying float vDepth; varying vec3 vWN; void main() { vUv = uv; vWN = mat3(modelMatrix) * normal; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
+const SLOPE_FN = 'uniform float uFree; uniform float uBlock; uniform float uBase; varying vec3 vWN; float levelHere() { float l = uBase; if (l > 0.5 && l < 2.5) { vec3 n = normalize(vWN); float g = length(n.xz) / max(abs(n.y), 1e-4); if (l > 1.5 && g > uFree) l = 1.0; if (g > uBlock) l = 0.0; } return l; }';
 const GROUND = new Set(['walkway', 'road', 'grass', 'ramp', 'stairs', 'planter', 'gravel', 'rock', 'dirt',
   'sports_court', 'curb', 'wall', 'stepstone', 'building_slab', 'water']);
 const HARD = new Set(['walkway', 'road', 'ramp', 'stairs', 'curb', 'wall', 'building_slab', 'road_marking', 'stepstone', 'sports_court']);
@@ -512,7 +536,15 @@ function prepare(root, receive = true) {
     if (o.material.map) o.material.map.anisotropy = 8;
     o.userData.label = new THREE.MeshBasicMaterial({ color: LABEL[cls] ?? 0x9e9e9e, side: cls === 'tree' ? THREE.DoubleSide : THREE.FrontSide });
     const lvl = D.levels.levels[cls] || 'blocked';
-    o.userData.trav = new THREE.MeshBasicMaterial({ color: TRAV[lvl] ?? TRAV.blocked, side: cls === 'tree' ? THREE.DoubleSide : THREE.FrontSide });
+    o.userData.trav = graded(cls)
+      ? new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
+          fragmentShader: SLOPE_FN + 'uniform vec3 cT; uniform vec3 cC; uniform vec3 cB; void main() { float l = levelHere(); gl_FragColor = vec4(l > 1.5 ? cT : l > 0.5 ? cC : cB, 1.0); }',
+          uniforms: { uFree: { value: FREE_SLOPE }, uBlock: { value: BLOCK_SLOPE },
+                      uBase: { value: { blocked: 0, conditional: 1, traversable: 2, dynamic: 3 }[lvl] ?? 0 },
+                      cT: { value: new THREE.Color(TRAV.traversable).convertSRGBToLinear() },
+                      cC: { value: new THREE.Color(TRAV.conditional).convertSRGBToLinear() },
+                      cB: { value: new THREE.Color(TRAV.blocked).convertSRGBToLinear() } } })
+      : new THREE.MeshBasicMaterial({ color: TRAV[lvl] ?? TRAV.blocked, side: cls === 'tree' ? THREE.DoubleSide : THREE.FrontSide });
     o.castShadow = true; o.receiveShadow = receive;
     meshes.push(o);
     if (GROUND.has(cls)) groundMeshes.push(o);
@@ -868,11 +900,12 @@ function pick(e) {
   if (!h) { $('ask').style.display = 'none'; return; }
   const p = h.point, cls = h.object.userData.cls, b = buildingAt(p.x, p.z, 0.6);
   const g = groundAt(p.x, p.z, p.y + 0.3), gr = g ? gradeAt(p.x, p.z, g.y) : null;
-  const lvl = D.levels.levels[cls] || 'blocked';
+  const flat = D.levels.levels[cls] || 'blocked';
+  const lvl = levelOnSlope(cls, gr);
   const [sx, sy] = toSite(p.x, p.z);
   $('ask').innerHTML = `<button class="x" id="ask-x" aria-label="Close">×</button>
     <h3>${esc(cls.replace(/_/g, ' '))}</h3>
-    <div class="kv"><span>Rover</span><span>${lvl}</span>
+    <div class="kv"><span>Rover</span><span>${lvl}${lvl !== flat ? ` (${flat} surface, but ${(gr * 100).toFixed(0)} % grade)` : ''}</span>
     ${b ? `<span>Building</span><span>${esc(b.name)}${b.abbrev ? ' (' + esc(b.abbrev) + ')' : ''}</span>` : ''}
     ${g ? `<span>Ground here</span><span>${esc(g.cls)}${gr != null ? `, grade ${(gr * 100).toFixed(0)} %` : ''}</span>` : ''}
     <span>Height</span><span>${(p.y + D.origin[2]).toFixed(1)} m above sea level</span>
@@ -1051,6 +1084,7 @@ function legend() {
     ${(nets[state.net] || [['#aaa', 'turn it on from the Network menu']]).map(([c, t]) => sw(c, t)).join('')}${sw('#ff9800', 'gap link (the survey did not connect these pieces; a link was added)')}
     <h4>Look: “Can a rover go here?”</h4>
     ${sw('#2e9e4f', 'traversable (walkway, ramp)')}${sw('#f2b01e', 'conditional (grass, road, gravel, gates)')}${sw('#c62828', 'blocked (stairs, curbs, walls, fences, buildings, trees)')}${sw('#1e6bd6', 'people and vehicles')}
+    <div class="note">The grade counts: a walkway steeper than ${(FREE_SLOPE * 100).toFixed(0)} % is drawn conditional and past ${(BLOCK_SLOPE * 100).toFixed(0)} % blocked, the same rule the planner uses.</div>
     <h4>Where the buildings are on the network</h4>
     ${Object.values(lm).map((l) => `<p>${esc(l.label)}: ${l.access_nodes} places to pull up, ${l.pieces.includes(0) ? 'some on the main piece a rover can drive' : 'none on the main piece, so a rover cannot reach it from there'}</p>`).join('')}
     <h4>The model</h4>
@@ -1196,16 +1230,24 @@ function makeDatasetApi() {
   const classes = [...new Set([...Object.keys(D.levels.levels), ...meshes.map((m) => m.userData.cls)])].sort();
   const id = Object.fromEntries(classes.map((c, i) => [c, i + 1]));            // 0 = sky / nothing
   const LEVEL = { blocked: 0, conditional: 1, traversable: 2, dynamic: 3 };
-  const vert = 'varying vec2 vUv; varying float vDepth; void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
+  const cutout = 'if (hasMap > 0.5 && texture2D(map, vUv).a < max(cut, 0.01)) discard;';
   const frags = {
-    flat: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; void main() { if (hasMap > 0.5 && texture2D(map, vUv).a < max(cut, 0.01)) discard; gl_FragColor = vec4(vec3(code / 255.0), 1.0); }',
-    depth: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; void main() { if (hasMap > 0.5 && texture2D(map, vUv).a < max(cut, 0.01)) discard; float mm = clamp(floor(vDepth * 1000.0 + 0.5), 0.0, 65535.0); float hi = floor(mm / 256.0); gl_FragColor = vec4(hi / 255.0, (mm - hi * 256.0) / 255.0, 0.0, 1.0); }',
+    flat: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; void main() { ' + cutout + ' gl_FragColor = vec4(vec3(code / 255.0), 1.0); }',
+    depth: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; void main() { ' + cutout + ' float mm = clamp(floor(vDepth * 1000.0 + 0.5), 0.0, 65535.0); float hi = floor(mm / 256.0); gl_FragColor = vec4(hi / 255.0, (mm - hi * 256.0) / 255.0, 0.0, 1.0); }',
+    // the level code the rover's own planner would give this patch of ground, grade included
+    slope: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; ' + SLOPE_FN + ' void main() { ' + cutout + ' gl_FragColor = vec4(vec3(levelHere() / 255.0), 1.0); }',
   };
   const passMat = new Map();
   const made = (m, kind, code) => {
     const key = m.uuid + kind + code;
-    if (!passMat.has(key)) passMat.set(key, new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frags[kind === 'depth' ? 'depth' : 'flat'],
-      uniforms: { map: { value: m.map || null }, hasMap: { value: m.map ? 1 : 0 }, cut: { value: m.alphaTest || 0 }, code: { value: code } }, side: m.side }));
+    if (!passMat.has(key)) {
+      const u = { map: { value: m.map || null }, hasMap: { value: m.map ? 1 : 0 },
+                  cut: { value: m.alphaTest || 0 }, code: { value: code } };
+      if (kind === 'slope') Object.assign(u, { uFree: { value: FREE_SLOPE },
+        uBlock: { value: BLOCK_SLOPE }, uBase: { value: code } });
+      passMat.set(key, new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
+        fragmentShader: frags[kind] || frags.flat, uniforms: u, side: m.side }));
+    }
     return passMat.get(key);
   };
   const overlays = [routeGroup, checkGroup, markGroup, netMesh, candMesh];
@@ -1213,7 +1255,10 @@ function makeDatasetApi() {
   let saved = null;
   const bg = { sem: 0, trav: 255 };
   return {
-    classes: () => classes.map((c) => ({ id: id[c], name: c, level: D.levels.levels[c] ?? 'blocked' })),
+    classes: () => classes.map((c) => ({ id: id[c], name: c, level: D.levels.levels[c] ?? 'blocked',
+                                        graded: graded(c) })),
+    slopeRule: () => ({ free_slope: FREE_SLOPE, blocked_slope: BLOCK_SLOPE,
+                        surfaces: [...SURFACE].sort() }),
     setView({ x, z, yaw, pitch, eye, hfov, aspect }) {
       setMode('rover');
       if (!stand(x, z, yaw, pitch)) return false;
@@ -1244,7 +1289,10 @@ function makeDatasetApi() {
       scene.background = new THREE.Color(kind === 'depth' ? 0xffff00 : 0).setRGB(...(kind === 'depth' ? [1, 1, 0] : [bg[kind] / 255, bg[kind] / 255, bg[kind] / 255]), THREE.LinearSRGBColorSpace);
       for (const m of meshes) {
         const cls = m.userData.cls;
-        m.material = made(m.userData.real, kind, kind === 'sem' ? id[cls] : kind === 'trav' ? (LEVEL[D.levels.levels[cls] ?? 'blocked'] ?? 0) : 0);
+        const base = LEVEL[D.levels.levels[cls] ?? 'blocked'] ?? 0;
+        // a surface the rover stands on gets its level from its own grade, the rest from the table
+        const as = kind === 'trav' && graded(cls) ? 'slope' : kind;
+        m.material = made(m.userData.real, as, kind === 'sem' ? id[cls] : kind === 'trav' ? base : 0);
       }
     },
     render(w, h, ratio = 1) {        // draws and returns the canvas as a PNG data URL
@@ -1263,6 +1311,7 @@ async function main() {
   try {
     D = await (await fetch('data.json')).json();
   } catch (e) { $('loaderr').textContent = 'Could not load data.json: ' + e; return; }
+  readSlopeRule();
   const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents].filter(Boolean);
   const prog = files.map(() => 0);
   const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };

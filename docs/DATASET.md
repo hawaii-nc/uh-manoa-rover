@@ -60,11 +60,30 @@ they label.
 |---|---|
 | `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), clear or overcast, wet or dry pavement, exposure, people or not, through the lens and the sensor above |
 | `_sem.png` | class id per pixel, `classes.json` has the names; 0 is sky |
-| `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the table in `traversal.py` |
+| `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the table in `traversal.py`, **and its slope rule** |
 | `_depth.png` | 16-bit millimetres along the camera axis; 65535 means farther than 65 m |
 
 `metadata.jsonl` adds the pose, lighting, class shares, and where the route runs relative to the camera
 (heading error, sideways offset), for a planner that follows the segmentation.
+
+### The grade is part of the label
+
+A class table alone calls every walkway traversable, however steep. The rover's own planner
+does not: `build_traversability` drops a surface past 8.3 % (the ADA ramp limit) to
+conditional and past 15 % to blocked. On the real UH grid that is **14.6 % of walkway and ramp
+area** — 5,804 m² dropped to conditional and 3,828 m² to blocked out of 65,979 m² — plus
+another 18,582 m² of grass, road and gravel the grade blocks outright. A label that ignored
+the grade would teach a rover to drive up ground its own planner refuses, on about a tenth of
+the campus.
+
+So `_trav.png` takes the grade off the surface's own normal, in the shader, for the ten
+classes the rover actually stands on (`walkway`, `ramp`, `road`, `grass`, `gravel`, `dirt`,
+`stepstone`, `rock`, `sports_court`, `road_marking`). Nothing else is graded: a gate is
+conditional and vertical, and reading its face as a grade would call every gate blocked.
+`classes.json` records which classes are graded (`sem_graded`) and the thresholds used
+(`slope_rule`), and `check-dataset` enforces the invariant in both directions — a graded
+surface may read *below* its class level, nothing may ever read above it, and nothing that is
+not a surface may move at all. `_sem.png` is unaffected: a steep walkway is still a walkway.
 
 ## Splits are by place
 

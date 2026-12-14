@@ -7,7 +7,8 @@ makes) and the scene is drawn four ways from that one camera:
            pavement, exposure, with or without people
 - `sem`    a class id per pixel (0 = sky; the ids are in `classes.json`)
 - `trav`   0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 255 sky; the same
-           table `traversal.py` uses everywhere, so the label and the planner agree
+           table `traversal.py` uses everywhere, and the same slope rule, so a steep walkway
+           is labelled the way the planner reads it rather than as flat ground
 - `depth`  distance along the camera axis in millimetres, 16-bit (65535 = farther than 65 m)
 
 Each frame also records the pose, the camera intrinsics, the lighting, and where the route runs
@@ -435,6 +436,8 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
     with sync_playwright() as pw:
         server, browser, page = _page_for(pw, explorer_dir, camera, spec)
         classes = page.evaluate("window.__dataset.classes()")
+        slope_rule = page.evaluate("window.__dataset.slopeRule ? "
+                                   "window.__dataset.slopeRule() : null")
         names = {c["id"]: c["name"] for c in classes}
         for done, (n, sample) in enumerate(job["frames"]):
             rng = frame_rng(spec.seed, n)
@@ -502,7 +505,7 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
                 print(f"  {tag} {done + 1}/{len(job['frames'])} ({len(rows)} kept)", flush=True)
         browser.close()
     server.shutdown()
-    return {"rows": rows, "skipped": skipped, "classes": classes}
+    return {"rows": rows, "skipped": skipped, "classes": classes, "slope_rule": slope_rule}
 
 
 def worker_count(asked: int, frames: int) -> int:
@@ -585,15 +588,21 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     rows = sorted((r for res in results for r in res["rows"]), key=lambda r: r["id"])
     skipped = sum(res["skipped"] for res in results)
     classes = results[0]["classes"]
-    return write_outputs(out_dir, rows, classes, camera, spec, skipped, places)
+    return write_outputs(out_dir, rows, classes, camera, spec, skipped, places,
+                         results[0].get("slope_rule"))
 
 
 def write_outputs(out_dir: Path, rows: list, classes: list, camera: CameraSpec, spec: DatasetSpec,
-                  skipped: int, places: dict) -> dict:
+                  skipped: int, places: dict, slope_rule: dict | None = None) -> dict:
     (out_dir / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     (out_dir / "classes.json").write_text(json.dumps({
         "sem": {"0": "sky", **{str(c["id"]): c["name"] for c in classes}},
         "sem_level": {c["name"]: c["level"] for c in classes},
+        # The classes whose level the grade can move, and by how much. A walkway is
+        # `traversable` in the table above and `conditional` or `blocked` in `trav` where it
+        # is steep, because that is what the planner does with the same piece of ground.
+        "sem_graded": sorted(c["name"] for c in classes if c.get("graded")),
+        "slope_rule": slope_rule,
         "trav": {"0": "blocked", "1": "conditional", "2": "traversable", "3": "dynamic",
                  "255": "sky"},
         "depth": "uint16 millimetres along the camera axis; 65535 = farther than 65 m"}, indent=1))
@@ -629,7 +638,7 @@ Per frame, `frames/<id>_*`:
 |---|---|
 | `_rgb.jpg` | camera image ({width} x {height}): random time of day, clear or overcast sky, wet or dry pavement, exposure, people or not, sensor noise |
 | `_sem.png` | class id per pixel (8-bit); `classes.json` maps ids to names; 0 = sky |
-| `_trav.png` | 0 blocked, 1 conditional (grass, road, gravel), 2 traversable (walkway, ramp), 3 people and vehicles, 255 sky |
+| `_trav.png` | 0 blocked, 1 conditional (grass, road, gravel), 2 traversable (walkway, ramp), 3 people and vehicles, 255 sky. A surface the rover stands on is graded: past 8.3 % it is conditional, past 15 % blocked, the planner's own rule |
 | `_depth.png` | 16-bit, millimetres along the camera axis; 65535 = farther than 65 m |
 
 `metadata.jsonl` has one record per frame: site position (EPSG:32604), heading, camera height, the route's heading error and sideways offset from the camera (positive = to the left), lighting, and the share of each class. `splits.json` lists the frames of each split. **Splits are by place**: whole stretches of the route are held out, so a score on `test` measures how well a model handles ground it has not seen.

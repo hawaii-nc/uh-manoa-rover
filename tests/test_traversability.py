@@ -351,3 +351,63 @@ def test_curb_reveal_reads_a_real_step_and_a_flat_control():
     assert abs(out["control_road_minus_road"]["median_m"]) < 0.01
     flat = curb_reveal(np.zeros((n, n)), valid, 0.0, 0.0, res, curbs, road, walk)
     assert abs(flat["sidewalk_minus_road"]["median_m"]) < 0.01
+
+
+# ---- the slope rule, shared by the planner and the camera labels --------------------------
+
+
+def test_a_steep_walkway_is_not_as_drivable_as_a_flat_one():
+    from campus_rover.traversal import Limits, level_of, level_on_slope
+
+    assert level_of("walkway") == TRAVERSABLE          # the class table alone says nothing
+    lim = Limits()
+    assert level_on_slope("walkway", 0.02, lim) == TRAVERSABLE
+    assert level_on_slope("walkway", lim.free_slope + 0.001, lim) == CONDITIONAL
+    assert level_on_slope("walkway", lim.blocked_slope + 0.001, lim) == BLOCKED
+    # a conditional surface only has the one threshold left to cross
+    assert level_on_slope("grass", lim.free_slope + 0.001, lim) == CONDITIONAL
+    assert level_on_slope("grass", lim.blocked_slope + 0.001, lim) == BLOCKED
+
+
+def test_the_grade_never_moves_something_that_is_not_a_surface():
+    from campus_rover.traversal import GROUND_SURFACES, LEVELS, level_of, level_on_slope
+
+    # a gate is conditional and vertical: read as a grade it would be blocked everywhere
+    assert "gate" not in GROUND_SURFACES
+    assert level_on_slope("gate", 9.0) == level_of("gate") == CONDITIONAL
+    for cls in LEVELS:
+        if cls not in GROUND_SURFACES:
+            assert level_on_slope(cls, 9.0) == level_of(cls), cls
+
+
+def test_the_grade_never_makes_blocked_ground_drivable():
+    from campus_rover.traversal import LEVELS, level_of, level_on_slope
+
+    order = {BLOCKED: 0, CONDITIONAL: 1, TRAVERSABLE: 2, "dynamic": 3}
+    for cls in LEVELS:
+        for slope in (0.0, 0.05, 0.1, 0.3, 3.0):
+            assert order[level_on_slope(cls, slope)] <= order[level_of(cls)], (cls, slope)
+    assert level_on_slope("stairs", 0.0) == BLOCKED
+
+
+def test_the_raster_and_the_label_rule_agree_cell_for_cell():
+    """The planner grades a raster, the camera grades a mesh. One rule, so one answer."""
+    from campus_rover.traversal import CODE, Limits, build_traversability, level_on_slope
+
+    res, n = 0.5, 160
+    bbox = (0.0, 0.0, n * res, n * res)
+    rows = cols = n
+    xs = (np.arange(cols) + 0.5) * res
+    dtm = np.tile(0.0016 * xs ** 2, (rows, 1))        # a hillside that steepens eastward
+    nan = np.full((rows, cols), np.nan)
+    rasters = Rasters(0.0, 0.0, res, dtm, nan, nan.copy(), np.full((rows, cols), np.inf),
+                      np.ones((rows, cols), dtype=np.uint16))
+    walk = box(4.0, 4.0, 76.0, 76.0)
+    grid = build_traversability([(walk, "walkway", None)], rasters, bbox, res=res)
+    lim, level, slope = Limits(), grid["level"], grid["slope"]
+    inside = grid["cls"] == grid["names"].index("walkway")
+    assert inside.sum() > 1000
+    want = np.array([CODE[level_on_slope("walkway", float(s), lim)] for s in slope[inside]])
+    assert (want == level[inside]).all()
+    assert set(np.unique(level[inside])) == {CODE[BLOCKED], CODE[CONDITIONAL],
+                                             CODE[TRAVERSABLE]}

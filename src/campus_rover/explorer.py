@@ -24,7 +24,7 @@ from pathlib import Path
 import networkx as nx
 
 from .planner import NoRouteError, RoutePlanner, landmark_goals
-from .traversal import CODE, LEVELS
+from .traversal import CODE, LEVELS, slope_rule
 from .world import LITE_TEXTURED_WALLS, PLANAR_GROUPS, World, export_glb
 
 KINDS = ["walkway", "ramp", "stairs", "crosswalk"]
@@ -220,7 +220,7 @@ def collect(site, world: World) -> dict:
         "kinds": KINDS, "why": why, "edges": edges,
         "pieces": [{"n": len(c), "edges": g.subgraph(c).number_of_edges()} for c in pieces[:60]],
         "landmarks": landmarks, "routes": routes, "buildings": buildings, "checks": checks,
-        "levels": {"levels": LEVELS, "codes": CODE},
+        "levels": {"levels": LEVELS, "codes": CODE, "slope": slope_rule()},
         "sources": report.get("sources", {}), "report_checks": report.get("checks", {}),
         "trees": report.get("trees"), "props": report.get("props"),
         "surface_share": report.get("surface_share"),

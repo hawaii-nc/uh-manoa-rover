@@ -48,15 +48,50 @@ LEVELS = {
 }
 
 
+# The classes that are a surface the rover stands on, and so the only ones the slope rule
+# touches. A gate is conditional but vertical: reading its face as a grade would call every
+# gate blocked, and a wall or a trunk is already blocked whichever way it leans.
+GROUND_SURFACES = frozenset({
+    "walkway", "ramp", "road", "grass", "gravel", "dirt", "stepstone", "rock",
+    "sports_court", "road_marking",
+})
+
+
 def level_of(semantic_class: str) -> str:
     """Traversability level of a semantic class. Unknown classes are blocked, never free."""
     return LEVELS.get(semantic_class, BLOCKED)
 
 
-def save_lut(path: Path) -> None:
+def level_on_slope(semantic_class: str, slope: float, limits: Limits | None = None) -> str:
+    """The level a surface of this class really has at this grade.
+
+    The class table alone calls every walkway traversable, however steep. The planner does
+    not: `build_traversability` drops a walkway past `free_slope` to conditional and past
+    `blocked_slope` to blocked, and that is the rule applied here, so a camera label and the
+    planner cannot disagree about the same piece of ground. `slope` is rise over run.
+    """
+    level = level_of(semantic_class)
+    if semantic_class not in GROUND_SURFACES or level not in (TRAVERSABLE, CONDITIONAL):
+        return level
+    limits = limits or Limits()
+    if slope > limits.blocked_slope:
+        return BLOCKED
+    if level == TRAVERSABLE and slope > limits.free_slope:
+        return CONDITIONAL
+    return level
+
+
+def slope_rule(limits: Limits | None = None) -> dict:
+    """The slope rule as plain data, for the renderer that writes per-pixel labels."""
+    limits = limits or Limits()
+    return {"free_slope": limits.free_slope, "blocked_slope": limits.blocked_slope,
+            "surfaces": sorted(GROUND_SURFACES)}
+
+
+def save_lut(path: Path, limits: Limits | None = None) -> None:
     """The class -> level table as JSON, for the renderer that writes per-pixel labels."""
-    path.write_text(json.dumps({"levels": LEVELS, "codes": CODE, "unknown": UNKNOWN_CODE},
-                               indent=1))
+    path.write_text(json.dumps({"levels": LEVELS, "codes": CODE, "unknown": UNKNOWN_CODE,
+                                "slope": slope_rule(limits)}, indent=1))
 
 
 # ---- the ground raster ---------------------------------------------------------------
@@ -126,7 +161,10 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
                           margin_m=1.5, smooth_m=1.0)
     gy, gx = np.gradient(ground, res)
     slope = np.hypot(gx, gy).astype(np.float32)
-    free, cond = level == CODE[TRAVERSABLE], level == CODE[CONDITIONAL]
+    # Only a surface the rover stands on is graded; the raster holds nothing else that is
+    # not already blocked, but naming the set keeps this rule and `level_on_slope` the same.
+    surface = np.isin(cls_idx, [i for i, n in enumerate(names) if n in GROUND_SURFACES])
+    free, cond = surface & (level == CODE[TRAVERSABLE]), surface & (level == CODE[CONDITIONAL])
     level = np.where(free & (slope > limits.free_slope), CODE[CONDITIONAL], level)
     level = np.where(free & (slope > limits.blocked_slope), CODE[BLOCKED], level)
     level = np.where(cond & (slope > limits.blocked_slope), CODE[BLOCKED], level)

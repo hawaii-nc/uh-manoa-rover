@@ -52,7 +52,9 @@ def build(tmp_path, frames=6, places=3):
                      "agents": True, "classes": shares, "traversable_share": 0.4})
     (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     (root / "classes.json").write_text(json.dumps({
-        "sem": SEM, "sem_level": LEVEL,
+        "sem": SEM, "sem_level": LEVEL, "sem_graded": ["grass", "walkway"],
+        "slope_rule": {"free_slope": 0.083, "blocked_slope": 0.15,
+                       "surfaces": ["grass", "walkway"]},
         "trav": {"0": "blocked", "1": "conditional", "2": "traversable", "3": "dynamic",
                  "255": "sky"}, "depth": "uint16 mm"}))
     (root / "dataset.json").write_text(json.dumps({"intrinsics": {"lens": {}}}))
@@ -239,3 +241,51 @@ def test_a_frame_that_is_almost_all_one_class_is_counted(tmp_path, share):
     Image.fromarray(depth).save(root / "frames" / "00005_depth.png")
     r = audit(root)
     assert r["counts"].get("degenerate_frames", 0) == (1 if share > 0.95 else 0)
+
+
+# ---- the grade may lower a surface's level, and nothing else -----------------------------
+
+
+def _retrav(root, fid, fn):
+    """Rewrite one frame's trav image through `fn(sem, trav)`."""
+    sem = np.asarray(Image.open(root / "frames" / f"{fid}_sem.png"))
+    trav = np.asarray(Image.open(root / "frames" / f"{fid}_trav.png")).copy()
+    Image.fromarray(fn(sem, trav)).save(root / "frames" / f"{fid}_trav.png")
+
+
+def test_a_steep_walkway_labelled_conditional_is_not_a_mistake(tmp_path):
+    """The whole point of the slope rule: a walkway may read below its class level."""
+    root = build(tmp_path, frames=24, places=12)
+
+    def steep(sem, trav):
+        trav[(sem == 3) & (np.arange(H)[:, None] > 18)] = 1       # the near half is steep
+        trav[(sem == 8)] = 0                                      # a grass bank past 15 %
+        return trav
+
+    _retrav(root, "00002", steep)
+    r = audit(root)
+    assert r["problems"] == [], report(r)
+    assert "ground the grade moved off its class level" in r["counts"]
+
+
+def test_a_walkway_labelled_more_drivable_than_its_class_is_a_mistake(tmp_path):
+    root = build(tmp_path)
+    _retrav(root, "00002", lambda sem, trav: np.where(sem == 8, 2, trav).astype(np.uint8))
+    assert "trav is sem put through the level table" in checks(audit(root))
+
+
+def test_the_grade_cannot_be_blamed_for_a_building_or_a_person(tmp_path):
+    """Only a surface the rover stands on is graded. A person who reads as blocked is a bug."""
+    root = build(tmp_path)
+    _retrav(root, "00003", lambda sem, trav: np.where(sem == 40, 0, trav).astype(np.uint8))
+    assert "trav is sem put through the level table" in checks(audit(root))
+
+
+def test_a_set_with_no_slope_rule_still_demands_the_class_level_exactly(tmp_path):
+    """An older set has no `sem_graded`, so nothing may move at all."""
+    root = build(tmp_path)
+    c = json.loads((root / "classes.json").read_text())
+    del c["sem_graded"]
+    (root / "classes.json").write_text(json.dumps(c))
+    _retrav(root, "00002", lambda sem, trav: np.where(sem == 3, 1, trav).astype(np.uint8))
+    assert "trav is sem put through the level table" in checks(audit(root))

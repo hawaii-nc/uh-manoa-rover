@@ -79,6 +79,16 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
     sem_names = {int(k): v for k, v in classes["sem"].items()}
     levels = classes["sem_level"]
     codes = {"blocked": 0, "conditional": 1, "traversable": 2, "dynamic": TRAV_DYNAMIC}
+    # A surface the rover stands on may read lower than its class because of the grade: a
+    # steep walkway is conditional or blocked. Nothing may ever read *higher* than its class,
+    # and nothing that is not a surface may move at all -- a building pixel is blocked, full
+    # stop. So each class gets the set of codes it is allowed, not one code.
+    graded = set(classes.get("sem_graded") or [])
+    allowed = {}
+    for name, lvl in levels.items():
+        code = codes.get(lvl, 0)
+        allowed[name] = ({0, 1, 2} if code == 2 else {0, 1}) if name in graded and code in (1, 2) \
+            else {code}
     rows = [json.loads(line) for line in
             (root / "metadata.jsonl").read_text().splitlines() if line.strip()] \
         if (root / "metadata.jsonl").exists() else []
@@ -160,15 +170,25 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
                 detail=f"ids {unknown} are drawn but unnamed"))
 
         # sem -> level -> trav, pixel for pixel. The one check that catches a framing slip.
-        want = np.full(sem.shape, -1, np.int16)
-        want[sem == SKY_ID] = SKY_TRAV
-        for cid in seen - {SKY_ID}:
-            name = sem_names.get(int(cid))
+        # A ground surface may be downgraded for its grade; nothing may be upgraded, and
+        # nothing else may move at all.
+        trav16 = trav.astype(np.int16)
+        wrong = np.zeros(sem.shape, bool)
+        downgraded = 0
+        for cid in seen:
+            name = "sky" if cid == SKY_ID else sem_names.get(int(cid))
             if name is None:
                 continue
-            want[sem == cid] = codes.get(levels.get(name, "blocked"), 0)
-        comparable = want >= 0
-        wrong = comparable & (want != trav.astype(np.int16))
+            here = sem == cid
+            ok = {SKY_TRAV} if cid == SKY_ID else allowed.get(name)
+            if ok is None:
+                continue
+            wrong |= here & ~np.isin(trav16, sorted(ok))
+            if name in graded:
+                downgraded += int((here & (trav16 < codes.get(levels[name], 0))).sum())
+        counts["graded_down_px"] += downgraded
+        counts["graded_px"] += int(np.isin(sem, [c for c, n in sem_names.items()
+                                                 if n in graded]).sum())
         if wrong.any():
             share = float(wrong.mean())
             # which classes disagree, so the report names the thing rather than a number
@@ -176,8 +196,9 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
                           for c in sem[wrong][:20000].tolist())
             problems.append(Problem(
                 check="trav is sem put through the level table", frame=fid,
-                detail=f"{share:.2%} of pixels disagree; mostly "
-                       f"{dict(bad.most_common(4))}"))
+                detail=f"{share:.2%} of pixels hold a level their class cannot have -- a "
+                       f"ground surface may read lower for its grade, nothing may read "
+                       f"higher; mostly {dict(bad.most_common(4))}"))
             counts["trav_mismatch_frames"] += 1
 
         sky_sem = sem == SKY_ID
@@ -226,7 +247,7 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
         "frames": len(ids),
         "checked": len(chosen),
         "problems": problems,
-        "counts": dict(counts),
+        "counts": _readable(counts),
         "weather": weather,
         "splits": {k: {"places": len(v), "frames": sum(1 for r in rows if r["split"] == k)}
                    for k, v in sorted(splits.items())},
@@ -235,6 +256,15 @@ def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
         "placeholder_camera": bool((intr or {}).get("lens", {}).get("placeholder")
                                    or (intr or {}).get("distortion", {}).get("placeholder")),
     }
+
+
+def _readable(counts: Counter) -> dict:
+    """The raw tallies, with the grade one turned into the share it is really saying."""
+    out = dict(counts)
+    down, total = out.pop("graded_down_px", 0), out.pop("graded_px", 0)
+    if total:
+        out["ground the grade moved off its class level"] = f"{down / total:.1%} of surface px"
+    return out
 
 
 def report(result: dict) -> str:
