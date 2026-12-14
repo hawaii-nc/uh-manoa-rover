@@ -276,6 +276,15 @@ def cmd_build_walknet(args) -> int:
     tiers = {t: sum(c.tier == t for c in found) for t in ("confirmed", "marked", "supported",
                                                           "candidate")}
     print(f"  crossings by evidence: {tiers} (candidates are kept but never used for a route)")
+    for tier in ("confirmed", "marked", "supported", "candidate"):
+        why = rep.unsnapped_why.get(tier)
+        if not why:
+            continue
+        lost = sum(why.values())
+        mark = "  <-- the best evidence there is" if tier in ("confirmed", "marked") else ""
+        print(f"    {lost} {tier} crossing(s) never joined the network{mark}")
+        for reason, n in sorted(why.items(), key=lambda kv: -kv[1]):
+            print(f"      {n:4d}  {reason}")
     if rep.passages_m:
         print(f"  running under a building (m, by what its photograph says): {rep.passages_m}"
               f" -- only 'enclosed' is refused; 'unknown' means nobody has photographed it")
@@ -330,6 +339,24 @@ def find_crossings(site, by: dict, bbox, marked, params):
                                      surveyed=surveyed),
                     from_marked(marked, names, curbs, ramps),
                     load_confirmed(site.root / "crossings.yaml"))
+    # A crossing mapped outside the modelled area is a real crossing on a real road, but it
+    # is not evidence about this corridor and it can never join this network. Counting one
+    # as `marked` overstates what is actually available: UH's own corridor had 36 marked
+    # crossings of which 4 were down University Ave and Maile Way, past the edge of the
+    # lidar. Drop them, and say so rather than letting them fail silently later.
+    from shapely.geometry import Point as _P
+
+    inside = [c for c in found if region.covers(_P(*c.a)) and region.covers(_P(*c.b))]
+    outside = [c for c in found if c not in inside]
+    if outside:
+        by_tier: dict = {}
+        for c in outside:
+            by_tier.setdefault(c.tier, []).append(c)
+        for tier, cs in sorted(by_tier.items()):
+            roads = sorted({c.road for c in cs if c.road})
+            print(f"  {len(cs)} {tier} crossing(s) dropped: mapped outside the modelled area"
+                  + (f" ({', '.join(roads)})" if roads else ""))
+    found = inside
     out = site.root / "cache" / "crossings.json"
     out.write_text(json.dumps([c.to_dict() for c in found]))
     return found

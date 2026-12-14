@@ -63,6 +63,10 @@ class WalkReport:
     stairs_only_links: int = 0
     crosswalks: int = 0
     crosswalks_unsnapped: int = 0
+    # Why a crossing never joined the network, by evidence tier: {tier: {reason: n}}. A
+    # `marked` crossing failing to attach is a different matter from a `candidate` failing,
+    # and one count for both hid it.
+    unsnapped_why: dict = field(default_factory=dict)
     crosswalks_with_curb_cuts: int = 0
     crossing_candidates: int = 0
     ramp_edges: int = 0
@@ -510,19 +514,24 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
     def attach(p):
         """A graph node where a crossing meets the walkway: the end is first moved onto the
         nearest walkable surface (crossings are drawn to the curb line, in the street), then
-        an existing node very near it, or a new node joined by a short connector."""
+        an existing node very near it, or a new node joined by a short connector.
+
+        Returns `(node, None)` or `(None, reason)`. The reason is kept because a crossing
+        that never joins the network is not a crossing the rover can use, and the strongest
+        evidence this project has -- HDOT's surveyed paint -- fails here as silently as the
+        weakest guess did."""
         from shapely.ops import nearest_points
 
         if surface.is_empty:
-            return None
+            return None, "no walkable surface at all"
         on_surface = nearest_points(surface, Point(p))[0]
         if on_surface.distance(Point(p)) > params.snap_to_surface_m:
-            return None
+            return None, f"{on_surface.distance(Point(p)):.0f} m from any walkable surface"
         q = (on_surface.x, on_surface.y)
         near = nearest_nodes(q, k=8, radius=params.crossing_snap_m)
         for d, n in near:
             if d < 1.0:
-                return n
+                return n, None
         # Skeleton nodes sit at bends and junctions only, so the crossing may meet the
         # middle of a long straight path: split that path where the crossing arrives.
         hit = nearest_edge(q, params.crossing_snap_m)
@@ -531,17 +540,19 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
             if inside_share(q, proj) >= 0.85:
                 mid = split_edge(u, v, proj)
                 if math.dist(q, proj) <= 0.5:
-                    return mid
+                    return mid, None
                 new = node_at(q)
                 add_edge(new, mid, kind="walkway", slope=0.0, surface="walkway",
                          source="connector")
-                return new
+                return new, None
         for _d, n in near:
             if inside_share(q, (g.nodes[n]["x"], g.nodes[n]["y"])) >= 0.85:
                 new = node_at(q)
                 add_edge(new, n, kind="walkway", slope=0.0, surface="walkway", source="connector")
-                return new
-        return None
+                return new, None
+        if not near and hit is None:
+            return None, f"no path within {params.crossing_snap_m:.0f} m"
+        return None, "the ground between it and the path is not walkable"
 
     # A centerline that runs along a flight of treads is stairs, whatever the skeleton called it.
     if treads:
@@ -570,7 +581,7 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
             near2 = {n for _d, n in nearest_nodes(e2, 6, 1.5)}
             if any(m in near2 for n in near1 for m in g.neighbors(n)):
                 continue                      # the skeleton already runs through it
-            a, b = attach(e1), attach(e2)
+            (a, _), (b, _) = attach(e1), attach(e2)
             if a is None or b is None or a == b:
                 continue
             rise = abs(_mean_z(ground_z, e1) - _mean_z(ground_z, e2))
@@ -583,9 +594,12 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
     from .crossings import USABLE, Crossing
 
     def add_crossing(c) -> bool:
-        a, b = attach(c.a), attach(c.b)
+        (a, why_a), (b, why_b) = attach(c.a), attach(c.b)
         if a is None or b is None or a == b:
+            why = why_a or why_b or "both ends land on the same node"
             rep.crosswalks_unsnapped += 1
+            rep.unsnapped_why.setdefault(c.tier, {})
+            rep.unsnapped_why[c.tier][why] = rep.unsnapped_why[c.tier].get(why, 0) + 1
             return False
         line = LineString([c.a, c.b])
         add_edge(a, b, kind="crosswalk", slope=_grade(line, line.length / 2, ground_z, 6.0),

@@ -288,6 +288,26 @@ the explorer asks for the missing ones. `build-traversal` prints the area it kep
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
 
+**A crossing that never joined the network is not a crossing.** `build-walknet` used to report
+one number for this -- "203 not on the network" -- which hid the only part of it that matters.
+Broken out by evidence tier, 23 of UH's 36 `marked` crossings and 17 of its 54 `supported` ones
+never attached: the strongest evidence this project has, failing as silently as the 868 guesses.
+Two different things were in that number. Six of them are mapped outside the modelled area
+altogether -- 310 m down University Ave, 212 m along Maile Way -- and are now dropped where they
+are read, with a line saying so, because a crossing off the edge of the lidar is a real crossing
+on a real road but is not evidence about this corridor, and counting it as `marked` overstates
+what is available. That leaves 32 marked and 52 supported. The rest fail for a reason that is
+now printed with them: an end more than 4 m from any surveyed walkable surface (6), no path
+within 12 m (3), or -- the common one, 10 marked and 15 supported -- the straight line from the
+crossing's end to the nearest path crosses ground that is not walkable.
+
+That last group is an open question, deliberately left open. The 0.85 straight-line test is what
+stops a connector being drawn across a planter or a kerb, so loosening it would put the planner
+back on ground the camera renders as a wall, which is the defect this project keeps finding.
+Connecting them properly means routing the connector *through* the walkable surface rather than
+straight at it, and that would add links and could make a route appear, so it is named here
+rather than done quietly.
+
 **What runs under a building, and what a photograph says about it.** The same evidence the
 raster uses is now carried on the network itself. `build-walknet` asks, for every edge, whether
 more than half of it lies inside a mapped footprint *and* under a lidar roof, and if so records
