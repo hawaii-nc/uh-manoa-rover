@@ -620,6 +620,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     roof_said = {"agrees": 0, "differs": 0, "complex": 0, "unstated": 0, "not_this_building": 0}
     roof_rejected: list[dict] = []
     city_height_diff: list[float] = []
+    no_building_here: list[dict] = []
 
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
         c = poly.centroid
@@ -641,6 +642,17 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 # the row still carries what the city said, and now also why it was
                 # not used, so nothing reading the record mistakes it for evidence
                 said["not_this_building"] = why
+            if not massing.blocks:
+                # A footprint the lidar covers and finds open ground under. Drawing it
+                # would put a wall where nothing stands -- and the ones this caught stood
+                # on surveyed lawn, surveyed street, a surveyed parking lot and 174 m of
+                # UH's own surveyed walkway. Recorded, not drawn.
+                no_building_here.append({
+                    "id": bid, "name": name, "footprint_m2": round(poly.area, 1),
+                    "solid_share": massing.solid_share,
+                    "would_have_been_m": round(default_height, 1),
+                    "route_m": None if near_route(poly) is None else round(near_route(poly), 1)})
+                return
         else:
             massing = box_massing(poly, float(rasters.ground_z(c.x, c.y)), default_height)
         # one bucket per building: a roof type we could not use is not "unstated"
@@ -1019,6 +1031,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "city_roof_vs_lidar": roof_said,
         "city_roof_not_this_building": roof_rejected,
         "city_height_vs_lidar": _height_agreement(city_height_diff),
+        # Footprints the lidar covers and finds open ground under: a polygon in a footprint
+        # layer with nothing standing on it. Not drawn, because a box here is a wall the
+        # measurement denies. `solid_share` is the share of the footprint with something
+        # over MIN_BUILDING_HEIGHT on it, and `would_have_been_m` the height it used to be
+        # given. Worth walking past: the polygon came from somewhere.
+        "footprint_with_no_building": sorted(
+            no_building_here, key=lambda b: -(b["footprint_m2"] or 0)),
         # The traditional land divisions the site covers, from UH's own boundary layer.
         # Recorded only: nothing is built from them.
         "ili_aina": sorted({a.reason for a in model.regions

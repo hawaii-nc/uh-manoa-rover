@@ -121,6 +121,58 @@ def test_massing_detects_pitched_roof_and_falls_back_without_lidar():
     assert [b.height for b in fallback.blocks] == [9.0]
 
 
+def test_a_footprint_with_nothing_standing_on_it_is_not_drawn():
+    """A footprint layer carries polygons with no building under them. This one used to
+    become a 10 m box: on the real campus the boxes it invented stood on surveyed lawn, a
+    surveyed street, a surveyed parking lot, and one walled in 174 m of UH's own surveyed
+    walkway and eight stair runs."""
+    open_ground = synthetic_rasters(lambda x, y: np.full_like(x, 0.3))   # measured, and flat
+    m = building_massing(box(10, 10, 30, 30), open_ground, default_height=10.0)
+    assert m.blocks == []                       # a caller drawing the blocks draws nothing
+    assert m.height == 0.0
+    assert m.solid_share == 0.0
+
+
+def test_no_lidar_is_not_the_same_as_lidar_saying_nothing_is_there():
+    """The footprint is the only source when the lidar does not reach it, so it is still
+    drawn. The distinction is the whole point: no evidence is not evidence of absence."""
+    no_data = synthetic_rasters(lambda x, y: np.zeros_like(x))           # all NaN in the dsm
+    m = building_massing(box(10, 10, 30, 30), no_data, default_height=9.0)
+    assert [b.height for b in m.blocks] == [9.0]
+
+
+def test_a_footprint_mostly_open_is_drawn_only_where_the_building_is():
+    """Half a footprint with a building on it and half open ground: the open half stays
+    open. It used to be walled in at the height of the solid half."""
+    def half(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        return np.where(inside, np.where(x < 20, 9.0, 0.3), 0.0)
+
+    m = building_massing(box(10, 10, 30, 30), synthetic_rasters(half))
+    assert m.blocks, "half a building is still a building"
+    assert 0.4 < m.solid_share < 0.6, m.solid_share
+    drawn = sum(b.polygon.area for b in m.blocks)
+    assert 160 < drawn < 260, drawn            # the solid half (200 m2), not all 400
+    for b in m.blocks:                         # and all of it on the solid side
+        assert b.polygon.centroid.x < 21, b.polygon.centroid
+
+
+def test_the_share_that_has_to_be_solid_can_be_set():
+    """The threshold is a judgement, so it is a parameter and it is named. Below it the
+    footprint is reported rather than drawn."""
+    def corner(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        return np.where(inside & (x < 14) & (y < 14), 7.0, np.where(inside, 0.3, 0.0))
+
+    r = synthetic_rasters(corner)
+    strict = building_massing(box(10, 10, 30, 30), r, min_solid_share=0.25)
+    assert strict.blocks == [] and strict.solid_share < 0.25
+    loose = building_massing(box(10, 10, 30, 30), r, min_solid_share=0.01)
+    assert loose.blocks
+    drawn = sum(b.polygon.area for b in loose.blocks)
+    assert drawn < 60, drawn                   # the corner (16 m2), never the whole 400
+
+
 # ---- the city's surveyed roof type --------------------------------------------------
 
 
