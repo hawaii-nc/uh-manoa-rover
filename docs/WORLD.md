@@ -251,10 +251,9 @@ traversable and the raster called blocked, 75 % were footprint, and `check-datas
 measured the pair at 20 % of all ground pixels. Two kinds of cell are now given back, each on
 evidence already in hand: the lidar finds nothing standing on the cell *and* its pulses reached
 the ground, so the outline is simply coarser than the building (2,924 m2); or the building's own
-photograph says `corridors: open`, so the walkway really does run under it (7,692 m2 over 62
-buildings). Everything else stays blocked -- no photograph is not a photograph saying "open", and
-the explorer asks for the missing ones. `build-traversal` prints the area it kept (15,468 m2) and
-`world.json` is unchanged; the traversable share of the mapped ground rose from 10.6 % to 12.2 %,
+photograph says `corridors: open`, so the walkway really does run under it. Everything else stays blocked -- no photograph is not a photograph saying "open", and
+the explorer asks for the missing ones. `build-traversal` prints the area it kept (17,814 m2 over 67 photographed buildings) and
+`world.json` is unchanged; the traversable share of the mapped ground rose from 10.6 % to 12.5 %,
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
 
@@ -390,9 +389,9 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | 17 of UH's 76 map layers are still unread | Ten are offices already in the 232-point POI layer by name; two are dated events; four are fixtures inside rooms whose trips are already counted; one is the web map's own extent rectangles | Nothing: each is covered or carries nothing the rover can see |
 | 59 buildings' only 3D roof comes from a commercial vendor | The city's layer carries CyberCity3D geometry alongside its own NGA and survey data. It is counted and left out by default, as the Maxar imagery is; `fetch-roofs --use-restricted` takes it on | The owner's call on the vendor's licence |
 | HDOT's sidewalk survey adds nothing here | It covers state-route footways only, and none fall inside the built corridor: the fetch returns 0 features. The source stays registered, with that zero in `provenance.json` | Nothing; UH's own land cover already maps the campus walkways |
-| Most buildings have no door | UH maps only automatic doors: 16 in the corridor | Your photos or notes of where entrances are |
+| Most buildings have no door | UH maps only automatic doors: 19 points in the corridor, 17 of them drawn. No free source maps the rest -- OpenStreetMap's entrance nodes are not in Overture, and this environment cannot reach an OSM extract | Your photos or notes of where entrances are |
 | 4 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
-| 4 buildings are drawn solid across a surveyed walkway | 9 to 77 m of UH's own walkway network runs through each footprint, so each has a way under or through it, and nothing says whether the ground floor is open. The model does not guess; the dataset's labels therefore call those paths blocked | One photograph each, then `corridors` in the style sheet. The explorer lists them under "Walkway walled in" |
+| 28 buildings are drawn solid across a surveyed walkway | UH's land-cover survey draws 4,284 m of its own walkway network through 52 of the corridor's footprints, and the lidar puts a roof over 3,788 m of it: real passages under real buildings. A photograph saying `corridors: open` explains most of it; 15 footprints have no reading at all and 13 are photographed as enclosed, which is two pieces of evidence disagreeing. The model follows the photograph and walls those in, so the labels call those paths blocked and `build-dataset` will not stand a camera there | One photograph of the ground floor each, then `corridors` in the style sheet. The explorer lists them under "Walkway walled in" and "Walkway vs photo", each with the lidar's roof height |
 | A footprint that runs past the lidar tile is drawn only where the lidar reaches | The corridor raster covers the route, not the whole island. The lower campus parking structure extends 30 m south of it | A wider lidar fetch for that site |
 | Styles come from one photo each; 47 of them from small thumbnails | UH's campus-map photos | Your corrections; more photos |
 | No street-level photography | Mapillary's hosts are allowed, but its API needs an access token and the owner has chosen not to add one; its campus coverage is thin anyway. KartaView and Openverse are blocked by this environment's network rules. Wikimedia Commons was checked and holds about a dozen usable building exteriors near campus out of 251 geotagged files, which matched exactly one building that lacks corridor evidence | Your own 360 or phone footage of the routes |
