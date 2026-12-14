@@ -1863,3 +1863,31 @@ def test_the_ground_still_takes_its_colour_from_the_photograph(tmp_path):
     image, factor = _glb_materials(out)[lawn]
     assert image == "grass_albedo"
     assert factor[:3] == [1.0, 1.0, 1.0]
+
+
+def test_someone_in_a_wheelchair_is_a_person_not_a_stand_in(tmp_path):
+    """Sitting in a chair is a pose the posed Rocketbox avatars have, and a bench already
+    uses it. A wheelchair was still drawing the procedural stand-in, so a crowd of real
+    people had a blocky figure in the one chair the rover most has to recognise. A cyclist
+    and a skateboarder stay procedural: nothing in Rocketbox's animations rides anything,
+    and a chair-sit on a bicycle would be a worse answer than an honest stand-in."""
+    from campus_rover.agents import add_wheelchair
+    from campus_rover.assets import Asset, Primitive
+
+    verts = np.array([[0, 0, 0], [0.4, 0, 0], [0.2, 0.3, 1.2]], float)
+    sitter = Asset("person_test_sit", "person",
+                   [Primitive(verts, np.array([[0, 1, 2]]), None, (0.5, 0.4, 0.4))],
+                   meta={"pose": "sit"})
+    rng = np.random.default_rng(0)
+
+    def drawn_in_place(scene):
+        return [key for key in scene.parts if key[1] == "person"]
+
+    plain = Scene()
+    add_wheelchair(plain, "g", 0, 0, 0, 0.0, rng)
+    assert not plain.instances and drawn_in_place(plain), "with no library, the stand-in"
+
+    posed = Scene()
+    add_wheelchair(posed, "g", 0, 0, 0, 0.0, rng, library={sitter.name: sitter})
+    assert len(posed.instances) == 1, "with one, the avatar is placed"
+    assert not drawn_in_place(posed), "and the stand-in is not drawn as well"

@@ -340,7 +340,7 @@ def add_car(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
             wheel(tire, wx, wy, z + 0.33, yaw, 0.33, 0.22)
 
 
-def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
+def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None) -> None:
     """A manual wheelchair with someone in it, facing `yaw`.
 
     A sidewalk rover has to recognise one: it is the width of two walkers, it cannot take a
@@ -375,7 +375,12 @@ def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
         fx, fy = _local(x, y, yaw, 0.40, dy * 0.7)
         frame.box((fx, fy, z + 0.14), (0.20, 0.12, 0.03), yaw)              # footplate
     # Hips at the seat, so the thighs run forward over it and the shins drop to the plate.
-    add_person(scene, group, sx, sy, z, yaw, rng, seated=0.38)
+    # Someone in a wheelchair is sitting in a chair, which is a pose the posed Rocketbox
+    # avatars have (`sit`, the same one a bench takes), so the rover sees a person and not
+    # a stand-in. A cyclist and a skateboarder have no pose in that library -- nothing in
+    # Rocketbox's 400 animations rides anything -- and keep the procedural person rather
+    # than wear a chair-sit on a bicycle.
+    put_person(scene, group, sx, sy, z, yaw, rng, pose="sit", seated=0.38, library=library)
 
 
 def add_cart(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
@@ -491,7 +496,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     (scenario.wheeled_share - bikes) if on_foot else 0.0]
             edge = [sum(cuts[:k + 1]) for k in range(len(cuts))]
             if roll < edge[0]:
-                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading, rng)
+                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading,
+                               rng, library=library)
                 scene.record("agent", "wheelchair_user", px, py, z_at(px, py), heading,
                              cls="wheelchair", activity="rolling", path=data.get("kind"))
                 counts["wheelchair"] += 1
