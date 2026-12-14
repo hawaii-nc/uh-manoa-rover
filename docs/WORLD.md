@@ -296,10 +296,15 @@ disagreement between the rendered labels and the raster: of the pixels the camer
 traversable and the raster called blocked, 75 % were footprint, and `check-dataset --against`
 measured the pair at 20 % of all ground pixels. Two kinds of cell are now given back, each on
 evidence already in hand: the lidar finds nothing standing on the cell *and* its pulses reached
-the ground, so the outline is simply coarser than the building (2,924 m2); or the building's own
+the ground, so the outline is simply coarser than the building; or the building's own
 photograph says `corridors: open`, so the walkway really does run under it. Everything else stays blocked -- no photograph is not a photograph saying "open", and
-the explorer asks for the missing ones. `build-traversal` prints the area it kept (17,814 m2 over 67 photographed buildings) and
-`world.json` is unchanged; the traversable share of the mapped ground rose from 10.6 % to 12.5 %,
+the explorer asks for the missing ones. `build-traversal` prints the candidate area and both
+reasons, because the two overlap and the split is the thing worth watching: UH's survey draws
+31,208 m2 of walking surface inside a footprint, 7,374 m2 of it with nothing standing on the cell
+and 11,438 m2 under a ground floor photographed as open, and 18,081 m2 over 70 photographed
+buildings comes back. Those numbers move every time a sheet gains a `corridors` reading, so the
+build prints them rather than the docs carrying them; `world.json` is unchanged and
+the traversable share of the mapped ground rose from 10.6 % to 12.6 %,
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
 

@@ -522,3 +522,30 @@ def test_no_lidar_under_a_footprint_is_not_a_reason_to_open_it():
     grid = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=None,
                            ground=False)
     assert grid["surveyed_surface_kept_m2"] == 0.0
+
+
+def test_the_build_reports_which_evidence_handed_each_square_metre_back():
+    """One total hides which evidence did the work, and the two reasons overlap -- a
+    photographed-open building with no lidar roof is in both -- so the build has to report
+    the candidate area and each reason rather than let a docstring carry stale figures."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)
+    shut = _with_buildings(walk, bld, standing_m=9.0)["surveyed_surface_m2"]
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])["surveyed_surface_m2"]
+    # the same survey is under the same footprint either way; only the reasons differ
+    assert shut["surveyed_under_a_footprint"] == open_["surveyed_under_a_footprint"] > 0
+    assert shut["no_building_standing"] == open_["no_building_standing"] == 0.0
+    assert open_["photographed_open"] > 0 == shut["photographed_open"]
+    # neither reason can hand back more than UH actually surveyed under the footprint
+    for split in (shut, open_):
+        for reason in ("no_building_standing", "photographed_open"):
+            assert split[reason] <= split["surveyed_under_a_footprint"]
+
+
+def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
+    """A building whose photograph says `corridors: open` and which the lidar finds nothing
+    standing on is counted under both reasons, so their sum overshoots the area kept."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 20)
+    grid = _with_buildings(walk, bld, standing_m=None, open_corridors=[bld])
+    split = grid["surveyed_surface_m2"]
+    both = split["no_building_standing"] + split["photographed_open"]
+    assert both > grid["surveyed_surface_kept_m2"] == split["no_building_standing"] > 0

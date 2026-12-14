@@ -411,6 +411,13 @@ def cmd_build_traversal(args) -> int:
     print(f"{site.name}: traversability grid {grid['level'].shape[1]} x {grid['level'].shape[0]}"
           f" cells of {args.res} m -> {out / 'traversability.npz'}")
     print(f"  {summarize(grid)}")
+    split = grid.get("surveyed_surface_m2") or {}
+    if split:
+        print(f"  UH's survey draws {split['surveyed_under_a_footprint']:,.0f} m2 of walking "
+              f"surface inside a building footprint: {split['no_building_standing']:,.0f} m2 "
+              f"has nothing standing on it (the outline is coarser than the building) and "
+              f"{split['photographed_open']:,.0f} m2 is under a ground floor photographed as "
+              f"open; the two overlap")
     print(f"  {len(open_corridors)} buildings photographed with open corridors; "
           f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
           f"inside a building footprint")

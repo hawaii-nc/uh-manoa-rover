@@ -152,16 +152,20 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     meters (row 0 = south): level, slope, cost, class index, and the class names.
 
     A building footprint is a label outline, not a wall. Blocking the whole of one throws
-    away UH's own survey of what is on the ground inside it -- 21,115 m2 of surveyed
+    away UH's own survey of what is on the ground inside it -- 31,208 m2 of surveyed
     walkway, ramp and stepstone at UH, which the 3D world draws and a camera therefore sees
     as open pavement while the planner calls it a building. Two kinds of cell are given
     back, each on evidence the project already holds:
 
     - the lidar finds nothing standing on the cell and its pulses reached the ground, so the
-      outline is simply coarser than the building (2,924 m2 at UH, and the massing refuses
+      outline is simply coarser than the building (7,374 m2 at UH, and the massing refuses
       to draw a building there for the same reason);
     - the building's photograph says its corridors are open, so the walkway really does run
-      under it (7,692 m2).
+      under it (11,438 m2).
+
+    The two overlap, so the area handed back is less than their sum (18,081 m2 over 70
+    photographed buildings); `build-traversal` prints all three, and they move as sheets
+    gain a `corridors` reading, so read the build, not this docstring, for today's figures.
 
     Everything else stays blocked. No photograph is not a photograph saying "open", and the
     explorer asks for the missing ones.
@@ -196,8 +200,8 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     draw_over = ImageDraw.Draw(over)
     for poly in building_polys:
         draw_over.polygon(px(poly), fill=index["building"])
-    kept = _surface_kept(surveyed, np.asarray(over) > 0, open_corridor_polys, rasters,
-                         bbox, res, px, (rows, cols))
+    kept, kept_why = _surface_kept(surveyed, np.asarray(over) > 0, open_corridor_polys,
+                                   rasters, bbox, res, px, (rows, cols))
     for x, y, r in discs:
         cx, cy = (x - x0) / res, (y - y0) / res
         draw_over.ellipse([cx - r / res, cy - r / res, cx + r / res, cy + r / res],
@@ -236,7 +240,9 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
     return {"level": level, "slope": slope, "cost": cost, "cls": cls_idx, "names": names,
             "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
-            "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1)}
+            "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1),
+            "surveyed_surface_m2": {k: round(float(m.sum()) * res * res, 1)
+                                    for k, m in kept_why.items()}}
 
 
 def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, res, px,
@@ -245,20 +251,27 @@ def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, 
 
     Either the lidar finds nothing standing there and reached the ground -- the outline is
     coarser than the building -- or the building's own photograph says its corridors are open.
+
+    Returns `(kept, why)`, where `why` holds the mask behind each of those two reasons and
+    the candidate set they are drawn from, so the build can report the split instead of one
+    total. The two overlap: a photographed-open building with no lidar roof is in both.
     """
     from PIL import Image, ImageDraw
 
     kept = np.zeros(shape, bool)
     candidates = surveyed & under_building
+    why = {"surveyed_under_a_footprint": candidates, "no_building_standing": kept.copy(),
+           "photographed_open": kept.copy()}
     if not candidates.any():
-        return kept
+        return kept, why
     if getattr(rasters, "dsm_bldg", None) is not None:
         from .massing import MIN_BUILDING_HEIGHT
 
         standing = _sample(rasters, rasters.dsm_bldg - rasters.dtm, res, shape, bbox)
         reached = _sample(rasters, rasters.ground_n.astype(float), res, shape, bbox)
         nothing_standing = ~(np.isfinite(standing) & (standing >= MIN_BUILDING_HEIGHT))
-        kept |= candidates & nothing_standing & (reached > 0)
+        why["no_building_standing"] = candidates & nothing_standing & (reached > 0)
+        kept |= why["no_building_standing"]
     if open_corridor_polys:
         img = Image.new("L", (shape[1], shape[0]), 0)
         draw = ImageDraw.Draw(img)
@@ -266,8 +279,9 @@ def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, 
             for part in getattr(poly, "geoms", [poly]):
                 if part.geom_type == "Polygon" and len(part.exterior.coords) >= 4:
                     draw.polygon(px(part), fill=1)
-        kept |= candidates & (np.asarray(img) > 0)
-    return kept
+        why["photographed_open"] = candidates & (np.asarray(img) > 0)
+        kept |= why["photographed_open"]
+    return kept, why
 
 
 def _sample(rasters, arr, res, shape, bbox):
