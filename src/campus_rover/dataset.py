@@ -219,6 +219,55 @@ def png_array(data_url: str) -> np.ndarray:
 # ---- the run (drives a browser) --------------------------------------------------------------
 
 
+class NoBrowser(RuntimeError):
+    """No usable Chromium. Carries the line to print; an exception rather than a `SystemExit`
+    so a caller that can go on without pictures (a test, a notebook) can catch it."""
+
+
+def find_chromium() -> list[Path]:
+    """Chromium binaries already on this machine, newest-looking first.
+
+    Playwright pins the browser build to the library version, so upgrading the Python
+    package silently orphans the browser the image was built with: a machine that has a
+    working Chromium is told to run `playwright install`, which on a container with no
+    network is advice it cannot take.
+    """
+    import glob
+
+    roots = [os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or "", "/opt/pw-browsers",
+             str(Path.home() / ".cache" / "ms-playwright")]
+    found, seen = [], set()
+    for root in roots:
+        if not root:
+            continue
+        for pattern in ("chromium*/chrome-linux*/chrome", "chromium*/chrome-linux*/headless_shell",
+                        "chromium_headless_shell*/chrome-headless-shell-linux*/"
+                        "chrome-headless-shell", "chromium", "chromium_headless_shell"):
+            for hit in sorted(glob.glob(str(Path(root) / pattern)), reverse=True):
+                real = Path(hit).resolve()
+                if real.is_file() and os.access(real, os.X_OK) and real not in seen:
+                    seen.add(real)
+                    found.append(Path(hit))
+    return found
+
+
+def browser_hint(error: Exception, chromium: str | None) -> str:
+    """Turn playwright's "run playwright install" wall into one line this repo can act on."""
+    if chromium:
+        return (f"CAMPUS_ROVER_CHROMIUM points at {chromium!r}, which would not start:\n"
+                f"  {error}")
+    here = find_chromium()
+    if here:
+        return ("playwright cannot find the browser build it was pinned to, but this machine "
+                "already has Chromium. Point at it and run again:\n"
+                + "\n".join(f"  CAMPUS_ROVER_CHROMIUM={p} campus-rover build-dataset ..."
+                             for p in here[:3])
+                + f"\n\nplaywright said:\n  {error}")
+    return ("no Chromium to draw the frames with. Either `playwright install chromium`, or "
+            "set CAMPUS_ROVER_CHROMIUM to one already on this machine.\n\n"
+            f"playwright said:\n  {error}")
+
+
 def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
                   progress=print) -> dict:  # pragma: no cover - browser
     """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
@@ -255,11 +304,14 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     # with CAMPUS_ROVER_CHROMIUM instead of downloading playwright's own copy.
     chromium = os.environ.get("CAMPUS_ROVER_CHROMIUM")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
-                                           "--enable-unsafe-swiftshader",
-                                           "--ignore-gpu-blocklist",
-                                           "--no-sandbox", "--disable-dev-shm-usage"],
-                                     executable_path=chromium or None)
+        try:
+            browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
+                                               "--enable-unsafe-swiftshader",
+                                               "--ignore-gpu-blocklist",
+                                               "--no-sandbox", "--disable-dev-shm-usage"],
+                                         executable_path=chromium or None)
+        except Exception as e:
+            raise NoBrowser(browser_hint(e, chromium)) from e
         page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
         page.set_default_timeout(600_000)
         page.add_init_script(STOP_PAGE_ANIMATION)

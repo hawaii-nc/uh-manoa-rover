@@ -1,0 +1,269 @@
+"""Check a built dataset before anything trains on it.
+
+A dataset fails quietly. If the colour pass and the label passes are framed a pixel apart,
+or a class the page drew is missing from the table, or the depth pass disagrees with the
+segmentation about where the sky is, nothing crashes and nothing looks wrong -- a model just
+learns something slightly untrue and nobody finds out until it is on the rover. These are
+the checks that would catch it, run over every frame on disk.
+
+Each check is a question about two files that were written by different code paths and must
+agree. The point is the disagreement, not the individual value:
+
+- `sem` and `trav` are two renders of the same geometry through two different shaders. Put
+  each `sem` id through the class table's own level and it has to come out as the `trav`
+  value at that pixel. This is the check that catches a framing or warp mismatch: shift one
+  pass by a pixel and every silhouette in the frame disagrees.
+- `sem` and `depth` are two more. Sky is class 0 and sky is "farther than 65 m"; a pixel
+  that is one and not the other is a pixel where the two passes drew different worlds.
+- The metadata's class shares were computed from the `sem` array in memory; recomputing them
+  from the file on disk has to give the same answer, or the row belongs to another frame.
+- Places are the unit of the split. A place that appears in two splits means a model is
+  tested on ground it trained on, and the score is a memory score.
+
+Nothing here opens a browser or needs the site: it reads a finished dataset folder.
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+SKY_ID = 0
+SKY_TRAV = 255
+DEPTH_FAR = 65535
+TRAV_DYNAMIC = 3
+# A frame that is 95 % one class carries almost no signal and skews the class balance of
+# everything around it. Not an error -- a camera really can be pressed against a wall -- but
+# worth counting, because a run full of them means the route sampling went wrong.
+DEGENERATE_SHARE = 0.95
+
+
+class Problem(dict):
+    """One failed check: `check`, `frame` (or None for a whole-set check), `detail`."""
+
+
+def _frames(root: Path) -> list[str]:
+    return sorted(p.name[: -len("_rgb.jpg")] for p in (root / "frames").glob("*_rgb.jpg"))
+
+
+def audit(root: Path, sample: int | None = None, rng_seed: int = 0) -> dict:
+    """Read a dataset folder and report what does not hold together.
+
+    `sample` limits the per-pixel checks to that many frames (chosen evenly across the set,
+    so the sample spans the whole route rather than its first stretch); the whole-set checks
+    always read every row.
+    """
+    from PIL import Image
+
+    root = Path(root)
+    ids = _frames(root)
+    problems: list[Problem] = []
+    if not ids:
+        return {"frames": 0, "checked": 0, "problems": [
+            Problem(check="frames exist", frame=None, detail=f"no *_rgb.jpg under {root}")],
+            "counts": {}, "weather": {}, "splits": {}}
+
+    # The tables are written after the last frame, so a folder with frames and no tables is
+    # most likely a build still running -- or one that died partway. Either way, say which it
+    # is and carry on with the checks that do not need them, instead of raising.
+    unfinished = [n for n in ("classes.json", "metadata.jsonl") if not (root / n).exists()]
+    if unfinished:
+        problems.append(Problem(
+            check="the set finished writing", frame=None,
+            detail=f"{len(ids)} frames but no {', '.join(unfinished)} -- the tables are "
+                   "written last, so this build is either still running or stopped partway"))
+    classes = json.loads((root / "classes.json").read_text()) \
+        if (root / "classes.json").exists() else {"sem": {}, "sem_level": {}}
+    sem_names = {int(k): v for k, v in classes["sem"].items()}
+    levels = classes["sem_level"]
+    codes = {"blocked": 0, "conditional": 1, "traversable": 2, "dynamic": TRAV_DYNAMIC}
+    rows = [json.loads(line) for line in
+            (root / "metadata.jsonl").read_text().splitlines() if line.strip()] \
+        if (root / "metadata.jsonl").exists() else []
+    by_id = {r["id"]: r for r in rows}
+
+    # ---- whole-set checks ----------------------------------------------------------
+    missing = [] if not rows else [i for i in ids if i not in by_id]
+    if missing:
+        problems.append(Problem(check="every frame has a metadata row", frame=None,
+                                detail=f"{len(missing)} without one: {missing[:5]}"))
+    orphan = [r["id"] for r in rows if r["id"] not in set(ids)]
+    if orphan:
+        problems.append(Problem(check="every metadata row has a frame", frame=None,
+                                detail=f"{len(orphan)} without one: {orphan[:5]}"))
+
+    splits: dict[str, set] = {}
+    for r in rows:
+        splits.setdefault(r["split"], set()).add(r["place"])
+    for a, b in (("train", "val"), ("train", "test"), ("val", "test")):
+        shared = splits.get(a, set()) & splits.get(b, set())
+        if shared:
+            problems.append(Problem(
+                check="a place belongs to one split", frame=None,
+                detail=f"places {sorted(shared)[:6]} are in both {a} and {b}: a score on "
+                       f"{b} measures memory of {a}, not transfer"))
+
+    # A split drawn from one place is one stretch of campus under one set of conditions. The
+    # number it produces is a real number, but it has no spread: a model that happens to suit
+    # that courtyard scores well and nobody learns anything about the rest of the route.
+    for name, places in splits.items():
+        if name != "train" and len(places) < 2:
+            problems.append(Problem(
+                check="each held-out split spans more than one place", frame=None,
+                detail=f"{name} is {sum(1 for r in rows if r['split'] == name)} frames from "
+                       f"place {sorted(places)} alone -- a score on it measures one stretch "
+                       f"of route, not the campus. More frames, or a smaller place_m, spread "
+                       f"it over more."))
+
+    intr = json.loads((root / "summary.json").read_text())["intrinsics"] \
+        if (root / "summary.json").exists() else None
+    if intr is None:
+        for name in ("camera.json", "dataset.json"):
+            if (root / name).exists():
+                intr = json.loads((root / name).read_text()).get("intrinsics")
+                break
+
+    # ---- per-frame checks ----------------------------------------------------------
+    chosen = ids
+    if sample and sample < len(ids):
+        # Both ends included: the last frames of a run are where a drift shows up, and a
+        # stride that starts at 0 and stops short of the end would never look at them.
+        span = (len(ids) - 1) / (sample - 1) if sample > 1 else 0.0
+        chosen = sorted({ids[round(i * span)] for i in range(sample)})
+
+    counts: Counter = Counter()
+    class_px: Counter = Counter()
+    for fid in chosen:
+        absent = [k for k in ("sem", "trav", "depth")
+                  if not (root / "frames" / f"{fid}_{k}.png").exists()]
+        if absent:
+            problems.append(Problem(check="every frame has all four passes", frame=fid,
+                                    detail=f"no {', '.join(absent)} pass"))
+            continue
+        sem = np.asarray(Image.open(root / "frames" / f"{fid}_sem.png"))
+        trav = np.asarray(Image.open(root / "frames" / f"{fid}_trav.png"))
+        depth = np.asarray(Image.open(root / "frames" / f"{fid}_depth.png"))
+        rgb = np.asarray(Image.open(root / "frames" / f"{fid}_rgb.jpg").convert("RGB"))
+        if not (sem.shape == trav.shape == depth.shape == rgb.shape[:2]):
+            problems.append(Problem(check="the four passes are one size", frame=fid,
+                                    detail=f"sem {sem.shape} trav {trav.shape} "
+                                           f"depth {depth.shape} rgb {rgb.shape[:2]}"))
+            continue
+
+        seen = set(np.unique(sem).tolist())
+        unknown = sorted(i for i in seen if i not in sem_names) if sem_names else []
+        if unknown:
+            problems.append(Problem(
+                check="every class id is in classes.json", frame=fid,
+                detail=f"ids {unknown} are drawn but unnamed"))
+
+        # sem -> level -> trav, pixel for pixel. The one check that catches a framing slip.
+        want = np.full(sem.shape, -1, np.int16)
+        want[sem == SKY_ID] = SKY_TRAV
+        for cid in seen - {SKY_ID}:
+            name = sem_names.get(int(cid))
+            if name is None:
+                continue
+            want[sem == cid] = codes.get(levels.get(name, "blocked"), 0)
+        comparable = want >= 0
+        wrong = comparable & (want != trav.astype(np.int16))
+        if wrong.any():
+            share = float(wrong.mean())
+            # which classes disagree, so the report names the thing rather than a number
+            bad = Counter(sem_names.get(int(c), str(c))
+                          for c in sem[wrong][:20000].tolist())
+            problems.append(Problem(
+                check="trav is sem put through the level table", frame=fid,
+                detail=f"{share:.2%} of pixels disagree; mostly "
+                       f"{dict(bad.most_common(4))}"))
+            counts["trav_mismatch_frames"] += 1
+
+        sky_sem = sem == SKY_ID
+        sky_depth = depth >= DEPTH_FAR
+        only_sem = sky_sem & ~sky_depth
+        only_depth = sky_depth & ~sky_sem
+        # Far geometry legitimately reads as "farther than 65 m" without being sky, so only
+        # the other direction is a real disagreement: sky that the depth pass drew close.
+        if only_sem.mean() > 0.001:
+            problems.append(Problem(
+                check="sky in sem is far in depth", frame=fid,
+                detail=f"{only_sem.mean():.2%} of pixels are sky in sem but nearer than "
+                       f"65 m in depth: the two passes drew different worlds"))
+        counts["sky_only_in_depth_px"] += int(only_depth.sum())
+
+        row = by_id.get(fid)
+        if row is not None and "classes" in row:
+            total = float(sem.size)
+            now = {sem_names.get(int(i), str(i)): round(int(c) / total, 4)
+                   for i, c in zip(*np.unique(sem, return_counts=True), strict=True)}
+            drift = {k: (row["classes"].get(k), v) for k, v in now.items()
+                     if abs(row["classes"].get(k, 0.0) - v) > 0.01}
+            if drift:
+                problems.append(Problem(
+                    check="the metadata row describes this frame", frame=fid,
+                    detail=f"class shares differ: {dict(list(drift.items())[:4])}"))
+
+        shares = np.bincount(sem.ravel(), minlength=256) / sem.size
+        if shares.max() > DEGENERATE_SHARE:
+            counts["degenerate_frames"] += 1
+        for cid, n in zip(*np.unique(sem, return_counts=True), strict=True):
+            class_px[sem_names.get(int(cid), str(cid))] += int(n)
+        if (trav == TRAV_DYNAMIC).any():
+            counts["frames_with_people_or_vehicles"] += 1
+
+    # With no metadata there is nothing to say about the weather, and reporting 0% overcast
+    # would read as "every frame was clear" rather than "nobody has written it down yet".
+    weather = {} if not rows else {
+        "overcast": round(sum(bool(r.get("overcast")) for r in rows) / max(len(rows), 1), 3),
+        "wet": round(sum(bool(r.get("wet")) for r in rows) / max(len(rows), 1), 3),
+        "with_people": round(sum(bool(r.get("agents")) for r in rows) / max(len(rows), 1), 3),
+        "hours": dict(Counter(round(float(r["hour"]), 2) for r in rows if "hour" in r)),
+    }
+    total_px = sum(class_px.values()) or 1
+    return {
+        "frames": len(ids),
+        "checked": len(chosen),
+        "problems": problems,
+        "counts": dict(counts),
+        "weather": weather,
+        "splits": {k: {"places": len(v), "frames": sum(1 for r in rows if r["split"] == k)}
+                   for k, v in sorted(splits.items())},
+        "class_share": {k: round(v / total_px, 4)
+                        for k, v in class_px.most_common(14)},
+        "placeholder_camera": bool((intr or {}).get("lens", {}).get("placeholder")
+                                   or (intr or {}).get("distortion", {}).get("placeholder")),
+    }
+
+
+def report(result: dict) -> str:
+    """The audit as something to read in a terminal."""
+    out = [f"{result['frames']} frames, {result['checked']} checked pixel by pixel"]
+    if result["splits"]:
+        out.append("  splits: " + ", ".join(
+            f"{k} {v['frames']} frames over {v['places']} places"
+            for k, v in result["splits"].items()))
+    w = result.get("weather") or {}
+    if w:
+        out.append(f"  drawn: {w.get('overcast', 0):.0%} overcast, {w.get('wet', 0):.0%} wet, "
+                   f"{w.get('with_people', 0):.0%} with people, "
+                   f"{len(w.get('hours') or {})} times of day")
+    if result.get("class_share"):
+        out.append("  pixels: " + ", ".join(f"{k} {v:.1%}"
+                                            for k, v in result["class_share"].items()))
+    for k, v in (result.get("counts") or {}).items():
+        out.append(f"  {k.replace('_', ' ')}: {v}")
+    if result.get("placeholder_camera"):
+        out.append("  NOTE: the camera that drew this is still a placeholder")
+    problems = result["problems"]
+    if not problems:
+        out.append("\nevery check passed")
+        return "\n".join(out)
+    out.append(f"\n{len(problems)} problem(s):")
+    for p in problems[:40]:
+        where = f" [{p['frame']}]" if p.get("frame") else ""
+        out.append(f"  {p['check']}{where}\n      {p['detail']}")
+    if len(problems) > 40:
+        out.append(f"  ... and {len(problems) - 40} more")
+    return "\n".join(out)

@@ -1,0 +1,241 @@
+"""The dataset auditor. Each test breaks a good dataset in one way and checks the audit
+notices -- a check that cannot fail is not a check."""
+
+import json
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from campus_rover.dataset_audit import audit, report
+
+# sky, walkway (traversable), grass (conditional), person (dynamic)
+SEM = {"0": "sky", "3": "walkway", "8": "grass", "40": "person"}
+LEVEL = {"walkway": "traversable", "grass": "conditional", "person": "dynamic"}
+TRAV_OF = {0: 255, 3: 2, 8: 1, 40: 3}
+H, W = 24, 32
+
+
+def _sem_image(frame: int) -> np.ndarray:
+    """Sky on top, then grass, then walkway, with a person standing in the middle."""
+    sem = np.zeros((H, W), np.uint8)
+    sem[8:14] = 8
+    sem[14:] = 3
+    sem[10:20, 12 + (frame % 4): 18 + (frame % 4)] = 40
+    return sem
+
+
+def build(tmp_path, frames=6, places=3):
+    """A dataset that passes every check, to break one piece at a time."""
+    root = tmp_path / "ds"
+    (root / "frames").mkdir(parents=True)
+    rows = []
+    for n in range(frames):
+        fid = f"{n:05d}"
+        sem = _sem_image(n)
+        trav = np.vectorize(TRAV_OF.get)(sem).astype(np.uint8)
+        depth = np.full((H, W), 4000, np.uint16)
+        depth[sem == 0] = 65535
+        rgb = np.dstack([sem * 3 + 40] * 3).astype(np.uint8)
+        Image.fromarray(rgb).save(root / "frames" / f"{fid}_rgb.jpg", quality=98)
+        Image.fromarray(sem).save(root / "frames" / f"{fid}_sem.png")
+        Image.fromarray(trav).save(root / "frames" / f"{fid}_trav.png")
+        Image.fromarray(depth).save(root / "frames" / f"{fid}_depth.png")
+        place = n % places
+        split = ("train" if place < int(places * 0.6)
+                 else "val" if place < int(places * 0.8) else "test")
+        total = float(sem.size)
+        shares = {SEM[str(int(i))]: round(int(c) / total, 4)
+                  for i, c in zip(*np.unique(sem, return_counts=True), strict=True)}
+        rows.append({"id": fid, "place": place, "split": split,
+                     "hour": 9.33 + place % 3, "wet": bool(n % 2), "overcast": bool(n % 3 == 0),
+                     "agents": True, "classes": shares, "traversable_share": 0.4})
+    (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    (root / "classes.json").write_text(json.dumps({
+        "sem": SEM, "sem_level": LEVEL,
+        "trav": {"0": "blocked", "1": "conditional", "2": "traversable", "3": "dynamic",
+                 "255": "sky"}, "depth": "uint16 mm"}))
+    (root / "dataset.json").write_text(json.dumps({"intrinsics": {"lens": {}}}))
+    return root
+
+
+def checks(result) -> set:
+    return {p["check"] for p in result["problems"]}
+
+
+def test_a_sound_dataset_passes_every_check(tmp_path):
+    r = audit(build(tmp_path, frames=24, places=12))
+    assert r["problems"] == [], report(r)
+    assert r["frames"] == 24 and r["checked"] == 24
+    assert r["splits"]["train"]["places"] >= 2
+    assert "walkway" in r["class_share"]
+    assert "every check passed" in report(r)
+
+
+def test_a_label_pass_framed_one_pixel_off_is_caught(tmp_path):
+    """The failure this whole module exists for. Shift the label pass by a pixel against the
+    colour pass -- what a sensor sized per supersample, or a warp applied to one pass and not
+    another, would do -- and nothing crashes, nothing looks wrong, and every silhouette in
+    the dataset is a pixel out."""
+    root = build(tmp_path)
+    f = root / "frames" / "00002_trav.png"
+    trav = np.asarray(Image.open(f))
+    Image.fromarray(np.roll(trav, 1, axis=0)).save(f)
+    r = audit(root)
+    assert "trav is sem put through the level table" in checks(r)
+    bad = [p for p in r["problems"] if p["frame"] == "00002"][0]
+    assert "grass" in bad["detail"] or "walkway" in bad["detail"], bad["detail"]
+    assert r["counts"]["trav_mismatch_frames"] == 1
+
+
+def test_a_class_the_page_draws_but_does_not_name_is_caught(tmp_path):
+    """An id in the image with no row in classes.json: the model trains on a class nobody
+    can name, and every report of it silently calls it by its number."""
+    root = build(tmp_path)
+    f = root / "frames" / "00001_sem.png"
+    sem = np.asarray(Image.open(f)).copy()
+    sem[0:3, 0:3] = 77
+    Image.fromarray(sem).save(f)
+    r = audit(root)
+    assert "every class id is in classes.json" in checks(r)
+    assert "77" in [p for p in r["problems"] if "class id" in p["check"]][0]["detail"]
+
+
+def test_sky_that_the_depth_pass_drew_close_is_caught(tmp_path):
+    """Sem and depth are two renders of one scene. Sky in one and four metres away in the
+    other means the passes disagree about the world, and the depth labels are not safe."""
+    root = build(tmp_path)
+    f = root / "frames" / "00003_depth.png"
+    depth = np.asarray(Image.open(f)).copy()
+    depth[0:6, :] = 2500
+    Image.fromarray(depth).save(f)
+    r = audit(root)
+    assert "sky in sem is far in depth" in checks(r)
+
+
+def test_far_geometry_reading_as_far_is_not_called_a_problem(tmp_path):
+    """The other direction is legitimate: a wall 80 m off is beyond the depth range and is
+    not sky. Flagging it would bury the real disagreements in noise."""
+    root = build(tmp_path)
+    f = root / "frames" / "00004_depth.png"
+    depth = np.asarray(Image.open(f)).copy()
+    depth[20:, :] = 65535                       # the far end of the walkway
+    Image.fromarray(depth).save(f)
+    r = audit(root)
+    assert "sky in sem is far in depth" not in checks(r)
+    assert r["counts"]["sky_only_in_depth_px"] > 0
+
+
+def test_a_place_in_two_splits_is_caught(tmp_path):
+    """Whole places are held out so a test score measures new ground. One place on both
+    sides turns that score into a memory score, and the number still looks respectable."""
+    root = build(tmp_path)
+    rows = [json.loads(line) for line in (root / "metadata.jsonl").read_text().splitlines()]
+    rows[1]["split"] = "train"                  # place 1 now in train as well as val
+    (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    r = audit(root)
+    assert "a place belongs to one split" in checks(r)
+    assert "memory" in [p for p in r["problems"] if "split" in p["check"]][0]["detail"]
+
+
+def test_a_held_out_split_drawn_from_one_place_is_caught(tmp_path):
+    """val and test exist to measure new ground. Each from a single place gives a number with
+    no spread -- it still looks like a score, which is why it needs saying out loud."""
+    root = build(tmp_path, frames=6, places=3)          # val and test get one place each
+    r = audit(root)
+    assert "each held-out split spans more than one place" in checks(r)
+    said = [p for p in r["problems"] if "span" in p["check"]]
+    assert {"val", "test"} == {w for p in said for w in ("val", "test") if w in p["detail"]}
+    assert not any("train is" in p["detail"] for p in said)   # train is meant to be narrow
+
+
+def test_splits_spread_over_several_places_pass(tmp_path):
+    root = build(tmp_path, frames=24, places=12)
+    r = audit(root)
+    assert "each held-out split spans more than one place" not in checks(r)
+
+
+def test_a_metadata_row_describing_another_frame_is_caught(tmp_path):
+    """The class shares were computed in memory while the frame was written. If they no
+    longer match the file, the rows and the images have come apart."""
+    root = build(tmp_path)
+    rows = [json.loads(line) for line in (root / "metadata.jsonl").read_text().splitlines()]
+    rows[0]["classes"] = {"walkway": 0.9, "sky": 0.1}
+    (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    r = audit(root)
+    assert "the metadata row describes this frame" in checks(r)
+
+
+def test_a_frame_with_no_row_and_a_row_with_no_frame_are_both_caught(tmp_path):
+    root = build(tmp_path)
+    rows = [json.loads(line) for line in (root / "metadata.jsonl").read_text().splitlines()]
+    rows[-1]["id"] = "09999"
+    (root / "metadata.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    r = audit(root)
+    assert "every frame has a metadata row" in checks(r)
+    assert "every metadata row has a frame" in checks(r)
+
+
+def test_passes_of_different_sizes_are_caught_before_anything_else(tmp_path):
+    """A size mismatch would make every later check raise instead of report, so it has to be
+    found first and the frame skipped."""
+    root = build(tmp_path)
+    Image.fromarray(np.zeros((H + 4, W, 3), np.uint8)).save(
+        root / "frames" / "00000_rgb.jpg", quality=98)
+    r = audit(root)
+    assert "the four passes are one size" in checks(r)
+    assert r["checked"] == 6                     # it reported rather than raised
+
+
+def test_a_sample_spans_the_set_instead_of_its_first_frames(tmp_path):
+    """Checking the first three frames of two hundred checks one stretch of one route. The
+    sample has to be spread, or a problem that starts halfway along is invisible."""
+    root = build(tmp_path, frames=12, places=4)
+    f = root / "frames" / "00011_trav.png"
+    Image.fromarray(np.roll(np.asarray(Image.open(f)), 1, axis=0)).save(f)
+    r = audit(root, sample=4)
+    assert r["checked"] == 4
+    assert "trav is sem put through the level table" in checks(r)
+
+
+def test_an_empty_folder_says_so_rather_than_raising(tmp_path):
+    (tmp_path / "frames").mkdir(parents=True)
+    r = audit(tmp_path)
+    assert r["frames"] == 0
+    assert "frames exist" in checks(r)
+    assert "no *_rgb.jpg" in r["problems"][0]["detail"]
+
+
+def test_the_report_counts_the_weather_the_set_was_drawn_in(tmp_path):
+    """A dataset that is 100 % clear noon is a dataset with one lighting condition, and the
+    report should say so before anyone trains on it."""
+    r = audit(build(tmp_path, frames=6, places=3))
+    assert 0.0 < r["weather"]["overcast"] < 1.0
+    assert 0.0 < r["weather"]["wet"] < 1.0
+    assert len(r["weather"]["hours"]) == 3
+    assert "overcast" in report(r)
+
+
+def test_a_placeholder_camera_is_said_out_loud(tmp_path):
+    root = build(tmp_path)
+    (root / "dataset.json").write_text(json.dumps(
+        {"intrinsics": {"lens": {"placeholder": True}}}))
+    assert audit(root)["placeholder_camera"] is True
+    assert "placeholder" in report(audit(root))
+
+
+@pytest.mark.parametrize("share", [0.99, 0.5])
+def test_a_frame_that_is_almost_all_one_class_is_counted(tmp_path, share):
+    root = build(tmp_path)
+    f = root / "frames" / "00005_sem.png"
+    sem = np.asarray(Image.open(f)).copy()
+    cut = int(H * share)
+    sem[:cut] = 3
+    Image.fromarray(sem).save(f)
+    trav = np.vectorize(TRAV_OF.get)(sem).astype(np.uint8)
+    Image.fromarray(trav).save(root / "frames" / "00005_trav.png")
+    depth = np.asarray(Image.open(root / "frames" / "00005_depth.png")).copy()
+    depth[sem != 0] = 4000
+    Image.fromarray(depth).save(root / "frames" / "00005_depth.png")
+    r = audit(root)
+    assert r["counts"].get("degenerate_frames", 0) == (1 if share > 0.95 else 0)

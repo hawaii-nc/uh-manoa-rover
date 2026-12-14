@@ -3,6 +3,7 @@ small end-to-end run in a headless browser (skipped when there is none)."""
 
 import json
 import math
+import os
 
 import numpy as np
 import pytest
@@ -111,12 +112,22 @@ def test_the_readme_says_when_the_camera_is_only_a_placeholder():
     assert DatasetSpec().split == (0.7, 0.15, 0.15)
 
 
-def test_a_small_dataset_is_drawn_in_a_browser(tmp_path):
+def test_a_small_dataset_is_drawn_in_a_browser(tmp_path, monkeypatch):
     pytest.importorskip("playwright")
-    from campus_rover.dataset import build_dataset
+    from campus_rover.dataset import build_dataset, find_chromium
     from campus_rover.explorer import build_explorer
     from campus_rover.site import load_site
     from campus_rover.world import build_world
+
+    # This is the only test that draws a real frame, so it should run wherever a browser
+    # exists. Playwright is pinned to one build number and this container has another; point
+    # at whatever is here instead of skipping, or the test never runs and never catches a
+    # thing (a page-argument bug and a camera-framing bug both got through while it skipped).
+    if not os.environ.get("CAMPUS_ROVER_CHROMIUM"):
+        here = find_chromium()
+        if not here:
+            pytest.skip("no Chromium on this machine")
+        monkeypatch.setenv("CAMPUS_ROVER_CHROMIUM", str(here[0]))
 
     site = load_site("demo_campus")
     build_explorer(site, build_world(site, lite=True), tmp_path / "x", max_file_mb=64)
@@ -136,6 +147,16 @@ def test_a_small_dataset_is_drawn_in_a_browser(tmp_path):
     trav = np.asarray(Image.open(tmp_path / "d" / "frames" / "00000_trav.png"))
     assert set(np.unique(trav).tolist()) <= {0, 1, 2, 3, 255}
     assert (tmp_path / "d" / "README.md").exists()
+
+    # The auditor against a set the browser really drew. Every unit test above checks one
+    # piece in isolation; this is the only place the whole chain -- page, warp, supersample,
+    # label passes, metadata -- is checked against itself, which is where a framing slip
+    # between the colour pass and the label passes would actually appear.
+    from campus_rover.dataset_audit import audit, report
+
+    result = audit(tmp_path / "d")
+    assert result["problems"] == [], report(result)
+    assert result["checked"] == result["frames"] >= 1
 
 
 def test_a_dataset_reads_back_as_arrays_with_depth_in_meters(tmp_path):

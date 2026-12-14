@@ -441,6 +441,17 @@ def cmd_blockers(args) -> int:
     return 0
 
 
+def cmd_check_dataset(args) -> int:
+    """Check a built dataset holds together before anything trains on it."""
+    from .dataset_audit import audit, report
+
+    result = audit(Path(args.dir), sample=args.sample)
+    print(report(result))
+    if result["problems"]:
+        return 1
+    return 0
+
+
 def cmd_crossings_to_walk(args) -> int:
     """The crossings worth going to stand at, longest detour saved first.
 
@@ -983,7 +994,7 @@ def cmd_build_unity(args) -> int:
 
 def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     """Render training images along the route with class, traversability and depth labels."""
-    from .dataset import CameraSpec, DatasetSpec, build_dataset
+    from .dataset import CameraSpec, DatasetSpec, NoBrowser, build_dataset
 
     site = load_site(args.site, args.sites_dir)
     camera_file = Path(args.camera) if args.camera else site.root / "camera.yaml"
@@ -997,7 +1008,10 @@ def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
         print(f"note: the lens in {camera_file} is a placeholder too; its distortion, "
               f"vignetting, colour fringing and noise are plausible, not measured")
     out = Path(args.out)
-    summary = build_dataset(Path(args.explorer), out, camera, spec, progress=print)
+    try:
+        summary = build_dataset(Path(args.explorer), out, camera, spec, progress=print)
+    except NoBrowser as e:
+        raise SystemExit(str(e)) from e
     print(f"dataset: {summary['frames']} frames ({summary['skipped']} skipped) "
           f"{summary['split_counts']} -> {out}")
     return 0
@@ -1168,6 +1182,13 @@ def build_parser() -> argparse.ArgumentParser:
     block.add_argument("--site", required=True)
     block.add_argument("--route", required=True)
     block.set_defaults(func=cmd_blockers)
+
+    chk = sub.add_parser("check-dataset",
+                         help="check a built dataset: labels, depth, splits, metadata")
+    chk.add_argument("--dir", required=True, help="the dataset folder")
+    chk.add_argument("--sample", type=int,
+                     help="check this many frames pixel by pixel (default: all of them)")
+    chk.set_defaults(func=cmd_check_dataset)
 
     cross = sub.add_parser("crossings-to-walk",
                            help="which unverified crossings are worth going to stand at")
