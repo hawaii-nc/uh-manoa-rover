@@ -122,7 +122,10 @@ Two things that sound like details and are not:
   poses, none of them training ones. `--guard 0` turns it off.
 
 `campus-rover check-dataset --dir out/dataset` reports a split that ends up drawn from a single place,
-among other things it checks.
+among other things it checks. It is worth running: drawing 200 frames along route AB gave **one place
+each** to validation and test, which is a score on one stretch of pavement. Over the drivable network
+600 frames keep 539 after the guard band and spread them over **57 places** -- train 423 frames over
+40, validation 46 over 7, test 70 over 10.
 
 ## Drawing it faster, and what a seed reproduces
 
