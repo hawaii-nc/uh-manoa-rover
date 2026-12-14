@@ -285,7 +285,7 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
 
     from PIL import Image
 
-    from .traversal import load_grid
+    from .traversal import UNKNOWN_CODE, load_grid
 
     grid = load_grid(grid_path)
     lvl, res, gx0, gy0 = grid["level"], grid["res"], grid["x0"], grid["y0"]
@@ -336,14 +336,19 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
             continue
         pairs.update(zip(lvl[rr[on], cc[on]].tolist(), trav[near][on].tolist(), strict=True))
         checked += 1
-    total = sum(pairs.values())
-    same = sum(n for (a, b), n in pairs.items() if a == b)
-    return {"frames": checked, "ground_px": total,
+    # A cell the raster has no land-cover polygon for is not the camera being wrong: the
+    # raster has nothing to say there. It is reported on its own rather than counted as a
+    # disagreement, which would put a floor under the number that no fix could lift.
+    blank = sum(n for (a, _), n in pairs.items() if a == UNKNOWN_CODE)
+    known = Counter({k: n for k, n in pairs.items() if k[0] != UNKNOWN_CODE})
+    total = sum(known.values())
+    same = sum(n for (a, b), n in known.items() if a == b)
+    return {"frames": checked, "ground_px": total, "no_raster_px": blank,
             "agree": round(same / total, 4) if total else 0.0,
             "pairs": [{"raster": LEVEL_NAMES.get(a, str(a)),
                        "camera": LEVEL_NAMES.get(b, str(b)), "px": n,
                        "share": round(n / total, 4)}
-                      for (a, b), n in pairs.most_common(12)] if total else []}
+                      for (a, b), n in known.most_common(12)] if total else []}
 
 
 def _readable(counts: Counter) -> dict:
@@ -376,8 +381,10 @@ def report(result: dict) -> str:
         out.append("  NOTE: the camera that drew this is still a placeholder")
     vs = result.get("vs_raster")
     if vs:
+        blank = vs.get("no_raster_px") or 0
         out.append(f"\n  against the planner's raster: {vs['ground_px']:,} ground pixels over "
-                   f"{vs['frames']} frames, {vs['agree']:.1%} agree")
+                   f"{vs['frames']} frames, {vs['agree']:.1%} agree"
+                   + (f" (plus {blank:,} px the raster has no land cover for)" if blank else ""))
         for p in vs["pairs"]:
             mark = " " if p["raster"] == p["camera"] else "!"
             out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "

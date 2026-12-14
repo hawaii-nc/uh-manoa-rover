@@ -324,3 +324,80 @@ def test_a_canopy_pixel_is_overhead_and_a_trunk_pixel_is_blocked(tmp_path):
     # and a crown labelled blocked is now a mistake, not the old default
     _retrav(root, "00002", lambda sem, trav: np.where(sem == 50, 0, trav).astype(np.uint8))
     assert "trav is sem put through the level table" in checks(audit(root))
+
+
+def _flat_set(tmp_path, raster_level, h=1.0, n=120):
+    """A frame looking north over flat ground, with a depth pass worked out by hand.
+
+    The camera is at the origin of a 1 m grid, yaw 0 (viewer forward -z, site north), pitch 0.
+    For a pixel below the horizon the ground is at world y = -h, so the depth along the axis
+    is h * fy / (v - cy) and the point lands h * fy / (v - cy) metres north of the camera.
+    """
+    import json
+
+    import numpy as np
+    from PIL import Image
+
+    from campus_rover.traversal import save_grid
+
+    fx = fy = 100.0
+    cx = cy = n / 2.0
+    root = tmp_path / "set"
+    (root / "frames").mkdir(parents=True)
+    ys, xs = np.mgrid[0:n, 0:n]
+    below = ys > cy + 2
+    dz = np.zeros((n, n))
+    dz[below] = h * fy / (ys[below] - cy)
+    depth = np.clip(dz * 1000.0, 0, 65000).astype(np.uint16)
+    north = np.where(below, dz, 0.0)                      # metres north of the camera
+    trav = np.where(below, np.where(north < 10.0, 2, 0), 3).astype(np.uint8)
+    Image.fromarray(depth).save(root / "frames" / "00000_depth.png")
+    Image.fromarray(trav).save(root / "frames" / "00000_trav.png")
+    (root / "dataset.json").write_text(json.dumps(
+        {"intrinsics": {"fx": fx, "fy": fy, "cx": cx, "cy": cy}}))
+    (root / "metadata.jsonl").write_text(json.dumps(
+        {"id": "00000", "site_xy": [500.0, 500.0], "yaw_deg": 0.0, "pitch_deg": 0.0,
+         "camera_height_m": h}) + "\n")
+
+    cells = 200
+    lvl = np.zeros((cells, cells), np.uint8)
+    for r in range(cells):           # row r covers y0 + r*res, i.e. r*0.5 m north of y0
+        lvl[r, :] = raster_level(r * 0.5)
+    grid = {"level": lvl, "slope": np.zeros((cells, cells), np.float32),
+            "cost": np.zeros((cells, cells), np.float32),
+            "cls": np.zeros((cells, cells), np.uint8), "names": ["unknown"],
+            "x0": 500.0 - cells * 0.25, "y0": 500.0, "res": 0.5}
+    save_grid(grid, tmp_path / "trav.npz")
+    return root, tmp_path / "trav.npz"
+
+
+def test_unprojecting_the_depth_pass_lands_where_the_raster_says_it_should():
+    """The camera and the raster are built by different code over different structures, so
+    this is the one check that can catch either of them being wrong about the same ground."""
+    import tempfile
+    from pathlib import Path
+
+    from campus_rover.dataset_audit import compare_raster
+
+    with tempfile.TemporaryDirectory() as td:
+        root, grid = _flat_set(Path(td), lambda north: 2 if north < 10.0 else 0)
+        out = compare_raster(root, grid, radius_m=25.0, band_m=0.25)
+    assert out["frames"] == 1 and out["ground_px"] > 2000
+    assert out["agree"] > 0.99, out["pairs"]
+    assert not out["no_raster_px"]
+
+
+def test_a_cell_with_no_land_cover_is_not_the_camera_being_wrong():
+    """255 means the raster has no polygon there, not that the picture disagrees. Counting it
+    as a disagreement would put a floor under the number that no fix could lift."""
+    import tempfile
+    from pathlib import Path
+
+    from campus_rover.dataset_audit import compare_raster
+
+    with tempfile.TemporaryDirectory() as td:
+        root, grid = _flat_set(Path(td), lambda north: 2 if north < 10.0 else 255)
+        out = compare_raster(root, grid, radius_m=25.0, band_m=0.25)
+    assert out["agree"] > 0.99, out["pairs"]          # the mapped half still agrees
+    assert out["no_raster_px"] > 0
+    assert all(p["raster"] != "unknown" for p in out["pairs"])
