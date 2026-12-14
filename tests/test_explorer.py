@@ -393,3 +393,29 @@ def test_a_label_pass_is_never_ambient_occluded():
     import re
     direct = [m for m in re.findall(r"\n\s*(renderer\.render\([^)]*\))", page)]
     assert len(direct) == 1, f"draws that bypass draw(): {direct}"
+
+
+def test_a_neighbours_building_is_not_a_question_for_the_owner():
+    """A city or OSM footprint UH's map does not name is either one of UH's buildings nobody
+    has photographed or a neighbour's. UH's own land-cover survey is the only thing that can
+    tell them apart, and the explorer should not ask about the ones that are not UH's."""
+    from campus_rover.explorer import UH_SLAB_SHARE, _buildings
+
+    row = {"id": "cch_5", "name": "", "number": None, "tier": "B",
+           "style_source": "unverified", "campus": False, "height_m": 8.7,
+           "footprint_m2": 264.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    _, theirs = _buildings({"buildings": [dict(row, uh_slab_share=0.0)]}, frame, None)
+    assert [c["cat"] for c in theirs] == ["off-campus"]
+    assert theirs[0]["sev"] == 1 and "needs no photograph" in theirs[0]["why"]
+
+    _, ours = _buildings({"buildings": [dict(row, uh_slab_share=0.53)]}, frame, None)
+    assert [c["cat"] for c in ours] == ["unverified"]
+    assert "53% of this footprint" in ours[0]["why"]
+    assert 0.0 < UH_SLAB_SHARE < 0.53
+
+    # a building UH's map does name, with no slab share recorded, is still a question
+    _, named = _buildings({"buildings": [dict(row, campus=True)]}, frame, None)
+    assert [c["cat"] for c in named] == ["unverified"]

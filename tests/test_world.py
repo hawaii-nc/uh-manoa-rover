@@ -1339,3 +1339,19 @@ def test_a_wall_the_lidar_cannot_measure_is_still_something_the_camera_can_see()
     top = float(rasters.ground_z(12.0, 17.0)) + UNMEASURED_WALL_M
     assert zs.max() == pytest.approx(top, abs=1e-6)        # a step, not a painted strip
     assert UNMEASURED_WALL_M > 0.1, "a 2 cm strip is not something a camera can see"
+
+
+def test_an_unnamed_footprint_is_checked_against_uhs_own_survey():
+    """UH surveys its own buildings' slabs in the land-cover layer. That is the only evidence
+    for whether a city or OSM footprint UH's map does not name is one of UH's buildings."""
+    from shapely.strtree import STRtree
+
+    from campus_rover.world import _slab_share
+
+    slabs = [box(10, 10, 30, 30), box(100, 100, 110, 110)]
+    tree = STRtree(slabs)
+    assert _slab_share((tree, slabs), box(12, 12, 28, 28)) == 1.0      # inside a UH slab
+    assert _slab_share((tree, slabs), box(10, 10, 30, 50)) == 0.5      # half on, half off
+    assert _slab_share((tree, slabs), box(50, 50, 70, 70)) == 0.0      # a neighbour's
+    # a clipped corner: 1 m2 of 400, well under the share the explorer asks about
+    assert _slab_share((tree, slabs), box(29, 29, 49, 49)) == pytest.approx(0.0025, abs=6e-4)

@@ -98,6 +98,19 @@ class WorldConfig:
 # ---- geometry inputs ---------------------------------------------------------------
 
 
+def _slab_share(uh_slabs, poly) -> float:
+    """How much of a footprint UH's own survey covers with a building slab.
+
+    A city or OSM footprint that UH's map does not name is either one of UH's buildings
+    nobody has photographed, or a neighbour's. Only UH's survey can tell them apart, and the
+    answer decides what the explorer asks: of the 59 unnamed footprints in the UH corridor,
+    7 sit on a surveyed slab and 52 do not.
+    """
+    tree, slabs = uh_slabs
+    area = sum(poly.intersection(slabs[int(i)]).area for i in tree.query(poly))
+    return round(area / max(poly.area, 1e-9), 3)
+
+
 def building_polygon(building):
     from shapely.geometry import Polygon
 
@@ -522,11 +535,23 @@ def build_world(site, scenario=None, route_key: str | None = None,
     ground_report = {}
     covered = None
     planter_polys: list = []
+    # UH surveys its own buildings' slabs in the land-cover layer (SURFACE_TYPE "Buildings").
+    # That is the only evidence available for whether a city or OSM footprint UH's map does
+    # not name is one of UH's buildings at all, and it decides what the explorer asks about:
+    # a UH building with no photograph is worth one, a neighbour's house is not.
+    uh_slabs = None
     if cfg.landcover and (site.root / cfg.landcover["file"]).exists():
         progress("ground detail: surfaces, curbs, stairs, walls")
         from .ground import add_landcover, add_painted_lines, coarse_grid
 
         features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
+        # Before any --focus clip: whether a footprint is UH's building does not depend on
+        # how much of the campus this build happens to draw.
+        slabs = [g for g, c, _ in features if c == "building_slab"]
+        if slabs:
+            from shapely.strtree import STRtree
+
+            uh_slabs = (STRtree(slabs), slabs)
         if focus is not None:
             features = [(g.intersection(focus), c, p) for g, c, p in features
                         if g.intersects(focus)]
@@ -702,6 +727,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         else:
             # In the rover's corridor nothing is guessed: plain measured shape.
             style, source = unverified_style(bid, name), "unverified"
+        uh_slab_share = None if campus or uh_slabs is None else _slab_share(uh_slabs, poly)
         group = f"buildings/{bid}" if campus else "buildings/background"
         near = [d for d in doors if poly.distance(_point(d)) <= 8.0] if source == "sheet" else []
         layout = (_layout_for(site, cfg, props, style.corridors)
@@ -733,6 +759,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
             "height_m": round(massing.height, 1), "base_z": round(massing.base_z, 1),
+            **({} if uh_slab_share is None else {"uh_slab_share": uh_slab_share}),
             **info,
         })
 

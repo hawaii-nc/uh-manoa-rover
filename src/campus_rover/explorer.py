@@ -431,7 +431,12 @@ def _network_checks(planner, frame, piece_of) -> list:
     return out
 
 
-WALK_IN_FOOTPRINT_M = 8.0        # worth asking about; shorter than this is a clipped corner
+WALK_IN_FOOTPRINT_M = 8.0   # worth asking about; shorter than this is a clipped corner
+# How much of a footprint UH's own survey has to cover with a building slab before an unnamed
+# footprint is treated as one of UH's buildings rather than a neighbour's. Measured over the
+# 59 unnamed footprints in the UH corridor: the 7 that are UH's cover 53-100 %, and the 52
+# that are not cover 0 %, with the nearest surveyed building 3.7 m away or more.
+UH_SLAB_SHARE = 0.3
 
 
 def _walk_inside(planner, ring) -> float:
@@ -501,13 +506,29 @@ def _buildings(report: dict, frame: _Frame, planner=None):
                            "floor, a breezeway, an arcade. Nothing says so, so the model "
                            "walls it in, and the training labels call that path blocked. "
                            "Is the ground floor open here? One photograph settles it."})
+            elif not b["campus"] and (b.get("uh_slab_share") or 0) < UH_SLAB_SHARE:
+                # UH's own survey has no building here, so this is a neighbour's and there is
+                # nothing to research. Say so rather than asking an unanswerable question.
+                checks.append({
+                    "cat": "off-campus", "sev": 1, "pos": pos, "building": b["id"],
+                    "title": f"{title}: not a building UH surveys, drawn as grey massing",
+                    "why": "A city or OSM footprint that UH's map does not name and that "
+                           "UH's own land-cover survey puts no building slab under: a "
+                           "neighbour's building just off campus. It is drawn as plain "
+                           "measured massing on purpose, and needs no photograph. Only "
+                           "worth a look if the shape is wrong where the route passes it."})
             else:
                 checks.append({
                     "cat": "unverified", "sev": 2, "pos": pos, "building": b["id"],
                     "title": f"{title}: plain grey, not researched",
-                    "why": "No photo-backed style sheet exists, so it is grey massing "
-                           "without windows or doors (by the project rule). Roughly what is "
-                           "this building, and what does its ground floor look like?"})
+                    "why": ("UH's own land-cover survey puts a building slab under "
+                            f"{b['uh_slab_share']:.0%} of this footprint, so it is one of "
+                            "UH's buildings -- but its map does not name it, so "
+                            if b.get("uh_slab_share") else
+                            "UH's map names this building but ")
+                           + "there is no photo and no style sheet, and it is grey massing "
+                             "without windows or doors (by the project rule). What is this "
+                             "building, and what does its ground floor look like?"})
         elif b["style_source"] == "twin":
             checks.append({
                 "cat": "twin", "sev": 1 if b.get("qa") == "PASS" else 2, "pos": pos,
