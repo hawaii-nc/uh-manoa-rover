@@ -346,6 +346,30 @@ def test_an_opened_ground_floor_stands_on_columns_and_keeps_the_rest_walled():
     assert lowest_on(15.0) < 0.0, "the walled sides still reach below the base"
 
 
+def test_a_u_shaped_plate_caps_every_piece_of_its_soffit():
+    """The band in from one wall can meet the apron in more than one piece -- a court, a
+    notch, a wing set back -- and each piece needs its own soffit. Caught on the real UH
+    build, where a MultiPolygon reached `polygon_cap` and stopped the world."""
+    from shapely.geometry import Polygon
+
+    from campus_rover.buildgen import _open_apron, _soffit_strip
+
+    # two bars one behind the other: both have a south wall, and the band in from the
+    # front one reaches across the gap to the back one's
+    from campus_rover.massing import Block, Massing
+
+    front = Polygon([(0, 0), (30, 0), (30, 5), (0, 5)])
+    back = Polygon([(0, 10), (30, 10), (30, 15), (0, 15)])
+    massing = Massing(0.0, 12.0, [Block(front, 12.0), Block(back, 12.0)])
+    apron = _open_apron(massing, Style(id="t", bay_m=4.0), ["s"], 4.0)
+    pieces = _soffit_strip(apron, (0, 0), (30, 0), 0.0, -1.0)
+    assert len(pieces) == 2, [round(g.area) for g in pieces]
+
+    info = generate_building(Scene(), "b", massing, Style(id="t", floors=3, bay_m=4.0),
+                             open_faces=["s"], open_depth=4.0)
+    assert info["open_ground_m2"] > 100
+
+
 def test_a_single_storey_building_is_not_opened():
     """There has to be a floor above to span the gap."""
     low = box_massing(box(0, 0, 20, 10), 0.0, 3.0)

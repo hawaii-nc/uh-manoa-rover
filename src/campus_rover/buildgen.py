@@ -110,8 +110,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 if open_here:
                     # the floor above spans the gap; the wall starts at its underside
                     walls.wall(p, q, base + fh, top)
-                    strip = _soffit_strip(apron, p, q, nx, ny)
-                    if strip is not None:
+                    for strip in _soffit_strip(apron, p, q, nx, ny):
                         soffit.polygon_cap(strip, base + fh, up=False)
                         open_m2 += strip.area
                     n_columns += _columns(column, p, q, length, base, fh, style)
@@ -162,17 +161,22 @@ def _edge_in(apron, p, q, nx: float, ny: float) -> bool:
     return bool(apron.contains(Point(mx, my)))
 
 
-def _soffit_strip(apron, p, q, nx: float, ny: float):
-    """The underside of the floor above, over the part of the apron behind this wall."""
+def _soffit_strip(apron, p, q, nx: float, ny: float) -> list:
+    """The underside of the floor above, over the part of the apron behind this wall.
+
+    A list because an apron clipped to one wall's band can come back in pieces, and a
+    courtyard can leave one with a hole in it; the caller caps each piece.
+    """
     from shapely.geometry import Polygon
 
     reach = 40.0        # long enough to cross any apron; the intersection trims it
     quad = Polygon([p, q, (q[0] - nx * reach, q[1] - ny * reach),
                     (p[0] - nx * reach, p[1] - ny * reach)])
     if not quad.is_valid:
-        return None
+        return []
     strip = apron.intersection(quad)
-    return None if strip.is_empty or strip.area < 1.0 else strip
+    return [g for g in getattr(strip, "geoms", [strip])
+            if g.geom_type == "Polygon" and g.area >= 1.0]
 
 
 def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style) -> int:

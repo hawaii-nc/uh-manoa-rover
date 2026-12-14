@@ -124,7 +124,10 @@ def face_apron(plate, faces, depth: float):
                                   (px - nx * depth, py - ny * depth)]).buffer(0.01))
     if not bands:
         return None
-    return unary_union(bands).intersection(plate)
+    got = unary_union(bands).intersection(plate)
+    # an intersection can come back with stray lines or points along a shared edge
+    keep = [g for g in getattr(got, "geoms", [got]) if g.geom_type == "Polygon"]
+    return unary_union(keep) if keep else None
 
 
 def geom_reader(geom):
