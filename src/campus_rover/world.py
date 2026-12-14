@@ -429,8 +429,12 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None
         "city_roof": dict(roof or {}),
         "centroid": [round(c.x, 1), round(c.y, 1)],
         "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
+        # `walkway_under` travels with `corridors` because the page decides what runs under
+        # a building from both: one is about the circulation above, the other about the
+        # ground UH surveyed. Leaving it out would silently fall back to the corridors.
         "style": None if style is None else {
             "confidence": style.confidence, "corridors": style.corridors,
+            "walkway_under": style.walkway_under,
             "windows": style.windows, "wall": style.wall,
             "notes": (style.notes or "")[:500], "sources": list(style.sources)},
     }

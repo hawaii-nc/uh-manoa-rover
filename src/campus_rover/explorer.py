@@ -533,10 +533,12 @@ def _walk_inside(index, ring, rasters=None) -> tuple[float, float, float]:
     with the wall. Measured on the real campus: 5,754 m of passable network runs through 63
     of the 153 footprints. The lidar splits that into 5,182 m with a building standing over
     it -- a real passage under the building, roofs 7 to 27 m up -- and 572 m with nothing
-    standing, where the outline is simply wider than the building. Only 1,982 m of the first
-    is explained by a photograph saying `corridors: open`; 1,734 m runs under buildings
-    photographed as enclosed and 1,466 m under buildings with no reading at all. The check
-    used to run only on buildings with no style sheet, so it asked about 4 of those 63."""
+    standing, where the outline is simply wider than the building. How much of that a
+    photograph explains is what `build-walknet` prints and what moves as readings are taken:
+    4,830 m of edge runs under a footprint, and of it 2,991 m is under a ground floor a
+    photograph calls open, 1,137 m under one it calls walled in, and 703 m under a building
+    nobody has photographed. Read the build for today's split. The check used to run only on
+    buildings with no style sheet, so it asked about 4 of those 63."""
     import numpy as np
     from shapely.geometry import Polygon
 

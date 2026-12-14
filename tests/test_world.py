@@ -1403,3 +1403,20 @@ def test_every_uh_sheet_that_answers_the_ground_cites_a_photograph():
         photos = [u for u in style.sources if "building_images" in str(u)]
         assert photos, f"{key}: walkway_under with no photograph in sources"
         assert "Walkway under:" in style.notes, f"{key}: no note saying what the photo shows"
+
+
+def test_the_report_carries_every_field_the_page_decides_the_ground_from():
+    """`mapped_facts` hands the style sheet on as a plain dict, and the explorer works out
+    from it whether a walkway runs under the building. A field left out of that dict does
+    not read as missing on the page -- it reads as the older answer, silently."""
+    from shapely.geometry import box as shapely_box
+
+    from campus_rover.explorer import _ground_passage
+    from campus_rover.style import Style
+    from campus_rover.world import mapped_facts
+
+    style = Style(id="x", name="X", corridors="enclosed", walkway_under="open")
+    style.validate()
+    row = mapped_facts("x", "X", "A", {}, shapely_box(0, 0, 10, 10), None, style)
+    assert row["style"]["walkway_under"] == "open"
+    assert _ground_passage(row) == style.ground_passage() == "open"
