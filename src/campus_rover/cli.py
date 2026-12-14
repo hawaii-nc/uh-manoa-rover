@@ -1265,7 +1265,13 @@ def build_parser() -> argparse.ArgumentParser:
     trav = sub.add_parser("build-traversal",
                           help="label ground traversable/conditional/blocked; slope and cost maps")
     trav.add_argument("--site", required=True)
-    trav.add_argument("--res", type=float, default=0.5)
+    # 0.25 m, not the 0.5 m this started at. A curb UH surveys at 0.15 m cannot be
+    # stamped narrower than a cell, so the coarse grid blocked 2.06x the ground UH
+    # surveyed as a thin barrier; at 0.25 m that is 1.37x and 0.8 % of the mapped ground
+    # -- about 4,700 m2 of walkway and road -- stops being blocked for no reason. The
+    # build takes seconds either way. 0.125 m gets to 1.07x for 16x the cells.
+    trav.add_argument("--res", type=float, default=0.25,
+                      help="cell size of the traversability grid in metres (default 0.25)")
     trav.add_argument("--free-slope", type=float, default=0.083, help="grade climbed freely")
     trav.add_argument("--blocked-slope", type=float, default=0.15, help="grade that blocks")
     trav.add_argument("--rover-radius", type=float, default=0.4, help="meters")

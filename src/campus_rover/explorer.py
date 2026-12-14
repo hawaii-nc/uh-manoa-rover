@@ -116,14 +116,15 @@ def bake_grade(world: World, out_path: Path, res: float = 0.5, grid: dict | None
     bbox = world.report["bbox"]
     grade, source = None, "rebuilt from the world's own outlines"
     if grid is not None:
-        lines_up = (abs(grid["x0"] - bbox[0]) < 1e-6 and abs(grid["y0"] - bbox[1]) < 1e-6
-                    and abs(grid["res"] - res) < 1e-9)
-        if lines_up:
+        if abs(grid["x0"] - bbox[0]) < 1e-6 and abs(grid["y0"] - bbox[1]) < 1e-6:
+            # Its cell size is the planner's, whatever this was called with: the point is
+            # for the page to sample the same cells the planner read, not the same count.
+            res = float(grid["res"])
             grade, source = np.asarray(grid["slope"], dtype=float), "the planner's own raster"
         else:
             source = ("rebuilt: the planner's raster covers "
-                      f"({grid['x0']:.1f}, {grid['y0']:.1f}) at {grid['res']} m, not "
-                      f"({bbox[0]:.1f}, {bbox[1]:.1f}) at {res} m")
+                      f"({grid['x0']:.1f}, {grid['y0']:.1f}), not "
+                      f"({bbox[0]:.1f}, {bbox[1]:.1f})")
     if grade is None:
         rings = [b["ring"] for b in world.report["buildings"] if b.get("ring")]
         polys = [Polygon(r) for r in rings if len(r) >= 4]

@@ -652,3 +652,18 @@ def test_a_raster_that_does_not_line_up_is_refused_and_says_so(demo, tmp_path):
     head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
     assert head["from"].startswith("rebuilt:") and "not" in head["from"]
     assert (head["w"], head["h"]) != (4, 4)
+
+
+def test_the_page_takes_the_planner_s_cell_size_whatever_it_was_called_with(demo, tmp_path):
+    """The page has to sample the cells the planner read. A finer raster is the whole
+    point of `build-traversal --res`, so the bake follows it rather than refusing it."""
+    import numpy as np
+
+    from campus_rover.explorer import bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    grid = {"slope": np.full((6, 8), 0.05), "x0": bbox[0], "y0": bbox[1], "res": 0.25}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"] == "the planner's own raster"
+    assert head["res"] == 0.25 and (head["w"], head["h"]) == (8, 6)
