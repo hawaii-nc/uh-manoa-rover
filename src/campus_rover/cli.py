@@ -242,10 +242,10 @@ def cmd_build_walknet(args) -> int:
     by: dict = {}
     for geom, cls, _paint in features:
         by.setdefault(cls, []).append(geom)
-    crossings = []
+    crossings, segments = [], []
     if cfg.segments and (site.root / cfg.segments).exists():
-        crossings = [s["coords"] for s in json.loads((site.root / cfg.segments).read_text())
-                     if s.get("subclass") == "crosswalk"]
+        segments = json.loads((site.root / cfg.segments).read_text())
+        crossings = [s["coords"] for s in segments if s.get("subclass") == "crosswalk"]
     bbox = rasters.bounds
     model = site.load_model()
     params = WalkParams(min_width_m=args.min_width)
@@ -258,7 +258,7 @@ def cmd_build_walknet(args) -> int:
                   b.name) for b in model.buildings]
     graph, rep = build_walk_graph(by, rasters, bbox, crossings, params,
                                   building_polys=[building_polygon(b) for b in model.buildings],
-                                  crossings=found, corridors=corridors)
+                                  crossings=found, corridors=corridors, segments=segments)
     out = site.root / "cache" / "graph.walk.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
     graph.save(out)
@@ -273,6 +273,20 @@ def cmd_build_walknet(args) -> int:
     print(f"  pieces: {rep.components_before_repair} before gap repair, {rep.components_after}"
           f" after ({rep.gap_links} gap links, {rep.gap_length_m:.0f} m; "
           f"{rep.fragments_dropped} fragments dropped)")
+    if rep.gap_evidence:
+        order = ("on_surface", "footway", "over_grass", "seam", "none")
+        says = {"on_surface": "no hole at all: surveyed walkable surface the whole way, so "
+                              "this repairs the skeleton and not the survey",
+                "footway": "a mapped pedestrian way runs along it",
+                "seam": f"a hole under {params.gap_seam_m:.0f} m over nothing mapped: a seam "
+                        "in the survey (an assumption)",
+                "over_grass": "crosses mapped lawn, gravel or stepping stones",
+                "none": "nothing but the two ends lining up"}
+        print("  what is behind each gap link (the planner uses them all; this says which to "
+              "go and walk):")
+        for k in order:
+            if rep.gap_evidence.get(k):
+                print(f"    {rep.gap_evidence[k]:3d} {k:10s} {says[k]}")
     tiers = {t: sum(c.tier == t for c in found) for t in ("confirmed", "marked", "supported",
                                                           "candidate")}
     print(f"  crossings by evidence: {tiers} (candidates are kept but never used for a route)")

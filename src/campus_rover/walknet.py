@@ -30,6 +30,11 @@ import numpy as np
 from .graph import EDGE_DEFAULTS, CampusGraph
 from .massing import MIN_BUILDING_HEIGHT
 
+# Overture / OpenStreetMap segment classes that are a way for people on foot. Used only as
+# evidence about a gap link, never to add one: a way drawn here is not a surveyed polygon.
+PEDESTRIAN_WAYS = frozenset({"footway", "path", "sidewalk", "steps", "pedestrian", "crosswalk",
+                             "living_street"})
+
 
 @dataclass
 class WalkParams:
@@ -41,6 +46,10 @@ class WalkParams:
     fragment_m: float = 6.0         # pieces with less path than this are dropped
     gap_max_m: float = 12.0         # ASSUMPTION: longest break bridged over grass
     gap_max_grade: float = 0.12
+    gap_seam_m: float = 3.0         # ASSUMPTION: a break this short is a seam in the survey,
+    #                                 not a route over open ground (see `gap_evidence`)
+    gap_bare_m: float = 0.05        # a hole shorter than this is no hole at all
+    gap_along_m: float = 3.0        # how far off the link a mapped footway may run
     stairs_snap_m: float = 5.0
     crossing_snap_m: float = 12.0   # how far a crossing's end may be from a path node
     snap_to_surface_m: float = 4.0  # how far a crossing's end may be from walkable surface
@@ -59,6 +68,9 @@ class WalkReport:
     fragments_dropped: int = 0
     gap_links: int = 0
     gap_length_m: float = 0.0
+    # What stands behind each link the repair invents, so the 28 things the explorer asks
+    # about are not all asked about equally: {evidence: n}. See `build_walk_graph`.
+    gap_evidence: dict = field(default_factory=dict)
     stairs_edges: int = 0
     stairs_only_links: int = 0
     crosswalks: int = 0
@@ -364,13 +376,45 @@ def passage_under(index, rasters, a, b, step: float = 0.5):
 
 
 def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams | None = None,
-                     passages=None, building_polys=(), crossings=(), corridors=()):
+                     passages=None, building_polys=(), crossings=(), corridors=(),
+                     segments=()):
     """Build the network. `by`: land-cover class -> polygons; `crosswalks`: coordinate lists
     for marked crossings; `crossings`: `crossings.Crossing` objects (any tier: the usable ones
     join the network before gap repair, `candidate` ones are added last and flagged, and the
     planner ignores them unless told otherwise); `passages`: extra walkable polygons (open
     ground floors); `corridors`: `(polygon, corridors, name)` per building, so each edge that
-    runs under one records what a photograph of that ground floor says.
+    runs under one records what a photograph of that ground floor says; `segments`: Overture
+    / OpenStreetMap segments (`{"coords", "class", ...}`), used only to say what evidence a
+    gap link has.
+
+    A gap link joins two pieces of the network under `gap_max_m` apart with nothing blocked
+    between them and a grade under `gap_max_grade`. The planner uses them like any other
+    walkway, which is a stronger claim than it makes for a `candidate` crossing it refuses
+    outright, so each records the length of the hole it crosses (`gap_bare_m`: the part not
+    on surveyed walkable surface) and what is behind it (`gap_evidence`):
+
+    - `on_surface` the hole is nothing: the link never leaves surveyed walkable surface. It
+                  is repairing a break in the *skeleton*, not in the survey -- a pruned spur,
+                  a dropped fragment -- over ground UH surveyed and the width rule already
+                  passed. There is nothing here to go and look at
+    - `footway`   OpenStreetMap / Overture draws a pedestrian way along at least half of it
+    - `over_grass` the link crosses mapped lawn, gravel, dirt or stepping stones for most of
+                  its length: a desire path that may or may not be walked
+    - `seam`      the hole is under `gap_seam_m` and crosses nothing mapped: a break in the
+                  polygon data between two pieces of the same path. An assumption, named
+                  here. It is measured on the hole, not on the distance between the two
+                  nodes, which overstates it -- a skeleton ends a metre or so inside the
+                  polygon it came from, so 19 links whose nodes are 1.4-8.3 m apart cross no
+                  unmapped ground at all
+    - `none`      nothing but the two ends lining up under `gap_max_m`
+
+    Measured on UH: 28 links, 123 m of line but only 18 m of hole. 22 are `on_surface` --
+    and the narrowest cross-section any of them runs through is 1.02 m, so the repair is not
+    putting back a strip the width rule removed, which was measured and not assumed -- 3 are
+    `over_grass` (2.0, 6.2 and 6.3 m of lawn) and 3 are `seam` (0.6, 1.1 and 2.2 m). So the
+    28 things the explorer used to ask about are really six, and three of those cross a lawn.
+    Nothing is refused on this; it is what tells someone which to walk to first.
+
     Returns (CampusGraph, WalkReport)."""
     import shapely
     from scipy import ndimage
@@ -712,6 +756,9 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
 
     grass = unary_union(by.get("grass", []) + by.get("gravel", []) + by.get("dirt", [])
                         + by.get("stepstone", [])) if by.get("grass") else None
+    ped = [LineString(s["coords"]) for s in segments or ()
+           if s.get("class") in PEDESTRIAN_WAYS and len(s.get("coords") or ()) >= 2]
+    ways = unary_union(ped) if ped else None
     for d, u, v in sorted(cands):
         cu, cv = find(comp_of[u]), find(comp_of[v])
         if cu == cv:
@@ -724,11 +771,24 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         if grade > params.gap_max_grade:
             continue
         on_grass = grass is not None and line.intersection(grass.buffer(0.3)).length > 0.5 * d
+        drawn = (ways is not None and line.length
+                 and ways.intersection(line.buffer(params.gap_along_m)).length
+                 >= 0.5 * line.length)
+        # How long the break really is: the part of the link that is not on surveyed
+        # walkable surface. A skeleton ends a metre or so inside the polygon it came from,
+        # so the distance between two nodes overstates the hole in the survey, and it is the
+        # hole that decides whether this is a seam.
+        bare = max(line.length - surface.intersection(line).length, 0.0)
+        evidence = ("on_surface" if bare <= params.gap_bare_m
+                    else "footway" if drawn else "over_grass" if on_grass
+                    else "seam" if bare <= params.gap_seam_m else "none")
         add_edge(u, v, kind="walkway", slope=grade, complexity=0.5, gap=True,
-                 surface="grass" if on_grass else "gap", source="gap_repair", width=None)
+                 surface="grass" if on_grass else "gap", source="gap_repair", width=None,
+                 gap_evidence=evidence, gap_bare_m=round(bare, 2))
         parent[cu] = cv
         rep.gap_links += 1
         rep.gap_length_m += d
+        rep.gap_evidence[evidence] = rep.gap_evidence.get(evidence, 0) + 1
     rep.components_after = nx.number_connected_components(g)
 
     # Crossings with nothing but geometry behind them: kept, flagged, never used by default.

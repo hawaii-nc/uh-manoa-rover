@@ -89,6 +89,53 @@ def test_a_wall_is_never_bridged_by_gap_healing():
     assert rep.gap_links == 0                                              # a wall is not grass
 
 
+def test_a_gap_link_says_how_long_the_hole_under_it_really_is():
+    """The planner uses a gap link like any other walkway, a stronger claim than it makes for
+    a `candidate` crossing it refuses outright, so each one records the hole it crosses and
+    what is behind it. The hole is measured on surveyed surface, not on the distance between
+    the two nodes: a skeleton ends a metre or so inside the polygon it came from, so on UH 22
+    of the 28 links -- nodes 1.4 to 8.3 m apart -- cross no unmapped ground at all and are
+    repairing the skeleton, not the survey."""
+    # a 0.8 m neck between two wide pieces: the width rule keeps the neck off the skeleton,
+    # so the pieces come apart and the repair joins them again over ground that is surveyed
+    # walkable the whole way. Nothing crosses unmapped ground, so there is nothing to go and
+    # look at, and the hole reads zero however far apart the two nodes ended up.
+    pinched = {"walkway": [box(10, 10, 40, 13), box(40, 11.1, 42.0, 11.9),
+                           box(42, 10, 80, 13)]}
+    graph, rep = build_walk_graph(pinched, ground(), BBOX)
+    gaps = [d for _, _, d in graph.g.edges(data=True) if d.get("gap")]
+    assert rep.gap_evidence == {"on_surface": 1}, rep.gap_evidence
+    assert gaps[0]["gap_bare_m"] == 0.0 and gaps[0]["length"] > 2.0
+
+    # 8 m apart with an OpenStreetMap footway drawn along the line
+    by = {"walkway": [box(10, 10, 40, 13), box(48, 10, 80, 13)]}
+    seg = [{"coords": [(38, 11.5), (50, 11.5)], "class": "footway", "subclass": None}]
+    _, rep = build_walk_graph(by, ground(), BBOX, segments=seg)
+    assert rep.gap_evidence == {"footway": 1}, rep.gap_evidence
+
+    # the same break with nothing drawn along it
+    graph, rep = build_walk_graph(by, ground(), BBOX)
+    assert rep.gap_evidence == {"none": 1}
+    gaps = [d for _, _, d in graph.g.edges(data=True) if d.get("gap")]
+    assert [d["gap_evidence"] for d in gaps] == ["none"]
+    assert gaps[0]["gap_bare_m"] > 5.0, gaps[0]           # the 8 m hole, less the skeleton inset
+
+    # a road segment is not a way for people on foot
+    road = [{"coords": [(38, 11.5), (50, 11.5)], "class": "service", "subclass": None}]
+    _, rep = build_walk_graph(by, ground(), BBOX, segments=road)
+    assert rep.gap_evidence == {"none": 1}
+
+    # a hole shorter than `gap_seam_m` over nothing mapped is read as a seam in the survey
+    near = {"walkway": [box(10, 10, 40, 13), box(42, 10, 80, 13)]}
+    _, rep = build_walk_graph(near, ground(), BBOX)
+    assert rep.gap_evidence == {"seam": 1}, rep.gap_evidence
+
+    # and a line over mapped lawn says so
+    over = {"walkway": [box(10, 10, 40, 13), box(46, 10, 80, 13)], "grass": [box(40, 5, 46, 18)]}
+    _, rep = build_walk_graph(over, ground(), BBOX)
+    assert rep.gap_evidence == {"over_grass": 1}, rep.gap_evidence
+
+
 def test_breaks_over_grass_are_bridged_but_flagged_and_roads_are_not():
     by = {"walkway": [box(10, 10, 40, 13), box(46, 10, 80, 13), box(10, 60, 40, 63),
                       box(46, 60, 80, 63)],

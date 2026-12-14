@@ -459,11 +459,33 @@ def _network_checks(planner, frame, piece_of) -> list:
     for u, v, d in g.edges(data=True):
         a, b = frame.at(*planner.graph.xy(u), lift=0.3), frame.at(*planner.graph.xy(v), lift=0.3)
         if d.get("gap"):
-            out.append({"cat": "gap", "sev": 1, "pos": _mid(a, b), "marks": [a, b],
-                        "title": f"Gap link, {d['length']:.1f} m",
-                        "why": "Two surveyed walkway pieces are joined here by a link over "
-                               "ground that is not mapped as walkway. Is there really a "
-                               "connection (a worn path, a gap in a wall)?"})
+            # What is behind the link decides how hard it is worth looking. A 2 m break
+            # between two pieces of the same path is a seam in the survey; a 9 m line over a
+            # lawn is a claim about a route, and the planner uses both the same way.
+            ev = d.get("gap_evidence") or "none"
+            if ev == "on_surface":
+                # Nothing crosses unmapped ground here: the link runs over UH's own surveyed
+                # walkable surface from end to end and repairs a break in the skeleton, not
+                # in the survey. Asking someone to go and look at it wastes the walk. On UH
+                # that is 22 of the 28, which is why this check reads six and not twenty-eight.
+                continue
+            says = {"footway": ("OpenStreetMap / Overture draws a pedestrian way along this "
+                                "line, so something is here. Is it passable on wheels?"),
+                    "seam": ("The break is under 3 m and crosses nothing the survey maps, so "
+                             "this is taken to be a seam between two pieces of the same path "
+                             "-- an assumption. Is it one path, or two with something between "
+                             "them?"),
+                    "over_grass": ("Most of this line crosses mapped lawn, gravel or stepping "
+                                   "stones. Is there a worn path here, and can a rover take "
+                                   "it?"),
+                    "none": ("Nothing is mapped along this line: no surveyed surface, no "
+                             "pedestrian way. The only thing behind it is that the two ends "
+                             "line up under 12 m apart with nothing blocked between them. Is "
+                             "there really a connection (a worn path, a gap in a wall)?")}
+            out.append({"cat": "gap", "sev": 1 if ev in ("footway", "seam") else 2,
+                        "pos": _mid(a, b), "marks": [a, b],
+                        "title": f"Gap link, {d['length']:.1f} m ({ev.replace('_', ' ')})",
+                        "why": says[ev]})
         elif d["kind"] == "crosswalk" and d.get("tier") in ("marked", "supported", "confirmed"):
             cut = d.get("curb_cut")
             tier = d["tier"]

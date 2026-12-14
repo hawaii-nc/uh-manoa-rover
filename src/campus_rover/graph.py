@@ -29,6 +29,9 @@ EXTRA_EDGE_KEYS = ("width", "width_min", "surface", "curb_cut", "gap", "grade_ma
                    "tier", "evidence", "road", "ramp_kind", "ada",
                    # a crossing an official survey published as painted, and how wide
                    "surveyed", "paint_width_m",
+                   # for a `gap` link: what stands behind it, from "footway" (a mapped
+                   # pedestrian way runs along it) down to "none". See `walknet`.
+                   "gap_evidence", "gap_bare_m",
                    # whether this stretch runs under a building, and what a photograph of
                    # that building's ground floor says: "open", "enclosed" or "unknown".
                    # Absent means the stretch is in the open air. See PASSAGES.

@@ -463,6 +463,32 @@ a curb crosses it, the camera is looking at the walkway it crosses, and neither 
 over the same 180 frames: 89.8 % at 0.5 m, 92.2 % at 0.25 m, **92.4 %** with the barriers drawn
 unbroken, and the dangerous row -- raster traversable, camera blocked -- 2.9 % -> 2.6 % -> 2.1 %.
 
+**Twenty-eight things to go and look at were really six.** `build-walknet` bridges breaks in
+the network: two pieces under 12 m apart with nothing blocked between them and a grade under
+12 %. They are flagged `gap`, the planner uses them like any other walkway -- a stronger claim
+than it makes for a `candidate` crossing, which it refuses outright -- and the explorer asked
+someone to go and check each of the 28. Nothing said which were worth the walk.
+
+Measuring the hole instead of the link answers it. The distance between the two nodes is not
+the break: a skeleton ends a metre or so inside the polygon it came from, so a 8.3 m link can
+cross no unmapped ground at all. Measured on the part of each link that is *not* on surveyed
+walkable surface, the 28 links are 123 m of line over **18 m of hole**, and **22 of them cross
+nothing**: they join two pieces the skeleton extraction split -- a 0.8 m neck the width rule
+kept off the centreline, a pruned spur, a dropped fragment -- over ground UH surveyed and the
+width rule already passed. The repair is not putting back a strip the width rule removed, which
+was measured rather than assumed: cast a cross-section every 0.25 m along each of those 22 and
+the narrowest is 1.02 m, against the 1.0 m rule. (An inscribed-circle measure says 13 of them
+are under 1.0 m and is wrong: near the end cap of a polygon every direction is close to the
+boundary while the path is still 3 m wide.)
+
+That leaves six: three cross mapped lawn (2.0, 6.2 and 6.3 m of it) and three are holes of 0.6,
+1.1 and 2.2 m over nothing mapped, read as seams in the survey -- an assumption, named in
+`WalkParams.gap_seam_m`. Each link records the hole (`gap_bare_m`) and what is behind it
+(`gap_evidence`: `on_surface`, `footway` where OpenStreetMap or Overture draws a pedestrian way
+along it, `over_grass`, `seam`, `none`), `build-walknet` prints the split, and the explorer no
+longer asks about the 22 that have nothing to be asked about. Nothing is refused on any of
+this; it decides which one to walk to first.
+
 **15 % of the walkway reads too steep, and it is the campus, not the lidar.** The slope rule
 downgrades 14.5 % of UH's surveyed walkway past the rover's 8.3 % limit and blocks 6.3 % past
 15 %, which is a large claim to rest on a gradient of smoothed lidar. Two measurements say it
