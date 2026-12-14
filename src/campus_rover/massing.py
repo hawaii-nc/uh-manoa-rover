@@ -123,12 +123,27 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
     valid = np.isfinite(roof) & inside
     if valid.sum() < 0.3 * inside.sum():
         return box_massing(polygon, base_z, default_height)
-    # Fill gaps from the nearest roof cell, then drop single-cell noise (antennas, birds).
+    # A cell with no building return but with ground returns is open to the sky: the laser
+    # went all the way down, so there is nothing above it and nothing to fill in. Without
+    # this the fill paints the nearest roof over a courtyard, a lightwell or the gap
+    # between two wings, and the gap between the wings of osm_593 -- with 71 m of UH's own
+    # surveyed walkway through it -- came out roofed.
+    open_sky = inside & ~np.isfinite(roof) & (rasters.ground_n[r0:r1, c0:c1] > 0)
+    # Fill the rest from the nearest roof cell, then drop single-cell noise (antennas, birds).
     idx = ndimage.distance_transform_edt(~valid, return_distances=False, return_indices=True)
     roof = ndimage.median_filter(roof[tuple(idx)], size=5)
-    roof = np.where(inside, np.clip(roof, 0.0, None), 0.0)
+    roof = np.where(inside & ~open_sky, np.clip(roof, 0.0, None), 0.0)
 
-    solid = inside & (roof >= MIN_BUILDING_HEIGHT)
+    # Whether a cell has a building on it is a local question: how far the surface stands
+    # above the ground *at that cell*, not above the one base elevation of the footprint.
+    # Measured on cch_136, a 1227 m2 footprint on the Manoa hillside: 57.3 % of it cleared
+    # the 2.2 m bar above the base, and 2.0 % cleared it above the ground underneath. The
+    # ground itself climbed 2.4 m across the footprint, so bare hillside counted as
+    # building. On the flat-ground buildings the two measures agree to within 0.2 points,
+    # so this changes the sloped footprints and nothing else.
+    standing = rasters.dsm_bldg[r0:r1, c0:c1] - ground
+    local = np.where(np.isfinite(standing), standing, roof)      # no DTM: fall back to base
+    solid = inside & (roof >= MIN_BUILDING_HEIGHT) & (local >= MIN_BUILDING_HEIGHT)
     share = float(solid.sum() / max(int(inside.sum()), 1))
     if share < min_solid_share:
         # The lidar covers this footprint and finds open ground. Drawing a box here would
@@ -157,7 +172,13 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
             out.roof_type_agrees = out.pitched == (roof_type == "Pitched")
     if out.pitched:
         out.eave = float(np.percentile(roof[solid], 12))
-        out.blocks = [Block(polygon, out.eave)]
+        # The part with a roof on it, not the whole footprint: osm_593 is two wings of
+        # 75 and 72 m2 inside a 557 m2 polygon, with 71 m of UH's surveyed walkway running
+        # between them, and the pitched path used to wall all of it in.
+        out.blocks = [Block(q, out.eave) for q in
+                      _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)] \
+            or [Block(polygon, out.eave)]
+        out.height = max(b.height for b in out.blocks)
         return out
 
     levels = _roof_levels(roof[solid], max_levels)
@@ -182,15 +203,30 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         # Only the part with something standing on it. This used to be the whole footprint
         # at full height, which took a footprint that is mostly open ground and walled all
         # of it in at the height of its one solid corner.
-        rr, cc = np.nonzero(solid)
-        boxes = shapely.box(out.x0 + cc * res, out.y0 + rr * res,
-                            out.x0 + (cc + 1) * res, out.y0 + (rr + 1) * res)
-        got = shapely.union_all(boxes).buffer(res * 0.6, join_style="mitre")
-        got = got.simplify(res * 1.2).intersection(polygon)
-        out.blocks = [Block(q, out.height) for q in getattr(got, "geoms", [got])
-                      if q.geom_type == "Polygon" and q.area >= min_area_m2 * 0.5]
+        out.blocks = [Block(q, out.height) for q in
+                      _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)]
     out.height = max((b.height for b in out.blocks), default=0.0)
     return out
+
+
+def _covered(mask: np.ndarray, x0: float, y0: float, res: float, polygon,
+             min_area_m2: float) -> list:
+    """The polygons the cells of `mask` actually cover, clipped to the footprint.
+
+    A footprint is not always full of building. Two of UH's are a pair of wings with a
+    walkway between them, and one is a hillside with a shed on it. Drawing the whole
+    footprint puts a wall across the gap, and the dataset's labels then call that walkway
+    blocked, so the shape drawn is the shape measured."""
+    import shapely
+
+    rr, cc = np.nonzero(mask)
+    if not len(rr):
+        return []
+    boxes = shapely.box(x0 + cc * res, y0 + rr * res, x0 + (cc + 1) * res, y0 + (rr + 1) * res)
+    got = shapely.union_all(boxes).buffer(res * 0.6, join_style="mitre")
+    got = got.simplify(res * 1.2).intersection(polygon)
+    return [q for q in getattr(got, "geoms", [got])
+            if q.geom_type == "Polygon" and q.area >= min_area_m2 * 0.5]
 
 
 def _roof_levels(heights: np.ndarray, max_levels: int) -> list[float]:

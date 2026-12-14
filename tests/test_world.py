@@ -157,6 +157,40 @@ def test_a_footprint_mostly_open_is_drawn_only_where_the_building_is():
         assert b.polygon.centroid.x < 21, b.polygon.centroid
 
 
+def test_a_pitched_building_is_drawn_where_its_roof_is_not_over_its_whole_footprint():
+    """Two wings with a gap between them. The pitched path drew the whole footprint at eave
+    height, which on the real campus walled 71 m of UH's own surveyed walkway in between the
+    two wings of osm_593 -- 75 m2 and 72 m2 of roof inside a 557 m2 polygon."""
+    def two_wings(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        wing = ((y < 16) | (y > 24)) & inside
+        return np.where(wing, 6.0 + 5.0 * (1 - np.abs(x - 10) / 20.0), 0.0)
+
+    m = building_massing(box(10, 10, 30, 30), synthetic_rasters(two_wings))
+    assert m.pitched
+    drawn = sum(b.polygon.area for b in m.blocks)
+    assert 100 < drawn < 260, drawn              # the two wings (~240 m2), not all 400
+    gap = [b for b in m.blocks if 18 < b.polygon.centroid.y < 22]
+    assert not gap, "the walkway between the wings stayed open"
+
+
+def test_the_ground_climbing_through_a_footprint_is_not_a_building():
+    """A footprint on a hillside: the bare ground at the top stands metres above the base
+    elevation, so measuring from one base per footprint counts hillside as building. On the
+    real cch_136, 1227 m2 on the Manoa slope, 57.3 % of the footprint cleared the 2.2 m bar
+    above the base and 2.0 % cleared it above the ground underneath; the ground climbed
+    2.4 m. On the flat-ground buildings the two measures agree to within 0.2 points."""
+    res, n = 0.5, 80
+    xs = (np.arange(n) + 0.5) * res
+    gx, gy = np.meshgrid(xs, xs)
+    slope = 100.0 + gx * 0.25                    # ground climbing 0.25 m per metre east
+    dsm = np.where((gx > 10) & (gx < 30) & (gy > 10) & (gy < 30), slope, np.nan)
+    rising = Rasters(0.0, 0.0, res, slope, dsm, np.full((n, n), np.nan),
+                     np.full((n, n), 20000.0), np.ones((n, n), dtype=np.uint16))
+    m = building_massing(box(10, 10, 30, 30), rising, default_height=10.0)
+    assert m.blocks == [], f"bare hillside drawn as a building, solid {m.solid_share:.0%}"
+
+
 def test_the_share_that_has_to_be_solid_can_be_set():
     """The threshold is a judgement, so it is a parameter and it is named. Below it the
     footprint is reported rather than drawn."""
