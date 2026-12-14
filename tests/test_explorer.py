@@ -531,3 +531,53 @@ def test_an_older_network_with_no_answer_is_measured_here_instead():
     # No `passage` key anywhere, so `collect` hands over an index and the geometry decides.
     assert _runs_under_solid({}, solid, rasters, (5.0, 10.0), (35.0, 10.0)) is True
     assert _runs_under_solid({}, solid, rasters, (5.0, 60.0), (35.0, 60.0)) is False
+
+
+def test_the_page_reads_grade_from_the_planner_s_own_ground(demo, tmp_path):
+    """The label pass used to work grade out from the surface mesh's own normal, which
+    carries every bump of its triangle and knows nothing of the 1.5 m of unreliable lidar
+    beside a wall or the 1.0 m the planner smooths over. Over a 1,081-frame set at UH that
+    read 6.2 % of the ground steeper or flatter than the planner does, nearly all of it
+    walkway. The build now bakes the planner's own grade field, through the very function
+    that grades its raster, into an image the page samples by world position."""
+    import numpy as np
+    from PIL import Image
+
+    from campus_rover.explorer import GRADE_MAX, bake_grade, build_explorer
+    from campus_rover.traversal import ground_grade
+
+    site, world = demo
+    out = tmp_path / "grade.png"
+    head = bake_grade(world, out, res=0.5)
+    bbox = world.report["bbox"]
+    assert (head["x0"], head["y0"]) == (round(bbox[0], 2), round(bbox[1], 2))
+
+    # the same numbers the raster is graded with, to within a byte of the scale
+    from shapely.geometry import Polygon
+    polys = [Polygon(b["ring"]) for b in world.report["buildings"]
+             if b.get("ring") and len(b["ring"]) >= 4]
+    want = ground_grade(world.rasters, bbox, polys, 0.5)
+    got = np.flipud(np.asarray(Image.open(out)).astype(np.float64)) / 255.0 * GRADE_MAX
+    assert got.shape == want.shape == (head["h"], head["w"])
+    clipped = np.clip(want, 0, GRADE_MAX)
+    assert np.abs(got - clipped).max() <= GRADE_MAX / 255.0 / 2 + 1e-9
+
+    # and it reaches the bundle, with the header the page needs to place it
+    files = build_explorer(site, world, tmp_path / "b", max_file_mb=64, wall_texture=False)
+    assert files["grade.png"].exists()
+    data = json.loads(files["data.json"].read_text())
+    assert data["grade"]["file"] == "grade.png"
+    assert set(data["grade"]) == {"file", "x0", "y0", "res", "max", "w", "h"}
+
+
+def test_a_host_that_cannot_serve_binaries_gets_the_grade_inline(demo, tmp_path):
+    """`--hosted` exists for hosts that will not serve binary files; the grade image is the
+    only standalone binary in the bundle, so it travels in the data instead."""
+    from campus_rover.explorer import build_explorer
+
+    site, world = demo
+    files = build_explorer(site, world, tmp_path / "h", hosted=True,
+                           max_file_mb=64, wall_texture=False)
+    assert "grade.png" not in files
+    data = json.loads(files["data.json"].read_text())
+    assert data["grade"]["file"].startswith("data:image/png;base64,")

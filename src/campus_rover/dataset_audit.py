@@ -289,6 +289,7 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
 
     grid = load_grid(grid_path)
     lvl, res, gx0, gy0 = grid["level"], grid["res"], grid["x0"], grid["y0"]
+    cls, names = grid["cls"], grid["names"]
     cam = json.loads((root / "dataset.json").read_text())["intrinsics"]
     fx, fy, cx, cy = cam["fx"], cam["fy"], cam["cx"], cam["cy"]
     rows = {r["id"]: r for r in (json.loads(line) for line in
@@ -299,6 +300,10 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         ids = sorted({ids[round(i * span)] for i in range(sample)})
 
     pairs: Counter = Counter()
+    # What the raster thinks is *there* behind each disagreement. Knowing that 4 % of the
+    # ground is "raster traversable, camera conditional" says a fix is needed; knowing it is
+    # almost all one land-cover class says which fix.
+    behind: Counter = Counter()
     checked = 0
     for fid in ids:
         f_depth = root / "frames" / f"{fid}_depth.png"
@@ -334,7 +339,9 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         on = (rr >= 0) & (rr < lvl.shape[0]) & (cc >= 0) & (cc < lvl.shape[1])
         if not on.any():
             continue
-        pairs.update(zip(lvl[rr[on], cc[on]].tolist(), trav[near][on].tolist(), strict=True))
+        a, b = lvl[rr[on], cc[on]].tolist(), trav[near][on].tolist()
+        pairs.update(zip(a, b, strict=True))
+        behind.update(zip(a, b, cls[rr[on], cc[on]].tolist(), strict=True))
         checked += 1
     # A cell the raster has no land-cover polygon for is not the camera being wrong: the
     # raster has nothing to say there. It is reported on its own rather than counted as a
@@ -343,11 +350,18 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
     known = Counter({k: n for k, n in pairs.items() if k[0] != UNKNOWN_CODE})
     total = sum(known.values())
     same = sum(n for (a, b), n in known.items() if a == b)
+    def land_cover(a: int, b: int, n: int) -> list:
+        """The land-cover classes the raster has under one cell of the matrix, biggest first."""
+        got = Counter({c: k for (ra, rb, c), k in behind.items() if ra == a and rb == b})
+        return [{"cls": names[c] if 0 <= c < len(names) else str(c),
+                 "share": round(k / n, 3)} for c, k in got.most_common(3) if k / n >= 0.05]
+
     return {"frames": checked, "ground_px": total, "no_raster_px": blank,
             "agree": round(same / total, 4) if total else 0.0,
             "pairs": [{"raster": LEVEL_NAMES.get(a, str(a)),
                        "camera": LEVEL_NAMES.get(b, str(b)), "px": n,
-                       "share": round(n / total, 4)}
+                       "share": round(n / total, 4),
+                       "land_cover": land_cover(a, b, n) if a != b else []}
                       for (a, b), n in known.most_common(12)] if total else []}
 
 
@@ -387,8 +401,9 @@ def report(result: dict) -> str:
                    + (f" (plus {blank:,} px the raster has no land cover for)" if blank else ""))
         for p in vs["pairs"]:
             mark = " " if p["raster"] == p["camera"] else "!"
+            where = ", ".join(f"{c['cls']} {c['share']:.0%}" for c in p.get("land_cover") or [])
             out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "
-                       f"{p['share']:6.1%}")
+                       f"{p['share']:6.1%}" + (f"   on {where}" if where else ""))
     problems = result["problems"]
     if not problems:
         out.append("\nevery check passed")

@@ -79,6 +79,43 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
     return out
 
 
+# A grade of 100 % is far past anything the rover can climb (the limits are 8.3 % and 15 %),
+# so one byte over 0..1 leaves 0.4 % steps where the thresholds need 0.1 %, which is finer
+# than the lidar resolves.
+GRADE_MAX = 1.0
+
+
+def bake_grade(world: World, out_path: Path, res: float = 0.5) -> dict:
+    """Write the planner's own grade field as an image the page can sample.
+
+    The label pass used to work grade out from the surface mesh's world normal, which
+    carries every bump of the triangle it came from and knows nothing of the 1.5 m of
+    unreliable lidar beside a building wall or the 1.0 m smoothing. The raster the planner
+    reads knows both. They disagreed on 6.2 % of the ground over a 1,081-frame set, almost
+    all of it walkway. This bakes `traversal.ground_grade` -- the very function the raster
+    uses -- into a texture, so the two agree by construction and the only disagreement left
+    is about what is standing on the ground, not how steep it is.
+
+    Returns the header the page needs to sample it: the south-west corner, the metres per
+    pixel, and the grade a full byte stands for. Row 0 of the image is the *north* edge,
+    the way an image is drawn, while row 0 of the raster is the south.
+    """
+    import numpy as np
+    from PIL import Image
+    from shapely.geometry import Polygon
+
+    from .traversal import ground_grade
+
+    bbox = world.report["bbox"]
+    rings = [b["ring"] for b in world.report["buildings"] if b.get("ring")]
+    polys = [Polygon(r) for r in rings if len(r) >= 4]
+    grade = ground_grade(world.rasters, bbox, polys, res)
+    px = np.clip(grade / GRADE_MAX, 0.0, 1.0) * 255.0
+    Image.fromarray(np.flipud(px).round().astype(np.uint8), "L").save(out_path)
+    return {"file": out_path.name, "x0": round(bbox[0], 2), "y0": round(bbox[1], 2),
+            "res": res, "max": GRADE_MAX, "w": grade.shape[1], "h": grade.shape[0]}
+
+
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_file_mb: float = 20, hosted: bool = False,
                    assets: Path | None = None, texture_px: int = 1024,
@@ -115,8 +152,13 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_texture_px=texture_px)
         files[agents_file] = out_dir / agents_file
 
+    progress("baking the planner's grade for the label pass")
+    files["grade.png"] = out_dir / "grade.png"
+    grade = bake_grade(world, files["grade.png"])
+
     progress("collecting the network, routes and checks")
     data = collect(site, world)
+    data["grade"] = grade
     data["files"] = {"ground": "world_ground.glb", "structures": "world_structures.glb",
                      "objects": "world_objects.glb", "agents": agents_file}
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
@@ -126,6 +168,12 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                 parts = pack_text(files.pop(name))
                 data["files"][key] = [p.name for p in parts]
                 files.update({p.name: p for p in parts})
+        # The grade image is the one standalone binary in the bundle, and a host that cannot
+        # serve the GLBs cannot serve it either. It is small enough to carry inline.
+        import base64
+        data["grade"]["file"] = ("data:image/png;base64,"
+                                 + base64.b64encode(files.pop("grade.png").read_bytes())
+                                 .decode())
     files["data.json"] = out_dir / "data.json"
     files["data.json"].write_text(json.dumps(data, separators=(",", ":")))
 

@@ -495,10 +495,42 @@ function levelOnSlope(cls, slope) {
   if (slope > BLOCK_SLOPE) return 'blocked';
   return lvl === 'traversable' && slope > FREE_SLOPE ? 'conditional' : lvl;
 }
-// Shared by the on-screen look and the label pass: the grade comes off the surface's own
-// normal, so a ramp is read where it is steep and not where the class table says it is flat.
-const SLOPE_VERT = 'varying vec2 vUv; varying float vDepth; varying vec3 vWN; void main() { vUv = uv; vWN = mat3(modelMatrix) * normal; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
-const SLOPE_FN = 'uniform float uFree; uniform float uBlock; uniform float uBase; varying vec3 vWN; float levelHere() { float l = uBase; if (l > 0.5 && l < 2.5) { vec3 n = normalize(vWN); float g = length(n.xz) / max(abs(n.y), 1e-4); if (l > 1.5 && g > uFree) l = 1.0; if (g > uBlock) l = 0.0; } return l; }';
+// Shared by the on-screen look and the label pass: a ramp is read where it is steep and not
+// where the class table says it is flat. The grade comes from `grade.png`, which the build
+// bakes with `traversal.ground_grade` -- the same function that grades the planner's own
+// raster -- so the picture and the planner cannot disagree about how steep a patch of ground
+// is. A bundle built before that file existed falls back to the surface's own normal, which
+// is what this did throughout and which reads 6 % of the ground steeper than the planner
+// does: a mesh normal carries every bump of its triangle and knows nothing of the 1.5 m of
+// unreliable lidar beside a wall or the 1.0 m the planner smooths over.
+const SLOPE_VERT = 'varying vec2 vUv; varying float vDepth; varying vec3 vWN; varying vec3 vWP; void main() { vUv = uv; vWN = mat3(modelMatrix) * normal; vec4 wp = modelMatrix * vec4(position, 1.0); vWP = wp.xyz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
+const SLOPE_FN = 'uniform float uFree; uniform float uBlock; uniform float uBase; uniform sampler2D uGrade; uniform float uHasGrade; uniform vec4 uGradeXf; uniform float uGradeMax; varying vec3 vWN; varying vec3 vWP; float gradeHere() { if (uHasGrade > 0.5) { vec2 g = vec2(vWP.x * uGradeXf.z + uGradeXf.x, vWP.z * uGradeXf.w + uGradeXf.y); if (g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0) return texture2D(uGrade, g).r * uGradeMax; } vec3 n = normalize(vWN); return length(n.xz) / max(abs(n.y), 1e-4); } float levelHere() { float l = uBase; if (l > 0.5 && l < 2.5) { float g = gradeHere(); if (l > 1.5 && g > uFree) l = 1.0; if (g > uBlock) l = 0.0; } return l; }';
+// Filled in by `loadGrade()` once data.json is in: the texture and the numbers that turn a
+// world position into a pixel in it. Every slope material gets these three uniforms.
+let gradeTex = null, gradeXf = [0, 0, 0, 0], gradeMax = 1;
+function gradeUniforms() {
+  return { uGrade: { value: gradeTex }, uHasGrade: { value: gradeTex ? 1 : 0 },
+           uGradeXf: { value: new THREE.Vector4(...gradeXf) },
+           uGradeMax: { value: gradeMax } };
+}
+// site_x = page_x + origin_x and site_y = origin_y - page_z, and the image's row 0 is the
+// north edge, which three.js flips back, so v runs north with +site_y.
+function loadGrade() {
+  const g = D.grade;
+  if (!g || !g.file) return Promise.resolve();
+  const spanX = g.w * g.res, spanY = g.h * g.res;
+  gradeXf = [(D.origin[0] - g.x0) / spanX, (D.origin[1] - g.y0) / spanY,
+             1 / spanX, -1 / spanY];
+  gradeMax = g.max;
+  return new Promise((done) => {
+    new THREE.TextureLoader().load(g.file, (t) => {
+      t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      gradeTex = t; done();
+    }, undefined, () => done());          // no texture is not an error: fall back to normals
+  });
+}
 const GROUND = new Set(['walkway', 'road', 'grass', 'ramp', 'stairs', 'planter', 'gravel', 'rock', 'dirt',
   'sports_court', 'curb', 'wall', 'stepstone', 'building_slab', 'water']);
 const HARD = new Set(['walkway', 'road', 'ramp', 'stairs', 'curb', 'wall', 'building_slab', 'road_marking', 'stepstone', 'sports_court']);
@@ -542,6 +574,7 @@ function prepare(root, receive = true) {
       ? new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
           fragmentShader: SLOPE_FN + 'uniform vec3 cT; uniform vec3 cC; uniform vec3 cB; void main() { float l = levelHere(); gl_FragColor = vec4(l > 1.5 ? cT : l > 0.5 ? cC : cB, 1.0); }',
           uniforms: { uFree: { value: FREE_SLOPE }, uBlock: { value: BLOCK_SLOPE },
+                      ...gradeUniforms(),
                       uBase: { value: { blocked: 0, conditional: 1, traversable: 2, dynamic: 3 }[lvl] ?? 0 },
                       cT: { value: new THREE.Color(TRAV.traversable).convertSRGBToLinear() },
                       cC: { value: new THREE.Color(TRAV.conditional).convertSRGBToLinear() },
@@ -1247,7 +1280,7 @@ function makeDatasetApi() {
       const u = { map: { value: m.map || null }, hasMap: { value: m.map ? 1 : 0 },
                   cut: { value: m.alphaTest || 0 }, code: { value: code } };
       if (kind === 'slope') Object.assign(u, { uFree: { value: FREE_SLOPE },
-        uBlock: { value: BLOCK_SLOPE }, uBase: { value: code } });
+        uBlock: { value: BLOCK_SLOPE }, uBase: { value: code }, ...gradeUniforms() });
       passMat.set(key, new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
         fragmentShader: frags[kind] || frags.flat, uniforms: u, side: m.side }));
     }
@@ -1315,6 +1348,8 @@ async function main() {
     D = await (await fetch('data.json')).json();
   } catch (e) { $('loaderr').textContent = 'Could not load data.json: ' + e; return; }
   readSlopeRule();
+  // Before any mesh is prepared: every slope material is built with these uniforms in it.
+  await loadGrade();
   const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents].filter(Boolean);
   const prog = files.map(() => 0);
   const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };

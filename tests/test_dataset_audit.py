@@ -326,7 +326,8 @@ def test_a_canopy_pixel_is_overhead_and_a_trunk_pixel_is_blocked(tmp_path):
     assert "trav is sem put through the level table" in checks(audit(root))
 
 
-def _flat_set(tmp_path, raster_level, h=1.0, n=120):
+def _flat_set(tmp_path, raster_level, h=1.0, n=120, raster_cls=None,
+              names=("unknown",)):
     """A frame looking north over flat ground, with a depth pass worked out by hand.
 
     The camera is at the origin of a 1 m grid, yaw 0 (viewer forward -z, site north), pitch 0.
@@ -363,9 +364,13 @@ def _flat_set(tmp_path, raster_level, h=1.0, n=120):
     lvl = np.zeros((cells, cells), np.uint8)
     for r in range(cells):           # row r covers y0 + r*res, i.e. r*0.5 m north of y0
         lvl[r, :] = raster_level(r * 0.5)
+    cl = np.zeros((cells, cells), np.uint8)
+    if raster_cls is not None:
+        for r in range(cells):
+            cl[r, :] = raster_cls(r * 0.5)
     grid = {"level": lvl, "slope": np.zeros((cells, cells), np.float32),
             "cost": np.zeros((cells, cells), np.float32),
-            "cls": np.zeros((cells, cells), np.uint8), "names": ["unknown"],
+            "cls": cl, "names": list(names),
             "x0": 500.0 - cells * 0.25, "y0": 500.0, "res": 0.5}
     save_grid(grid, tmp_path / "trav.npz")
     return root, tmp_path / "trav.npz"
@@ -401,3 +406,34 @@ def test_a_cell_with_no_land_cover_is_not_the_camera_being_wrong():
     assert out["agree"] > 0.99, out["pairs"]          # the mapped half still agrees
     assert out["no_raster_px"] > 0
     assert all(p["raster"] != "unknown" for p in out["pairs"])
+
+
+def test_a_disagreement_names_the_land_cover_the_raster_has_under_it():
+    """Knowing that 4 % of the ground is "raster traversable, camera conditional" says a fix
+    is needed. Knowing that nearly all of it sits on one land-cover class says which fix, so
+    the matrix carries the classes the raster has under each cell of disagreement.
+
+    Here the near ground is drawn conditional by the camera and traversable by the raster,
+    and the raster calls that ground `curb` -- which is the answer: look at the curbs.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from campus_rover.dataset_audit import compare_raster, report
+
+    with tempfile.TemporaryDirectory() as td:
+        root, grid = _flat_set(Path(td), lambda north: 2,
+                               raster_cls=lambda north: 1 if north < 10.0 else 2,
+                               names=("unknown", "curb", "walkway"))
+        out = compare_raster(root, grid, radius_m=25.0, band_m=0.25)
+    bad = [p for p in out["pairs"] if p["raster"] != p["camera"]]
+    assert bad, out["pairs"]
+    # the camera calls everything past 10 m blocked, and out there the raster says walkway
+    assert bad[0]["raster"] == "traversable" and bad[0]["camera"] == "blocked"
+    assert [c["cls"] for c in bad[0]["land_cover"]] == ["walkway"]
+    assert bad[0]["land_cover"][0]["share"] > 0.9
+    # an agreeing cell is not given a breakdown: there is nothing to look into
+    agree = [p for p in out["pairs"] if p["raster"] == p["camera"]]
+    assert agree and all(p["land_cover"] == [] for p in agree)
+    assert "on walkway" in report({"frames": 1, "checked": 1, "splits": {}, "problems": [],
+                                  "vs_raster": out})

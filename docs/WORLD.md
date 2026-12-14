@@ -240,12 +240,27 @@ Each semantic class is `traversable`, `conditional` or `blocked`:
 
 Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 15 % blocked. The build writes a ground raster (level, slope, cost map with the rover's radius kept clear) and `traversability.json`, the class-to-level table for labelling rendered images. The same table is written onto every USD prim as `campus:traversability`. The levels are a policy: whether a rover may use a road or a 10 % grade is the rover's rule, and `Limits` and `LEVELS` are the places to change it.
 
-**Three things in this project measure grade, and they are not the same measurement.** The
-raster takes the magnitude of the gradient of a lightly smoothed bare-earth model; the
-rendered per-pixel label takes the world normal of the surface mesh the pixel belongs to
-(`SLOPE_FN` in the viewer); the planner takes rise over run *along* an edge, over a window
-(`walknet._grade`). They disagree, and the disagreement is worth understanding before anyone
-"fixes" one of them. Measured on the real campus: of the ground the planner is willing to drive
+**Two things in this project measure grade, and they are not the same measurement.** The
+raster and the rendered per-pixel label now take the same number from the same function --
+`traversal.ground_grade`, the magnitude of the gradient of a bare-earth model that drops the
+1.5 m of unreliable lidar beside every building wall and smooths over 1.0 m -- which the
+build bakes into `grade.png` and the page samples by world position. The planner takes
+something else: rise over run *along* an edge, over a 6 m window (`walknet._grade`). They
+disagree, and the disagreement is worth understanding before anyone "fixes" one of them.
+
+Until the grade image existed, the label was a third measurement: the world normal of the
+surface mesh the pixel belongs to. That was measured against the raster over a 1,081-frame
+set and found to be the largest disagreement in the whole audit -- 4.0 % of ground pixels
+walkway the raster called traversable and the camera called conditional, another 2.2 %
+walkway the raster called traversable and the camera called blocked, 98 % of each on walkway
+land cover, 6.2 % of all ground between them. A mesh normal carries every bump of the
+triangle it came from and knows nothing of the margin beside a wall or the smoothing. A
+bundle built before `grade.png` still falls back to it.
+
+`gradeAt` in the page is deliberately left as a third reading: a 2 m finite difference
+raycast against the drawn geometry. It answers "what would a wheel meet here, in this
+model", which is the question the walking camera's 12 cm step limit asks, not the question
+the planner asks. Measured on the real campus: of the ground the planner is willing to drive
 over, 15.0 % of its length lies on cells the raster calls blocked -- 14.9 % of walkway edges,
 31.7 % of ramp edges. On the walkway cells of that overlap, the edge's own along-track grade is
 1.6 % at the median while the raster's cell grade is 19.8 %: the paths run along the contour
@@ -409,6 +424,33 @@ UH's campus map serves several photos per building (`<number>_01.jpg`, `_02.jpg`
 ## The viewer
 
 `index.html` has shadows (one sun over the whole corridor), which show the recesses of open galleries. URL options, used for screenshots: `?hide=tree,person` hides classes, `?sun=x,y,z` moves the sun, `?shadows=0` turns shadows off, `?overcast=1` draws it under cloud, `?labels=1` shows training labels, `?rover=0.4` puts the camera on the route at that fraction.
+
+### What the sky does to glass, and the lever that does not exist
+
+The sky environment is dialled down on purpose -- `scene.environmentIntensity` is 0.30 under
+a clear sky and 0.75 under cloud -- because on a diffuse surface it acts as a fill light and
+this scene has no ambient term: a shadow has to stay a hole. That raised an obvious question:
+a specular reflection off glass is not a fill, it is the sky itself at the sky's own
+brightness, and on a bright day a glazed facade is the brightest thing on the street. Should
+the glazing carry the inverse factor and reflect the sky at full strength?
+
+Measured, at a viewpoint with 6,321 window pixels and 16,653 wall pixels in the same frame
+(the ratio of the two, because the viewer's auto-exposure renormalises the whole frame and
+makes absolute brightness meaningless):
+
+- Glass already reads brighter than the wall beside it: 1.034 at the current 0.30.
+- Setting `envMapIntensity` on all 172 window meshes' materials -- to 0, 1, 4, 5 or 20, with
+  `needsUpdate` set, and the live material objects confirmed afterwards to carry the value
+  and a bumped `version` -- changes **nothing**: the frames come back byte-identical. In the
+  vendored three.js build, a material's `envMapIntensity` has no path to the shader when the
+  environment comes from `scene.environment` rather than a per-material `envMap`. The only
+  working lever is the scene-wide one.
+- That lever does work, and is scene-wide: at `environmentIntensity` 3.0 the glass goes to
+  177.7 but the whole frame goes with it, 96.4 to 158.1.
+
+So there is no per-material lever here to turn, and the scene-wide one cannot brighten the
+glazing without washing out the pavement. The dialled-down value stands. If this is ever
+wanted, it needs a real `envMap` assigned per window material, not an intensity.
 
 ## The explorer (walk through it and check it)
 

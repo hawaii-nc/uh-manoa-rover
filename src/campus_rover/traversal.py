@@ -117,6 +117,30 @@ class Limits:
             free_slope, blocked_slope, rover_radius_m)
 
 
+def ground_grade(rasters, bbox, building_polys=(), res: float = 0.5) -> np.ndarray:
+    """The grade the planner reads, as rise over run on a grid of `res` metres, row 0 south.
+
+    This is the one place the project measures grade for a *patch of ground* (an edge's own
+    grade along its length is `walknet._grade`, a different question). It matters that there
+    is only one: the planner's raster, the cost map and the per-pixel camera labels all have
+    to agree about the same piece of pavement, and the renderer used to work it out again
+    from the surface mesh's own normals. That disagreed, measurably -- on a 1,081-frame set
+    over UH, 4.0 % of ground pixels were walkway the raster called traversable and the
+    camera called conditional, and another 2.2 % walkway the raster called traversable and
+    the camera called blocked, 98 % of each on walkway land cover. A mesh normal carries
+    every bump in the triangle it came from; this carries neither the 1.5 m of unreliable
+    lidar beside a building wall nor anything under the 1.0 m smoothing.
+    """
+    from .walknet import clean_ground
+
+    x0, y0, x1, y1 = bbox
+    rows, cols = int(np.ceil((y1 - y0) / res)), int(np.ceil((x1 - x0) / res))
+    ground = clean_ground(_resample(rasters, res, (rows, cols), x0, y0), list(building_polys),
+                          margin_m=1.5, smooth_m=1.0)
+    gy, gx = np.gradient(ground, res)
+    return np.hypot(gx, gy).astype(np.float32)
+
+
 def build_traversability(features, rasters, bbox, building_polys=(), discs=(), limits=None,
                          res: float = 0.5, open_corridor_polys=()) -> dict:
     """Rasterize the ground into traversability.
@@ -144,8 +168,6 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     """
     from PIL import Image, ImageDraw
     from scipy import ndimage
-
-    from .walknet import clean_ground
 
     limits = limits or Limits()
     x0, y0, x1, y1 = bbox
@@ -192,11 +214,7 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     level = lut[cls_idx]
     base = level.copy()
 
-    # Slope on a ground model that ignores the unreliable cells beside buildings.
-    ground = clean_ground(_resample(rasters, res, (rows, cols), x0, y0), list(building_polys),
-                          margin_m=1.5, smooth_m=1.0)
-    gy, gx = np.gradient(ground, res)
-    slope = np.hypot(gx, gy).astype(np.float32)
+    slope = ground_grade(rasters, bbox, building_polys, res)
     # Only a surface the rover stands on is graded; the raster holds nothing else that is
     # not already blocked, but naming the set keeps this rule and `level_on_slope` the same.
     surface = np.isin(cls_idx, [i for i, n in enumerate(names) if n in GROUND_SURFACES])
