@@ -326,6 +326,12 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
     edging: Counter = Counter()
     # And what the camera actually drew there, the other half of reading a row.
     drawn: Counter = Counter()
+    # And how much of it sits on a cell a barrier narrower than the cell only clips. The
+    # raster calls such a cell a curb because a curb crosses it; a camera standing there is
+    # looking mostly at the walkway it crosses. Neither is wrong, so the share is named
+    # rather than counted as the two models disagreeing about what is on the ground.
+    clips: Counter = Counter()
+    clipped = grid.get("clipped")
     checked = 0
     for fid in ids:
         f_depth = root / "frames" / f"{fid}_depth.png"
@@ -377,6 +383,8 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         edging.update(zip(a, b, at_edge.tolist(), strict=True))
         if sem is not None:
             drawn.update(zip(a, b, sem[near][on].tolist(), strict=True))
+        if clipped is not None:
+            clips.update(zip(a, b, clipped[ar, ac].tolist(), strict=True))
         checked += 1
     # A cell the raster has no land-cover polygon for is not the camera being wrong: the
     # raster has nothing to say there. It is reported on its own rather than counted as a
@@ -401,6 +409,12 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
             return None
         return round(edging.get((a, b, True), 0) / n, 3)
 
+    def clip_share(a: int, b: int, n: int) -> float | None:
+        """How much of this disagreement is a cell a sub-cell barrier only clips."""
+        if not n or clipped is None:
+            return None
+        return round(clips.get((a, b, True), 0) / n, 3)
+
     def camera_drew(a: int, b: int, n: int) -> list:
         """The classes the camera drew over one cell of the matrix, biggest first."""
         got = Counter({c: k for (ra, rb, c), k in drawn.items() if ra == a and rb == b})
@@ -414,7 +428,8 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
                        "share": round(n / total, 4),
                        "land_cover": land_cover(a, b, n) if a != b else [],
                        "drawn": camera_drew(a, b, n) if a != b else [],
-                       "edge": edge_share(a, b, n) if a != b else None}
+                       "edge": edge_share(a, b, n) if a != b else None,
+                       "clipped": clip_share(a, b, n) if a != b else None}
                       for (a, b), n in known.most_common(12)] if total else []}
 
 
@@ -458,6 +473,8 @@ def report(result: dict) -> str:
             drew = ", ".join(f"{c['cls']} {c['share']:.0%}" for c in p.get("drawn") or [])
             edge = ("" if p.get("edge") is None
                     else f"   {p['edge']:.0%} on a cell edge")
+            edge += ("" if not p.get("clipped")
+                     else f", {p['clipped']:.0%} where a thin barrier clips the cell")
             out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "
                        f"{p['share']:6.1%}" + (f"   on {where}" if where else "")
                        + (f"   drew {drew}" if drew else "") + edge)

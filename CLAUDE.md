@@ -26,7 +26,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Route planner | `graph.py`, `crowd.py`, `schedule.py`, `planner.py` |
 | Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, HDOT, PacIOOS: data and checks), `scenelayer.py` (the city's 3D building layer: roof type, height), `overture.py` (walkways, footprints), `osm.py`, `lidar.py` |
 | Campus model | `campus_model.py` (buildings, trees, props, closures) |
-| Rover network | `crossings.py` (crossings by evidence tier), `walknet.py` (surveyed walkway network, ramps as path, stairs by treads), `traversal.py` (traversable / conditional / blocked / overhead labels, the slope rule, slope and cost maps), `physics.py` (collision policy, friction), `planner.py` (`blockers` diagnosis) |
+| Rover network | `crossings.py` (crossings by evidence tier), `walknet.py` (surveyed walkway network, ramps as path, stairs by treads), `traversal.py` (traversable / conditional / blocked / overhead labels, the slope rule, slope and cost maps, thin barriers drawn by the cells they touch), `physics.py` (collision policy, friction), `planner.py` (`blockers` diagnosis) |
 | 3D world | `plans.py` (read floor-plan sheets, fit them onto the lidar roof) + `planbuild.py` (build floors from a layout), `world.py` (assemble + GLB/USD export), `ground.py` (surfaces, curbs, stairs, walls from land cover), `massing.py` (roof levels from lidar), `style.py` + `buildgen.py` (facades), `assets.py` (free models placed as shared instances), `agents.py`, `meshkit.py`, `textures/` (CC0, see `textures.json`), `viewer/` |
 | Dataset | `dataset.py` (network and route sampling, poses, place splits with a guard band, browser driver), `optics.py` (lens: distortion, vignetting, fringing, noise), `dataset_audit.py` (`check-dataset`), the `window.__dataset` API in `viewer/explorer.html`, `docs/DATASET.md` |
 | Explorer page | `explorer.py` (split GLBs, `data.json`: network, routes, buildings, things to check) + `viewer/explorer.html` |
@@ -61,6 +61,7 @@ Before generating any mesh, texture or attribute (building colours, door positio
 - When there is no passable route, say why (`blockers`) and where; do not relax a limit or add a link to make one appear. Each assumption is named in `WalkParams` or `Limits`.
 - Friction values in `physics.py` are placeholders until measured with the real rover; curb height (15 cm) is an assumption because the lidar cannot resolve it.
 - Close hairline gaps *before* removing blocked shapes, and erase blocked shapes from the raster: rasterising bleeds a cell, which would bridge a 0.3 m wall.
+- A barrier narrower than a cell (a 0.15 m curb, a 0.28 m wall) is drawn on every cell its outline crosses, not every cell it fills: asked which cell centres it covers, a grid answers with a dashed line, and 354 of UH's 2,867 surveyed pieces came out broken into several. The grid reports the continuity (`whole` / `breaks`) and marks the cells such a barrier only clips (`clipped`), which is the honest half of blocking them.
 
 ## Rules that matter
 

@@ -67,12 +67,17 @@ GROUND_SURFACES = frozenset({
 })
 
 # The classes UH surveys as a ribbon narrower than a cell: a curb is 0.15 m wide, a wall
-# 0.28 m, a stepstone 0.25 m. Rasterised at 0.5 m each one fills whole cells, so the grid
-# blocks more ground than UH surveyed -- measured on the campus, 20,464 m2 stamped against
-# 10,754 m2 surveyed, and 9,205 m2 of what the difference covers is surveyed walking
-# surface. The stamp is kept (a rover cannot cross a 15 cm curb, and thinning it would
-# bridge a wall, which `build-walknet` depends on not happening), but the build reports
-# the gap instead of hiding it, and a finer `--res` narrows it.
+# 0.28 m, a stepstone 0.25 m. A cell is filled when the shape covers its centre, which is
+# the right rule for a lawn and the wrong one for a curb: a 0.15 m ribbon covers some
+# centres and misses others, so what comes out is a dashed line. Measured over UH's 2,867
+# surveyed barrier pieces, 354 of them came out in more than one piece -- 1,552 breaks at
+# 0.5 m cells and 2,222 at 0.25 m, each one a gap a route could be planned through, in a
+# ribbon the survey draws unbroken. Drawing the outline as well as the fill only halved it.
+# So these classes are drawn on every cell their outline crosses (`_stamp_thin`), not every
+# cell they fill: the ribbon is continuous by construction, and the price is that it is
+# wider than UH surveyed. That is the direction the project already chose -- the rover is
+# kept off ground it could in fact stand on, never let onto a curb -- and the build reports
+# the width and the continuity rather than hiding either.
 THIN_BARRIERS = frozenset({"curb", "wall", "rock_wall", "stepstone", "stairs"})
 
 
@@ -189,22 +194,37 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     index = {n: i for i, n in enumerate(names)}
     img = Image.new("L", (cols, rows), 0)
     draw = ImageDraw.Draw(img)
+    # The thin barriers go on a layer of their own, so what is underneath them survives:
+    # on a cell a 0.15 m curb only clips, that surface is most of what a camera there sees.
+    bar = Image.new("L", (cols, rows), 0)
+    draw_bar = ImageDraw.Draw(bar)
 
     def px(poly):
         return [((x - x0) / res, (y - y0) / res) for x, y in poly.exterior.coords]
 
     # Big shapes first, so the small ones (curbs, stairs, walls) end up on top.
+    thin_parts = []
     for poly, cls, _paint in sorted(features, key=lambda f: -f[0].area):
+        thin = cls in THIN_BARRIERS
+        on = draw_bar if thin else draw
         for part in getattr(poly, "geoms", [poly]):
             if part.geom_type == "Polygon" and len(part.exterior.coords) >= 4:
-                draw.polygon(px(part), fill=index[cls])
+                on.polygon(px(part), fill=index[cls])
                 for hole in part.interiors:
-                    draw.polygon([((x - x0) / res, (y - y0) / res) for x, y in hole.coords],
-                                 fill=0)
+                    on.polygon([((x - x0) / res, (y - y0) / res) for x, y in hole.coords],
+                               fill=0)
+                if thin:
+                    thin_parts.append((part, index[cls]))
+    # Each barrier is then drawn again on every cell its own outline crosses, so a ribbon
+    # narrower than a cell comes out as a line and not as a row of dashes.
+    under = np.array(img)
+    barrier = np.array(bar)
+    clipped = _stamp_thin(barrier, thin_parts, x0, y0, res)
+    clipped &= under > 0               # nothing surveyed underneath, nothing to name
+    cover = np.where(barrier > 0, barrier, under)
     # Buildings and obstacles go on a mask of their own, so the land cover underneath them
     # survives long enough to be asked about.
-    surveyed = np.isin(np.asarray(img),
-                       [index[n] for n in GROUND_SURFACES if n in index])
+    surveyed = np.isin(cover, [index[n] for n in GROUND_SURFACES if n in index])
     over = Image.new("L", (cols, rows), 0)
     draw_over = ImageDraw.Draw(over)
     for poly in building_polys:
@@ -216,7 +236,7 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
         draw_over.ellipse([cx - r / res, cy - r / res, cx + r / res, cy + r / res],
                           fill=index["obstacle"])
     stamped = np.asarray(over)
-    cls_idx = np.where((stamped > 0) & ~kept, stamped, np.asarray(img))
+    cls_idx = np.where((stamped > 0) & ~kept, stamped, cover)
 
     lut = np.full(len(names), UNKNOWN_CODE, dtype=np.uint8)
     for n, i in index.items():
@@ -247,32 +267,139 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     cost = np.maximum(cost, np.clip(1.0 - away / margin, 0.0, 1.0) * 0.9).astype(np.float32)
     walk = base == CODE[TRAVERSABLE]
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
+    clipped &= cls_idx == cover            # a cell a building took back is not a clipped one
     return {"level": level, "slope": slope, "cost": cost, "cls": cls_idx, "names": names,
-            "thin_barrier_m2": _thin_barriers(features, cls_idx, names, res),
+            "clipped": clipped, "clipped_under": np.where(clipped, under, 0).astype(cover.dtype),
+            "thin_barrier_m2": _thin_barriers(features, cls_idx, names, res, x0, y0, clipped),
             "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
             "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1),
             "surveyed_surface_m2": {k: round(float(m.sum()) * res * res, 1)
                                     for k, m in kept_why.items()}}
 
 
-def _thin_barriers(features, cls_idx, names, res: float) -> dict:
-    """How much wider the grid's thin barriers are than the ribbons UH surveyed.
+def _cells_on(ax: float, ay: float, bx: float, by: float) -> list[tuple[int, int]]:
+    """Every cell a segment passes through, as (col, row) in cell coordinates.
 
-    A curb is 0.15 m across and a cell is 0.5 m, so the stamp cannot be narrower than
-    three times the survey. That is the conservative direction -- the rover is kept off
-    ground it could in fact stand on, never let onto a curb -- but it is an error, it is
-    most of what `check-dataset` sees as the camera and the planner disagreeing along a
-    cell edge, and it belongs in the record rather than in a footnote.
+    Amanatides and Woo's grid walk: step to whichever of the next vertical or horizontal
+    cell boundary the segment reaches first, until the end cell. A line drawn this way is
+    unbroken -- consecutive cells share an edge -- which a line drawn by asking each cell
+    whether the segment covers its centre is not.
     """
+    import math
+
+    i, j = math.floor(ax), math.floor(ay)
+    ei, ej = math.floor(bx), math.floor(by)
+    out = [(i, j)]
+    dx, dy = bx - ax, by - ay
+    si = 1 if dx > 0 else (-1 if dx < 0 else 0)
+    sj = 1 if dy > 0 else (-1 if dy < 0 else 0)
+    tdx = abs(1.0 / dx) if dx else math.inf
+    tdy = abs(1.0 / dy) if dy else math.inf
+    tx = ((i + (1 if si > 0 else 0)) - ax) / dx if dx else math.inf
+    ty = ((j + (1 if sj > 0 else 0)) - ay) / dy if dy else math.inf
+    left = abs(ei - i) + abs(ej - j)
+    while (i, j) != (ei, ej) and left > 0:
+        left -= 1
+        if tx < ty:
+            tx, i = tx + tdx, i + si
+        else:
+            ty, j = ty + tdy, j + sj
+        out.append((i, j))
+    return out
+
+
+def _stamp_thin(arr: np.ndarray, parts, x0: float, y0: float, res: float):
+    """Draw thin barriers on every cell they touch, over the cells they already fill.
+
+    `parts` is [(polygon, class index)] in the order they were drawn. Walking each ring's
+    own segments with `_cells_on` reaches every cell the outline crosses, and a cell the
+    outline does not cross is either wholly inside the barrier -- already filled -- or
+    wholly outside it, so between the fill and the walk every cell the barrier touches is
+    drawn and the ribbon cannot come out dashed.
+
+    Returns the mask of cells a barrier *narrower than a cell* took: a part whose mean
+    width (its area over half its perimeter) is under `res` cannot fill a cell, so a camera
+    standing on one of its cells is looking mostly at the surface underneath with a curb
+    across it. Measured exactly against UH's survey at 0.25 m cells, those cells are 45.9 %
+    barrier on average and 8,850 m2 of the 16,196 m2 stamped is under half covered. The
+    width test picks them out for nothing; intersecting a quarter of a million cell squares
+    with the survey to measure each one takes nine minutes.
+    """
+    rows, cols = arr.shape
+    clipped = np.zeros(arr.shape, dtype=bool)
+    for part, idx in parts:
+        ii, jj = [], []
+        for ring in [part.exterior, *part.interiors]:
+            pts = [((x - x0) / res, (y - y0) / res) for x, y in ring.coords]
+            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:], strict=True):
+                for i, j in _cells_on(ax, ay, bx, by):
+                    ii.append(i)
+                    jj.append(j)
+        if not ii:
+            continue
+        c, r = np.asarray(ii), np.asarray(jj)
+        ok = (r >= 0) & (r < rows) & (c >= 0) & (c < cols)
+        r, c = r[ok], c[ok]
+        arr[r, c] = idx
+        if part.length and part.area / (part.length / 2) < res:
+            clipped[r, c] = True
+    return clipped
+
+
+def _thin_barriers(features, cls_idx, names, res: float, x0: float, y0: float,
+                   clipped: np.ndarray | None = None) -> dict:
+    """How wide the grid's thin barriers came out, and whether any of them came out broken.
+
+    A curb is 0.15 m across and a cell is 0.25 m, so the stamp cannot be as narrow as the
+    survey. That is the conservative direction -- the rover is kept off ground it could in
+    fact stand on, never let onto a curb -- and `clipped` says how much of it is a cell the
+    barrier only clips, which is the part a camera disagrees with and the part a finer
+    `--res` removes.
+
+    `whole` / `broken` is the check that matters: every connected piece UH surveyed should
+    come out as one connected piece of cells. Drawing a barrier by the cells it fills does
+    not manage that (1,552 breaks at 0.5 m on this campus); drawing it by the cells its
+    outline crosses does, and this counts them so the claim is measured, not asserted.
+    """
+    from PIL import Image, ImageDraw
+    from scipy import ndimage
     from shapely.ops import unary_union
 
     parts = [g for g, c, _ in features if c in THIN_BARRIERS]
-    surveyed = unary_union(parts).area if parts else 0.0
+    surveyed = unary_union(parts) if parts else None
     ids = [i for i, n in enumerate(names) if n in THIN_BARRIERS]
     stamped = float(np.isin(cls_idx, ids).sum()) * res * res if ids else 0.0
-    return {"surveyed": round(surveyed, 1), "stamped": round(stamped, 1),
-            "wider_by": round(stamped / surveyed, 2) if surveyed else None,
-            "res_m": res}
+    whole, broken, breaks, gone = 0, 0, 0, 0
+    for piece in (getattr(surveyed, "geoms", [surveyed]) if surveyed is not None else []):
+        if piece.geom_type != "Polygon" or piece.area < 0.05:
+            continue
+        px0, py0, px1, py1 = piece.bounds
+        i0, j0 = int(np.floor((px0 - x0) / res)), int(np.floor((py0 - y0) / res))
+        i1, j1 = int(np.ceil((px1 - x0) / res)), int(np.ceil((py1 - y0) / res))
+        img = Image.new("L", (i1 - i0 + 2, j1 - j0 + 2), 0)
+        d = ImageDraw.Draw(img)
+        xl, yl = x0 + i0 * res, y0 + j0 * res
+        d.polygon([((x - xl) / res, (y - yl) / res) for x, y in piece.exterior.coords], fill=1)
+        for hole in piece.interiors:
+            d.polygon([((x - xl) / res, (y - yl) / res) for x, y in hole.coords], fill=0)
+        local = np.array(img)
+        _stamp_thin(local, [(piece, 1)], xl, yl, res)
+        _, n = ndimage.label(local > 0, structure=np.ones((3, 3), dtype=int))
+        if n == 0:
+            gone += 1
+        elif n == 1:
+            whole += 1
+        else:
+            broken += 1
+            breaks += n - 1
+    area = surveyed.area if surveyed is not None else 0.0
+    out = {"surveyed": round(area, 1), "stamped": round(stamped, 1),
+           "wider_by": round(stamped / area, 2) if area else None, "res_m": res,
+           "pieces": whole + broken + gone, "whole": whole, "broken": broken,
+           "breaks": breaks, "vanished": gone}
+    if clipped is not None:
+        out["only_clipped"] = round(float(clipped.sum()) * res * res, 1)
+    return out
 
 
 def _surface_kept(surveyed, under_building, open_corridor_polys, rasters, bbox, res, px,
@@ -349,16 +476,23 @@ def summarize(grid: dict) -> dict:
 
 
 def save_grid(grid: dict, path: Path) -> None:
+    extra = {k: grid[k] for k in ("clipped", "clipped_under") if grid.get(k) is not None}
     np.savez_compressed(path, level=grid["level"], slope=grid["slope"], cost=grid["cost"],
                         cls=grid["cls"], names=np.array(grid["names"]), x0=grid["x0"],
-                        y0=grid["y0"], res=grid["res"])
+                        y0=grid["y0"], res=grid["res"], **extra)
 
 
 def load_grid(path: Path) -> dict:
     d = np.load(path)
-    return {"level": d["level"], "slope": d["slope"], "cost": d["cost"], "cls": d["cls"],
-            "names": [str(n) for n in d["names"]], "x0": float(d["x0"]), "y0": float(d["y0"]),
-            "res": float(d["res"])}
+    out = {"level": d["level"], "slope": d["slope"], "cost": d["cost"], "cls": d["cls"],
+           "names": [str(n) for n in d["names"]], "x0": float(d["x0"]), "y0": float(d["y0"]),
+           "res": float(d["res"])}
+    # Written since the barriers were drawn by the cells they touch; a grid saved before
+    # that has no such cells to name, and every reader treats the absence as "none".
+    for k in ("clipped", "clipped_under"):
+        if k in d.files:
+            out[k] = d[k]
+    return out
 
 
 def cost_at(grid: dict, x: float, y: float) -> float:

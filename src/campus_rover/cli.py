@@ -424,7 +424,14 @@ def cmd_build_traversal(args) -> int:
               f"{thin['surveyed']:,.0f} m2, the {thin['res_m']} m grid stamps "
               f"{thin['stamped']:,.0f} m2 -- {thin['wider_by']}x, because a 0.15 m curb "
               f"cannot be drawn narrower than a cell. The rover is kept off ground it "
-              f"could stand on, never let onto a curb; a finer --res narrows it")
+              f"could stand on, never let onto a curb; a finer --res narrows it"
+              + (f", and {thin['only_clipped']:,.0f} m2 of it is a cell the barrier only "
+                 f"clips" if thin.get("only_clipped") else ""))
+    if thin.get("pieces"):
+        print(f"  continuity: {thin['whole']:,} of {thin['pieces']:,} surveyed barrier pieces "
+              f"came out as one connected piece of cells, {thin['broken']:,} in more than one "
+              f"({thin['breaks']:,} breaks a route could be planned through), "
+              f"{thin['vanished']:,} drawn as nothing at all")
     print(f"  {len(open_corridors)} buildings whose photograph puts walkway under them; "
           f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
           f"inside a building footprint")

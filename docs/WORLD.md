@@ -416,7 +416,7 @@ Running it on the real campus is what caught all three of its mistakes. Clipped 
 Saunders Hall opened 1,995 m2 of a 2,036 m2 plate; opened whole-wall, a band covering a third of
 a wall swallowed the rest of it; summed instead of unioned, every corner was counted twice.
 
-**Still open: the thin barriers, and the resolution underneath them.** `check-dataset --against`
+**The thin barriers: the grid was drawing a curb as a dashed line.** `check-dataset --against`
 measures what is left: of 23.3 M ground pixels over 178 frames, 1.6 % are raster-traversable and
 camera-blocked, 99 % of them on walkway land cover -- but 80 % of that row sits on a cell
 boundary, and of the rest the camera drew a curb over 46 % and a building over 20 %. So the
@@ -424,9 +424,44 @@ building-over-walkway part is about 0.06 % of the frame, not the 2 % the raw row
 the curb part is bigger. UH surveys a curb at 0.15 m across; a 0.5 m cell cannot hold one, so
 the grid stamped 18,359 m2 of thin barrier against the 8,892 m2 UH surveyed. `build-traversal`
 builds at 0.25 m now -- 1.37x instead of 2.06x, traversable 13.1 % -> 13.9 % of the mapped
-ground -- and prints the ratio every time. 0.125 m would reach 1.07x for sixteen times the
-cells. Nothing is relaxed by any of this: the curb is still stamped and still blocked, drawn at
-the width UH measured instead of the width of a cell.
+ground -- and prints the ratio every time.
+
+Chasing the width exposed the real fault, and it was the other way round. A cell is filled when
+the shape covers its centre, which is the right rule for a lawn and the wrong one for a curb: a
+0.15 m ribbon covers some centres and misses others. Drawn that way, **354 of UH's 2,867
+surveyed barrier pieces came out in more than one piece** -- 1,552 breaks at 0.5 m cells and
+2,222 at 0.25 m, each a gap in a ribbon the survey draws unbroken, and each one something a route
+could be planned straight through. The finer grid was making it worse, not better, because a
+narrower cell is a longer run of misses. Drawing the outline as well as the fill only halved it
+(1,029 at 0.5 m). Only 0.125 m cells came close to closing it (355 breaks), and that is sixteen
+times the cells to paper over a rule that was wrong at every resolution.
+
+So the thin classes are no longer drawn by the cells they fill but by **every cell their own
+outline crosses** (`_cells_on`, Amanatides and Woo's grid walk, in `traversal.py`). Between the
+fill and the walk, every cell a barrier touches is drawn, and consecutive cells of the walk share
+an edge, so the ribbon is continuous by construction. On the campus: **2,359 of 2,359 surveyed
+barrier pieces now come out as one connected piece of cells, 0 breaks, none drawn as nothing at
+all**, and `build-traversal` prints that count every build rather than asserting it. A synthetic
+curb across a walkway, straight and diagonal, is a test: the walkway's free cells must come out
+as exactly two pieces, one each side.
+
+The price is width -- 16,198 m2 stamped, 1.82x the survey, against 1.64x for the dashed version
+-- and it is the direction the project already chose: the rover is kept off ground it could in
+fact stand on, never let onto a curb. It is still far better than the 2.53x the 0.5 m grid was
+stamping. And the grid now says which cells those are. A barrier whose mean width (area over half
+its perimeter) is under a cell cannot fill one, so every cell it takes is mostly the surface
+underneath; the grid records that mask (`clipped`) and what was under it (`clipped_under`), which
+is why the barriers are drawn on a layer of their own. 8,313 m2 of the 16,198 m2 is such a cell.
+Measuring it exactly -- intersecting each of the 259,130 barrier cells with the survey -- says
+8,850 m2 is less than half covered and the average cell is 45.9 % barrier, so the width test
+finds 94 % of what nine minutes of geometry finds, for nothing.
+
+`check-dataset` reports that share, and it is most of what was left. The two rows where the
+raster blocks ground the camera drew as walkable are 1.1 % and 0.7 % of the frame, and 44 % and
+50 % of them sit on a cell a sub-cell barrier only clips: the raster calls the cell a curb because
+a curb crosses it, the camera is looking at the walkway it crosses, and neither is wrong. Agreement
+over the same 180 frames: 89.8 % at 0.5 m, 92.2 % at 0.25 m, **92.4 %** with the barriers drawn
+unbroken, and the dangerous row -- raster traversable, camera blocked -- 2.9 % -> 2.6 % -> 2.1 %.
 
 **A crossing that never joined the network is not a crossing.** `build-walknet` used to report
 one number for this -- "203 not on the network" -- which hid the only part of it that matters.

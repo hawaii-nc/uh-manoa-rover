@@ -5,7 +5,7 @@ import math
 import networkx as nx
 import numpy as np
 import pytest
-from shapely.geometry import box
+from shapely.geometry import LineString, box
 
 from campus_rover.graph import CampusGraph
 from campus_rover.lidar import Rasters
@@ -549,6 +549,60 @@ def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
     split = grid["surveyed_surface_m2"]
     both = split["no_building_standing"] + split["photographed_open"]
     assert both > grid["surveyed_surface_kept_m2"] == split["no_building_standing"] > 0
+
+
+def test_a_segment_is_walked_cell_by_cell_without_skipping_one():
+    """The grid walk under a thin barrier: every cell a segment passes through, in order,
+    each sharing an edge with the next. A diagonal that jumped a corner would leave a hole
+    in a curb."""
+    from campus_rover.traversal import _cells_on
+
+    assert _cells_on(0.5, 0.5, 0.5, 0.5) == [(0, 0)]                 # a point
+    assert _cells_on(0.5, 0.5, 3.5, 0.5) == [(0, 0), (1, 0), (2, 0), (3, 0)]
+    for a, b in [((0.1, 0.1), (7.9, 4.3)), ((7.9, 4.3), (0.1, 0.1)), ((2.5, 9.5), (9.5, 2.5)),
+                 ((0.0, 0.0), (5.0, 5.0)), ((1.2, 8.7), (8.7, 1.2))]:
+        cells = _cells_on(*a, *b)
+        assert cells[0] == (math.floor(a[0]), math.floor(a[1]))
+        assert cells[-1] == (math.floor(b[0]), math.floor(b[1]))
+        for (i, j), (k, m) in zip(cells[:-1], cells[1:], strict=True):
+            assert abs(i - k) + abs(j - m) == 1, f"{a}->{b} jumped from {(i, j)} to {(k, m)}"
+
+
+def test_a_curb_narrower_than_a_cell_is_still_drawn_as_one_unbroken_line():
+    """The reason the thin classes are drawn by the cells they touch. Asked which cells a
+    0.15 m curb covers the centre of, a grid answers with a dashed line, and a route can be
+    planned straight through a dash. On this campus that was 1,552 breaks at 0.5 m cells."""
+    from scipy import ndimage
+
+    rasters = ground(bbox=(0, 0, 40, 40))
+    for x1, y1 in [(40.0, 20.15), (40.0, 32.0), (28.0, 40.0)]:      # along, and two diagonals
+        curb = LineString([(0, 20), (x1, y1)]).buffer(0.075, cap_style=2)
+        features = [(box(0, 0, 40, 40), "walkway", None), (curb, "curb", None)]
+        grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+        thin = grid["thin_barrier_m2"]
+        assert thin["broken"] == 0 and thin["vanished"] == 0, thin
+        assert thin["whole"] == thin["pieces"] >= 1, thin
+        # and the line really does separate the walkway: no 4-connected way round it
+        _, parts = ndimage.label(grid["level"] != CODE[BLOCKED])
+        assert parts == 2, f"a curb from (0, 20) to {(x1, y1)} left {parts} piece(s), not 2"
+
+
+def test_a_cell_a_barrier_only_clips_is_named_with_the_surface_under_it():
+    """A 0.15 m curb across a 0.5 m cell blocks the cell, because the rover cannot cross the
+    curb, but four fifths of that cell is the walkway it crosses. The grid says which cells
+    those are and what is under them, so the audit can tell this apart from the camera and
+    the planner really disagreeing."""
+    rasters = ground(bbox=(0, 0, 40, 40))
+    features = [(box(0, 0, 40, 40), "walkway", None), (box(0, 20.1, 40, 20.25), "curb", None)]
+    grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+    clipped, under = grid["clipped"], grid["clipped_under"]
+    names = grid["names"]
+    assert clipped.any(), "a curb inside one row of cells clips them"
+    assert {names[c] for c in np.unique(under[clipped])} == {"walkway"}
+    # every clipped cell is a barrier cell, and the row it is in is the row the curb is in
+    assert {names[c] for c in np.unique(grid["cls"][clipped])} == {"curb"}
+    assert set(np.unique(np.nonzero(clipped)[0])) == {40}            # y 20.0-20.5 at 0.5 m
+    assert grid["thin_barrier_m2"]["only_clipped"] == pytest.approx(float(clipped.sum()) * 0.25)
 
 
 def test_the_build_says_how_much_wider_its_thin_barriers_are_than_the_survey():

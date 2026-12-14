@@ -213,13 +213,23 @@ Each `!` row carries three readings, and all three are needed to act on one:
   for the planner and mostly pavement in the picture, and a pixel a few centimetres over the line
   is the grid rather than the two models differing. Blank where the camera's answer is not one a
   cell can give -- a person is `dynamic` and no cell is, so there is no edge of one to be near.
+- **where a thin barrier clips the cell** -- the share sitting on a cell the raster blocks because
+  a barrier narrower than the cell crosses it. The rover cannot cross a 15 cm kerb, so the cell is
+  blocked; four fifths of that cell is the pavement the kerb crosses, so the camera draws pavement.
+  Neither answer is wrong, and the grid names the cells (`clipped`) instead of leaving the row to
+  be argued about.
 
 A row that is nearly all edge is resolution. On the 180-frame set that measured 89.2 % agreement,
 against a 0.5 m raster, every remaining row read 71-93 % on a cell edge, and the thin classes were
 the reason: UH surveys a kerb at 0.15 m across and a wall at 0.28 m, and at 0.5 m the grid stamped
-2.06x the area it surveyed as a thin barrier. `build-traversal` builds at 0.25 m now (1.37x), and
-reports the ratio every time, so this row can be read as resolution or as a real disagreement
-rather than guessed at.
+2.06x the area it surveyed as a thin barrier. `build-traversal` builds at 0.25 m now, and draws
+those classes on every cell their outline crosses rather than every cell they fill -- a 0.15 m
+ribbon covers some cell centres and misses others, and 354 of UH's 2,867 surveyed barrier pieces
+used to come out broken into several, which is a gap a route can be planned through (see
+`docs/WORLD.md`). Drawn by the outline, all 2,359 come out whole, for 1.82x the surveyed area
+instead of 1.64x. Agreement over the same 180 frames went 89.8 % -> 92.2 % (0.25 m) -> **92.4 %**
+(unbroken), and the row that matters most -- raster traversable, camera blocked -- 2.9 % -> 2.6 %
+-> 2.1 %, of which 54 % is a cell edge and the camera drew a building over 38 % of the rest.
 
 ## What to trust
 
