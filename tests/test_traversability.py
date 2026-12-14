@@ -573,6 +573,32 @@ def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
     assert both > grid["surveyed_surface_kept_m2"] == split["no_building_standing"] > 0
 
 
+def test_the_build_measures_the_grade_it_reads_on_ground_that_is_built_flat():
+    """15 % of UH's walkway reads steeper than the rover's limit. Whether that is the campus
+    or the lidar cannot be argued from the number itself, so the build reads the same grade
+    on ground that is built flat -- a tennis or basketball court, flat to about 1 % -- and
+    prints it as the floor under every other grade figure. On the campus it is 0.6 % median
+    and 1.2 % of cells over the limit, against 3.0 % and 14.5 % on the walkway."""
+    flat = ground(slope_x=0.0, bbox=(0, 0, 40, 40))
+    features = [(box(0, 0, 40, 40), "walkway", None), (box(4, 4, 20, 20), "sports_court", None)]
+    grid = build_traversability(features, flat, (0, 0, 40, 40), res=0.5)
+    control = grid["grade_on_flat_ground"]
+    assert control["on"] == "sports_court"
+    assert control["m2"] == pytest.approx(256.0, rel=0.1)   # 16 m square, to a cell
+    assert control["median_grade"] == pytest.approx(0.0, abs=0.001)
+    assert control["over_free_slope"] == 0.0
+
+    # on ground that really does fall, the control says so rather than reading zero
+    tilted = build_traversability(features, ground(slope_x=0.2, bbox=(0, 0, 40, 40)),
+                                 (0, 0, 40, 40), res=0.5)
+    assert tilted["grade_on_flat_ground"]["over_free_slope"] == 1.0
+
+    # and nothing surveyed as built-flat ground: no control to print rather than a made-up one
+    bare = build_traversability([(box(0, 0, 40, 40), "walkway", None)], flat, (0, 0, 40, 40),
+                                res=0.5)
+    assert bare["grade_on_flat_ground"] is None
+
+
 def test_a_segment_is_walked_cell_by_cell_without_skipping_one():
     """The grid walk under a thin barrier: every cell a segment passes through, in order,
     each sharing an edge with the next. A diagonal that jumped a corner would leave a hole

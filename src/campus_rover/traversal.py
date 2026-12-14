@@ -265,6 +265,20 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     away = ndimage.distance_transform_edt(level != CODE[BLOCKED]) * res
     margin = limits.rover_radius_m + 0.2
     cost = np.maximum(cost, np.clip(1.0 - away / margin, 0.0, 1.0) * 0.9).astype(np.float32)
+    # A control for the grade itself. A tennis or basketball court is built flat to about
+    # 1 %, so whatever grade the raster reads on one is mostly the lidar and the smoothing:
+    # if this rises, the slope rule is reading noise and the walkway shares below mean less
+    # than they look. Measured over UH's 3,992 m2 of court it is 0.6 % median and 1.2 % of
+    # cells over the 8.3 % limit, against 3.0 % and 14.5 % on the walkway -- so the 14.5 %
+    # is the campus, not the instrument. (Smoothing over 1.0 m is what brings the court
+    # reading down from 5.4 % to 1.2 %; 2.0 m reaches 0.3 % and starts smearing real
+    # pitches, which is why 1.0 m is the figure in `clean_ground`.)
+    flat = cls_idx == index.get("sports_court", -1)
+    control = None
+    if flat.any():
+        control = {"on": "sports_court", "m2": round(float(flat.sum()) * res * res, 1),
+                   "median_grade": round(float(np.median(slope[flat])), 4),
+                   "over_free_slope": round(float((slope[flat] > limits.free_slope).mean()), 4)}
     walk = base == CODE[TRAVERSABLE]
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
     clipped &= cls_idx == cover            # a cell a building took back is not a clipped one
@@ -281,6 +295,7 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
             "clipped": clipped, "clipped_under": np.where(clipped, under, 0).astype(cover.dtype),
             "thin_barrier_m2": _thin_barriers(features, cls_idx, names, res, x0, y0, clipped),
             "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
+            "grade_on_flat_ground": control,
             "surveyed_surface_kept_m2": round(float(kept.sum()) * res * res, 1),
             "surveyed_surface_m2": {k: round(float(m.sum()) * res * res, 1)
                                     for k, m in kept_why.items()}}

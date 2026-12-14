@@ -463,6 +463,26 @@ a curb crosses it, the camera is looking at the walkway it crosses, and neither 
 over the same 180 frames: 89.8 % at 0.5 m, 92.2 % at 0.25 m, **92.4 %** with the barriers drawn
 unbroken, and the dangerous row -- raster traversable, camera blocked -- 2.9 % -> 2.6 % -> 2.1 %.
 
+**15 % of the walkway reads too steep, and it is the campus, not the lidar.** The slope rule
+downgrades 14.5 % of UH's surveyed walkway past the rover's 8.3 % limit and blocks 6.3 % past
+15 %, which is a large claim to rest on a gradient of smoothed lidar. Two measurements say it
+holds. The near-wall fill is not inventing it: `clean_ground` drops the lidar within 1.5 m of a
+footprint and fills from the nearest cell it trusts, and without that step the over-limit share
+is *higher*, 16.0 % against 14.5 % -- the fill moves 3,386 m2 of walkway across the limit, 99 %
+of it within 3 m of a footprint, and in the direction of less steep, which is what it is for.
+Nor is the grade uniform only beside walls: by distance from a footprint the over-limit share
+runs 13.7 % (under 1.5 m), 14.6 %, 18.2 %, 13.9 % (past 6 m).
+
+The second is a control, and `build-traversal` now prints it every build. A tennis or basketball
+court is built flat to about 1 %, so whatever grade the raster reads on one is the lidar and the
+smoothing rather than the ground. Over UH's 3,992 m2 of court it reads a **median grade of 0.6 %
+and 1.2 % of cells over the 8.3 % limit**, against 3.0 % and 14.5 % on the walkway. The
+instrument reads flat ground as flat, so the walkway figure is the campus. The control is also
+what places the 1.0 m smoothing in `clean_ground`: the court reads 5.4 % over the limit at 0.5 m,
+1.2 % at 1.0 m, 0.3 % at 2.0 m. One metre is the shortest length that takes the lidar's own noise
+out; past it the walkway share keeps falling (13.8 % at 2 m, 10.2 % at 5 m) by smearing real
+short pitches, which a rover still has to climb.
+
 **A crossing that never joined the network is not a crossing.** `build-walknet` used to report
 one number for this -- "203 not on the network" -- which hid the only part of it that matters.
 Broken out by evidence tier, 23 of UH's 36 `marked` crossings and 17 of its 54 `supported` ones

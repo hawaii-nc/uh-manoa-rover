@@ -427,6 +427,12 @@ def cmd_build_traversal(args) -> int:
               f"could stand on, never let onto a curb; a finer --res narrows it"
               + (f", and {thin['only_clipped']:,.0f} m2 of it is a cell the barrier only "
                  f"clips" if thin.get("only_clipped") else ""))
+    flat = grid.get("grade_on_flat_ground")
+    if flat:
+        print(f"  grade control: on {flat['m2']:,.0f} m2 of {flat['on'].replace('_', ' ')}, "
+              f"built flat to about 1 %, the raster reads a median grade of "
+              f"{flat['median_grade']:.1%} and {flat['over_free_slope']:.1%} of cells over the "
+              f"{args.free_slope:.1%} limit -- the floor under every grade figure here")
     if thin.get("pieces"):
         print(f"  continuity: {thin['whole']:,} of {thin['pieces']:,} surveyed barrier pieces "
               f"came out as one connected piece of cells, {thin['broken']:,} in more than one "
