@@ -12,7 +12,11 @@ window_ratio: 0.4
 shading: none
 ground_floor: arcade
 confidence: medium
-notes: Cream pavilion with a columned porch and grey hip roof.
+notes: 'Cream pavilion with a columned porch and grey hip roof. Corridors: open (photos 1253_01 and 1253_03
+  show a deep lanai under the hip roof running along the front and round the corner, open to the air between
+  square columns, with the doors and glazing set back behind it and steps and a rail up to it.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1253_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1253_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+corridors: open
