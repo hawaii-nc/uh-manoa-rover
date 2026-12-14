@@ -1664,3 +1664,85 @@ def test_the_report_carries_every_field_the_page_decides_the_ground_from():
     row = mapped_facts("x", "X", "A", {}, shapely_box(0, 0, 10, 10), None, style)
     assert row["style"]["walkway_under"] == "open"
     assert _ground_passage(row) == style.ground_passage() == "open"
+
+
+# ---- wheels ------------------------------------------------------------------------
+
+
+def _scene_triangles(scene: Scene) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Every triangle in a scene, as three (n, 3) corner arrays."""
+    a, b, c = [], [], []
+    for mesh in scene.parts.values():
+        v, f = mesh.arrays()
+        a.append(v[f[:, 0]])
+        b.append(v[f[:, 1]])
+        c.append(v[f[:, 2]])
+    return np.vstack(a), np.vstack(b), np.vstack(c)
+
+
+def _ray_hits(tris, origin, direction) -> bool:
+    """Moller-Trumbore, vectorised over every triangle: does the ray hit anything?"""
+    a, b, c = tris
+    e1, e2 = b - a, c - a
+    d = np.asarray(direction, float)
+    h = np.cross(d, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    ok = np.abs(det) > 1e-12
+    inv = np.zeros_like(det)
+    inv[ok] = 1.0 / det[ok]
+    s = np.asarray(origin, float) - a
+    u = np.einsum("ij,ij->i", s, h) * inv
+    q = np.cross(s, e1)
+    v = (q @ d) * inv
+    t = np.einsum("ij,ij->i", e2, q) * inv
+    return bool((ok & (u >= 0) & (u <= 1) & (v >= 0) & (u + v <= 1) & (t > 1e-6)).any())
+
+
+def _open_share(scene: Scene, cx: float, cz: float, radius: float) -> float:
+    """What share of a wheel's disc a camera looking along the axle sees straight through."""
+    tris = _scene_triangles(scene)
+    through = 0
+    angles = np.linspace(0, 2 * math.pi, 97, endpoint=False)
+    rings = (0.35, 0.55, 0.75)
+    for a in angles:
+        for frac in rings:
+            px = cx + radius * frac * math.cos(a)
+            pz = cz + radius * frac * math.sin(a)
+            if not _ray_hits(tris, (px, -5.0, pz), (0.0, 1.0, 0.0)):
+                through += 1
+    return through / (len(angles) * len(rings))
+
+
+def test_a_bicycle_wheel_is_mostly_the_ground_seen_behind_it():
+    """A bicycle wheel is a thin ring on 2 mm spokes: three quarters of the disc is the
+    pavement behind it. Drawn as a solid disc -- which is how every wheel in the world
+    used to be drawn -- a parked bike hands the camera an opaque 0.68 m circle, puts the
+    wheel in the depth label where the ground is, and labels the pavement `bicycle`."""
+    from campus_rover.agents import add_bicycle
+
+    scene = Scene()
+    add_bicycle(scene, "g", 0.0, 0.0, 0.0, 0.0, np.random.default_rng(0), rider=False)
+    for hub_x in (0.52, -0.52):
+        share = _open_share(scene, hub_x, 0.34, 0.34)
+        assert share > 0.75, f"wheel at {hub_x:+.2f} m is only {share:.0%} open"
+
+
+def test_a_wheelchair_wheel_and_its_hand_rim_are_open_too():
+    """The 24 in rear wheel is 36 spokes and the hand rim outside it is a tube: a rover
+    coming up behind a wheelchair sees the pavement through both."""
+    from campus_rover.agents import add_wheelchair
+
+    scene = Scene()
+    add_wheelchair(scene, "g", 0.0, 0.0, 0.0, 0.0, np.random.default_rng(0))
+    assert _open_share(scene, -0.10, 0.30, 0.30) > 0.70
+
+
+def test_a_car_wheel_is_still_the_solid_disc_a_car_wheel_is():
+    """The ring is asked for, not assumed: a car wheel, a castor and a cart wheel really
+    are solid, and `band` left at None leaves them that way."""
+    from campus_rover.agents import wheel
+
+    scene = Scene()
+    mesh = scene.mesh("g", "car", scene.material("rubber", (0.06, 0.06, 0.06)))
+    wheel(mesh, 0.0, 0.0, 0.33, 0.0, 0.33, 0.22)
+    assert _open_share(scene, 0.0, 0.33, 0.33) == 0.0
