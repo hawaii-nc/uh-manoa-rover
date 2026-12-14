@@ -1002,7 +1002,7 @@ def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     spec = DatasetSpec(frames=args.frames, spacing_m=args.spacing, seed=args.seed,
                        supersample=args.supersample, occlusion=not args.no_occlusion,
                        coverage=args.coverage, both_ways=not args.one_way,
-                       place_m=args.place_m, guard_m=args.guard)
+                       place_m=args.place_m, guard_m=args.guard, workers=args.workers)
     if camera.placeholder:
         print(f"note: the camera in {camera_file} is a placeholder; put the rover's real "
               f"height, tilt, field of view and resolution there")
@@ -1165,6 +1165,10 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--guard", type=float, default=12.0,
                     help="a held-out frame keeps this far from a frame of another split;"
                          " 0 turns the guard band off")
+    ds.add_argument("--workers", type=int, default=0,
+                    help="browsers drawing at once (default: from cores and free memory)."
+                         " The software renderer uses one core per browser, so one browser"
+                         " leaves the rest of the machine idle")
     ds.add_argument("--no-occlusion", action="store_true",
                     help="skip ambient occlusion on the camera image (about 60%% faster,"
                          " flatter: nothing sits on the ground)")

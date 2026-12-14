@@ -26,11 +26,13 @@ machine with Chromium works; a GPU makes it fast. `pip install playwright` for t
 from __future__ import annotations
 
 import base64
+import concurrent.futures
 import functools
 import http.server
 import io
 import json
 import math
+import multiprocessing
 import os
 import threading
 from collections import Counter
@@ -124,6 +126,7 @@ class DatasetSpec:
     supersample: int = 2               # the real image is drawn at this multiple, then shrunk
     jpeg_quality: int = 92             # sensor noise lives on the camera's lens, not here
     occlusion: bool = True             # ambient occlusion on the colour pass (~60% slower)
+    workers: int = 0                   # browsers at once; 0 = from cores and memory
     seed: int = 7
 
 
@@ -359,43 +362,9 @@ def browser_hint(error: Exception, chromium: str | None) -> str:
             f"playwright said:\n  {error}")
 
 
-def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
-                  progress=print) -> dict:  # pragma: no cover - browser
-    """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
-    `--hosted`). Returns the summary written to `dataset.json`."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as e:
-        raise SystemExit("build-dataset drives a browser: pip install playwright") from e
-    from PIL import Image
-
-    data = json.loads((explorer_dir / "data.json").read_text())
-    if not isinstance(data["files"]["ground"], str):
-        raise SystemExit("this explorer folder was built with --hosted (text chunks); build one "
-                         "without it for the dataset")
-    if spec.coverage == "network":
-        samples = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways)
-        where = f"the drivable network ({len(samples)} poses)"
-    elif spec.coverage == "route":
-        legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
-                if leg["pts"]]
-        samples = route_samples(legs, spec.spacing_m)
-        where = f"route {next(reversed(data['routes']))} ({len(samples)} poses)"
-    else:
-        raise SystemExit(f"coverage must be 'network' or 'route', not {spec.coverage!r}")
-    if not samples:
-        raise SystemExit("no drivable points to place the camera on")
-    progress(f"  poses from {where}")
-    places = assign_places(samples, spec.place_m, spec.split, spec.seed)
-    kept = drop_leaks(samples, places, spec.guard_m)
-    if len(kept) < len(samples):
-        progress(f"  {len(samples) - len(kept)} held-out poses dropped for standing within "
-                 f"{spec.guard_m:.0f} m of another split")
-    samples = kept
-    chosen = pick_frames(samples, spec.frames)
-    rng = np.random.default_rng(spec.seed)
-    ox, oy, oz = data["origin"]
-    (out_dir / "frames").mkdir(parents=True, exist_ok=True)
+def _page_for(pw, explorer_dir: Path, camera: CameraSpec, spec: DatasetSpec):
+    # pragma: no cover - browser
+    """A browser on a private server over the explorer folder, with the page ready to draw."""
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args, **kwargs) -> None:
             pass
@@ -403,52 +372,72 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     handler = functools.partial(Quiet, directory=str(explorer_dir))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    rows, skipped = [], 0
     # A machine that already has a Chromium (a container image, a CI runner) can point at it
     # with CAMPUS_ROVER_CHROMIUM instead of downloading playwright's own copy.
     chromium = os.environ.get("CAMPUS_ROVER_CHROMIUM")
+    try:
+        browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
+                                           "--enable-unsafe-swiftshader",
+                                           "--ignore-gpu-blocklist",
+                                           "--no-sandbox", "--disable-dev-shm-usage"],
+                                     executable_path=chromium or None)
+    except Exception as e:
+        server.shutdown()
+        raise NoBrowser(browser_hint(e, chromium)) from e
+    page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
+    page.set_default_timeout(600_000)
+    page.add_init_script(STOP_PAGE_ANIMATION)
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html?shot=1&aa=0&shadows=1")
+    # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
+    # frames away, and playwright's default polling waits for one of them.
+    page.wait_for_function("window.__ready === true", polling=200)
+    if not page.evaluate("!!window.__dataset"):
+        raise SystemExit("this explorer folder is from an older build: run build-explorer again")
+    page.evaluate(HIDE_PAGE_UI)
+    if not spec.occlusion:
+        page.evaluate("() => window.__dataset.occlusion && window.__dataset.occlusion(false)")
+    return server, browser, page
+
+
+def frame_rng(seed: int, index: int):
+    """The random draws for one frame, from its own number.
+
+    Not one stream for the whole run: a shared stream would make every frame depend on how
+    many frames came before it in the same process, so a set drawn by four workers would not
+    be the set drawn by one. This way frame 57 gets the same weather, the same jitter and the
+    same grain whatever else is being drawn."""
+    return np.random.default_rng([seed, index])
+
+
+def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
+    """Draw one worker's frames. Returns its rows, its skips and the page's class table."""
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+
+    explorer_dir, out_dir = Path(job["explorer_dir"]), Path(job["out_dir"])
+    camera, spec, places = job["camera"], job["spec"], job["places"]
+    ox, oy, oz = job["origin"]
+    tag = job["tag"]
+    rows, skipped = [], 0
+    ss = spec.supersample
+    # A barrel-distorted corner is fed by a ray that lands outside the pinhole frame, so
+    # every pass is drawn on a wider sensor at the same focal length and warped down to
+    # the output. Sized once, so the colour pass and the label passes are framed alike.
+    lens = camera.lens
+    pad = padded_sensor(camera.width, camera.height, camera.hfov_deg, lens)
+    maps_rgb = None if lens.ideal else source_maps(
+        camera.width, camera.height, camera.hfov_deg, lens, pad, ss=ss)
+    maps_lbl = None if lens.ideal else source_maps(
+        camera.width, camera.height, camera.hfov_deg, lens, pad, ss=1)
+    vignette = vignette_gain(camera.width, camera.height, camera.hfov_deg, lens)
+    aspect = pad["aspect"]
+
     with sync_playwright() as pw:
-        try:
-            browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
-                                               "--enable-unsafe-swiftshader",
-                                               "--ignore-gpu-blocklist",
-                                               "--no-sandbox", "--disable-dev-shm-usage"],
-                                         executable_path=chromium or None)
-        except Exception as e:
-            raise NoBrowser(browser_hint(e, chromium)) from e
-        page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
-        page.set_default_timeout(600_000)
-        page.add_init_script(STOP_PAGE_ANIMATION)
-        port = server.server_address[1]
-        page.goto(f"http://127.0.0.1:{port}/index.html?shot=1&aa=0&shadows=1")
-        # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
-        # frames away, and playwright's default polling waits for one of them.
-        page.wait_for_function("window.__ready === true", polling=200)
-        if not page.evaluate("!!window.__dataset"):
-            raise SystemExit(
-                "this explorer folder is from an older build: run build-explorer again")
-        page.evaluate(HIDE_PAGE_UI)
-        if not spec.occlusion:
-            page.evaluate("() => window.__dataset.occlusion && window.__dataset.occlusion(false)")
+        server, browser, page = _page_for(pw, explorer_dir, camera, spec)
         classes = page.evaluate("window.__dataset.classes()")
         names = {c["id"]: c["name"] for c in classes}
-        ss = spec.supersample
-        # A barrel-distorted corner is fed by a ray that lands outside the pinhole frame, so
-        # every pass is drawn on a wider sensor at the same focal length and warped down to
-        # the output. Sized once, so the colour pass and the label passes are framed alike.
-        lens = camera.lens
-        pad = padded_sensor(camera.width, camera.height, camera.hfov_deg, lens)
-        maps_rgb = None if lens.ideal else source_maps(
-            camera.width, camera.height, camera.hfov_deg, lens, pad, ss=ss)
-        maps_lbl = None if lens.ideal else source_maps(
-            camera.width, camera.height, camera.hfov_deg, lens, pad, ss=1)
-        vignette = vignette_gain(camera.width, camera.height, camera.hfov_deg, lens)
-        aspect = pad["aspect"]
-        if not lens.ideal:
-            progress(f"  lens: k1={lens.k1} k2={lens.k2}, drawn on a"
-                     f" {pad['render_w']}x{pad['render_h']} sensor ({pad['grew_by']:.2f}x)"
-                     f" at {pad['hfov_deg']:.1f} deg and warped down")
-        for n, sample in enumerate(chosen):
+        for done, (n, sample) in enumerate(job["frames"]):
+            rng = frame_rng(spec.seed, n)
             pose = jitter_pose(sample, camera, rng)
             cloud = bool(rng.random() < spec.overcast_share)
             look = {"hour": float(rng.choice(spec.hours)),
@@ -509,10 +498,93 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
                 "classes": class_fractions(sem, names),
                 "traversable_share": round(float((trav == 2).mean()), 4),
                 "blocked_share": round(float((trav == 0).mean()), 4)})
-            if (n + 1) % 5 == 0 or n + 1 == len(chosen):
-                progress(f"  frame {n + 1}/{len(chosen)} ({len(rows)} kept)")
+            if (done + 1) % 5 == 0 or done + 1 == len(job["frames"]):
+                print(f"  {tag} {done + 1}/{len(job['frames'])} ({len(rows)} kept)", flush=True)
         browser.close()
     server.shutdown()
+    return {"rows": rows, "skipped": skipped, "classes": classes}
+
+
+def worker_count(asked: int, frames: int) -> int:
+    """How many browsers to run at once.
+
+    Measured on this container: one Chromium on SwiftShader pins a single core at 100 % and
+    leaves the other three idle -- the renderer is software and single-threaded, so the way to
+    use the machine is more browsers, not a faster one. Each browser holds the whole campus in
+    memory (about 1.8 GB for the 250 MB explorer), so the cap is memory as much as cores."""
+    if asked > 0:
+        return max(1, min(asked, frames))
+    # 0, or anything nonsensical, means read the machine.
+    cores = os.cpu_count() or 1
+    free_gb = None
+    try:                                            # Linux: what is actually available now
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                free_gb = int(line.split()[1]) / (1024 * 1024)
+    except OSError:
+        pass
+    by_memory = max(1, int((free_gb or 4.0) / 2.2)) if free_gb else 2
+    return max(1, min(cores, by_memory, frames))
+
+
+def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
+                  progress=print) -> dict:  # pragma: no cover - browser
+    """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
+    `--hosted`). Returns the summary written to `dataset.json`."""
+    try:
+        import playwright.sync_api  # noqa: F401
+    except ImportError as e:
+        raise SystemExit("build-dataset drives a browser: pip install playwright") from e
+
+    data = json.loads((explorer_dir / "data.json").read_text())
+    if not isinstance(data["files"]["ground"], str):
+        raise SystemExit("this explorer folder was built with --hosted (text chunks); build one "
+                         "without it for the dataset")
+    if spec.coverage == "network":
+        samples = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways)
+        where = f"the drivable network ({len(samples)} poses)"
+    elif spec.coverage == "route":
+        legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
+                if leg["pts"]]
+        samples = route_samples(legs, spec.spacing_m)
+        where = f"route {next(reversed(data['routes']))} ({len(samples)} poses)"
+    else:
+        raise SystemExit(f"coverage must be 'network' or 'route', not {spec.coverage!r}")
+    if not samples:
+        raise SystemExit("no drivable points to place the camera on")
+    progress(f"  poses from {where}")
+    places = assign_places(samples, spec.place_m, spec.split, spec.seed)
+    kept = drop_leaks(samples, places, spec.guard_m)
+    if len(kept) < len(samples):
+        progress(f"  {len(samples) - len(kept)} held-out poses dropped for standing within "
+                 f"{spec.guard_m:.0f} m of another split")
+    chosen = list(enumerate(pick_frames(kept, spec.frames)))
+    (out_dir / "frames").mkdir(parents=True, exist_ok=True)
+    lens = camera.lens
+    if not lens.ideal:
+        pad = padded_sensor(camera.width, camera.height, camera.hfov_deg, lens)
+        progress(f"  lens: k1={lens.k1} k2={lens.k2}, drawn on a"
+                 f" {pad['render_w']}x{pad['render_h']} sensor ({pad['grew_by']:.2f}x)"
+                 f" at {pad['hfov_deg']:.1f} deg and warped down")
+
+    n_workers = worker_count(spec.workers, len(chosen))
+    # Interleaved, not sliced: every worker then covers the whole campus, so a run stopped
+    # half way has frames from everywhere rather than from one end of the network.
+    jobs = [{"explorer_dir": str(explorer_dir), "out_dir": str(out_dir), "camera": camera,
+             "spec": spec, "places": places, "origin": data["origin"],
+             "frames": chosen[k::n_workers], "tag": f"w{k}" if n_workers > 1 else "frame"}
+            for k in range(n_workers) if chosen[k::n_workers]]
+    progress(f"  {len(chosen)} frames over {len(jobs)} browser(s)")
+    if len(jobs) == 1:
+        results = [_render_shard(jobs[0])]
+    else:
+        ctx = multiprocessing.get_context("spawn")
+        with concurrent.futures.ProcessPoolExecutor(len(jobs), mp_context=ctx) as pool:
+            results = list(pool.map(_render_shard, jobs))
+
+    rows = sorted((r for res in results for r in res["rows"]), key=lambda r: r["id"])
+    skipped = sum(res["skipped"] for res in results)
+    classes = results[0]["classes"]
     return write_outputs(out_dir, rows, classes, camera, spec, skipped, places)
 
 

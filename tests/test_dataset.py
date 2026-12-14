@@ -16,6 +16,7 @@ from campus_rover.dataset import (
     decode_depth_mm,
     drop_leaks,
     frame_ids,
+    frame_rng,
     heading_of,
     jitter_pose,
     load_frame,
@@ -23,6 +24,7 @@ from campus_rover.dataset import (
     pick_frames,
     readme,
     route_samples,
+    worker_count,
     write_outputs,
 )
 
@@ -199,6 +201,27 @@ def test_the_network_poses_spread_the_splits_over_many_places():
     assert held["val"] >= 2 and held["test"] >= 2, held
 
 
+def test_a_frame_draws_from_its_own_number_not_from_what_came_before():
+    """The weather, the pose jitter and the grain of frame 57 come from (seed, 57). With one
+    stream shared by the whole run they would come from how many frames had been drawn
+    before, so the same seed over four browsers would not be the same dataset."""
+    a = frame_rng(7, 57).random(6)
+    b = frame_rng(7, 57).random(6)
+    c = frame_rng(7, 58).random(6)
+    d = frame_rng(8, 57).random(6)
+    assert (a == b).all()                       # same frame, same draws
+    assert not (a == c).any()                   # a different frame
+    assert not (a == d).any()                   # a different seed
+
+
+def test_the_browser_count_is_asked_for_or_read_off_the_machine():
+    assert worker_count(3, 100) == 3                        # what was asked for
+    assert worker_count(0, 100) >= 1                        # something sensible unasked
+    assert worker_count(8, 2) == 2                          # never more browsers than frames
+    assert worker_count(0, 1) == 1
+    assert worker_count(-4, 50) == worker_count(0, 50)      # a nonsense count reads the machine
+
+
 def test_frames_are_spread_along_the_route():
     samples = route_samples([[[0, 0, 0], [0, 0, -300]]], 1.0)
     picked = pick_frames(samples, 10)
@@ -303,6 +326,24 @@ def test_a_small_dataset_is_drawn_in_a_browser(tmp_path, monkeypatch):
     assert result["problems"] == [], report(result)
     assert result["checked"] == result["frames"] >= 1
 
+    # Two browsers drawing alternate frames must produce the same labels as one browser
+    # drawing all of them -- which is only true because every frame's draws come from its own
+    # number. (The colour pass is a different matter: measured on this container, two
+    # separate browser processes drawing one identical frame differ by a mean 0.36/255 in
+    # the colour pass and not at all in the labels. That is the software renderer's
+    # transparency blending, and it happens between two single-worker runs too.)
+    two = build_dataset(tmp_path / "x", tmp_path / "d2", cam,
+                        DatasetSpec(frames=3, spacing_m=5, supersample=1, workers=2),
+                        progress=lambda m: None)
+    assert two["frames"] == summary["frames"]
+    rows = [(tmp_path / "d" / "metadata.jsonl"), (tmp_path / "d2" / "metadata.jsonl")]
+    assert rows[0].read_text() == rows[1].read_text()
+    for f in sorted((tmp_path / "d" / "frames").glob("*_sem.png")):
+        other = tmp_path / "d2" / "frames" / f.name
+        assert f.read_bytes() == other.read_bytes(), f.name
+    for f in sorted((tmp_path / "d" / "frames").glob("*_depth.png")):
+        assert f.read_bytes() == (tmp_path / "d2" / "frames" / f.name).read_bytes(), f.name
+
 
 def test_a_dataset_reads_back_as_arrays_with_depth_in_meters(tmp_path):
     from PIL import Image
@@ -344,7 +385,7 @@ def test_every_look_the_dataset_sends_is_one_the_page_reads():
     body = _page().split("setLook({", 1)[1].split("}) {", 1)[0]
     # `overcast: cloud` renames it inside the function; the key is the part before the colon.
     page_keys = {re.split(r"[:=]", part)[0].strip() for part in body.split(",")}
-    sent = set(re.findall(r'"(\w+)":', inspect.getsource(dataset.build_dataset)
+    sent = set(re.findall(r'"(\w+)":', inspect.getsource(dataset._render_shard)
                           .split('look = {', 1)[1].split('}', 1)[0]))
     sent.add("hour")
     assert sent <= page_keys, f"the page ignores {sorted(sent - page_keys)}"

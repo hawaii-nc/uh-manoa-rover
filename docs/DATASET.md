@@ -84,6 +84,28 @@ Two things that sound like details and are not:
 `campus-rover check-dataset --dir out/dataset` reports a split that ends up drawn from a single place,
 among other things it checks.
 
+## Drawing it faster, and what a seed reproduces
+
+The renderer here is software (SwiftShader: this container has no GPU), and it uses **one core
+per browser** -- measured, one Chromium pinned a single core at 100 % while the other three sat
+idle. `build-dataset` therefore runs several browsers at once over interleaved frames, by
+default as many as the cores and free memory allow (about 1.8 GB a browser for the 250 MB UH
+explorer). On 16 frames of the real campus: **195 s with one browser, 75 s with four**. The
+gain grows with the frame count, because each browser pays the page load once. `--workers N`
+overrides it.
+
+Every frame's random draws -- weather, time of day, pose jitter, sensor grain -- come from
+`(seed, frame number)`, not from one stream shared by the run, so a set drawn by four browsers
+is the same set as one browser draws. What that does and does not guarantee, measured:
+
+- The **label passes and the metadata are bit-identical** across worker counts and across runs.
+- The **colour pass is not**, and never was: two separate browser processes drawing one
+  identical frame differ by a mean of 0.36/255, worst pixel 62, concentrated in the band where
+  trees and glass are. That is the software renderer's transparency blend order, and the same
+  difference shows up between two single-worker runs. It is below JPEG quantisation and does
+  not move the labels, but a bit-exact colour reproduction is not something this renderer
+  offers.
+
 ## Checking a built set
 
 ```bash
