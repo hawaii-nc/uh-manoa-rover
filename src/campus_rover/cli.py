@@ -1000,7 +1000,9 @@ def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     camera_file = Path(args.camera) if args.camera else site.root / "camera.yaml"
     camera = CameraSpec.load(camera_file)
     spec = DatasetSpec(frames=args.frames, spacing_m=args.spacing, seed=args.seed,
-                       supersample=args.supersample, occlusion=not args.no_occlusion)
+                       supersample=args.supersample, occlusion=not args.no_occlusion,
+                       coverage=args.coverage, both_ways=not args.one_way,
+                       place_m=args.place_m, guard_m=args.guard)
     if camera.placeholder:
         print(f"note: the camera in {camera_file} is a placeholder; put the rover's real "
               f"height, tilt, field of view and resolution there")
@@ -1152,6 +1154,17 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--seed", type=int, default=7)
     ds.add_argument("--supersample", type=int, default=2,
                     help="draw the camera image at this multiple, then shrink (1 = fastest)")
+    ds.add_argument("--coverage", choices=("network", "route"), default="network",
+                    help="where the camera poses come from: every passable edge of the"
+                         " surveyed walkway network (default), or one planned route")
+    ds.add_argument("--one-way", action="store_true",
+                    help="face one way along each walkway instead of both")
+    ds.add_argument("--place-m", type=float, default=80.0,
+                    help="a place is a square of ground this far across; whole places are"
+                         " held out")
+    ds.add_argument("--guard", type=float, default=12.0,
+                    help="a held-out frame keeps this far from a frame of another split;"
+                         " 0 turns the guard band off")
     ds.add_argument("--no-occlusion", action="store_true",
                     help="skip ambient occlusion on the camera image (about 60%% faster,"
                          " flatter: nothing sits on the ground)")

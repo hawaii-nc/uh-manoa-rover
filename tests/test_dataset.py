@@ -14,10 +14,12 @@ from campus_rover.dataset import (
     assign_places,
     class_fractions,
     decode_depth_mm,
+    drop_leaks,
     frame_ids,
     heading_of,
     jitter_pose,
     load_frame,
+    network_samples,
     pick_frames,
     readme,
     route_samples,
@@ -47,11 +49,154 @@ def test_whole_places_are_held_out_and_the_split_is_reproducible():
     again = assign_places(route_samples([[[0, 0, 0], [0, 0, -400]]], 4.0), 40.0,
                           (0.7, 0.15, 0.15), seed=3)
     assert first == again and set(first.values()) == {"train", "val", "test"}
-    assert len(first) == 10
+    assert len(first) == 11                                     # 400 m of route, 40 m squares
     by_place = {}
     for s in samples:
         by_place.setdefault(s["place"], set()).add(first[s["place"]])
     assert all(len(v) == 1 for v in by_place.values())          # a place is never split
+
+
+def test_a_place_is_a_square_of_ground_not_a_stretch_of_route():
+    """A route that comes back past where it has been gets two distances travelled for one
+    piece of ground. Holding out the second one holds out nothing: the same wall, the same
+    doorway, the same tree is still in training, from a step away. Measured on the real route
+    AB, which passes Campus Center twice, two such places stood 2.9 m apart."""
+    there_and_back = [[[0, 0, 0], [0, 0, -300], [0, 0, 0]]]
+    samples = route_samples(there_and_back, 5.0)
+    assign_places(samples, 50.0, (0.7, 0.15, 0.15), seed=1)
+    out = [s for s in samples if s["s"] < 300]
+    back = [s for s in samples if s["s"] > 300]
+    assert out and back
+    # every point on the way back shares its place with the point it is passing again
+    for b in back:
+        twin = min(out, key=lambda o: abs(o["z"] - b["z"]))
+        assert abs(twin["z"] - b["z"]) > 5.0 or twin["place"] == b["place"]
+
+
+def test_a_held_out_frame_never_stands_beside_a_training_frame():
+    """Places are squares, and squares touch. Two frames either side of a boundary are a
+    metre apart and see the same thing, so a score over them is partly a score for
+    remembering the training set. On route AB the nearest train/test pair stood 3.0 m
+    apart before this; 13.6 m after."""
+    samples = route_samples([[[0, 0, 0], [0, 0, -400]]], 2.0)
+    places = assign_places(samples, 40.0, (0.7, 0.15, 0.15), seed=3)
+    kept = drop_leaks(samples, places, guard_m=12.0)
+    held = [(s["x"], s["z"]) for s in kept if places[s["place"]] != "train"]
+    train = [(s["x"], s["z"]) for s in kept if places[s["place"]] == "train"]
+    assert held and train
+    assert min(math.dist(h, t) for h in held for t in train) >= 12.0
+
+
+def test_the_guard_band_never_throws_away_a_training_frame():
+    """Training on ground near a boundary costs nothing -- the point is a clean score, not a
+    smaller dataset -- so the frames dropped are only ever the held-out ones."""
+    samples = route_samples([[[0, 0, 0], [0, 0, -400]]], 2.0)
+    places = assign_places(samples, 40.0, (0.7, 0.15, 0.15), seed=3)
+    kept = drop_leaks(samples, places, guard_m=15.0)
+    before = sum(1 for s in samples if places[s["place"]] == "train")
+    assert sum(1 for s in kept if places[s["place"]] == "train") == before
+    assert len(kept) < len(samples)                             # something was dropped
+
+
+def test_validation_is_cleared_of_the_test_set_too():
+    """A val frame standing next to a test frame means model selection was tuned on something
+    that looks like the final score. Test is cleared first, so it keeps its frames."""
+    samples = route_samples([[[0, 0, 0], [0, 0, -400]]], 2.0)
+    places = assign_places(samples, 40.0, (0.7, 0.15, 0.15), seed=3)
+    kept = drop_leaks(samples, places, guard_m=12.0)
+    val = [(s["x"], s["z"]) for s in kept if places[s["place"]] == "val"]
+    test = [(s["x"], s["z"]) for s in kept if places[s["place"]] == "test"]
+    if val and test:
+        assert min(math.dist(a, b) for a in val for b in test) >= 12.0
+
+
+def test_no_guard_drops_nothing():
+    samples = route_samples([[[0, 0, 0], [0, 0, -400]]], 2.0)
+    places = assign_places(samples, 40.0, (0.7, 0.15, 0.15), seed=3)
+    assert len(drop_leaks(samples, places, guard_m=0.0)) == len(samples)
+    assert drop_leaks([], {}, 10.0) == []
+
+
+def _edge(a, b, piece=0, why=-1, kind=0):
+    """An explorer edge record: the two ends, kind, piece, width, slope, flags, why, length."""
+    return [a[0], 0.0, a[1], b[0], 0.0, b[1], kind, piece, 2.0, 0.0, 0,
+            why, math.dist(a, b)]
+
+
+def test_the_network_poses_cover_every_passable_edge_not_one_route():
+    """A planned route is one corridor. The rover drives the whole network, and the explorer
+    already carries it -- at UH, 546 m of route against 40.8 km of walkway."""
+    edges = [_edge((0, 0), (0, -30)), _edge((0, -30), (40, -30)), _edge((40, -30), (40, 0))]
+    poses = network_samples(edges, 5.0)
+    assert len(poses) > 30                                 # 100 m of edge, both ways, every 5 m
+    # every pose stands on one of the edges
+    for q in poses:
+        on = min(_dist_to_seg((q["x"], q["z"]), (e[0], e[2]), (e[3], e[5])) for e in edges)
+        assert on < 0.01, (q, on)
+
+
+def _dist_to_seg(p, a, b):
+    ax, ay = b[0] - a[0], b[1] - a[1]
+    n = ax * ax + ay * ay
+    t = 0.0 if n == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / n))
+    return math.dist(p, (a[0] + ax * t, a[1] + ay * t))
+
+
+def test_an_impassable_edge_is_never_stood_on():
+    """Stairs the rover cannot climb, a closed walkway, a crossing with no evidence: the
+    planner refuses them, so a training frame must not be taken from the middle of one."""
+    edges = [_edge((0, 0), (0, -40)), _edge((100, 0), (100, -40), why=2)]
+    poses = network_samples(edges, 5.0)
+    assert poses and all(q["x"] < 1.0 for q in poses)
+
+
+def test_only_the_piece_a_rover_can_reach_is_sampled():
+    """The network comes in disconnected pieces. A pocket cut off by stairs is real ground,
+    but no rover gets to it, so it is not where this dataset's frames come from."""
+    edges = ([_edge((0, 0), (0, -100), piece=0)]                       # the big piece
+             + [_edge((500, 0), (500, -10), piece=4)])                 # an island
+    poses = network_samples(edges, 5.0)
+    assert poses and all(q["x"] < 1.0 for q in poses)
+    assert network_samples(edges, 5.0, piece=4)                        # unless asked for
+
+
+def test_a_junction_is_not_photographed_once_per_arriving_walkway():
+    """Four walkways meeting is one place, not four. Without the de-duplication the junctions
+    of a 7777-edge network would dominate the dataset."""
+    hub = [(0, 0)]
+    edges = [_edge((0, 0), p) for p in [(30, 0), (-30, 0), (0, 30), (0, -30)]]
+    poses = network_samples(edges, 5.0)
+    at_hub = [q for q in poses if math.dist((q["x"], q["z"]), hub[0]) < 2.0]
+    # four edges leave the hub in four directions, so at most four poses stand on it
+    assert 0 < len(at_hub) <= 4, len(at_hub)
+
+
+def test_a_walkway_is_looked_down_in_both_directions():
+    """The same corridor looking back at itself is a different picture: different buildings in
+    frame, sun from the other side. `--one-way` halves the set and halves what it shows."""
+    edges = [_edge((0, 0), (0, -60))]
+    both = network_samples(edges, 5.0, both_ways=True)
+    one = network_samples(edges, 5.0, both_ways=False)
+    assert len(both) == 2 * len(one)
+    heads = sorted({q["heading"] for q in both})
+    assert len(heads) == 2
+    assert abs(abs(heads[0] - heads[1]) - math.pi) < 1e-9   # exactly opposite
+
+
+def test_a_network_with_nothing_drivable_in_it_gives_no_poses():
+    assert network_samples([], 5.0) == []
+    assert network_samples([_edge((0, 0), (0, -10), why=1)], 5.0) == []
+    assert network_samples([_edge((0, 0), (0, 0))], 5.0) == []          # a zero-length edge
+
+
+def test_the_network_poses_spread_the_splits_over_many_places():
+    """The point of all this: one route gave val and test a single place each, and a score on
+    one place is a score on one stretch of campus."""
+    edges = [_edge((x, 0), (x, -400)) for x in range(0, 400, 40)]
+    poses = network_samples(edges, 5.0)
+    places = assign_places(poses, 80.0, (0.7, 0.15, 0.15), seed=5)
+    held = {s: sum(1 for v in places.values() if v == s) for s in ("val", "test")}
+    assert held["val"] >= 2 and held["test"] >= 2, held
 
 
 def test_frames_are_spread_along_the_route():

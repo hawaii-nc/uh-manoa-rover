@@ -33,6 +33,7 @@ import json
 import math
 import os
 import threading
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -94,6 +95,9 @@ class CameraSpec:
                 "distortion": distortion_dict(self.lens), "lens": self.lens.to_dict()}
 
 
+GUARD_M = 12.0          # how far a held-out frame keeps away from a frame of another split
+
+
 @dataclass
 class DatasetSpec:
     frames: int = 120
@@ -108,8 +112,15 @@ class DatasetSpec:
     wet_share: tuple = (0.15, 0.45)    # (clear, overcast)
     exposure: tuple = (0.8, 1.2)       # a stop over or under: a bias on the camera's meter
     people_share: float = 0.8          # share of frames with people and vehicles drawn
-    place_m: float = 80.0              # route length of one place
+    # Where the poses come from. "network": every passable edge of the surveyed walkway
+    # network, which is the ground the rover can actually drive (40.8 km at UH, 73 places).
+    # "route": one planned route, which at UH is 546 m and 7 places -- too few to hold any
+    # out, and one corridor is not a campus.
+    coverage: str = "network"
+    both_ways: bool = True             # face each way along a walkway, not just one
+    place_m: float = 80.0              # a place is a square of ground this far across
     split: tuple = (0.7, 0.15, 0.15)   # train, validation, test (by place)
+    guard_m: float = GUARD_M           # held-out frames keep this far from another split
     supersample: int = 2               # the real image is drawn at this multiple, then shrunk
     jpeg_quality: int = 92             # sensor noise lives on the camera's lens, not here
     occlusion: bool = True             # ambient occlusion on the colour pass (~60% slower)
@@ -151,6 +162,53 @@ def route_samples(legs: list[list], spacing: float) -> list[dict]:
     return out
 
 
+# Columns of an explorer edge record (`explorer.py`): the two ends, then the kind, the
+# connected piece, width, slope, flags, the impassable reason (-1 = passable) and length.
+E_PIECE, E_WHY = 7, 11
+
+
+def network_samples(edges: list, spacing: float, piece: int | None = None,
+                    both_ways: bool = True) -> list[dict]:
+    """Camera poses every `spacing` m along every passable edge of the surveyed network.
+
+    A planned route is one corridor. The rover has to work everywhere it can drive, and the
+    explorer already carries the whole network, so a dataset drawn from one route trains on a
+    few hundred metres of a campus with forty kilometres of walkway. Poses are taken from the
+    largest connected passable piece -- the ground a rover can reach without being carried
+    over something -- and, unless `both_ways` is off, facing each way along it, because a
+    corridor looking back down itself is a different picture of the same place.
+    """
+    usable = [e for e in edges if e[E_WHY] == -1]
+    if not usable:
+        return []
+    if piece is None:
+        piece = Counter(e[E_PIECE] for e in usable).most_common(1)[0][0]
+    usable = [e for e in usable if e[E_PIECE] == piece]
+    half = max(spacing / 2.0, 0.01)
+    seen, out, travelled = set(), [], 0.0
+    for e in sorted(usable, key=lambda e: (e[0], e[2], e[3], e[5])):   # a stable order
+        a, b = (e[0], e[1], e[2]), (e[3], e[4], e[5])
+        span = math.hypot(b[0] - a[0], b[2] - a[2])
+        if span < 1e-6:
+            continue
+        ends = ((a, b), (b, a)) if both_ways else ((a, b),)
+        for p, q in ends:
+            head = heading_of(p, q)
+            for d in np.arange(0.0, span, spacing):
+                t = float(d) / span
+                x, z = p[0] + (q[0] - p[0]) * t, p[2] + (q[2] - p[2]) * t
+                # Edges meet at their ends, so without this every junction would be sampled
+                # once per edge arriving at it. The heading is part of the key: the same spot
+                # looking two ways is two pictures, the same spot looking one way is one.
+                key = (round(x / half), round(z / half), round(head / (math.pi / 4)) % 8)
+                if key in seen:
+                    continue
+                seen.add(key)
+                travelled += spacing
+                out.append({"x": x, "z": z, "heading": head, "s": travelled})
+    return out
+
+
 def heading_of(a, b) -> float:
     """Yaw of the direction a -> b in the viewer's convention (0 faces -z, turning left is +)."""
     return math.atan2(-(b[0] - a[0]), -(b[2] - a[2]))
@@ -160,9 +218,16 @@ def assign_places(samples: list[dict], place_m: float, split: tuple, seed: int) 
     """Place id for every sample, and a split (train / val / test) for every place.
 
     Whole places are held out, never single frames, and places are dealt out at random so that
-    held-out stretches come from the whole route, not just one end."""
+    held-out stretches come from the whole route, not just one end.
+
+    A place is a square of ground `place_m` across, not a stretch of route. Measured on route
+    AB, which passes Campus Center twice: by distance travelled, places 1 and 5 are 350 m
+    apart along the route and 2.9 m apart on the ground. Holding out one of them held out
+    nothing -- the same courtyard was still in training, from a step away."""
+    cells: dict[tuple, int] = {}
     for s in samples:
-        s["place"] = int(s["s"] // place_m)
+        cell = (int(math.floor(s["x"] / place_m)), int(math.floor(s["z"] / place_m)))
+        s["place"] = cells.setdefault(cell, len(cells))
     places = sorted({s["place"] for s in samples})
     rng = np.random.default_rng(seed)
     order = list(rng.permutation(places))
@@ -173,6 +238,32 @@ def assign_places(samples: list[dict], place_m: float, split: tuple, seed: int) 
     for i, place in enumerate(order):
         assignment[int(place)] = "test" if i < n_test else "val" if i < n_test + n_val else "train"
     return assignment
+
+
+def drop_leaks(samples: list[dict], assignment: dict, guard_m: float = GUARD_M) -> list[dict]:
+    """Drop held-out samples that stand within `guard_m` of a sample in another split.
+
+    Places are squares, and squares touch. Two frames either side of a boundary are a metre
+    or two apart and see the same wall, the same tree, the same doorway -- so a test score
+    computed over them is partly a score for remembering the training set. Measured on route
+    AB with 80 m places: the nearest train/test pair stood 3.0 m apart.
+
+    Only held-out frames are dropped, never training ones: the point is a clean score, and
+    training on ground near the boundary costs nothing. Test is cleared of training frames
+    first, then validation of both, so the final number is the best protected."""
+    if not samples:
+        return []
+    xy = np.array([[s["x"], s["z"]] for s in samples], float)
+    split = np.array([assignment.get(s["place"], "train") for s in samples])
+    keep = np.ones(len(samples), bool)
+    for held, against in (("test", ("train",)), ("val", ("train", "test"))):
+        mine = np.flatnonzero((split == held) & keep)
+        theirs = np.flatnonzero(np.isin(split, against) & keep)
+        if not len(mine) or not len(theirs):
+            continue
+        near = np.linalg.norm(xy[mine][:, None, :] - xy[theirs][None, :, :], axis=2)
+        keep[mine[near.min(axis=1) < guard_m]] = False
+    return [s for s, k in zip(samples, keep.tolist(), strict=True) if k]
 
 
 def pick_frames(samples: list[dict], frames: int) -> list[dict]:
@@ -282,12 +373,25 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     if not isinstance(data["files"]["ground"], str):
         raise SystemExit("this explorer folder was built with --hosted (text chunks); build one "
                          "without it for the dataset")
-    legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
-            if leg["pts"]]
-    samples = route_samples(legs, spec.spacing_m)
+    if spec.coverage == "network":
+        samples = network_samples(data["edges"], spec.spacing_m, both_ways=spec.both_ways)
+        where = f"the drivable network ({len(samples)} poses)"
+    elif spec.coverage == "route":
+        legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
+                if leg["pts"]]
+        samples = route_samples(legs, spec.spacing_m)
+        where = f"route {next(reversed(data['routes']))} ({len(samples)} poses)"
+    else:
+        raise SystemExit(f"coverage must be 'network' or 'route', not {spec.coverage!r}")
     if not samples:
-        raise SystemExit("the route has no drivable points to place the camera on")
+        raise SystemExit("no drivable points to place the camera on")
+    progress(f"  poses from {where}")
     places = assign_places(samples, spec.place_m, spec.split, spec.seed)
+    kept = drop_leaks(samples, places, spec.guard_m)
+    if len(kept) < len(samples):
+        progress(f"  {len(samples) - len(kept)} held-out poses dropped for standing within "
+                 f"{spec.guard_m:.0f} m of another split")
+    samples = kept
     chosen = pick_frames(samples, spec.frames)
     rng = np.random.default_rng(spec.seed)
     ox, oy, oz = data["origin"]
@@ -423,8 +527,11 @@ def write_outputs(out_dir: Path, rows: list, classes: list, camera: CameraSpec, 
         "depth": "uint16 millimetres along the camera axis; 65535 = farther than 65 m"}, indent=1))
     splits = {s: [r["id"] for r in rows if r["split"] == s] for s in ("train", "val", "test")}
     (out_dir / "splits.json").write_text(json.dumps({
-        "by": "place (a stretch of the route); whole places are held out",
-        "place_m": spec.place_m, "places": {str(k): v for k, v in places.items()}, **splits},
+        "by": f"place (a {spec.place_m:g} m square of ground); whole places are held out, and "
+              f"a held-out frame standing within {spec.guard_m:g} m of another split was "
+              f"dropped, because frames either side of a boundary see the same thing",
+        "place_m": spec.place_m, "guard_m": spec.guard_m, "coverage": spec.coverage,
+        "places": {str(k): v for k, v in places.items()}, **splits},
         indent=1))
     summary = {"frames": len(rows), "skipped": skipped, "camera": asdict(camera),
                "intrinsics": camera.intrinsics(), "spec": asdict(spec),

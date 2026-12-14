@@ -1,7 +1,12 @@
 # Training dataset
 
-`campus-rover build-dataset` draws images from the 3D campus along the route and writes the labels a
-segmentation model and a planner need. It is the first thing to run once the rover's camera is known.
+`campus-rover build-dataset` draws images from the 3D campus and writes the labels a segmentation
+model and a planner need. It is the first thing to run once the rover's camera is known.
+
+Poses come from **every passable edge of the surveyed walkway network** -- the ground a rover can
+actually drive, 40.8 km of it at UH, looked down in both directions. `--coverage route` gives the old
+behaviour, one planned route, which at UH is 546 m: a corridor, not a campus. `--one-way` faces one
+way along each walkway instead of both.
 
 ```bash
 pip install -e ".[world,dataset]"          # playwright drives the browser
@@ -63,9 +68,36 @@ they label.
 
 ## Splits are by place
 
-The route is cut into 80 m places. Whole places go to train, validation or test (70 / 15 / 15), so a test score
-measures transfer to ground the model has not seen. Frames near a place boundary look alike across the
-boundary; for a stricter test leave a place or two unused between them.
+A **place** is an 80 m square of ground (`--place-m`). Whole places go to train, validation or test
+(70 / 15 / 15), so a test score measures transfer to ground the model has not seen.
+
+Two things that sound like details and are not:
+
+- A place is a square of **ground**, not a stretch of route. Route AB passes Campus Center twice, so by
+  distance travelled two of its places were 350 m apart along the route and **2.9 m apart on the
+  ground**. Holding one out held out nothing.
+- Squares touch. Measured on route AB, the nearest train/test pair stood **3.0 m** apart -- one sample
+  spacing, the same wall and the same doorway in both frames. A held-out frame within `--guard` (12 m)
+  of a frame in another split is now dropped, which moved that pair to 13.6 m and cost 7 % of the
+  poses, none of them training ones. `--guard 0` turns it off.
+
+`campus-rover check-dataset --dir out/dataset` reports a split that ends up drawn from a single place,
+among other things it checks.
+
+## Checking a built set
+
+```bash
+campus-rover check-dataset --dir out/dataset          # exits 1 when something does not hold together
+```
+
+A dataset fails quietly: if the colour pass and the label passes are framed a pixel apart, or a class
+the page drew is missing from the table, nothing crashes and nothing looks wrong. `check-dataset` reads
+the files and checks them against each other -- frames against metadata rows, a place against its
+split, the four passes against each other in size, every class id against `classes.json`, `trav`
+against `sem` put through the level table pixel for pixel, sky in `sem` against the depth pass, each
+row's class shares against the file it describes -- and counts the weather the set was drawn in, so a
+set with one lighting condition says so before anyone trains on it. `--sample N` checks N frames
+spread across the set, both ends included, instead of all of them.
 
 ## What to trust
 
