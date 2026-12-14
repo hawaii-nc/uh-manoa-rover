@@ -240,6 +240,37 @@ Each semantic class is `traversable`, `conditional` or `blocked`:
 
 Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 15 % blocked. The build writes a ground raster (level, slope, cost map with the rover's radius kept clear) and `traversability.json`, the class-to-level table for labelling rendered images. The same table is written onto every USD prim as `campus:traversability`. The levels are a policy: whether a rover may use a road or a 10 % grade is the rover's rule, and `Limits` and `LEVELS` are the places to change it.
 
+**Three things in this project measure grade, and they are not the same measurement.** The
+raster takes the magnitude of the gradient of a lightly smoothed bare-earth model; the
+rendered per-pixel label takes the world normal of the surface mesh the pixel belongs to
+(`SLOPE_FN` in the viewer); the planner takes rise over run *along* an edge, over a window
+(`walknet._grade`). They disagree, and the disagreement is worth understanding before anyone
+"fixes" one of them. Measured on the real campus: of the ground the planner is willing to drive
+over, 15.0 % of its length lies on cells the raster calls blocked -- 14.9 % of walkway edges,
+31.7 % of ramp edges. On the walkway cells of that overlap, the edge's own along-track grade is
+1.6 % at the median while the raster's cell grade is 19.8 %: the paths run along the contour
+and the raster is reading the cross-slope, which the planner never measures at all.
+
+The tempting fix -- strip the walls and kerbs out of the ground model before differentiating it,
+the way `clean_ground` already does next to buildings -- is wrong here, and the numbers say so.
+Of the 94,994 surface cells (23,748 m2) the raster blocks for grade alone, only 29.6 % are
+within a metre of any mapped vertical step; the median grade is 24 %, and re-measured over a
+6 m window instead of 1 m it is still 20 %, with 74 % of even the cells furthest from a step
+still over the 15 % limit. UH Mānoa is a terraced hillside and most of that steepness is the
+hillside. Flattening the ground model would relax a real limit to make more ground look
+drivable, which is the one thing the project rules forbid. What the measurement does leave
+standing is a narrower reservation, recorded and not acted on: 14-18 % of those cells report a
+grade over 100 %, and no walkway, ramp, road or lawn is steeper than 45 degrees, so there the
+gradient is reading a step the bare-earth model kept rather than a grade. Blocked is still the
+right answer at the lip of a drop -- it is the mesh normal, which cannot see a drop-off at the
+edge of a path, that is the optimistic one -- so none of the three is adjusted.
+
+Likewise the brush-by cases are not defects: of the passable route length over cells the raster
+calls `curb`, 1,425 of 1,427 samples are within a metre of open ground, and the same holds for
+`wall`, `planter`, `stairs` and `rock_wall`. That is a centreline touching the polygon next to
+it, not a route through a wall. The one residue that is a real conflict is buildings: 2,495
+samples, about 1,248 m, run more than 3 m inside a footprint the model draws solid.
+
 **A building footprint is a label outline, not a wall.** Stamping the whole of one as `building`
 throws away UH's own survey of what is on the ground inside it. At UH, 22,858 m2 of surveyed
 walkway, ramp and stepping stone -- 23 % of all of it -- falls inside a mapped building
@@ -256,6 +287,28 @@ the explorer asks for the missing ones. `build-traversal` prints the area it kep
 `world.json` is unchanged; the traversable share of the mapped ground rose from 10.6 % to 12.5 %,
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
+
+**What runs under a building, and what a photograph says about it.** The same evidence the
+raster uses is now carried on the network itself. `build-walknet` asks, for every edge, whether
+more than half of it lies inside a mapped footprint *and* under a lidar roof, and if so records
+`passage` on the edge -- `open`, `enclosed` or `unknown` -- together with the building's name.
+`walknet.passage_index` / `passage_under` are the one place that question is answered, and the
+explorer's flags and the dataset's camera poses call the same two functions, so a route, a
+rendered frame and a map marker cannot drift apart about the same stretch of ground.
+
+The planner acts on exactly one of the three, and the asymmetry is the point. `enclosed` is a
+photograph of a walled ground floor: that is evidence of no way through, so the edge is refused
+and `blockers` names the building, the way an unverified crossing is named. `unknown` means
+nobody has photographed that ground floor, and this project does not read an absence of evidence
+as a no -- the same rule that makes a crossing's `curb_cut` refuse only on `False` and never on
+`None` -- so the edge stays usable. `open` is a photographed breezeway and was never in doubt.
+`PlannerParams.allow_enclosed_passages` names the assumption and can switch it off.
+
+What it costs, measured on the real campus before it was turned on: 334 edges and 1,468 m of
+passable network, and **no pair of landmarks that was connected stops being connected**. Reading
+the 145 unphotographed buildings as walls instead would have cut 2,154 m, which is the reason
+not to. The pressure this puts on the project is the right one: the way to get those metres back
+is to look at a photograph, not to loosen a rule.
 
 ### Crossings, ramps and goals (`crossings.py`, `walknet.py`, `planner.landmark_goals`)
 

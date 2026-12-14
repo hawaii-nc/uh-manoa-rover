@@ -208,3 +208,61 @@ def test_what_is_already_mapped_at_a_crossing_comes_through():
     rows = crossings_to_walk(_planner_on(_two_sides()), ["s0"], ["n0"], cluster_m=0.0)
     have = {tuple(sorted(r["evidence"])): r for r in rows}
     assert ("curb gap",) in have, [r["evidence"] for r in rows]
+
+
+# -------------------------------------- walking under a building, and what a photo says
+
+
+def _under_a_building(passage, name="Holmes Hall"):
+    """One walkway whose middle stretch runs under a building."""
+    nodes = {"a": {"xy": [0.0, 0.0]}, "b": {"xy": [20.0, 0.0]}, "c": {"xy": [40.0, 0.0]}}
+    mid = {"u": "b", "v": "c", "kind": "walkway", "width": 3.0}
+    if passage is not None:
+        mid["passage"], mid["passage_building"] = passage, name
+    return CampusGraph.from_dict({"nodes": nodes, "edges": [
+        {"u": "a", "v": "b", "kind": "walkway", "width": 3.0}, mid]})
+
+
+def test_a_photograph_of_a_walled_ground_floor_closes_the_walkway_under_it():
+    """UH surveyed the pavement; the photograph says there is no way through it.
+
+    `corridors: enclosed` is a photograph answering the question, so it is evidence, and the
+    planner has to act on it: routing the rover through a wall is worse than saying it cannot
+    get there. The reason names the building so a person can go and check the one photo.
+    """
+    planner = _planner_on(_under_a_building("enclosed"))
+    data = planner.graph.g.edges["b", "c"]
+    assert not planner.passable(data)
+    assert planner.why_impassable(data) == "no way through (Holmes Hall)"
+
+
+def test_no_photograph_of_a_ground_floor_is_not_a_photograph_saying_no():
+    """The project's rule, the same one `curb_cut` follows: refuse `False`, never `None`.
+
+    145 of UH's buildings have no photograph at all. Treating that silence as a wall would
+    cut 2,154 m of surveyed walkway out of the network on no evidence whatsoever.
+    """
+    for passage in (None, "unknown", "open"):
+        planner = _planner_on(_under_a_building(passage))
+        data = planner.graph.g.edges["b", "c"]
+        assert planner.passable(data), f"{passage!r} must stay usable"
+        assert planner.why_impassable(data) is None
+
+
+def test_the_rover_may_be_told_to_use_a_walled_passage_anyway():
+    """Every refusal in this planner is a named parameter, not a hard-coded fact."""
+    from campus_rover.crowd import CrowdModel
+    from campus_rover.schedule import ClassSchedule
+
+    graph = _under_a_building("enclosed")
+    planner = RoutePlanner(graph, CrowdModel(graph, ClassSchedule([]), [], {}),
+                           PlannerParams(allow_enclosed_passages=True))
+    assert planner.passable(graph.g.edges["b", "c"])
+
+
+def test_a_walled_passage_shows_up_in_the_blockers_report():
+    """`blockers` is how the project answers "why can the rover not get there"."""
+    planner = _planner_on(_under_a_building("enclosed"))
+    info = planner.blockers("a", "c")
+    assert info["stretches"], "the walled stretch has to be named, not silently dropped"
+    assert any("no way through" in s["reason"] for s in info["stretches"])

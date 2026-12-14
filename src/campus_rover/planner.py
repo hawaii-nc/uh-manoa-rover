@@ -121,6 +121,8 @@ class RoutePlanner:
             return False
         if self._too_narrow(data) or self._no_curb_cut(data) or self._unverified(data):
             return False
+        if self._walled_in(data):
+            return False
         return abs(data["slope"]) <= self.params.max_slope
 
     def _too_narrow(self, data: dict) -> bool:
@@ -137,6 +139,20 @@ class RoutePlanner:
         return bool(self.params.require_curb_cut and data["kind"] == "crosswalk"
                     and data.get("curb_cut") is False)
 
+    def _walled_in(self, data: dict) -> bool:
+        """Under a building whose own photograph shows a walled ground floor.
+
+        UH's land-cover survey draws walking surface under a good deal of the campus --
+        breezeways, arcades, ground floors standing on piers -- and it is right that the
+        pavement is there. Whether the rover can get through is a separate question that only
+        a photograph of the ground floor answers, and `corridors: enclosed` is a photograph
+        answering "no". Only that answer is refused: a stretch under a building nobody has
+        photographed records `passage: unknown` and stays usable, because this project does
+        not read an absence of evidence as a no.
+        """
+        return bool(data.get("passage") == "enclosed"
+                    and not self.params.allow_enclosed_passages)
+
     def why_impassable(self, data: dict) -> str | None:
         if data["closed"]:
             return f"closed ({data['closed_reason']})"
@@ -148,6 +164,9 @@ class RoutePlanner:
             return f"too narrow ({data['width']:.1f} m < {self.params.min_width_m:.1f} m)"
         if self._no_curb_cut(data):
             return "no curb cut"
+        if self._walled_in(data):
+            where = data.get("passage_building")
+            return "no way through" + (f" ({where})" if where else "")
         if abs(data["slope"]) > self.params.max_slope:
             return f"too steep ({abs(data['slope']):.0%} > {self.params.max_slope:.1%})"
         return None

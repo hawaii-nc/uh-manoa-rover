@@ -228,6 +228,7 @@ def cmd_build_walknet(args) -> int:
     import json
 
     from .lidar import Rasters
+    from .style import Style, load_styles, slug
     from .walknet import WalkParams, build_walk_graph, landmark_connectivity
     from .world import WorldConfig, building_polygon, fence_polygons, load_landcover
 
@@ -249,9 +250,15 @@ def cmd_build_walknet(args) -> int:
     model = site.load_model()
     params = WalkParams(min_width_m=args.min_width)
     found = find_crossings(site, by, bbox, crossings, params)
+    # What a photograph of each building's ground floor says, so an edge that runs under one
+    # records it. Only `enclosed` stops the planner; no photograph is not a no.
+    styles = load_styles(site.root / cfg.styles)
+    corridors = [(building_polygon(b),
+                  (styles.get(slug(b.name or "")) or Style(id="", corridors=None)).corridors,
+                  b.name) for b in model.buildings]
     graph, rep = build_walk_graph(by, rasters, bbox, crossings, params,
                                   building_polys=[building_polygon(b) for b in model.buildings],
-                                  crossings=found)
+                                  crossings=found, corridors=corridors)
     out = site.root / "cache" / "graph.walk.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
     graph.save(out)
@@ -269,6 +276,9 @@ def cmd_build_walknet(args) -> int:
     tiers = {t: sum(c.tier == t for c in found) for t in ("confirmed", "marked", "supported",
                                                           "candidate")}
     print(f"  crossings by evidence: {tiers} (candidates are kept but never used for a route)")
+    if rep.passages_m:
+        print(f"  running under a building (m, by what its photograph says): {rep.passages_m}"
+              f" -- only 'enclosed' is refused; 'unknown' means nobody has photographed it")
     print(f"  stairs {rep.stairs_edges} ({rep.stairs_only_links} join otherwise separate pieces)"
           f" · crosswalks {rep.crosswalks} ({rep.crosswalks_with_curb_cuts} with curb cuts at"
           f" both ends, {rep.crosswalks_unsnapped} not on the network)")

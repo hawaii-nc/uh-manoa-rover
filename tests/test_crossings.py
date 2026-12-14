@@ -3,6 +3,7 @@
 import math
 
 import networkx as nx
+import numpy as np
 import pytest
 from shapely.geometry import LineString, Point, box
 from test_traversability import BBOX, ground
@@ -15,6 +16,7 @@ from campus_rover.crossings import (
     load_confirmed,
 )
 from campus_rover.graph import EDGE_DEFAULTS, CampusGraph
+from campus_rover.lidar import Rasters
 from campus_rover.planner import RoutePlanner, landmark_goals
 from campus_rover.site import PlannerParams
 from campus_rover.walknet import WalkParams, build_walk_graph, walkable_surface
@@ -261,3 +263,82 @@ def test_the_walkable_surface_is_grown_once_not_once_per_sample():
         assert found                        # the longer road still finds its crossings
         counts.append(len(calls))
     assert counts[0] == counts[1], f"buffer calls grew with the road: {counts}"
+
+
+# ------------------------------------------------- what runs under a building, and what for
+
+def _roofed(bbox=BBOX, res=0.5, over=None, standing_m=8.0):
+    """Ground with a lidar roof standing over `over`, and nothing anywhere else."""
+    rows, cols = int((bbox[3] - bbox[1]) / res), int((bbox[2] - bbox[0]) / res)
+    nan = np.full((rows, cols), np.nan)
+    bldg = nan.copy()
+    if over is not None:
+        from campus_rover.walknet import _raster
+
+        bldg[_raster(over, bbox[0], bbox[1], res, (rows, cols))] = standing_m
+    return Rasters(bbox[0], bbox[1], res, np.zeros((rows, cols)), bldg, nan.copy(),
+                   np.full((rows, cols), np.inf), np.ones((rows, cols), dtype=np.uint16))
+
+
+def test_what_a_stretch_runs_under_is_answered_in_one_place():
+    """The network, the explorer's flags and the dataset's camera all ask this function.
+
+    Three things have to hold together or the rover is planned through ground the camera
+    renders as a wall: the stretch is inside the footprint (that is where the walls go), the
+    lidar finds a roof over it (a footprint drawn wider than its building leaves open
+    pavement, which the massing and the raster both already treat as open), and the answer
+    carries what the photograph said rather than a bare yes or no.
+    """
+    from campus_rover.walknet import passage_index, passage_under
+
+    foot = box(20, 0, 60, 40)
+    rasters = _roofed(over=foot)
+    index = passage_index([(foot, "enclosed", "Art Building")])
+
+    assert passage_under(index, rasters, (25, 20), (55, 20)) == ("enclosed", "Art Building")
+    assert passage_under(index, rasters, (0, 20), (15, 20)) == (None, None), "in the open air"
+    # mostly outside: a stretch that only clips the corner is not "under" the building
+    assert passage_under(index, rasters, (0, 20), (26, 20)) == (None, None)
+
+
+def test_a_footprint_with_no_building_under_it_is_not_a_passage_at_all():
+    """UH's outlines are drawn generously. Where the lidar finds nothing standing, the
+    pavement inside the outline is open ground and nothing should be recorded about it."""
+    from campus_rover.walknet import passage_index, passage_under
+
+    foot = box(20, 0, 60, 40)
+    index = passage_index([(foot, "enclosed", "Art Building")])
+    assert passage_under(index, _roofed(over=None), (25, 20), (55, 20)) == (None, None)
+
+
+def test_a_building_nobody_photographed_records_unknown_not_enclosed():
+    """`unknown` is the whole point: the planner treats it differently from a photographed
+    wall, so the two must never collapse into one value."""
+    from campus_rover.walknet import passage_index, passage_under
+
+    foot = box(20, 0, 60, 40)
+    rasters = _roofed(over=foot)
+    for said, expected in ((None, "unknown"), ("", "unknown"), ("open", "open"),
+                           ("enclosed", "enclosed")):
+        index = passage_index([(foot, said, "Jefferson Hall")])
+        assert passage_under(index, rasters, (25, 20), (55, 20))[0] == expected
+
+
+def test_the_network_records_the_photograph_on_every_edge_that_runs_under_a_building():
+    """End to end: `build-walknet` has to carry the fact onto the edges, or the planner
+    never sees it and the whole chain of evidence stops at the style sheet."""
+    # the arcade runs the length of the building; a second walkway sits out in the open
+    walk = [box(10, 18, 110, 22), box(10, 60, 110, 64)]
+    foot = box(14, 10, 106, 30)
+    by = {"walkway": walk}
+    graph, rep = build_walk_graph(by, _roofed(over=foot), BBOX,
+                                  params=WalkParams(min_width_m=0.9),
+                                  building_polys=[foot],
+                                  corridors=[(foot, "enclosed", "Art Building")])
+    under = [d for _, _, d in graph.g.edges(data=True) if d.get("passage")]
+    assert under, "the walkway runs straight under the footprint"
+    assert {d["passage"] for d in under} == {"enclosed"}
+    assert {d["passage_building"] for d in under} == {"Art Building"}
+    assert rep.passages_m.get("enclosed", 0) > 10
+    open_air = [d for _, _, d in graph.g.edges(data=True) if not d.get("passage")]
+    assert open_air, "the stretches either side are in the open air and stay unmarked"

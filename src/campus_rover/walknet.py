@@ -28,6 +28,7 @@ import networkx as nx
 import numpy as np
 
 from .graph import EDGE_DEFAULTS, CampusGraph
+from .massing import MIN_BUILDING_HEIGHT
 
 
 @dataclass
@@ -65,6 +66,9 @@ class WalkReport:
     crosswalks_with_curb_cuts: int = 0
     crossing_candidates: int = 0
     ramp_edges: int = 0
+    # metres of network running under a building, by what a photograph of its ground floor
+    # says: open (a breezeway), enclosed (a wall), unknown (no photograph exists)
+    passages_m: dict = field(default_factory=dict)
     by_kind: dict = field(default_factory=dict)
     widths: dict = field(default_factory=dict)
     steep_share: float = 0.0
@@ -225,13 +229,91 @@ def clean_ground(rasters, building_polys, margin_m: float = 1.5, smooth_m: float
     return ndimage.gaussian_filter(z, smooth_m / rasters.res)
 
 
+def passage_index(buildings):
+    """Index footprints by what a photograph says about walking under them.
+
+    `buildings` is an iterable of `(polygon, corridors, name)`, where `corridors` is the
+    style sheet's answer -- `"open"`, `"enclosed"` or None for "no photograph exists". The
+    three are not interchangeable: `open` is a photograph of a breezeway, `enclosed` is a
+    photograph of a wall, and None is an absence of evidence, which this project does not
+    read as "no". Returns `(STRtree, polys, says)` or None when there is nothing to index.
+    """
+    from shapely.geometry import Polygon
+    from shapely.strtree import STRtree
+
+    polys, says = [], []
+    for geom, corridors, name in buildings:
+        poly = geom if isinstance(geom, Polygon) else Polygon(geom)
+        poly = poly if poly.is_valid else poly.buffer(0)
+        if poly.is_empty:
+            continue
+        polys.append(poly)
+        says.append((corridors if corridors in ("open", "enclosed") else "unknown", name))
+    return (STRtree(polys), polys, says) if polys else None
+
+
+def passage_under(index, rasters, a, b, step: float = 0.5):
+    """What a stretch of network from `a` to `b` runs under: `(passage, building)`.
+
+    Both halves have to hold before this counts as running under a building. Inside the
+    footprint, because that is where the walls are drawn; and a roof over it in the lidar,
+    because a footprint drawn wider than its building leaves open pavement inside the
+    outline, which the massing and the traversability raster both already treat as open.
+    Returns `(None, None)` for a stretch in the open air.
+
+    This is the one place the question is answered, so the planner's route, the explorer's
+    flags and the dataset's camera poses cannot disagree about the same stretch of ground.
+
+    The test is per stretch and needs more than half of it inside, so a long edge that only
+    clips a building is left alone. On the real network that is the right behaviour and
+    barely matters -- UH's 7,777 edges average about 5 m -- but a hand-built graph with one
+    edge spanning a whole block will not see the building under its middle.
+    """
+    from shapely.geometry import LineString
+
+    if index is None:
+        return None, None
+    tree, polys, says = index
+    line = LineString([a, b])
+    near = [i for i in tree.query(line)] if line.length else []
+    if not near:
+        return None, None
+    n = max(2, int(line.length / step) + 1)
+    pts = [line.interpolate(t, normalized=True) for t in np.linspace(0, 1, n)]
+    hits: dict = {}
+    for pt in pts:
+        for i in near:
+            if not polys[i].contains(pt):
+                continue
+            if rasters is None or getattr(rasters, "dsm_bldg", None) is None:
+                hits[i] = hits.get(i, 0) + 1
+                break
+            c = int((pt.x - rasters.x0) / rasters.res)
+            r = int((pt.y - rasters.y0) / rasters.res)
+            rows, cols = rasters.dsm_bldg.shape
+            if not (0 <= r < rows and 0 <= c < cols):
+                break
+            over = rasters.dsm_bldg[r, c] - rasters.dtm[r, c]
+            if np.isfinite(over) and over >= MIN_BUILDING_HEIGHT:
+                hits[i] = hits.get(i, 0) + 1
+            break
+    if not hits:
+        return None, None
+    best = max(hits, key=lambda i: hits[i])
+    if hits[best] <= len(pts) / 2:
+        return None, None
+    return says[best]
+
+
 def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams | None = None,
-                     passages=None, building_polys=(), crossings=()):
+                     passages=None, building_polys=(), crossings=(), corridors=()):
     """Build the network. `by`: land-cover class -> polygons; `crosswalks`: coordinate lists
     for marked crossings; `crossings`: `crossings.Crossing` objects (any tier: the usable ones
     join the network before gap repair, `candidate` ones are added last and flagged, and the
     planner ignores them unless told otherwise); `passages`: extra walkable polygons (open
-    ground floors). Returns (CampusGraph, WalkReport)."""
+    ground floors); `corridors`: `(polygon, corridors, name)` per building, so each edge that
+    runs under one records what a photograph of that ground floor says.
+    Returns (CampusGraph, WalkReport)."""
     import shapely
     from scipy import ndimage
     from shapely.geometry import LineString, Point
@@ -579,6 +661,20 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
     for c in crossings:
         if c.tier not in USABLE and add_crossing(c):
             rep.crossing_candidates += 1
+
+    # What runs under a building, and what a photograph of that ground floor says. UH's own
+    # survey draws walking surface under plenty of buildings -- breezeways, arcades, ground
+    # floors on piers -- and the survey is right about the pavement being there. Whether the
+    # rover can get through is a different question, and only a photograph answers it.
+    index = passage_index(corridors)
+    if index is not None:
+        for u, v, d in g.edges(data=True):
+            says, name = passage_under(index, rasters, (g.nodes[u]["x"], g.nodes[u]["y"]),
+                                       (g.nodes[v]["x"], g.nodes[v]["y"]))
+            if says is None:
+                continue
+            d["passage"], d["passage_building"] = says, name
+            rep.passages_m[says] = round(rep.passages_m.get(says, 0.0) + d["length"], 1)
 
     graph = CampusGraph(g)
     rep.nodes, rep.edges = g.number_of_nodes(), g.number_of_edges()

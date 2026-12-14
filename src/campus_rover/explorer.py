@@ -505,62 +505,22 @@ def _solid_footprints(buildings: list):
 
     A photograph saying `corridors: open` is the one thing that puts a walkway under a
     building, so those are left out: the camera standing in a breezeway is a real picture of a
-    real place. Everything else is drawn solid, and a camera standing inside it is not."""
-    from shapely.geometry import Polygon
-    from shapely.strtree import STRtree
+    real place. Everything else is drawn solid, and a camera standing inside it is not. The
+    index itself and the lidar test over it are `walknet`'s, so the network's own `passage`
+    fact, these flags and the dataset's camera poses cannot drift apart."""
+    from .walknet import passage_index
 
-    polys = []
-    for b in buildings:
-        if (b.get("style") or {}).get("corridors") == "open":
-            continue
-        ring = b.get("ring")
-        if not ring or len(ring) < 4:
-            continue
-        poly = Polygon(ring)
-        poly = poly if poly.is_valid else poly.buffer(0)
-        if not poly.is_empty:
-            polys.append(poly)
-    return (STRtree(polys), polys) if polys else None
+    return passage_index([(b["ring"], (b.get("style") or {}).get("corridors"), b.get("name"))
+                          for b in buildings
+                          if (b.get("style") or {}).get("corridors") != "open"
+                          and b.get("ring") and len(b["ring"]) >= 4])
 
 
 def _under_solid(index, rasters, a, b, step: float = 0.5) -> bool:
-    """Does most of this edge run under a building that is drawn solid?
+    """Does most of this edge run under a building that is drawn solid?"""
+    from .walknet import passage_under
 
-    Both halves have to hold. Inside the footprint, because that is where the walls are
-    drawn; and a roof over it in the lidar, because a footprint drawn wider than its building
-    leaves open pavement inside the outline, which the massing and the traversability raster
-    both already treat as open. Dropping those poses would throw away ground the project says
-    is drivable."""
-    import numpy as np
-    from shapely.geometry import LineString
-
-    if index is None:
-        return False
-    tree, polys = index
-    line = LineString([a, b])
-    near = [polys[i] for i in tree.query(line)] if line.length else []
-    if not near:
-        return False
-    n = max(2, int(line.length / step) + 1)
-    pts = [line.interpolate(t, normalized=True) for t in np.linspace(0, 1, n)]
-    hits = 0
-    for pt in pts:
-        if not any(poly.contains(pt) for poly in near):
-            continue
-        if rasters is None or getattr(rasters, "dsm_bldg", None) is None:
-            hits += 1
-            continue
-        from .massing import MIN_BUILDING_HEIGHT
-
-        c = int((pt.x - rasters.x0) / rasters.res)
-        r = int((pt.y - rasters.y0) / rasters.res)
-        rows, cols = rasters.dsm_bldg.shape
-        if not (0 <= r < rows and 0 <= c < cols):
-            continue
-        over = rasters.dsm_bldg[r, c] - rasters.dtm[r, c]
-        if np.isfinite(over) and over >= MIN_BUILDING_HEIGHT:
-            hits += 1
-    return hits > len(pts) / 2
+    return passage_under(index, rasters, a, b, step)[0] is not None
 
 
 def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):
