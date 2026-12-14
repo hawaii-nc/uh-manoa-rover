@@ -12,9 +12,13 @@ window_ratio: 0.5
 shading: lanai
 ground_floor: solid
 confidence: medium
-notes: '1974. Seven-storey, five-sided grey concrete with open corridors. Floor plans show 8 floors.
-  Corridors: enclosed (photos 1014_01, 1014_02, 1014_03, 1014_04 show the deep concrete grid is a sunshade
-  with glazing set back behind it on every floor, not an open gallery.)'
+notes: '1974. Seven-storey, five-sided grey concrete with open corridors. Floor plans show 8 floors. Corridors:
+  enclosed (photos 1014_01, 1014_02, 1014_03, 1014_04 show the deep concrete grid is a sunshade with glazing
+  set back behind it on every floor, not an open gallery.) Walkway under: open. Photo 1014_01 looks up
+  the tower from the walk: the ground storey is set back under the mass on both visible faces, open voids
+  with no glazing in the outer plane and planting and a lamp standing in front of them. UH''s survey draws
+  24 m of walkway through this footprint, 11 m under a roof the lidar measures 25.5 m up -- the tower
+  over that recessed ground storey.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1014_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
@@ -23,3 +27,4 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1014_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1014_04.jpg
 corridors: enclosed
+walkway_under: open

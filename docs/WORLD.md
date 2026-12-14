@@ -313,10 +313,10 @@ photograph says `corridors: open`, so the walkway really does run under it. Ever
 the explorer asks for the missing ones. `build-traversal` prints the candidate area and both
 reasons, because the two overlap and the split is the thing worth watching: UH's survey draws
 31,208 m2 of walking surface inside a footprint, 7,374 m2 of it with nothing standing on the cell
-and 14,474 m2 under a ground floor photographed as open, and 20,857 m2 over 75 photographed
+and 15,895 m2 under a ground floor photographed as open, and 22,182 m2 over 78 photographed
 buildings comes back. Those numbers move every time a sheet gains a `corridors` reading, so the
 build prints them rather than the docs carrying them; `world.json` is unchanged and
-the traversable share of the mapped ground rose from 10.6 % to 13.0 %,
+the traversable share of the mapped ground rose from 10.6 % to 13.1 %,
 and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
 relaxed into a route.
 
@@ -333,18 +333,25 @@ its ground level open right through, 339 m of surveyed path under it.
 So the sheet now has `walkway_under`, read from a photograph and from nothing else: does UH's
 surveyed walking surface inside this footprint run under an open ground level? It answers the
 ground on its own and wins over `corridors` where it has been read; where it has not, an open
-corridor still means an open ground floor, which is how this was read before. Six readings were
+corridor still means an open ground floor, which is how this was read before. Nine readings were
 taken off UH's photographs: Art Building (1049_02, paved ground running in between the piers,
 palms through the slab, a person walking through), Future Student Success Center (1133_01, a deep
 loggia on sandstone piers with the entrance glazing set well back), Kennedy Theatre (1183_01, an
 open portico on square columns with the lobby doors behind), Moore Hall (1175_01, the folded
 canopy spanning between two wings with daylight and the court visible through), Bachman Hall
-(1107_01, sky and palms visible between the portico columns), and one the other way --
-Maintenance Shops (1194_01, the open side is work bays under a canopy, not a way through).
+(1107_01, sky and palms between the portico columns), Webster Hall (1167_01, a covered open bay
+behind square columns with people walking in it), Bilger Hall (1126_01, an entrance recess cut
+through the base, open at the front, with the walk and a ramp running into it), Saunders Hall
+(1014_01, the ground storey set back under the tower on both visible faces, open voids with no
+glazing in the outer plane), and one the other way -- Maintenance Shops (1194_01, the open side
+is work bays under a canopy, not a way through).
 
-It moved 553 m of UH's surveyed walkway from `enclosed` to `open` on the network (2,438 -> 2,991 m
-open, 1,690 -> 1,137 m enclosed, `unknown` unchanged at 702 m) and 2,776 m2 into the raster's kept
-surface. `Style.ground_passage` is the rule, in one place; the explorer reads the sheet as a plain
+It moved 936 m of UH's surveyed walkway from `enclosed` to `open` on the network (2,438 -> 3,373 m
+open, 1,690 -> 755 m enclosed, `unknown` unchanged at 702 m) and 4,101 m2 into the raster's kept
+surface. It also answered five of the seven `corridor-conflict` checks the explorer had been
+raising. POST and the Business Administration Building are left standing: their photographs show
+a recess, not a passage, and the lidar already explains both, finding nothing standing over 7 m
+and 16 m of their paths, so those outlines are simply wider than the buildings. `Style.ground_passage` is the rule, in one place; the explorer reads the sheet as a plain
 dict and a test compares the two copies over every combination so they cannot drift.
 
 **What a plan cannot be made to say: the piloti ground floor.** The twin can stand a building's
@@ -364,7 +371,7 @@ in the spec, which is what caught Bachman.
 
 **Still open: the raster hands the ground back and the model still builds over it.** The massing
 raises a solid prism wherever the lidar finds something standing, so where UH's survey draws
-walking surface under a building -- the 20,857 m2 above -- the planner says traversable and the
+walking surface under a building -- the 22,182 m2 above -- the planner says traversable and the
 camera sees a wall. `check-dataset --against` measures it: of the 2.1 % of ground pixels the
 raster calls traversable and the camera calls blocked, all on walkway land cover, the camera drew
 a building over 31 %, a curb over 30 % and a planter over 12 %, and 30 % of the row is more than

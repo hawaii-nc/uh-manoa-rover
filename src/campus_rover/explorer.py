@@ -535,8 +535,8 @@ def _walk_inside(index, ring, rasters=None) -> tuple[float, float, float]:
     it -- a real passage under the building, roofs 7 to 27 m up -- and 572 m with nothing
     standing, where the outline is simply wider than the building. How much of that a
     photograph explains is what `build-walknet` prints and what moves as readings are taken:
-    4,830 m of edge runs under a footprint, and of it 2,991 m is under a ground floor a
-    photograph calls open, 1,137 m under one it calls walled in, and 703 m under a building
+    4,831 m of edge runs under a footprint, and of it 3,373 m is under a ground floor a
+    photograph calls open, 755 m under one it calls walled in, and 703 m under a building
     nobody has photographed. Read the build for today's split. The check used to run only on
     buildings with no style sheet, so it asked about 4 of those 63."""
     import numpy as np
