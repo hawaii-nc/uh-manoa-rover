@@ -75,6 +75,56 @@ def is_aligned(theta: float, aligned, tol: float = 4.0) -> bool:
     return any(abs(((theta - a) + 180) % 360 - 180) <= tol for a in aligned)
 
 
+def prefer_arrow(cands, prior: float, aligned: tuple, pen: float, tie: float):
+    """Re-score candidate poses by how far each one turns from the sheet's north arrow.
+
+    Prefer angles near the arrow; a symmetric plan fits at several. An angle that squares
+    the plan to the mapped footprint pays no penalty *for being square*: the footprint is
+    surveyed and the arrow is a mark read off a drawing, so the arrow does not get to
+    outvote the surveyed shape.
+
+    But squaring to the footprint picks an *axis*, and an axis has four quarter-turns on
+    it. The footprint cannot tell them apart -- a building's outline and the same outline
+    turned 180 degrees overlap almost exactly -- and the arrow can. So an aligned angle
+    pays only for being a worse quarter-turn than the best one available, which leaves the
+    best quarter-turn paying nothing and still beating any unsquared angle. A half-turn puts
+    every window, wing and door on the wrong side of the building while the outline still
+    matches, so nothing downstream complains.
+
+    Measured over all 259 of UH's buildings, this turns six plans and changes no statuses:
+    five now face their own north arrow and none was turned away from it (Lower Campus
+    Parking 176.0 deg out to 5.1, the Law Library 174.5 to 5.5, Pamoa A 179.7 to 4.5,
+    St. John Plant Science 177.0 to 3.0, the Hamilton Library addition 89.0 to 4.0, and
+    Varsity H 150.0 to 34.0). Mean deviation from the arrow falls from 51.3 to 45.0 degrees
+    and the count more than 90 degrees out from 36 to 31, while mean footprint overlap and
+    mean agreement with the measured roof both hold to within 0.0003.
+
+    The quarter-turn penalty is capped at `tie`, so the arrow only decides between poses
+    the overlap itself calls a tie. Where the surveyed shape really does prefer one
+    quarter-turn -- the PE complex loses 0.03 of overlap and 0.09 of lidar agreement when
+    it is turned to face its arrow -- the shape still wins.
+
+    The adjusted score is carried out of here, so the lidar tie-break downstream cannot
+    quietly hand the building back to a half-turn the arrow ruled out. Each entry comes back
+    as `(adjusted, pose, raw)`: the adjusted score orders the poses, and the raw overlap is
+    kept beside it because the caller sets its tie window from the shape alone. Were the
+    window set from the adjusted score, the arrow could push a rival out of the tie set and
+    take the lidar's vote away before it was cast, which is more than a tie-break.
+    """
+    def off(theta: float) -> float:
+        return abs(((theta - prior) + 180) % 360 - 180)
+
+    floor = min((off(a) for a in aligned), default=0.0)
+
+    def penalty(theta: float) -> float:
+        if not is_aligned(theta, aligned):
+            return pen * off(theta)
+        return min(pen * max(off(theta) - floor, 0.0), tie)
+
+    return sorted(((raw - penalty(pose[0]), pose, raw) for raw, pose in cands),
+                  key=lambda t: -t[0])
+
+
 def fit(plan, footprint, step: float = 2, fit_scale: bool = False,
         prior: float | None = None, window: float = 35,
         aligned: tuple = ()) -> list[tuple[float, list]]:
@@ -164,7 +214,22 @@ def lidar_score(levels: dict, pose, grids, footprint) -> float:
     if inside.sum() < 20:
         return 0.0
     a, b = count[inside], height[inside]
-    if a.std() < 1e-6 or b.std() < 1e-6:
+    if b.std() < 1e-6:
+        return 0.0
+    if a.std() < 1e-6:
+        # Every cell inside the footprint carries the same number of floors, so there is no
+        # stacking for the height to correlate with and the lidar has nothing to say about
+        # which way round the plan goes. It abstains, and the sheet's north arrow decides.
+        #
+        # It is tempting to give it a vote anyway by comparing the plan's own outline with
+        # the cells where the lidar found a building standing. That was tried and measured
+        # over all 259 of UH's buildings: the branch fires on 14 of them and separates the
+        # candidate poses on *none*, because a flat floor count means the plan covers every
+        # cell inside the footprint, so the comparison comes out the same whichever way the
+        # plan is turned. Worse, it is an overlap (0.4 to 1.0 here) handed to one candidate
+        # while its rivals are scored by a correlation, and on Krauss Annex 7 that
+        # mismatched scale turned the building half round and cost 0.066 of agreement with
+        # the measured roof. A vote that cannot tell the poses apart is not a vote.
         return 0.0
     return float(np.corrcoef(a, b)[0, 1])
 
@@ -214,21 +279,19 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
         raise RuntimeError("NO_FIT: no pose put the plan on the footprint")
 
     if prior is not None:
-        # prefer angles near the north arrow; a symmetric plan fits at several. An angle
-        # that squares the plan to the footprint pays no penalty: the footprint is
-        # surveyed and the arrow is a mark read off a drawing, so it does not get to
-        # outvote the surveyed shape.
-        pen = gcfg.get("prior_penalty_per_deg", 0.003)
-        adjusted = sorted(
-            ((raw if is_aligned(pose[0], aligned)
-              else raw - pen * abs(((pose[0] - prior) + 180) % 360 - 180), raw, pose)
-             for raw, pose in cands), key=lambda t: -t[0])
-        cands = [(adjusted[0][1], adjusted[0][2])] + [
-            (raw, pose) for adj, raw, pose in adjusted[1:]
-            if adj >= adjusted[0][0] - gcfg["tie_iou"]]
+        cands = prefer_arrow(cands, prior, aligned,
+                             gcfg.get("prior_penalty_per_deg", 0.003), gcfg["tie_iou"])
+    else:
+        cands = [(raw, pose, raw) for raw, pose in cands]
 
-    best_iou = cands[0][0]
-    ties = [c for c in cands if c[0] >= best_iou - gcfg["tie_iou"]]
+    # Which poses the *surveyed shape* cannot separate. The window is on the raw overlap on
+    # purpose: a north arrow is allowed to choose between poses the footprint calls a tie,
+    # but it must not shift a rival out of the tie set, because that would take the lidar's
+    # vote away before it is cast. UH's Waikolu 3 is the case that proved it -- turned to
+    # face its arrow it gains 0.009 of footprint overlap and loses 0.142 of agreement with
+    # the measured roof, and the roof is a measurement while the arrow is a mark on a scan.
+    best_raw = max(c[2] for c in cands)
+    ties = [c for c in cands if c[2] >= best_raw - gcfg["tie_iou"]]
     scored = [(c[0], lidar_score(fit_levels, c[1][:3], grids, footprint), c[1]) for c in ties]
     chosen = max(scored, key=lambda t: (t[1] if len(scored) > 1 else 0) + t[0])
     theta, tx, ty = chosen[2][:3]

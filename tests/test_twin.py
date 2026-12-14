@@ -12,6 +12,7 @@ import math
 
 import numpy as np
 import pytest
+from shapely import affinity
 from shapely.geometry import Point, Polygon, box
 
 from campus_rover.twin import facade, storeys
@@ -977,6 +978,124 @@ def test_squaring_to_the_footprint_never_loses_a_fit_the_arrow_already_had():
     plain = place.fit(plan, footprint, 2, False, prior=0.0, window=60)
     extra = place.fit(plan, footprint, 2, False, prior=0.0, window=60, aligned=aligned)
     assert extra[0][0] >= plain[0][0] - 1e-6
+
+
+def test_the_lidar_abstains_on_a_plan_whose_floor_count_is_flat():
+    """The tie-break correlates the plan's floor count with measured height. A plan that
+    covers the whole footprint at one level has a constant floor count, so there is nothing
+    to correlate and the lidar has nothing to say about which way round the plan goes.
+
+    It must say so by abstaining, not by voting on something else. Comparing the plan's
+    outline with the cells where the lidar found a building standing was tried: it fires on
+    14 of UH's 259 buildings and separates the candidate poses on none of them -- a plan
+    that covers every cell covers them the same way round or turned -- while putting an
+    overlap on the same scale as a correlation, which turned Krauss Annex 7 half round and
+    cost 0.066 of agreement with the measured roof.
+    """
+    from campus_rover.twin import place
+
+    # the plan covers the footprint completely, and the lidar measures a building there
+    footprint = box(0, 0, 20, 20)
+    plate = box(-1, -1, 21, 21)
+    grids = SnapGrids(plate, x0=-10.0, y1=30.0, res=0.5, shape=(80, 80))
+    flat = {"1": affinity.scale(plate, 1 / place.FT, 1 / place.FT, origin=(0, 0))}
+    assert place.lidar_score(flat, (0.0, 0.0, 0.0), grids, footprint) == 0.0
+    assert place.lidar_score(flat, (180.0, 0.0, 0.0), grids, footprint) == 0.0
+
+
+def test_the_lidar_does_vote_when_the_plan_stacks():
+    """Where the plan's floors do stack, the correlation is defined and the lidar decides:
+    a wing drawn over the tall part of the roof beats the same wing drawn over the low part.
+    """
+    from campus_rover.twin import place
+
+    # an L, so the half-turn covers the footprint but not the building the lidar measured
+    ell = Polygon([(0, 0), (20, 0), (20, 8), (8, 8), (8, 20), (0, 20)])
+    footprint = box(0, 0, 20, 20)
+    grids = SnapGrids(ell, x0=-10.0, y1=30.0, res=0.5, shape=(80, 80))
+
+    def in_feet(g):                       # the levels a plan carries are drawn in feet
+        return affinity.scale(g, 1 / place.FT, 1 / place.FT, origin=(0, 0))
+
+    right = place.lidar_score({"1": in_feet(ell)}, (0.0, 0.0, 0.0), grids, footprint)
+    turned = affinity.rotate(ell, 180.0, origin=footprint.centroid)
+    wrong = place.lidar_score({"1": in_feet(turned)}, (0.0, 0.0, 0.0), grids, footprint)
+    assert right > 0.5, "the plan sits on the building the lidar measured"
+    assert right > wrong + 0.2, "and the half-turn does not; the lidar can say so"
+
+
+def test_the_north_arrow_picks_which_quarter_turn_of_the_footprint_axis_to_use():
+    """The footprint picks the axis; only the arrow can pick the way round.
+
+    A rectangle and the same rectangle turned 180 degrees cover each other exactly, so
+    the overlap score cannot separate them and the lidar cannot either -- a roof is the
+    same roof upside down. The sheet's north arrow is the only evidence that says which
+    end of the building faces the road, and with it every window, wing and door goes to
+    the right side. Before this rule an aligned pose paid nothing, so a half-turn came
+    out first on a hair of noise.
+    """
+    from campus_rover.twin import place
+
+    aligned = (0.0, 90.0, 180.0, 270.0)
+    # the half-turn even scores a shade better on overlap, as rasterised noise goes
+    cands = [(0.903, [180.0, 0.0, 0.0, 1.0]), (0.900, [0.0, 0.0, 0.0, 1.0])]
+    out = place.prefer_arrow(cands, prior=0.0, aligned=aligned, pen=0.003, tie=0.03)
+    assert out[0][1][0] == 0.0, "the arrow says 0 deg, and the shape cannot say otherwise"
+    assert out[0][2] == 0.900, "and the raw overlap comes back beside it, unpenalised"
+
+
+def test_the_arrow_may_not_overturn_a_quarter_turn_the_surveyed_shape_prefers():
+    """Capped at `tie`, so the arrow only ever breaks a tie.
+
+    UH's PE complex is the real case: turned to face its own arrow it loses 0.03 of
+    footprint overlap and 0.09 of lidar agreement. A drawing's arrow is read by eye off
+    a scan; the footprint is surveyed. Where the shape genuinely prefers one way round,
+    it keeps it.
+    """
+    from campus_rover.twin import place
+
+    aligned = (0.0, 90.0, 180.0, 270.0)
+    cands = [(0.70, [180.0, 0.0, 0.0, 1.0]), (0.60, [0.0, 0.0, 0.0, 1.0])]
+    out = place.prefer_arrow(cands, prior=0.0, aligned=aligned, pen=0.003, tie=0.03)
+    assert out[0][1][0] == 180.0, "0.10 of overlap outvotes the arrow; the cap is 0.03"
+    assert out[0][0] == pytest.approx(0.70 - 0.03), "and it paid the full cap to win"
+
+
+def test_the_arrow_breaks_a_tie_and_does_not_decide_who_is_in_it():
+    """It must not shift a rival out of the tie window before the lidar has voted.
+
+    The caller takes its tie window from the raw overlap, so this function's job is only to
+    order what is in it. UH's Waikolu 3 is why: squared to its arrow the plan gains 0.009 of
+    footprint overlap and loses 0.142 of agreement with the measured roof. Both half-turns
+    are a tie on shape, so the roof -- a measurement -- gets to decide, and a penalty large
+    enough to drop one of them from the window would have silenced it.
+    """
+    from campus_rover.twin import place
+
+    aligned = (0.0, 90.0, 180.0, 270.0)
+    cands = [(0.916, [180.0, 0.0, 0.0, 1.0]), (0.907, [0.0, 0.0, 0.0, 1.0])]
+    out = place.prefer_arrow(cands, prior=180.0, aligned=aligned, pen=0.003, tie=0.03)
+    raw = [c[2] for c in out]
+    assert max(raw) - min(raw) < 0.03, "the shape calls these two a tie"
+    assert min(raw) >= max(raw) - 0.03, "so both have to survive into the caller's window"
+    assert {round(r, 3) for r in raw} == {0.916, 0.907}, "raw overlaps come back untouched"
+
+
+def test_squaring_to_the_footprint_still_beats_any_angle_that_does_not():
+    """The best quarter-turn pays nothing, so the fix cannot cost the axis rule.
+
+    The arrow here sits 40 deg off the footprint's axis, which is what a hand-drawn
+    arrow on a scanned sheet looks like. The unsquared pose is nearer the arrow in
+    degrees and must still lose: the footprint is the surveyed number.
+    """
+    from campus_rover.twin import place
+
+    aligned = (0.0, 90.0, 180.0, 270.0)
+    cands = [(0.80, [0.0, 0.0, 0.0, 1.0]),      # squared, 40 deg from the arrow
+             (0.80, [40.0, 0.0, 0.0, 1.0])]     # on the arrow, across its own outline
+    out = place.prefer_arrow(cands, prior=40.0, aligned=aligned, pen=0.003, tie=0.03)
+    assert out[0][1][0] == 0.0
+    assert out[0][0] == pytest.approx(0.80), "the best quarter-turn pays no penalty"
 
 
 def test_every_surface_the_twin_emits_survives_the_trip_into_the_world():
