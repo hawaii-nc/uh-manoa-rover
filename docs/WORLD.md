@@ -325,10 +325,21 @@ as a no -- the same rule that makes a crossing's `curb_cut` refuse only on `Fals
 `PlannerParams.allow_enclosed_passages` names the assumption and can switch it off.
 
 What it costs, measured on the real campus before it was turned on: 334 edges and 1,468 m of
-passable network, and **no pair of landmarks that was connected stops being connected**. Reading
-the 145 unphotographed buildings as walls instead would have cut 2,154 m, which is the reason
-not to. The pressure this puts on the project is the right one: the way to get those metres back
+passable network. The passable network breaks into 760 pieces instead of 524, but **no pair of
+landmarks that was connected stops being connected** and all four stay in one piece -- the extra
+pieces are scraps of pavement inside the buildings themselves. Reading the 145 unphotographed
+buildings as walls instead would have cut 2,154 m, which is the reason not to. The pressure this puts on the project is the right one: the way to get those metres back
 is to look at a photograph, not to loosen a rule.
+
+**The network's grades were checked and left alone.** Routes A, B and AB are blocked partly by
+`too steep`, so the grades are worth distrusting on principle. They hold up. Over the 7,777
+edges the median grade is 0.9 %, the 90th percentile 4.4 %, and only 8 edges -- 50 m of walkway
+-- are steeper than 50 %, which is the point past which no pavement is a grade at all. The
+stretch that blocks route A at (622493, 2355632) is one of the real ones: UH surveys it as a
+6.5 m wide walkway, and the lidar has it climbing 2.17 m over 2.6 m, monotonically, with ground
+5 m to one side at 23.4 m and 5 m to the other at 26.2 m. That is a change of level, and the
+planner refusing it is the planner being right. Letting all 8 of those edges through would merge
+760 pieces of passable network into 752, so they are not holding the campus together either.
 
 ### Crossings, ramps and goals (`crossings.py`, `walknet.py`, `planner.landmark_goals`)
 
