@@ -32,6 +32,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
+from ..openground import face_apron
 from .data import FT, polys
 
 # Every surface the rover's camera can see, and the material it carries. These names
@@ -696,40 +697,6 @@ def massing_building(steps: list, footprint, cfg: dict, materials: dict,
     spec.notes["main_roof_m"] = (round(max(steps, key=lambda t: t[0].area)[1] - grade, 2)
                                  if steps else None)
     return spec
-
-
-def face_apron(plate, faces, depth: float):
-    """The band reaching `depth` in from every wall of `plate` that faces a read bearing.
-
-    A photograph with a north arrow says which side of a building stands open at the
-    ground. Nothing else does: the plan draws rooms, the lidar cannot see under a slab
-    (measured -- its pulses reach the ground under 0.8 % of the roof core of the
-    buildings photographed as open and 0.4 % of the ones photographed as walled in, the
-    same noise floor), and UH's walkway layer runs through enclosed corridors too. So the
-    bearings bound the opening and this is the region they allow.
-    """
-    from ..style import BEARINGS
-
-    want = [BEARINGS[b] for b in faces if b in BEARINGS]
-    if not want or depth <= 0:
-        return None
-    bands = []
-    for part in polys(plate):
-        ring = list(orient(part, 1.0).exterior.coords)      # counter-clockwise
-        for (px, py), (qx, qy) in zip(ring, ring[1:], strict=False):
-            dx, dy = qx - px, qy - py
-            length = math.hypot(dx, dy)
-            if length < 0.5:
-                continue
-            nx, ny = dy / length, -dx / length              # outward of a CCW ring
-            if not any(nx * bx + ny * by >= 0.7071 for bx, by in want):
-                continue                                    # this wall faces another way
-            bands.append(Polygon([(px, py), (qx, qy),
-                                  (qx - nx * depth, qy - ny * depth),
-                                  (px - nx * depth, py - ny * depth)]).buffer(0.01))
-    if not bands:
-        return None
-    return unary_union(bands).intersection(plate)
 
 
 def _open_ground(plate, non, f: dict, apron=None):

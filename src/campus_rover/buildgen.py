@@ -52,10 +52,17 @@ def floor_height(massing: Massing, style: Style) -> tuple[int, float]:
 
 
 def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
-                      door_points=(), roof_color: str | None = None) -> dict:
+                      door_points=(), roof_color: str | None = None,
+                      open_faces=(), open_depth: float | None = None) -> dict:
     """Build one building. `door_points` are mapped door positions (x, y): doors are
     only placed there, never guessed. `roof_color` is used when the style sheet
-    leaves the roof colour open (e.g. a grey measured from lidar)."""
+    leaves the roof colour open (e.g. a grey measured from lidar).
+
+    `open_faces` are the walls a photograph (or, failing that, UH's survey of where
+    people walk) says stand open at the ground: those keep no ground-storey wall, and
+    the floor above spans the gap on columns. `open_depth` is how far in the opening
+    runs, one structural bay unless a photograph measured it -- see `openground`.
+    """
     wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster")
     trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster")
     glass_mat = scene.color_material("glass", style.glass, roughness=0.15, metallic=0.4)
@@ -76,6 +83,11 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     floors, fh = floor_height(massing, style)
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
+    apron = _open_apron(massing, style, open_faces, open_depth)
+    column = scene.mesh(group, "building", trim_mat)
+    soffit = scene.mesh(group, "building", trim_mat)
+    open_m2 = 0.0
+    n_columns = 0
 
     for block in massing.blocks:
         top = base + block.height
@@ -93,14 +105,26 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 if outside >= block.height - 0.6:
                     continue                             # buried in a taller or equal block
                 at_ground = outside < 1.0
-                walls.wall(p, q, base - FOUNDATION_M if at_ground else base + outside, top)
+                open_here = (at_ground and apron is not None and block.height > fh + 1.0
+                             and _edge_in(apron, p, q, nx, ny))
+                if open_here:
+                    # the floor above spans the gap; the wall starts at its underside
+                    walls.wall(p, q, base + fh, top)
+                    strip = _soffit_strip(apron, p, q, nx, ny)
+                    if strip is not None:
+                        soffit.polygon_cap(strip, base + fh, up=False)
+                        open_m2 += strip.area
+                    n_columns += _columns(column, p, q, length, base, fh, style)
+                else:
+                    walls.wall(p, q, base - FOUNDATION_M if at_ground else base + outside, top)
                 if flat and cap_z < top:                 # inside face of the parapet
                     walls.wall(q, p, cap_z, top)
                 if length < MIN_FACADE_M:
                     continue
-                if at_ground and length >= 4.0:
+                if at_ground and not open_here and length >= 4.0:
                     ground_edges.append((length, p, q))
-                first = 0 if at_ground else math.ceil((outside - 0.3) / fh)
+                first = 0 if at_ground and not open_here else \
+                    1 if open_here else math.ceil((outside - 0.3) / fh)
                 last = int((block.height + 0.4) // fh)
                 n_windows += _facade(p, q, length, base, fh, first, last, style,
                                      glass, trim, dark)
@@ -108,8 +132,59 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     if massing.pitched and massing.roof is not None:
         _pitched_roof(roof, massing)
     doors = _doors(ground_edges, base, door_points, door)
-    return {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
-            "windows": n_windows, "doors": doors, "pitched": massing.pitched}
+    out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
+           "windows": n_windows, "doors": doors, "pitched": massing.pitched}
+    if apron is not None:
+        out.update(open_ground_faces=list(open_faces), open_ground_m2=round(open_m2, 1),
+                   open_ground_columns=n_columns)
+    return out
+
+
+def _open_apron(massing: Massing, style: Style, open_faces, open_depth):
+    """The band in from the walls read open, or None when none were."""
+    if not open_faces or not massing.blocks:
+        return None
+    from shapely.ops import unary_union
+
+    from .openground import face_apron
+
+    depth = float(open_depth or style.bay_m)
+    plate = unary_union([b.polygon for b in massing.blocks])
+    apron = face_apron(plate, list(open_faces), depth)
+    return None if apron is None or apron.is_empty else apron
+
+
+def _edge_in(apron, p, q, nx: float, ny: float) -> bool:
+    """Is this wall one of the ones the apron covers? Asked a step inside it."""
+    from shapely.geometry import Point
+
+    mx, my = (p[0] + q[0]) / 2 - nx * 0.3, (p[1] + q[1]) / 2 - ny * 0.3
+    return bool(apron.contains(Point(mx, my)))
+
+
+def _soffit_strip(apron, p, q, nx: float, ny: float):
+    """The underside of the floor above, over the part of the apron behind this wall."""
+    from shapely.geometry import Polygon
+
+    reach = 40.0        # long enough to cross any apron; the intersection trims it
+    quad = Polygon([p, q, (q[0] - nx * reach, q[1] - ny * reach),
+                    (p[0] - nx * reach, p[1] - ny * reach)])
+    if not quad.is_valid:
+        return None
+    strip = apron.intersection(quad)
+    return None if strip.is_empty or strip.area < 1.0 else strip
+
+
+def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style) -> int:
+    """Posts along an opened wall, on the bay the style sheet measured off a photograph."""
+    size = min(max(style.bay_m * 0.12, 0.25), 0.6)
+    n = max(int(round(length / max(style.bay_m, 1.0))), 1)
+    for k in range(n + 1):
+        t = k / n
+        x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+        mesh.box((x, y, base + fh / 2 - FOUNDATION_M / 2),
+                 (size, size, fh + FOUNDATION_M))
+    return n + 1
 
 
 def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark) -> int:

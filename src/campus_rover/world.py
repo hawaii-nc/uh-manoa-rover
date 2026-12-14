@@ -547,6 +547,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
     # not name is one of UH's buildings at all, and it decides what the explorer asks about:
     # a UH building with no photograph is worth one, a neighbour's house is not.
     uh_slabs = None
+    # UH's surveyed walking surface, for `openground`: where a photograph says a building's
+    # ground floor is open but does not say which wall, this is what names the wall.
+    walk_surface = None
     if cfg.landcover and (site.root / cfg.landcover["file"]).exists():
         progress("ground detail: surfaces, curbs, stairs, walls")
         from .ground import add_landcover, add_painted_lines, coarse_grid
@@ -554,6 +557,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
         features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
         # Before any --focus clip: whether a footprint is UH's building does not depend on
         # how much of the campus this build happens to draw.
+        from shapely.ops import unary_union as _union
+
+        from .traversal import GROUND_SURFACES
+
+        walking = [g for g, c, _ in features if c in GROUND_SURFACES]
+        walk_surface = _union(walking) if walking else None
         slabs = [g for g, c, _ in features if c == "building_slab"]
         if slabs:
             from shapely.strtree import STRtree
@@ -757,8 +766,17 @@ def build_world(site, scenario=None, route_key: str | None = None,
                         doors=0, pitched=False, floor_height=info["floor_height"],
                         plan_layout=layout.quality)
         else:
+            # A photograph said this ground floor is open; `open_ground_faces` says which
+            # wall, and where it does not, UH's survey of where people walk does.
+            faces = list(style.open_ground_faces or [])
+            if not faces and style.walkway_under == "open" and walk_surface is not None:
+                from .openground import faces_from_survey, geom_reader
+
+                faces = faces_from_survey(poly, geom_reader(walk_surface))
             info = generate_building(scene, group, massing, style, door_points=near,
-                                     roof_color=roof_grey(poly, rasters, roof_scale))
+                                     roof_color=roof_grey(poly, rasters, roof_scale),
+                                     open_faces=faces,
+                                     open_depth=style.open_ground_depth_m)
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
                            building_tags_for(model, props), said),

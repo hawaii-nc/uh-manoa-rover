@@ -312,6 +312,48 @@ def test_buildings_without_evidence_are_never_dressed_up():
     assert classes == {"building", "roof"} and info["windows"] == 0 and info["doors"] == 0
 
 
+def test_an_opened_ground_floor_stands_on_columns_and_keeps_the_rest_walled():
+    """A photograph says the ground is open and which wall; the storey above spans the gap.
+
+    Nothing changes for a building with no face read, which is every building until one
+    has been: the point of the rule is that it does nothing without evidence.
+    """
+    massing = box_massing(box(0, 0, 30, 15), 0.0, 12.0)
+    style = Style(id="t", floors=3, walkway_under="open", bay_m=4.0)
+
+    closed = generate_building(Scene(), "b", massing, style)
+    assert "open_ground_m2" not in closed
+
+    scene = Scene()
+    info = generate_building(scene, "b", massing, style, open_faces=["s"], open_depth=4.0)
+    assert info["open_ground_faces"] == ["s"]
+    assert info["open_ground_m2"] == pytest.approx(30 * 4.0, abs=2.0)   # one wall, 4 m in
+    assert info["open_ground_columns"] >= 8                             # 30 m on a 4 m bay
+    assert info["doors"] == 0, "an open wall is not a place to put a door"
+
+    # the south wall no longer reaches the ground; the north one still does
+    walls = next(m for (g, cls, mat), m in scene.parts.items()
+                 if cls == "building" and mat.startswith("wall") and m.count)
+    v, f = walls.arrays()
+
+    def lowest_on(plane_y):
+        """The lowest point of any wall face lying wholly in that plane."""
+        got = [v[tri][:, 2].min() for tri in f
+               if abs(v[tri][:, 1] - plane_y).max() < 0.01]
+        return min(got) if got else None
+
+    assert lowest_on(0.0) > 3.0, "the opened wall starts at the floor above"
+    assert lowest_on(15.0) < 0.0, "the walled sides still reach below the base"
+
+
+def test_a_single_storey_building_is_not_opened():
+    """There has to be a floor above to span the gap."""
+    low = box_massing(box(0, 0, 20, 10), 0.0, 3.0)
+    info = generate_building(Scene(), "b", low, Style(id="t", floors=1, walkway_under="open"),
+                             open_faces=["s"], open_depth=3.0)
+    assert info.get("open_ground_m2") == 0.0
+
+
 def test_doors_only_where_a_door_is_mapped():
     massing = box_massing(box(0, 0, 30, 15), 0.0, 12.0)
     style = Style(id="t", floors=3)

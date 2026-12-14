@@ -31,10 +31,19 @@ from __future__ import annotations
 
 import math
 
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+from shapely.ops import unary_union
+
 MIN_WALL_M = 6.0        # shorter than this is a return or a chamfer, not a face
 PROBE_M = 1.5           # how far inside the wall to ask what the survey says
 STEP_M = 1.0            # how finely the wall is sampled
 MIN_SHARE = 0.5         # the survey has to run along most of a wall to name it
+
+
+def _parts(geom):
+    return [geom] if geom.geom_type == "Polygon" else [
+        g for g in getattr(geom, "geoms", []) if g.geom_type == "Polygon"]
 
 
 def wall_faces(footprint, inside, min_share: float = MIN_SHARE, probe_m: float = PROBE_M,
@@ -46,8 +55,6 @@ def wall_faces(footprint, inside, min_share: float = MIN_SHARE, probe_m: float =
     counted under the bearing nearest its outward normal, so a face is the sum of the
     walls that point roughly the same way.
     """
-    from shapely.geometry.polygon import orient
-
     from .style import BEARINGS
 
     wall: dict[str, float] = {}
@@ -84,6 +91,40 @@ def faces_from_survey(footprint, inside, min_share: float = MIN_SHARE, **kw) -> 
     shares = wall_faces(footprint, inside, **kw)
     return sorted((f for f, s in shares.items() if s >= min_share),
                   key=lambda f: -shares[f])
+
+
+def face_apron(plate, faces, depth: float):
+    """The band reaching `depth` in from every wall of `plate` that faces a read bearing.
+
+    A photograph with a north arrow says which side of a building stands open at the
+    ground. Nothing else does: the plan draws rooms, the lidar cannot see under a slab
+    (measured -- its pulses reach the ground under 0.8 % of the roof core of the
+    buildings photographed as open and 0.4 % of the ones photographed as walled in, the
+    same noise floor), and UH's walkway layer runs through enclosed corridors too. So the
+    bearings bound the opening and this is the region they allow.
+    """
+    from .style import BEARINGS
+
+    want = [BEARINGS[b] for b in faces if b in BEARINGS]
+    if not want or depth <= 0:
+        return None
+    bands = []
+    for part in _parts(plate):
+        ring = list(orient(part, 1.0).exterior.coords)      # counter-clockwise
+        for (px, py), (qx, qy) in zip(ring, ring[1:], strict=False):
+            dx, dy = qx - px, qy - py
+            length = math.hypot(dx, dy)
+            if length < 0.5:
+                continue
+            nx, ny = dy / length, -dx / length              # outward of a CCW ring
+            if not any(nx * bx + ny * by >= 0.7071 for bx, by in want):
+                continue                                    # this wall faces another way
+            bands.append(Polygon([(px, py), (qx, qy),
+                                  (qx - nx * depth, qy - ny * depth),
+                                  (px - nx * depth, py - ny * depth)]).buffer(0.01))
+    if not bands:
+        return None
+    return unary_union(bands).intersection(plate)
 
 
 def geom_reader(geom):
