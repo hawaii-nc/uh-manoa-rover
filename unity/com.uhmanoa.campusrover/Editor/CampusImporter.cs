@@ -19,7 +19,7 @@ namespace UHManoa.CampusRover.Editor
         public const string RootName = "UH Manoa (campus-rover)";
         public const string DressMapPath = ExportRoot + "/DressMap.asset";
         public const string MaterialMapPath = ExportRoot + "/MaterialMap.asset";
-        static readonly string[] LevelLayers = { "Traversable", "Conditional", "Blocked", "Dynamic" };
+        static readonly string[] LevelLayers = { "Traversable", "Conditional", "Blocked", "Dynamic", "Overhead" };
 
         [MenuItem("Tools/Campus Rover/Import Export Folder...")]
         static void ImportMenu()

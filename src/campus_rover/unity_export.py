@@ -179,9 +179,11 @@ def class_table(scene: Scene, agents: Scene | None, placements: list[dict]) -> d
                      "friction_static": round(static, 3), "friction_dynamic": round(dynamic, 3),
                      "friction_static_wet": round(wet_static, 3),
                      "friction_measured": False}
-    return {"classes": out, "levels": ["blocked", "conditional", "traversable", "dynamic"],
+    return {"classes": out,
+            "levels": ["blocked", "conditional", "traversable", "dynamic", "overhead"],
             "notes": {"collision": "mesh = exact triangles (static), convexHull = one convex hull, "
                                    "trunk = a capsule round the trunk only (not the leaves), "
+                                   "a crown split off as `canopy` has none at all, "
                                    "none = no collider.",
                       "friction": "placeholders until measured with the real rover (physics.py); "
                                   f"dynamic = {KINETIC_RATIO} x static",

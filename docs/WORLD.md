@@ -62,6 +62,19 @@ The contour check found that the lidar files measure height from a different ref
 
 The two height checks disagree because they measure different things, and the disagreement is the point of running both. The city's 3D building layer publishes a top and a base elevation per building, which is the same quantity the lidar measures, and the two agree to a median 0.58 m. The footprint layer's `gis_height` is a photogrammetric highest point minus the lowest ground anywhere under the polygon, so on a slope it is larger by roughly the fall across the building; against it the model reads 2.8 m low. Reading the lidar three other ways (raw 98th percentile, raw maximum, unfiltered roof) moves that figure to −0.9 m and +0.6 m but never gets it within 3 m for more than 61 % of buildings, so nothing is gained by chasing it. The model keeps the roof above the ground beside the building, which is what a rover's camera sees and what the 3D layer confirms.
 
+### A tree's trunk and its crown are not the same obstacle
+
+The rover goes round a trunk and drives under a crown. Both used to be class `tree` and both
+counted as blocked, which nothing else in the project agreed with: the physics collides with
+the bark and not the leaves, and the planner's raster blocks the trunk disc and leaves the
+ground under the crown traversable. The crown is now its own class, `canopy`, with its own
+traversability level, `overhead`. The split comes from UH's own measurements, not a guess
+about the picture: the crown is placed on the trunk top, and of UH's 3,626 trees 96.6 % have
+a crown base at or above 1.1 m — the rover's 0.7 m camera mast plus margin — at a median of
+4.59 m. The 123 saplings whose crown the rover really would hit stay `tree` and stay blocked.
+`world.json` counts the three cases under `tree_crown_reach`, the third being a scanned CC0
+model, which is one mesh whose trunk and leaves cannot be told apart.
+
 ### Whether a footprint is a building at all
 
 A footprint layer carries polygons with nothing under them, and the massing used to turn each into a full-height box. A footprint is now drawn only where the lidar finds something standing on it, measured against the ground at each cell rather than one base elevation for the whole footprint — on the Manoa slope the bare ground climbs several metres across a footprint and used to count as building. A cell with no building return but with ground returns is open to the sky and is left open, which keeps courtyards, lightwells and the gaps between wings from being roofed over.
