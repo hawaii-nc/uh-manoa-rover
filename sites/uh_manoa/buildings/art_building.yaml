@@ -12,10 +12,18 @@ window_ratio: 0.7
 shading: eyebrows
 ground_floor: arcade
 confidence: medium
-notes: '1975. Low grey concrete with glass gallery walls around a garden court. Floor plans show 4 floors. Corridors:
-  enclosed (photo 1049_01 shows circulation inside, with the glazing in the outside wall plane.)'
+notes: '1975. Low grey concrete with glass gallery walls around a garden court. Floor plans show 4 floors.
+  Corridors: enclosed (photo 1049_01 shows circulation inside, with the glazing in the outside wall plane.)
+  Photo 1049_02, taken on the other side, shows a second wing standing on bush-hammered concrete piers
+  with its ground level open right through -- palms growing up past the slab, benches, an open court,
+  and an open-air terrace above. Both readings are true of different wings, and this field holds one value
+  for the building, so it stays `enclosed` (the conservative geometry: walls on the plan outline). UH''s
+  walkway survey draws 379 m of path through this footprint, 339 m of it under a roof the lidar measures
+  10.8 m up, which is the open-piered wing. Worth splitting the building, or deciding which wing the route
+  passes.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1049_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1049_02.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf
 corridors: enclosed

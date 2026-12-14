@@ -12,7 +12,10 @@ window_ratio: 0.6
 shading: none
 ground_floor: arcade
 confidence: medium
-notes: '1977 East-West Center: white walls on large round columns, open ground floor.'
+notes: '1977 East-West Center: white walls on large round columns, open ground floor. Corridors: open
+  (photo 1155_01 is taken standing in the ground-floor arcade: the upper floors overhead on large round
+  columns, the lawn and trees visible out the open side, an accessible ramp running along it).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1155_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+corridors: open
