@@ -93,6 +93,72 @@ def synthetic_rasters(roof) -> Rasters:
                    np.full((n, n), 20000.0), np.ones((n, n), dtype=np.uint16))
 
 
+def _lawn_rasters(how: str = "split") -> Rasters:
+    """40 x 40 m of flat ground with a lidar return strength: weak on one half ("split"),
+    the same everywhere ("flat"), or rising steadily west to east ("ramp")."""
+    res, n = 0.5, 80
+    inten = np.full((n, n), 8000.0)
+    if how == "split":
+        inten[:, n // 2:] = 24000.0
+    elif how == "ramp":
+        inten = np.tile(np.linspace(4000.0, 28000.0, n), (n, 1))
+    return Rasters(0.0, 0.0, res, np.full((n, n), 100.0), np.full((n, n), np.nan),
+                   np.full((n, n), np.nan), inten, np.ones((n, n), dtype=np.uint16))
+
+
+def test_a_mesh_carries_a_shade_only_once_something_gives_it_one():
+    """Per-vertex brightness is optional: a mesh that never gets one costs nothing, and one
+    that gets a shade halfway through has the vertices before it at full brightness."""
+    m = Mesh()
+    m.add([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)])
+    assert m.shade_array() is None
+    m.add([(2, 0, 0), (3, 0, 0), (2, 1, 0)], [(0, 1, 2)], shade=[0.9, 0.9, 1.1])
+    got = m.shade_array()
+    assert got is not None and len(got) == 6
+    assert list(got[:3]) == [1.0, 1.0, 1.0]
+    assert list(got[3:]) == [0.9, 0.9, 1.1]
+    m.add([(4, 0, 0), (5, 0, 0), (4, 1, 0)], [(0, 1, 2)])       # back to no shade: full
+    assert list(m.shade_array()[6:]) == [1.0, 1.0, 1.0]
+    with pytest.raises(ValueError, match="2 values for 3 vertices"):
+        m.add([(6, 0, 0), (7, 0, 0), (6, 1, 0)], [(0, 1, 2)], shade=[1.0, 1.0])
+
+
+def test_the_ground_takes_its_large_scale_variation_from_the_lidar():
+    """A 3 m texture tile averages out past a few metres, so a lawn renders as flat plastic
+    green however good the photograph is. The lidar measured a return strength for every
+    cell it hit; over UH's grass it runs 8,723-26,104 between the 10th and 90th percentile
+    and 85 % of that survives averaging over 5 m, which is the scale a real lawn varies at.
+    It is not calibrated reflectance, so it only moves brightness, within a named bound."""
+    from campus_rover.ground import SHADE_SPREAD, return_shade
+
+    lawn = [(box(2, 2, 38, 38), "grass", None)]
+    shade_for = return_shade(lawn, _lawn_rasters())
+    shade = shade_for("grass")
+    assert shade is not None
+    dark, bright = shade(np.array([5.0]), np.array([20.0])), shade(np.array([35.0]),
+                                                                   np.array([20.0]))
+    assert dark[0] == pytest.approx(1.0 - SHADE_SPREAD)
+    assert bright[0] == pytest.approx(1.0 + SHADE_SPREAD)
+    # and it never leaves the bound, whatever the strength does
+    many = shade(np.linspace(0, 40, 200), np.full(200, 20.0))
+    assert many.min() >= 1.0 - SHADE_SPREAD - 1e-9
+    assert many.max() <= 1.0 + SHADE_SPREAD + 1e-9
+
+    # each class is normalised against itself: grass returns four times what asphalt does,
+    # and the question is how one patch of a lawn differs from the rest of that lawn
+    mixed = [(box(2, 2, 20, 38), "grass", None), (box(20, 2, 38, 38), "road", None)]
+    both = return_shade(mixed, _lawn_rasters("ramp"))
+    assert both("grass") is not None and both("road") is not None
+    # the road's own middle reads 1.0 although its strengths are all above the lawn's
+    assert both("road")(np.array([29.0]), np.array([20.0]))[0] == pytest.approx(1.0, abs=0.02)
+    assert both("grass")(np.array([11.0]), np.array([20.0]))[0] == pytest.approx(1.0, abs=0.02)
+
+    # a class the lidar read the same everywhere is left alone, not given a made-up variation
+    flat = return_shade(lawn, _lawn_rasters("flat"))
+    assert flat("grass") is None
+    assert return_shade(lawn, _lawn_rasters())("stairs") is None   # not a flat surface
+
+
 def test_massing_finds_tower_on_podium():
     def roof(x, y):
         inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
@@ -562,6 +628,52 @@ def test_exports_keep_labels(demo_world, tmp_path):
             assert solid == bool(collision_for(cls[0], prim.GetName().split("__")[-1])), \
                 prim.GetPath()
     assert {"building", "window", "walkway", "grass", "tree"} <= labels
+
+
+def test_the_ground_s_shade_reaches_the_glb_and_nothing_else_does(tmp_path):
+    """glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
+    nothing else and the photographed albedo still says what colour the surface is. Only
+    the flat ground keeps its own vertices through the export; everything else is rebuilt
+    one vertex per face corner, where a shade written for the original vertices would land
+    on the wrong ones, so it is dropped rather than scrambled."""
+    import json
+    import struct
+
+    from campus_rover.ground import SHADE_SPREAD, drape, return_shade
+
+    scene = Scene(origin=(0.0, 0.0, 0.0))
+    lawn = box(2, 2, 38, 38)
+    rasters = _lawn_rasters()
+    shade = return_shade([(lawn, "grass", None)], rasters)("grass")
+    drape(scene.mesh("ground", "grass", scene.material("ground_grass", (0.4, 0.6, 0.2),
+                                                       texture="grass")),
+          lawn, rasters.ground_z, shade=shade)
+    scene.mesh("structures", "building", scene.color_material("wall", "#808080")).box(
+        (10, 10, 100), (2, 4, 10))
+    export_glb(scene, tmp_path / "t.glb")
+    with (tmp_path / "t.glb").open("rb") as f:
+        f.read(12)
+        ln, _ = struct.unpack("<II", f.read(8))
+        doc = json.loads(f.read(ln))
+        blen, _ = struct.unpack("<II", f.read(8))
+        blob = f.read(blen)
+    by_name = {m["name"]: m["primitives"][0]["attributes"] for m in doc["meshes"]}
+    ground = next(a for n, a in by_name.items() if n.startswith("ground|grass"))
+    wall = next(a for n, a in by_name.items() if "building" in n)
+    assert "COLOR_0" in ground and "COLOR_0" not in wall
+    acc = doc["accessors"][ground["COLOR_0"]]
+    view = doc["bufferViews"][acc["bufferView"]]
+    off = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    rgb = np.frombuffer(blob[off:off + acc["count"] * 12], dtype=np.float32).reshape(-1, 3)
+    assert acc["type"] == "VEC3" and acc["count"] == ground_vertex_count(scene)
+    assert (rgb[:, 0] == rgb[:, 1]).all() and (rgb[:, 1] == rgb[:, 2]).all()   # grey only
+    assert rgb.min() >= 1.0 - SHADE_SPREAD - 1e-6 and rgb.max() <= 1.0 + SHADE_SPREAD + 1e-6
+    assert rgb.min() < 0.95 < 1.05 < rgb.max(), "the dark half and the bright half both there"
+
+
+def ground_vertex_count(scene) -> int:
+    key = next(k for k in scene.parts if k[0] == "ground")
+    return len(scene.parts[key].arrays()[0])
 
 
 def test_glb_is_y_up_and_recentred(tmp_path):

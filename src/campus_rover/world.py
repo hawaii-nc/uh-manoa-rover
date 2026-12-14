@@ -580,6 +580,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         paved = apply_paving(features, load_paving(
             site.root / cfg.paving if cfg.paving else None))
         ground_report = add_landcover(scene, paved, rasters, bbox)
+        shaded = ground_report.get("lidar_shaded") or {}
+        if shaded:
+            progress("ground shading: the lidar's own return strength over "
+                     + ", ".join(sorted(shaded)))
         rail_buildings = [building_polygon(b) for b in model.buildings
                           if any(k in (b.name or "").lower() for k in ("campus center",
                                                                        "architecture"))]
@@ -1250,6 +1254,9 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     tile = float(tiles[texture]["tile_m"])
     if group.split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES:
         return local, faces, local[:, :2] / tile
+    # Past here the vertices are rebuilt one per face corner, so any per-vertex shade would
+    # have to be rebuilt with them. Nothing but the flat ground carries one, and the flat
+    # ground takes the branch above, so `part_shade` returns None for everything else.
     if group.split("/")[0] == "trees":       # rounded shapes: wrap around, keep vertices shared
         return local, faces, np.c_[(local[:, 0] + local[:, 1]) * 0.7, local[:, 2]] / tile
     tri = local[faces]                                         # (m, 3, 3)
@@ -1263,6 +1270,18 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     v = np.where(flat[:, None], tri[:, :, 1], tri[:, :, 2])
     uv = np.stack([u, v], axis=-1).reshape(-1, 2) / tile
     return tri.reshape(-1, 3), np.arange(len(tri) * 3).reshape(-1, 3), uv
+
+
+def part_shade(scene, key, n: int):
+    """Per-vertex brightness for a part, when it has one and it still lines up.
+
+    `part_arrays` rebuilds the vertices of anything that is not flat ground, one per face
+    corner, and a shade written for the original vertices would land on the wrong ones. So
+    this hands one back only when the count still matches."""
+    shade = scene.parts[key].shade_array()
+    if shade is None or len(shade) != n:
+        return None
+    return shade
 
 
 def _glb_scale(scale) -> list:
@@ -1409,6 +1428,12 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                       "NORMAL": accessor(gltf_normals(pos, faces), "VEC3", 5126, 34962)}
         if uv is not None:
             attributes["TEXCOORD_0"] = accessor(uv.astype(np.float32), "VEC2", 5126, 34962)
+        shade = part_shade(scene, key, len(pos))
+        if shade is not None:
+            # glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
+            # nothing else: the photographed albedo still says what colour the surface is.
+            attributes["COLOR_0"] = accessor(
+                np.repeat(shade[:, None].astype(np.float32), 3, axis=1), "VEC3", 5126, 34962)
         indices = accessor(faces.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
         name = "|".join(key)
         meshes.append({"name": name, "primitives": [{

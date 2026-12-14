@@ -609,6 +609,21 @@ planner refusing it is the planner being right. Letting all 8 of those edges thr
 - **Curb height cannot be measured from this lidar.** Curb by curb, the ground steps up from road to sidewalk by 4.6 cm (middle half −4 to +14 cm) against a noise floor of about ±3.5 cm, from 412 curbs. `campus-rover measure-curbs` reproduces this. Curbs are therefore drawn at the standard 15 cm, as an assumption.
 - **Slab joints and cracks** are not in any data set. They belong in domain randomisation, with the roughness ranges in `physics.py`, not in the baked world.
 - **Slope** is real data: about 5 % of walkway length is steeper than 8.3 %.
+- **A lawn is not one colour, and the lidar already measured how it varies.** The ground takes
+  a photographed CC0 albedo that tiles every 3 m, which is right up close and averages out to a
+  flat colour past a few metres -- so a lawn read as plastic green from any distance, because
+  nothing in the model varied at the scale a real lawn varies at. The lidar recorded a return
+  strength for every cell it hit. Over UH's 144,911 m2 of grass it runs 8,723-26,104 between the
+  10th and 90th percentile, **85 % of that spread survives averaging over 5 m**, and grass reads
+  19,341 against asphalt's 4,184 -- which is what near-infrared off a leaf against asphalt should
+  look like. So the flat ground classes carry it as a per-vertex brightness (`ground.return_shade`,
+  written into the glTF as `COLOR_0`, which multiplies the base colour), sampled at the 3 m
+  spacing the ground is already cut into and interpolated between. Return strength is **not**
+  calibrated reflectance -- range and incidence angle are in it too -- so each class is normalised
+  against its own 10th-90th percentile and the result is bounded to ±18 % of brightness
+  (`SHADE_SPREAD`, a named assumption); it never changes a colour, and a class the lidar read the
+  same everywhere is left alone rather than given an invented variation. Measured on the rendered
+  frames, it moves the ground by 1.4-7.3 levels out of 255 on average, most on the lawns.
 
 ### Collision and friction (`physics.py`)
 

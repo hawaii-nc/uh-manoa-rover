@@ -93,13 +93,18 @@ def split_by_grid(poly, cell: float = GRID_M) -> list:
     return out
 
 
-def drape(mesh, poly, ground_z, lift: float = 0.0, cell: float = GRID_M) -> None:
-    """Fill `poly` with triangles that follow the ground, `lift` meters above it."""
+def drape(mesh, poly, ground_z, lift: float = 0.0, cell: float = GRID_M, shade=None) -> None:
+    """Fill `poly` with triangles that follow the ground, `lift` meters above it.
+
+    `shade(x, y)` is an optional per-vertex brightness; the pieces are `cell` across, so it
+    is carried at that spacing and interpolated between, which is the scale the lidar's
+    return strength actually varies at."""
     for piece in split_by_grid(poly, cell):
         verts, tris = triangulate_polygon(piece)
         if len(tris):
             z = np.asarray(ground_z(verts[:, 0], verts[:, 1])) + lift
-            mesh.add(np.c_[verts, z], tris)
+            mesh.add(np.c_[verts, z], tris,
+                     shade=None if shade is None else shade(verts[:, 0], verts[:, 1]))
 
 
 def raise_polygon(mesh, poly, ground_z, height: float, skirt: float = 0.1,
@@ -174,6 +179,73 @@ def measured_height(poly, rasters) -> float | None:
     return wall_reading(poly, rasters)[0]
 
 
+SHADE_SPREAD = 0.18
+# ASSUMPTION: how far the lidar's own return strength is allowed to move a surface's
+# brightness, either way. Return strength is not calibrated reflectance -- range and
+# incidence angle are in it as well as the surface -- so it is used as a bounded relative
+# modulation and never as a colour: the class's photographed albedo still says what colour
+# the surface is. What it does carry is variation at the scale a real lawn varies at. Over
+# UH's 144,911 m2 of grass the strength runs 8,723-26,104 between the 10th and 90th
+# percentile, and 85 % of that spread survives averaging over 5 m, which a 3 m texture tile
+# cannot show at any distance; grass reads 19,341 against asphalt's 4,184, which is what
+# near-infrared off a leaf against asphalt should look like.
+
+
+def return_shade(features, rasters, spread: float = SHADE_SPREAD):
+    """Per-vertex brightness for the ground, from the lidar's own return strength.
+
+    Returns `shade_for(cls)` giving a `(x, y) -> brightness` function, or None where the
+    class has too little lidar under it to normalise against. Each class is normalised
+    against its own 10th-90th percentile, because the strengths are not comparable between
+    surfaces -- grass returns four times what asphalt does -- and the question here is only
+    how one patch of a lawn differs from the rest of that lawn.
+    """
+    from PIL import Image, ImageDraw
+
+    inten = getattr(rasters, "intensity", None)
+    if inten is None or not np.isfinite(inten).any():
+        return lambda cls: None
+    rows, cols = inten.shape
+    good = np.isfinite(inten)
+    bands: dict[str, tuple[float, float]] = {}
+    by_class: dict[str, list] = {}
+    for poly, cls, _paint in features:
+        if cls in CLASSES and CLASSES[cls][2] == "flat":
+            by_class.setdefault(cls, []).append(poly)
+    for cls, polys in by_class.items():
+        img = Image.new("L", (cols, rows), 0)
+        draw = ImageDraw.Draw(img)
+        for poly in polys:
+            for part in getattr(poly, "geoms", [poly]):
+                if part.geom_type == "Polygon" and len(part.exterior.coords) >= 4:
+                    draw.polygon([((x - rasters.x0) / rasters.res,
+                                   (y - rasters.y0) / rasters.res)
+                                  for x, y in part.exterior.coords], fill=1)
+        m = (np.asarray(img) > 0) & good
+        if m.sum() < 200:
+            continue
+        lo, hi = (float(v) for v in np.percentile(inten[m], [10, 90]))
+        if hi - lo > 1e-6:
+            bands[cls] = (lo, hi)
+
+    def shade_for(cls: str):
+        band = bands.get(cls)
+        if band is None:
+            return None
+        lo, hi = band
+
+        def shade(x, y):
+            c = np.clip(((np.asarray(x) - rasters.x0) / rasters.res).astype(int), 0, cols - 1)
+            r = np.clip(((np.asarray(y) - rasters.y0) / rasters.res).astype(int), 0, rows - 1)
+            v = inten[r, c]
+            t = np.clip((np.where(np.isfinite(v), v, (lo + hi) / 2) - lo) / (hi - lo), 0.0, 1.0)
+            return 1.0 + spread * (2.0 * t - 1.0)
+
+        return shade
+
+    return shade_for
+
+
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
                   bbox) -> dict:
     """Build the ground from land-cover polygons.
@@ -186,6 +258,8 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
     counts: dict[str, int] = {}
     walls = {"measured": 0, "assumed_curb_height": 0, "why_assumed": {}}
     stair_z = []
+    shade_for = return_shade(features, rasters)
+    shaded: dict[str, int] = {}
 
     for poly, cls, paint in features:
         if cls not in CLASSES:
@@ -209,7 +283,10 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                                      texture=texture)
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
-                drape(mesh, part, rasters.ground_z)
+                shade = shade_for(cls)
+                drape(mesh, part, rasters.ground_z, shade=shade)
+                if shade is not None:
+                    shaded[label] = shaded.get(label, 0) + 1
             elif how == "curb":
                 raise_polygon(mesh, part, rasters.ground_z, CURB_HEIGHT_M)
             elif how == "stairs":
@@ -223,7 +300,8 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                     walls["why_assumed"][why] = walls["why_assumed"].get(why, 0) + 1
                 raise_polygon(mesh, part, rasters.ground_z, h or UNMEASURED_WALL_M)
             counts[label] = counts.get(label, 0) + 1
-    return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z)}
+    return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z),
+            "lidar_shaded": shaded}
 
 
 def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox,
