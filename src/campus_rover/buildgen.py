@@ -67,12 +67,15 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     thing that says where inside that band the ground is walked rather than built on,
     and the opening is clipped to it.
     """
-    wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster")
-    trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster")
+    wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster",
+                                   tint=True)
+    trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster",
+                                   tint=True)
     glass_mat = scene.color_material("glass", style.glass, roughness=0.15, metallic=0.4)
     roof_mat = scene.color_material("roof", style.roof or roof_color or DEFAULT_ROOF,
                                     roughness=0.95,
-                                    texture="roof_tiles" if massing.pitched else "gravel")
+                                    texture="roof_tiles" if massing.pitched else "gravel",
+                                    tint=True)
     door_mat = scene.color_material("door", style.door, roughness=0.6)
     dark_mat = scene.material("shadow", (0.08, 0.08, 0.09), roughness=1.0)
 

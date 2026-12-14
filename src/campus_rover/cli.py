@@ -996,7 +996,7 @@ def cmd_build_world(args) -> int:
     import yaml
 
     from .agents import Scenario
-    from .world import build_world, write_world
+    from .world import WorldConfig, build_world, write_world
 
     site = load_site(args.site, args.sites_dir)
     scenario = None
@@ -1004,8 +1004,13 @@ def cmd_build_world(args) -> int:
         path = site.root / "scenarios" / f"{args.scenario}.yaml"
         scenario = Scenario.from_dict(yaml.safe_load(path.read_text())) if path.exists() \
             else Scenario(name=args.scenario)
+    # The site's asset cache: the photographed colour, relief and roughness `fetch-pbr`
+    # downloads, and the models `fetch-assets` does. build-explorer, build-isaac and
+    # build-unity all hand it over; this one did not, so the GLB and USD the documented
+    # 3D-world command wrote carried only the committed greyscale tiles.
+    assets = site.root / (WorldConfig.from_site(site).assets or "cache/assets")
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."))
-    files = write_world(world, Path(args.out), usd=not args.no_usd)
+    files = write_world(world, Path(args.out), usd=not args.no_usd, assets=assets)
     r = world.report
     campus = [b for b in r["buildings"] if b["campus"]]
     how = {k: sum(b["style_source"] == k for b in r["buildings"])

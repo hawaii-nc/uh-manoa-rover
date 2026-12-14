@@ -163,14 +163,16 @@ def add_sky(stage, UsdLux, UsdGeom, Gf, Sdf, when: _dt.datetime, sky: str = "par
 
 
 def bind_pbr(stage, material_path: str, pbr: dict, tint, out_dir: Path, UsdShade, Sdf, Gf,
-             copied: set, paint: bool = False) -> bool:
+             copied: set, paint: bool = False, as_tint: bool = False) -> bool:
     """Replace a flat tinted tile with the fetched photographic set. Returns True when bound.
 
     The albedo already carries the material's own colour, so the tint that stood in for it is
     dropped; anything the set is missing keeps the old behaviour. With `paint` the tint is
     paint over that surface (a red kerb is painted concrete): paint covers the colour but
     not the relief, so the tint stays flat and only the normal and roughness maps are
-    bound."""
+    bound. With `as_tint` the colour was measured and has to survive -- a wall read off
+    UH's photograph, a leaf, a roof -- so the set's tint map (its luminance over its own
+    mean) is bound instead of its albedo, scaled by that colour."""
     import shutil
 
     files = pbr.get("files") or {}
@@ -204,6 +206,12 @@ def bind_pbr(stage, material_path: str, pbr: dict, tint, out_dir: Path, UsdShade
 
     if paint:
         shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*tint))
+    elif as_tint and "tint" in files:
+        gain = float((pbr.get("tint") or {}).get("headroom") or 1.0)
+        tinted = texture("tint", "rgb", Sdf.ValueTypeNames.Float3,
+                         scale=Gf.Vec4f(*(c * gain for c in tint), 1.0))
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
+            tinted.ConnectableAPI(), "rgb")
     else:
         albedo = texture("albedo", "rgb", Sdf.ValueTypeNames.Float3)
         shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(

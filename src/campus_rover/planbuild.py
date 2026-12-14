@@ -69,12 +69,15 @@ def generate_from_plan(scene: Scene, group: str, layout, style: Style, ground_z,
     """Add one building to the scene from its layout. Returns counts for the report."""
     from shapely.geometry import Point
 
-    wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster")
-    trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster")
+    wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster",
+                                   tint=True)
+    trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster",
+                                   tint=True)
     glass_mat = scene.color_material("glass", style.glass, roughness=0.15, metallic=0.4)
     roof_mat = scene.color_material("roof", style.roof or "#8c8c88", roughness=0.95,
-                                    texture="gravel")
-    under_mat = scene.color_material("soffit", style.trim, roughness=1.0, texture="plaster")
+                                    texture="gravel", tint=True)
+    under_mat = scene.color_material("soffit", style.trim, roughness=1.0, texture="plaster",
+                                    tint=True)
     walls = scene.mesh(group, "building", wall_mat)
     trim = scene.mesh(group, "building", trim_mat)
     soffit = scene.mesh(group, "building", under_mat)

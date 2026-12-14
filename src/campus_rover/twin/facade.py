@@ -774,17 +774,29 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
     """
     from pathlib import Path
 
+    from ..pbr import tint_in
+
     m = cfg["materials"]
     textured = bool(m.get("wall_texture", True)) and pbr_dir is not None
 
     def tex(name):
+        """Name the set to use, and make sure its tint map is on disk for Blender.
+
+        A wall surface takes the tint, not the albedo: the colour here was measured off
+        UH's own photograph of this building and the stock photo is for the variation.
+        `concrete` is `concrete_floor_02`, a floor, and stays on the ground; a wall takes
+        `concrete_wall`, which is a photograph of poured concrete."""
         if not textured:
             return None
-        base = Path(pbr_dir) / f"{name}_albedo.jpg"
-        return name if base.exists() else None
+        if not (Path(pbr_dir) / f"{name}_albedo.jpg").exists():
+            return None
+        tint_in(pbr_dir, name)
+        return name
 
-    stone = dict(roughness=0.85, metallic=0.0, texture=tex("concrete"), texture_scale_m=2.6)
-    render = dict(roughness=0.80, metallic=0.0, texture=tex("plaster"), texture_scale_m=2.2)
+    stone = dict(roughness=0.85, metallic=0.0, texture=tex("concrete_wall"),
+                 texture_scale_m=2.71, tint=True)
+    render = dict(roughness=0.80, metallic=0.0, texture=tex("plaster"),
+                  texture_scale_m=2.2, tint=True)
     return {
         WALL: dict(base=m["wall"], **render),
         GROUND_WALL: dict(base=m["ground_wall"], **stone),
@@ -795,7 +807,7 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
         SHADE: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         PIER: dict(base=m["wall"], **render),
         REVEAL: dict(base=m["wall"], roughness=0.88, metallic=0.0,
-                     texture=tex("concrete"), texture_scale_m=1.3),
+                     texture=tex("concrete_wall"), texture_scale_m=1.3, tint=True),
         PARAPET: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         SOFFIT: dict(base=m.get("soffit", m.get("roof_parapet", m["wall"])), **stone),
         COLUMN: dict(base=m.get("ground_wall", m["wall"]), **stone),

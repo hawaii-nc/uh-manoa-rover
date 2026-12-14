@@ -281,7 +281,8 @@ def add_tree(scene: Scene, x, y, z, height, radius, trunk_d, family: str, habit:
              seed: int, max_detail: int = 2) -> None:
     bark = scene.material("bark", (0.45, 0.36, 0.27), texture="bark")
     greens = [(0.20, 0.44, 0.17), (0.27, 0.51, 0.20), (0.16, 0.37, 0.18), (0.34, 0.54, 0.22)]
-    leaves = scene.material(f"leaves_{seed % 4}", greens[seed % 4], texture="grass")
+    leaves = scene.material(f"leaves_{seed % 4}", greens[seed % 4], texture="grass",
+                            tint=True)
     trunk = scene.mesh("trees", "tree", bark)
     crown = scene.mesh("trees", "tree", leaves)
     if "arecaceae" in family.lower() or "palm" in habit.lower():
@@ -765,7 +766,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
                 roof_tint = style.roof or roof_grey(poly, rasters, roof_scale) or "#8c8c88"
                 _pitched_roof(scene.mesh(group, "roof", scene.color_material(
-                    "roof", roof_tint, roughness=0.95, texture="roof_tiles")), massing)
+                    "roof", roof_tint, roughness=0.95, texture="roof_tiles",
+                    tint=True)), massing)
             info.update(floors=info["levels"], blocks=len(layout.levels), windows=info["windows"],
                         doors=0, pitched=False, floor_height=info["floor_height"],
                         plan_layout=layout.quality)
@@ -1343,7 +1345,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     classes that keep their texture anyway."""
     import struct
 
-    from .pbr import load_pbr
+    from .pbr import ensure_tint, load_pbr
 
     tiles = texture_info()
     pbr_sets = load_pbr(assets)          # colour + relief, when fetch-pbr has run
@@ -1400,6 +1402,16 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             # so the relief is what crosses over.
             if m.get("paint"):
                 pass
+            elif photo and m.get("tint") and (rec := ensure_tint(photo)):
+                # The colour here was measured -- a wall off UH's photograph, a leaf, a
+                # roof -- so the photograph supplies the variation and nothing else. The
+                # headroom is what the normalised map leaves above its own mean, and the
+                # colour is raised by it so the two multiply back to the measurement.
+                gain = float(rec["headroom"])
+                pbr["baseColorFactor"] = [*(min(c * gain, 1.0) for c in m["color"]),
+                                          m["opacity"]]
+                pbr["baseColorTexture"] = {"index": image_for(
+                    f"{tex}_tint", photo["files"]["tint"].read_bytes())}
             elif photo and "albedo" in photo["files"]:
                 pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
                 pbr["baseColorTexture"] = {"index": image_for(
@@ -1517,7 +1529,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
     import shutil
 
     from . import isaac
-    from .pbr import load_pbr
+    from .pbr import ensure_tint, load_pbr
     from .usd_export import _require_usd
 
     Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdSemantics, Vt = _require_usd()
@@ -1558,8 +1570,11 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         base = f"/World/Looks/{_usd_name(name)}"
         mat = UsdShade.Material.Define(stage, base)
         pbr = pbr_sets.get(m.get("texture") or "")
+        if pbr and m.get("tint"):
+            ensure_tint(pbr)
         if pbr and isaac.bind_pbr(stage, base, pbr, m["color"], path.parent, UsdShade, Sdf, Gf,
-                                  copied_maps, paint=bool(m.get("paint"))):
+                                  copied_maps, paint=bool(m.get("paint")),
+                                  as_tint=bool(m.get("tint"))):
             looks[name] = mat
             used_pbr.append(m["texture"])
             continue

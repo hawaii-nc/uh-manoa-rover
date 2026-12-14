@@ -1746,3 +1746,120 @@ def test_a_car_wheel_is_still_the_solid_disc_a_car_wheel_is():
     mesh = scene.mesh("g", "car", scene.material("rubber", (0.06, 0.06, 0.06)))
     wheel(mesh, 0.0, 0.0, 0.33, 0.0, 0.33, 0.22)
     assert _open_share(scene, 0.0, 0.33, 0.33) == 0.0
+
+
+# ---- a measured colour and a stock photograph ---------------------------------------
+
+
+def _fake_pbr_set(root: Path, name: str, rgb, spread: float = 0.08) -> Path:
+    """A one-material asset cache on disk, the shape `fetch-pbr` leaves behind.
+
+    `spread` is how far the photograph varies either side of its own mean, as a fraction
+    of it in linear light -- which is what a tint map is made of. A wall photograph is
+    gentle: the poured-concrete set this project uses puts 1 % of its pixels past 1.2x
+    its mean. A floor photograph is not, which is the reason walls stopped wearing one."""
+    from PIL import Image
+
+    from campus_rover.pbr import _to_linear, _to_srgb
+
+    out = root / "pbr"
+    out.mkdir(parents=True, exist_ok=True)
+    lin = np.repeat(np.repeat(_to_linear(np.array(rgb, float))[None, None], 32, 0), 32, 1)
+    step = np.full((32, 32, 1), 1.0 - spread)
+    step[::2, ::2] = 1.0 + spread
+    img = np.round(_to_srgb(lin * step) * 255).astype(np.uint8)
+    Image.fromarray(img).save(out / f"{name}_albedo.jpg", "JPEG", quality=95)
+    (out / f"{name}.json").write_text(json.dumps(
+        {"name": name, "tile_m": 2.0, "maps": {"albedo": f"{name}_albedo.jpg"}}))
+    return root
+
+
+def _glb_materials(path: Path) -> dict:
+    """material name -> (base colour image name, base colour factor)."""
+    import struct
+
+    blob = path.read_bytes()
+    doc = json.loads(blob[20:20 + struct.unpack("<I", blob[12:16])[0]])
+    names = [i.get("name", "?") for i in doc.get("images", [])]
+    out = {}
+    for m in doc["materials"]:
+        slot = m["pbrMetallicRoughness"].get("baseColorTexture")
+        out[m["name"]] = (names[doc["textures"][slot["index"]]["source"]] if slot else None,
+                          m["pbrMetallicRoughness"].get("baseColorFactor"))
+    return out
+
+
+def _tint_mean(folder: Path, name: str) -> float:
+    from PIL import Image
+
+    from campus_rover.pbr import _to_linear
+
+    return float(_to_linear(np.asarray(
+        Image.open(folder / "pbr" / f"{name}_tint.jpg").convert("L"))).mean())
+
+
+def test_a_tint_map_is_the_photographs_variation_and_nothing_else(tmp_path):
+    """A tint map has to multiply to 1, or it darkens whatever colour it is laid over."""
+    from campus_rover.pbr import write_tint
+
+    _fake_pbr_set(tmp_path, "wall", (90, 86, 70))
+    rec = write_tint(tmp_path / "pbr", "wall", tmp_path / "pbr" / "wall_albedo.jpg")
+    assert rec["linear_mean"] < 0.2, "the stock photograph is a long way below white"
+    assert rec["clipped"] < 0.01, "a wall photograph barely reaches the headroom"
+    assert _tint_mean(tmp_path, "wall") * rec["headroom"] == pytest.approx(1.0, rel=0.02)
+
+
+def test_a_wall_colour_read_off_a_photograph_survives_the_stock_texture(tmp_path):
+    """The wall colour in a style sheet was measured off UH's own photograph of the
+    building. Multiplying it by the whole stock albedo -- which is what the facade used
+    to do -- renders the wall at a fifth of its brightness, in the stock photo's own
+    grey. The tint carries the variation; the colour stays the measurement."""
+    from campus_rover.pbr import load_pbr
+
+    _fake_pbr_set(tmp_path, "plaster", (90, 86, 70))
+    scene = Scene()
+    wall = scene.color_material("wall", "#B0ADA6", texture="plaster", tint=True)
+    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    out = tmp_path / "w.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[wall]
+    assert image == "plaster_tint", "a measured colour takes the tint, not the albedo"
+    measured = hex_to_rgb("#B0ADA6")
+    rec = load_pbr(tmp_path)["plaster"]["tint"]
+    assert factor[:3] == pytest.approx([c * rec["headroom"] for c in measured], rel=1e-3)
+    tint = _tint_mean(tmp_path, "plaster")
+    for got, want in zip(factor[:3], measured, strict=True):
+        assert got * tint == pytest.approx(want, rel=0.03), "it has to multiply back"
+
+
+def test_a_colour_too_light_to_take_the_headroom_is_held_at_white(tmp_path):
+    """glTF caps a base colour factor at 1, so a near-white wall cannot take the whole
+    headroom and comes out a little under its measurement rather than over. The cap is
+    what bounds the headroom: 1.2 leaves the brightest colour any sheet here measures,
+    #EBE7DC, about a tenth short, against the five-fold error it replaces."""
+    _fake_pbr_set(tmp_path, "plaster", (90, 86, 70))
+    scene = Scene()
+    wall = scene.color_material("wall", "#EBE7DC", texture="plaster", tint=True)
+    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    out = tmp_path / "w.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[wall]
+    assert image == "plaster_tint"
+    assert max(factor[:3]) == 1.0
+    rendered = [c * _tint_mean(tmp_path, "plaster") for c in factor[:3]]
+    for got, want in zip(rendered, hex_to_rgb("#EBE7DC"), strict=True):
+        assert 0.85 * want <= got <= want, f"{got} is not just under {want}"
+
+
+def test_the_ground_still_takes_its_colour_from_the_photograph(tmp_path):
+    """Only a measured colour is defended. A lawn's colour is the lawn photograph's, and
+    a material that does not ask for the tint keeps taking the albedo whole."""
+    _fake_pbr_set(tmp_path, "grass", (60, 90, 40))
+    scene = Scene()
+    lawn = scene.material("grass", (0.33, 0.47, 0.22), texture="grass")
+    scene.mesh("terrain", "grass", lawn).box((0, 0, 0), (4, 4, 0.1))
+    out = tmp_path / "g.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[lawn]
+    assert image == "grass_albedo"
+    assert factor[:3] == [1.0, 1.0, 1.0]

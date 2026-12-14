@@ -51,6 +51,96 @@ AMBIENTCG = {
 }
 ACG_MAPS = {"albedo": ("Color",), "normal": ("NormalGL", "NormalDX"),
             "rough": ("Roughness",), "ao": ("AmbientOcclusion",)}
+# A surface whose colour was measured -- a building wall read off UH's own photograph, a
+# leaf, a painted roof -- has to keep that colour; the stock photo is there for the
+# variation across the surface, not for the colour. Multiplied in whole it does the
+# opposite. `concrete_floor_02` has a linear mean of 0.17, so a wall measured at #EBE7DC
+# rendered at 0.16 instead of 0.83 -- dark olive instead of off-white -- and wore the
+# photo's warm cast as well. A tint map is the same photograph's luminance divided by its
+# own mean, so it multiplies to 1 and only the variation survives.
+#
+# The headroom is what is left for the parts of the photo brighter than its mean, and it
+# has to fit a glTF baseColorFactor, which is capped at 1. The brightest colour any sheet
+# in this project measures is #EBE7DC, 0.831 in linear light, and 0.831 x 1.2 = 0.997.
+# Brighter than 1.2x the mean clips, which on a wall photograph is a fraction of a per
+# cent -- and a near-white wall cannot go brighter than white anyway.
+TINT_HEADROOM = 1.20
+
+
+def _to_linear(srgb) -> np.ndarray:
+    s = np.asarray(srgb, dtype=np.float64) / 255.0
+    return np.where(s <= 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
+
+
+def _to_srgb(linear) -> np.ndarray:
+    v = np.clip(linear, 0.0, 1.0)
+    return np.where(v <= 0.0031308, v * 12.92, 1.055 * v ** (1 / 2.4) - 0.055)
+
+
+def write_tint(out_dir: Path, name: str, albedo: Path,
+               headroom: float = TINT_HEADROOM) -> dict:
+    """Write `<name>_tint.jpg`: the albedo's own luminance, normalised to multiply to 1.
+
+    Stored sRGB-encoded, which is how both a glTF base colour texture and Blender read an
+    image, so a renderer decodes tint/headroom and the material's measured colour, raised
+    by the headroom, carries the rest. Returns what went into it, for the set's record."""
+    from PIL import Image
+
+    rgb = np.asarray(Image.open(albedo).convert("RGB"))
+    y = _to_linear(rgb) @ (0.2126, 0.7152, 0.0722)
+    mean = float(y.mean())
+    if mean <= 0.0:
+        raise ValueError(f"{albedo.name}: the photograph is black, nothing to normalise")
+    t = y / mean
+    img = np.round(_to_srgb(np.clip(t, 0.0, headroom) / headroom) * 255).astype(np.uint8)
+    path = out_dir / f"{name}_tint.jpg"
+    Image.fromarray(img, "L").convert("RGB").save(path, "JPEG", quality=92, optimize=True)
+    return {"file": path.name, "headroom": round(float(headroom), 3),
+            "linear_mean": round(mean, 4), "rel_sd": round(float(t.std()), 4),
+            "clipped": round(float((t > headroom).mean()), 5)}
+
+
+def ensure_tint(photo: dict | None) -> dict | None:
+    """The set's tint map, written from its albedo the first time anything asks for it.
+
+    Sets fetched before tinting existed carry no tint on disk, and re-fetching every
+    material to get one would be silly: building it costs a second and leaves the rest of
+    the cache alone."""
+    if not photo:
+        return None
+    files = photo.get("files") or {}
+    albedo = files.get("albedo")
+    if albedo is None or not Path(albedo).exists():
+        return None
+    out_dir = Path(albedo).parent
+    rec = photo.get("tint")
+    if not (rec and (out_dir / rec["file"]).exists()):
+        rec = write_tint(out_dir, photo["name"], Path(albedo))
+        photo["tint"] = rec
+        meta_path = out_dir / f"{photo['name']}.json"
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta["tint"] = rec
+            meta.setdefault("maps", {})["tint"] = rec["file"]
+            meta_path.write_text(json.dumps(meta, indent=1))
+    photo.setdefault("files", {})["tint"] = out_dir / rec["file"]
+    return rec
+
+
+def tint_in(pbr_dir, name: str) -> dict | None:
+    """Make sure `<name>_tint.jpg` is on disk in a fetched set folder, and say what it is.
+
+    Blender reads the maps straight off disk, so the tint has to exist before the twin
+    build runs rather than being conjured inside the material."""
+    out_dir = Path(pbr_dir)
+    meta_path = out_dir / f"{name}.json"
+    if not meta_path.exists():
+        return None
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    files = {k: out_dir / v for k, v in (meta.get("maps") or {}).items()}
+    if "albedo" not in files or not files["albedo"].exists():
+        return None
+    return ensure_tint({**meta, "files": files})
 
 
 def _api(url: str) -> dict:
@@ -178,6 +268,7 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
                         "licence": "CC0", "authors": ["ambientCG"],
                         "measured_size_m": real_m, "tile_m": tile_m, "maps": maps,
                         "resolution": res, "instead_of_polyhaven": acg["why"]}
+                _add_tint(out_dir, name, meta, maps)
                 meta_path.write_text(json.dumps(meta, indent=1))
                 written[name] = meta
                 progress(f"{name:<14}{', '.join(sorted(maps)):<24} tile {tile_m} m  "
@@ -235,11 +326,21 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
             meta = {"name": name, "polyhaven_id": None, "source": spec.get("source"),
                     "licence": spec.get("licence"), "measured_size_m": None,
                     "tile_m": tile_m, "maps": maps, "resolution": "as committed"}
+        _add_tint(out_dir, name, meta, maps)
         meta_path.write_text(json.dumps(meta, indent=1))
         written[name] = meta
         progress(f"{name:<14}{', '.join(sorted(maps)):<24} tile {tile_m} m  "
                  f"{'<- ' + pid + ' (CC0)' if pid else '<- committed tile'}")
     return written
+
+
+def _add_tint(out_dir: Path, name: str, meta: dict, maps: dict) -> None:  # pragma: no cover
+    """Write the set's tint map and record it, so a surface with a measured colour has one."""
+    if "albedo" not in maps:
+        return
+    rec = write_tint(out_dir, name, out_dir / maps["albedo"])
+    meta["tint"] = rec
+    maps["tint"] = rec["file"]
 
 
 def _write_set(out_dir: Path, name: str, images: dict, tile_m: float, real_m, joints):

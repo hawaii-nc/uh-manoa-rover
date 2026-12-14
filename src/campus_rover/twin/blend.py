@@ -64,6 +64,20 @@ def _image(path):
         return None
 
 
+def _tint_headroom(pbr_dir: str, tex_name: str) -> float:
+    """What the material set left above its tint map's mean. 1.0 when it says nothing."""
+    import json
+
+    path = os.path.join(pbr_dir, f"{tex_name}.json")
+    if not os.path.exists(path):
+        return 1.0
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return float((json.load(fh).get("tint") or {}).get("headroom") or 1.0)
+    except Exception:
+        return 1.0
+
+
 def make_material(name: str, spec: dict, pbr_dir: str | None):
     """One Principled BSDF, with the photographed maps wired in where they exist."""
     mat = bpy.data.materials.new(name)
@@ -92,8 +106,20 @@ def make_material(name: str, spec: dict, pbr_dir: str | None):
     scale = float(spec.get("texture_scale_m") or 2.5)
     tex_name = spec.get("texture")
     album = _image(spec.get("image")) if spec.get("image") else None
+    # A wall colour came off UH's own photograph of the building, so the stock photo is
+    # here for the variation across the surface and nothing else. Its tint map is that
+    # photograph's luminance over its own mean; the colour, raised by the headroom the
+    # map leaves above that mean, carries the rest. Multiplying the whole albedo in, as
+    # this did, put a measured #EBE7DC wall on screen at a fifth of its brightness and
+    # wearing the photograph's warm cast.
+    gain = 1.0
     if album is None and tex_name and pbr_dir:
-        album = _image(os.path.join(pbr_dir, f"{tex_name}_albedo.jpg"))
+        if spec.get("tint"):
+            album = _image(os.path.join(pbr_dir, f"{tex_name}_tint.jpg"))
+            if album is not None:
+                gain = _tint_headroom(pbr_dir, tex_name)
+        if album is None:
+            album = _image(os.path.join(pbr_dir, f"{tex_name}_albedo.jpg"))
 
     if album is not None:
         img = nt.nodes.new("ShaderNodeTexImage")
@@ -106,7 +132,7 @@ def make_material(name: str, spec: dict, pbr_dir: str | None):
             mix.data_type = "RGBA"
             mix.blend_type = "MULTIPLY"
             mix.inputs["Factor"].default_value = 1.0
-            mix.inputs[6].default_value = base
+            mix.inputs[6].default_value = (*(min(c * gain, 1.0) for c in base[:3]), base[3])
             nt.links.new(img.outputs["Color"], mix.inputs[7])
             nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
         if tex_name and pbr_dir and not spec.get("image"):
