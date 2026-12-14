@@ -567,7 +567,7 @@ def test_the_page_reads_grade_from_the_planner_s_own_ground(demo, tmp_path):
     assert files["grade.png"].exists()
     data = json.loads(files["data.json"].read_text())
     assert data["grade"]["file"] == "grade.png"
-    assert set(data["grade"]) == {"file", "x0", "y0", "res", "max", "w", "h"}
+    assert set(data["grade"]) == {"file", "x0", "y0", "res", "max", "w", "h", "from"}
 
 
 def test_a_host_that_cannot_serve_binaries_gets_the_grade_inline(demo, tmp_path):
@@ -581,3 +581,42 @@ def test_a_host_that_cannot_serve_binaries_gets_the_grade_inline(demo, tmp_path)
     assert "grade.png" not in files
     data = json.loads(files["data.json"].read_text())
     assert data["grade"]["file"].startswith("data:image/png;base64,")
+
+
+def test_the_grade_comes_straight_off_the_planner_s_raster_when_it_lines_up(demo, tmp_path):
+    """Grading the field again here is not quite grading it there: the planner masks every
+    footprint the campus model holds, this only knows the ones the world drew, and near a
+    wall that is a real difference -- at UH the rebuilt field was off the planner's own plane
+    by 0.012 on average and 0.237 at the 99th percentile, along the walls. So when the saved
+    raster lines up with the world, its `slope` plane is the one that gets baked."""
+    import numpy as np
+    from PIL import Image
+
+    from campus_rover.explorer import GRADE_MAX, bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    rows = int(round((bbox[3] - bbox[1]) / 0.5)), int(round((bbox[2] - bbox[0]) / 0.5))
+    # a plane the mesh cannot possibly agree with, so there is no mistaking which was used
+    slope = np.full((rows[0], rows[1]), 0.6)
+    grid = {"slope": slope, "x0": bbox[0], "y0": bbox[1], "res": 0.5}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"] == "the planner's own raster"
+    got = np.asarray(Image.open(tmp_path / "g.png")).astype(float) / 255.0 * GRADE_MAX
+    assert abs(got.mean() - 0.6) <= GRADE_MAX / 255.0
+
+
+def test_a_raster_that_does_not_line_up_is_refused_and_says_so(demo, tmp_path):
+    """A stale raster of another corner or another cell size would put the grade field
+    metres away from the ground it grades. It is not used, and the header says why, so a
+    build that silently fell back can be told from one that matched."""
+    import numpy as np
+
+    from campus_rover.explorer import bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    grid = {"slope": np.zeros((4, 4)), "x0": bbox[0] + 25.0, "y0": bbox[1], "res": 0.5}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"].startswith("rebuilt:") and "not" in head["from"]
+    assert (head["w"], head["h"]) != (4, 4)

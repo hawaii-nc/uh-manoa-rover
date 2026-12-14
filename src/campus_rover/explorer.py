@@ -85,16 +85,23 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
 GRADE_MAX = 1.0
 
 
-def bake_grade(world: World, out_path: Path, res: float = 0.5) -> dict:
+def bake_grade(world: World, out_path: Path, res: float = 0.5, grid: dict | None = None) -> dict:
     """Write the planner's own grade field as an image the page can sample.
 
     The label pass used to work grade out from the surface mesh's world normal, which
     carries every bump of the triangle it came from and knows nothing of the 1.5 m of
     unreliable lidar beside a building wall or the 1.0 m smoothing. The raster the planner
     reads knows both. They disagreed on 6.2 % of the ground over a 1,081-frame set, almost
-    all of it walkway. This bakes `traversal.ground_grade` -- the very function the raster
-    uses -- into a texture, so the two agree by construction and the only disagreement left
-    is about what is standing on the ground, not how steep it is.
+    all of it walkway.
+
+    `grid` is the planner's saved raster (`traversal.load_grid`), and when its corner and
+    cell size line up with this world it is the one used: its `slope` plane *is* what the
+    planner read, so the page and the planner cannot differ at all. Without it the field is
+    worked out again from `traversal.ground_grade`, the same function, but not from the same
+    building outlines -- the planner masks every footprint the campus model holds and this
+    only knows the ones the world drew, which near a wall is a real difference: baking it
+    afresh left a mean grade error of 0.012 against the planner's own plane, 0.237 at the
+    99th percentile, concentrated along the walls. `from` in the header says which happened.
 
     Returns the header the page needs to sample it: the south-west corner, the metres per
     pixel, and the grade a full byte stands for. Row 0 of the image is the *north* edge,
@@ -107,19 +114,31 @@ def bake_grade(world: World, out_path: Path, res: float = 0.5) -> dict:
     from .traversal import ground_grade
 
     bbox = world.report["bbox"]
-    rings = [b["ring"] for b in world.report["buildings"] if b.get("ring")]
-    polys = [Polygon(r) for r in rings if len(r) >= 4]
-    grade = ground_grade(world.rasters, bbox, polys, res)
+    grade, source = None, "rebuilt from the world's own outlines"
+    if grid is not None:
+        lines_up = (abs(grid["x0"] - bbox[0]) < 1e-6 and abs(grid["y0"] - bbox[1]) < 1e-6
+                    and abs(grid["res"] - res) < 1e-9)
+        if lines_up:
+            grade, source = np.asarray(grid["slope"], dtype=float), "the planner's own raster"
+        else:
+            source = ("rebuilt: the planner's raster covers "
+                      f"({grid['x0']:.1f}, {grid['y0']:.1f}) at {grid['res']} m, not "
+                      f"({bbox[0]:.1f}, {bbox[1]:.1f}) at {res} m")
+    if grade is None:
+        rings = [b["ring"] for b in world.report["buildings"] if b.get("ring")]
+        polys = [Polygon(r) for r in rings if len(r) >= 4]
+        grade = ground_grade(world.rasters, bbox, polys, res)
     px = np.clip(grade / GRADE_MAX, 0.0, 1.0) * 255.0
     Image.fromarray(np.flipud(px).round().astype(np.uint8), "L").save(out_path)
     return {"file": out_path.name, "x0": round(bbox[0], 2), "y0": round(bbox[1], 2),
-            "res": res, "max": GRADE_MAX, "w": grade.shape[1], "h": grade.shape[0]}
+            "res": res, "max": GRADE_MAX, "w": grade.shape[1], "h": grade.shape[0],
+            "from": source}
 
 
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_file_mb: float = 20, hosted: bool = False,
                    assets: Path | None = None, texture_px: int = 1024,
-                   wall_texture: bool = True) -> dict:
+                   wall_texture: bool = True, grade_grid: dict | None = None) -> dict:
     """Write the explorer bundle for a built (ideally `lite`) world. Returns the files.
     A file over `max_file_mb` (the page host's limit is 20 MiB) is an error. `hosted` stores
     the 3D files as base64 text chunks, for hosts that cannot serve binary files.
@@ -152,9 +171,9 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_texture_px=texture_px)
         files[agents_file] = out_dir / agents_file
 
-    progress("baking the planner's grade for the label pass")
     files["grade.png"] = out_dir / "grade.png"
-    grade = bake_grade(world, files["grade.png"])
+    grade = bake_grade(world, files["grade.png"], grid=grade_grid)
+    progress(f"grade for the label pass: {grade['from']}")
 
     progress("collecting the network, routes and checks")
     data = collect(site, world)

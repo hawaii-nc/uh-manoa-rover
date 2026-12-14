@@ -1002,6 +1002,7 @@ def cmd_build_explorer(args) -> int:
 
     from .agents import Scenario
     from .explorer import build_explorer
+    from .traversal import load_grid
     from .world import WorldConfig, build_world
 
     site = load_site(args.site, args.sites_dir)
@@ -1015,7 +1016,15 @@ def cmd_build_explorer(args) -> int:
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
                         lite=True, focus_m=args.focus)
+    # The planner's own slope plane, so the page's grade and the planner's cannot differ.
+    # Rebuilding it here would use only the buildings the world drew, not every footprint.
+    npz = site.root / "cache" / "traversability.npz"
+    grade_grid = load_grid(npz) if npz.exists() else None
+    if grade_grid is None:
+        print("  no traversability.npz: the grade is rebuilt from the world's own outlines,"
+              " which differs near a wall -- run build-traversal for an exact match")
     files = build_explorer(site, world, Path(args.out), progress=lambda m: print(f"  {m}..."),
+                           grade_grid=grade_grid,
                            max_file_mb=args.max_file_mb or (64 if args.hosted else 20),
                            hosted=args.hosted, assets=assets, texture_px=args.texture_px,
                            wall_texture=not args.plain_walls)

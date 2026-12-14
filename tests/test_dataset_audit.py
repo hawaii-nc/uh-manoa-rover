@@ -327,7 +327,7 @@ def test_a_canopy_pixel_is_overhead_and_a_trunk_pixel_is_blocked(tmp_path):
 
 
 def _flat_set(tmp_path, raster_level, h=1.0, n=120, raster_cls=None,
-              names=("unknown",)):
+              names=("unknown",), camera_level=None, camera_cls=None):
     """A frame looking north over flat ground, with a depth pass worked out by hand.
 
     The camera is at the origin of a 1 m grid, yaw 0 (viewer forward -z, site north), pitch 0.
@@ -351,9 +351,16 @@ def _flat_set(tmp_path, raster_level, h=1.0, n=120, raster_cls=None,
     dz[below] = h * fy / (ys[below] - cy)
     depth = np.clip(dz * 1000.0, 0, 65000).astype(np.uint16)
     north = np.where(below, dz, 0.0)                      # metres north of the camera
-    trav = np.where(below, np.where(north < 10.0, 2, 0), 3).astype(np.uint8)
+    drawn = camera_level(north) if camera_level else np.where(north < 10.0, 2, 0)
+    trav = np.where(below, drawn, 3).astype(np.uint8)
     Image.fromarray(depth).save(root / "frames" / "00000_depth.png")
     Image.fromarray(trav).save(root / "frames" / "00000_trav.png")
+    if camera_cls is not None:
+        ids, sem_names = camera_cls
+        Image.fromarray(np.where(below, ids(north), 0).astype(np.uint8)).save(
+            root / "frames" / "00000_sem.png")
+        (root / "classes.json").write_text(json.dumps(
+            {"sem": {str(i): n for i, n in enumerate(sem_names)}}))
     (root / "dataset.json").write_text(json.dumps(
         {"intrinsics": {"fx": fx, "fy": fy, "cx": cx, "cy": cy}}))
     (root / "metadata.jsonl").write_text(json.dumps(
@@ -437,3 +444,68 @@ def test_a_disagreement_names_the_land_cover_the_raster_has_under_it():
     assert agree and all(p["land_cover"] == [] for p in agree)
     assert "on walkway" in report({"frames": 1, "checked": 1, "splits": {}, "problems": [],
                                   "vs_raster": out})
+
+
+def test_a_disagreement_at_a_cell_boundary_is_told_from_a_real_conflict(tmp_path):
+    """A 0.5 m cell holding a 0.2 m curb is blocked for the planner and mostly pavement in
+    the picture: a pixel a few centimetres over the line is the grid, not the two models
+    differing. So each disagreement says how much of it touches a cell the camera's own
+    answer would have been right about -- nearly all of it means resolution, little of it
+    means something is actually wrong."""
+    from campus_rover.dataset_audit import compare_raster
+
+    def blocked_at(lo, hi):
+        return lambda y: 0 if lo <= y < hi else 2
+
+    def row(res, raster, camera):
+        for p in res["pairs"]:
+            if p["raster"] == raster and p["camera"] == camera:
+                return p
+        raise AssertionError(f"no {raster} -> {camera} pair in {res['pairs']}")
+
+    # one cell of blocked in a field of traversable: every pixel of it is against the edge
+    thin = compare_raster(*_flat_set(tmp_path / "thin", blocked_at(4.0, 4.5)))
+    assert row(thin, "blocked", "traversable")["edge"] == 1.0
+
+    # six metres of it: the middle is nowhere near a cell the camera agrees with
+    wide = compare_raster(*_flat_set(tmp_path / "wide", blocked_at(2.0, 8.0)))
+    assert row(wide, "blocked", "traversable")["edge"] < 0.5
+
+    # and agreement itself is not given an edge share: there is nothing to explain
+    assert all(p["edge"] is None for p in wide["pairs"] if p["raster"] == p["camera"])
+    # nor is an answer the raster cannot give: no cell of it is `dynamic`, so there is no
+    # edge of one to be near, and 0 % would read as a conflict that is not there
+    crowd = compare_raster(*_flat_set(tmp_path / "crowd", blocked_at(2.0, 8.0),
+                                      camera_level=lambda north: np.where(north < 5.0, 3, 2)))
+    assert row(crowd, "blocked", "dynamic")["edge"] is None
+    assert row(crowd, "blocked", "traversable")["edge"] is not None
+
+
+def test_a_disagreement_also_names_what_the_camera_drew_there(tmp_path):
+    """Half a row is what the raster has under it; the other half is what the camera drew.
+    "the raster has a building, the camera drew walkway" is a footprint laid over a surveyed
+    path; "the raster has a building, the camera drew a building slab" is the same ground
+    called by two names. Without both, a row says a fix is needed but not which."""
+    from campus_rover.dataset_audit import compare_raster
+
+    res = compare_raster(*_flat_set(
+        tmp_path,
+        lambda y: 0 if y < 5.0 else 2,                       # the raster blocks the near half
+        camera_level=lambda north: np.full(north.shape, 2),  # the camera calls it all open
+        camera_cls=(lambda north: np.where(north < 5.0, 1, 2), ("sky", "walkway", "grass"))))
+    row = next(p for p in res["pairs"]
+               if p["raster"] == "blocked" and p["camera"] == "traversable")
+    assert [c["cls"] for c in row["drawn"]] == ["walkway"]
+    assert row["drawn"][0]["share"] == 1.0
+    # and the agreeing half is not given one: there is nothing to explain
+    same = next(p for p in res["pairs"] if p["raster"] == p["camera"])
+    assert same["drawn"] == []
+
+
+def test_a_set_with_no_class_pass_simply_has_nothing_to_say_about_it(tmp_path):
+    """An older set, or one whose class pass failed, still gets the rest of the audit."""
+    from campus_rover.dataset_audit import compare_raster
+
+    res = compare_raster(*_flat_set(tmp_path, lambda y: 0 if y < 5.0 else 2))
+    assert res["ground_px"] > 0
+    assert all(p["drawn"] == [] for p in res["pairs"])

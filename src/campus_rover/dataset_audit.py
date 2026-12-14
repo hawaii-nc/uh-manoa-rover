@@ -280,16 +280,33 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
     round every trunk and prop, which in a photograph is still visible pavement beside the
     trunk, and a curb or a low wall is a mesh edge rather than a whole cell. What matters is
     the shape of the disagreement, so the result is the whole matrix, not one number.
+
+    Each disagreement also carries `edge`: the share of its pixels whose raster cell touches
+    a cell the camera's own answer would have been right about. A 0.5 m cell holding a 0.2 m
+    curb is blocked for the planner and mostly pavement in the picture, and a pixel a few
+    centimetres over the line is not the two disagreeing -- it is the grid. A disagreement
+    that is nearly all edge is the resolution; one that is not is a real conflict.
+
+    `land_cover` is what the raster has under the disagreement and `drawn` is what the camera
+    drew there. Both are needed to read a row: "the raster has a building, the camera drew
+    walkway" is a footprint over a surveyed path, while "the raster has a building, the camera
+    drew a building slab" is the same ground called by two different names.
     """
     import math
 
     from PIL import Image
+    from scipy import ndimage
 
     from .traversal import UNKNOWN_CODE, load_grid
 
     grid = load_grid(grid_path)
     lvl, res, gx0, gy0 = grid["level"], grid["res"], grid["x0"], grid["y0"]
     cls, names = grid["cls"], grid["names"]
+    # One cell out, in any direction, for each level the camera can answer with.
+    touches = {int(v): ndimage.binary_dilation(lvl == v, np.ones((3, 3), bool))
+               for v in np.unique(lvl)}
+    sem_names = (json.loads((root / "classes.json").read_text()).get("sem") or {}) \
+        if (root / "classes.json").exists() else {}
     cam = json.loads((root / "dataset.json").read_text())["intrinsics"]
     fx, fy, cx, cy = cam["fx"], cam["fy"], cam["cx"], cam["cy"]
     rows = {r["id"]: r for r in (json.loads(line) for line in
@@ -304,6 +321,11 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
     # ground is "raster traversable, camera conditional" says a fix is needed; knowing it is
     # almost all one land-cover class says which fix.
     behind: Counter = Counter()
+    # Of each disagreement, how much sits one cell from ground the camera would have been
+    # right about: the grid's own resolution rather than the two models differing.
+    edging: Counter = Counter()
+    # And what the camera actually drew there, the other half of reading a row.
+    drawn: Counter = Counter()
     checked = 0
     for fid in ids:
         f_depth = root / "frames" / f"{fid}_depth.png"
@@ -314,6 +336,10 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         trav = np.asarray(Image.open(f_trav))
         if depth.shape != trav.shape:
             continue
+        f_sem = root / "frames" / f"{fid}_sem.png"
+        sem = np.asarray(Image.open(f_sem)) if f_sem.exists() else None
+        if sem is not None and sem.shape != depth.shape:
+            sem = None
         r = rows[fid]
         yaw, pitch = math.radians(r["yaw_deg"]), math.radians(r["pitch_deg"])
         h, w = depth.shape
@@ -339,9 +365,18 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         on = (rr >= 0) & (rr < lvl.shape[0]) & (cc >= 0) & (cc < lvl.shape[1])
         if not on.any():
             continue
-        a, b = lvl[rr[on], cc[on]].tolist(), trav[near][on].tolist()
+        ar, ac = rr[on], cc[on]
+        a, b = lvl[ar, ac].tolist(), trav[near][on].tolist()
         pairs.update(zip(a, b, strict=True))
-        behind.update(zip(a, b, cls[rr[on], cc[on]].tolist(), strict=True))
+        behind.update(zip(a, b, cls[ar, ac].tolist(), strict=True))
+        at_edge = np.zeros(ar.shape, bool)
+        for v, mask in touches.items():
+            where = np.asarray(b) == v
+            if where.any():
+                at_edge[where] = mask[ar[where], ac[where]]
+        edging.update(zip(a, b, at_edge.tolist(), strict=True))
+        if sem is not None:
+            drawn.update(zip(a, b, sem[near][on].tolist(), strict=True))
         checked += 1
     # A cell the raster has no land-cover polygon for is not the camera being wrong: the
     # raster has nothing to say there. It is reported on its own rather than counted as a
@@ -356,12 +391,30 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
         return [{"cls": names[c] if 0 <= c < len(names) else str(c),
                  "share": round(k / n, 3)} for c, k in got.most_common(3) if k / n >= 0.05]
 
+    def edge_share(a: int, b: int, n: int) -> float | None:
+        """How much of this disagreement is a cell boundary rather than a real conflict.
+
+        `None` when the camera's answer is not one the raster can give -- a person or a car
+        is `dynamic` and no cell of the raster is, so there is no edge to be near.
+        """
+        if not n or b not in touches:
+            return None
+        return round(edging.get((a, b, True), 0) / n, 3)
+
+    def camera_drew(a: int, b: int, n: int) -> list:
+        """The classes the camera drew over one cell of the matrix, biggest first."""
+        got = Counter({c: k for (ra, rb, c), k in drawn.items() if ra == a and rb == b})
+        return [{"cls": sem_names.get(str(c), str(c)), "share": round(k / n, 3)}
+                for c, k in got.most_common(3) if k / n >= 0.05]
+
     return {"frames": checked, "ground_px": total, "no_raster_px": blank,
             "agree": round(same / total, 4) if total else 0.0,
             "pairs": [{"raster": LEVEL_NAMES.get(a, str(a)),
                        "camera": LEVEL_NAMES.get(b, str(b)), "px": n,
                        "share": round(n / total, 4),
-                       "land_cover": land_cover(a, b, n) if a != b else []}
+                       "land_cover": land_cover(a, b, n) if a != b else [],
+                       "drawn": camera_drew(a, b, n) if a != b else [],
+                       "edge": edge_share(a, b, n) if a != b else None}
                       for (a, b), n in known.most_common(12)] if total else []}
 
 
@@ -402,8 +455,12 @@ def report(result: dict) -> str:
         for p in vs["pairs"]:
             mark = " " if p["raster"] == p["camera"] else "!"
             where = ", ".join(f"{c['cls']} {c['share']:.0%}" for c in p.get("land_cover") or [])
+            drew = ", ".join(f"{c['cls']} {c['share']:.0%}" for c in p.get("drawn") or [])
+            edge = ("" if p.get("edge") is None
+                    else f"   {p['edge']:.0%} on a cell edge")
             out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "
-                       f"{p['share']:6.1%}" + (f"   on {where}" if where else ""))
+                       f"{p['share']:6.1%}" + (f"   on {where}" if where else "")
+                       + (f"   drew {drew}" if drew else "") + edge)
     problems = result["problems"]
     if not problems:
         out.append("\nevery check passed")

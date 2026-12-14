@@ -257,6 +257,18 @@ land cover, 6.2 % of all ground between them. A mesh normal carries every bump o
 triangle it came from and knows nothing of the margin beside a wall or the smoothing. A
 bundle built before `grade.png` still falls back to it.
 
+Baking the image closed most of that: a 180-frame set drawn from the baked bundle agrees with
+the raster on 89.2 % of ground pixels against 85.0 % before, and the two walkway rows fell from
+4.0 % and 2.2 % to 1.4 % and 2.0 %. What was left was the same function run on different
+outlines. `build-traversal` masks every footprint the campus model holds; `bake_grade` only
+knew the ones the world drew, which near a wall is a real difference -- the baked field was off
+the planner's own plane by 0.012 on average and 0.237 at the 99th percentile, and 3.0 % of
+walkway cells landed in a different slope band because of it, which is about the size of what
+the audit still showed. So `build-explorer` now loads `cache/traversability.npz` and bakes the
+planner's `slope` plane itself when its corner and cell size line up with the world; the
+header's `from` says which happened, and without the raster the build says out loud that it
+rebuilt the field.
+
 `gradeAt` in the page is deliberately left as a third reading: a 2 m finite difference
 raycast against the drawn geometry. It answers "what would a wheel meet here, in this
 model", which is the question the walking camera's 12 cm step limit asks, not the question

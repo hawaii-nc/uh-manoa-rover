@@ -201,6 +201,22 @@ causes -- the label pass ignoring the slope rule (6.6 %) and building footprints
 surveyed walkway (20.2 % once the set covered the whole network). Both are fixed above; re-run it
 after any change to either side.
 
+Each `!` row carries three readings, and all three are needed to act on one:
+
+- **on** -- the land cover the raster holds under the disagreement. "on walkway 98 %" says the
+  planner is grading a path, not a kerb.
+- **drew** -- what the camera's own class pass drew there. "the raster has a building, the camera
+  drew walkway" is a footprint over a surveyed path; "the camera drew a building slab" is the same
+  ground called by two names, which is a different fix.
+- **on a cell edge** -- the share whose raster cell touches a cell the camera's own answer would
+  have been right about. The raster is a 0.5 m grid: a cell holding a 0.2 m kerb is blocked for
+  the planner and mostly pavement in the picture, and a pixel a few centimetres over the line is
+  the grid rather than the two models differing. Blank where the camera's answer is not one a cell
+  can give -- a person is `dynamic` and no cell is, so there is no edge of one to be near.
+
+A row that is nearly all edge is resolution and will not come down without a finer raster. On the
+180-frame set that measured 89.2 % agreement, every remaining row read 71-93 % on a cell edge.
+
 ## What to trust
 
 - Labels are exact for the **model**. The model has known doubts, all listed in the explorer: the crossing of
