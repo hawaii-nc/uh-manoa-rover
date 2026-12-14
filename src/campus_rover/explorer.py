@@ -153,7 +153,10 @@ def collect(site, world: World) -> dict:
     piece_of = {n: i for i, comp in enumerate(pieces) for n in comp}
     why: list[str] = []
     edges = []
-    solid = _solid_footprints(report["buildings"])
+    # Who answers "does this run under a building": the network, if it recorded an answer
+    # (`build-walknet`), otherwise the footprints and the lidar here. See `_runs_under_solid`.
+    solid = (None if any(d.get("passage") for _, _, d in g.edges(data=True))
+             else _solid_footprints(report["buildings"]))
     for u, v, d in g.edges(data=True):
         a, b = planner.graph.xy(u), planner.graph.xy(v)
         flags = (FLAG_GAP if d.get("gap") else 0) | (FLAG_CLOSED if d["closed"] else 0)
@@ -168,7 +171,7 @@ def collect(site, world: World) -> dict:
             reason = reason.split(" (")[0]          # "too steep"; the grade is its own column
             if reason not in why:
                 why.append(reason)
-        if _under_solid(solid, world.rasters, a, b):
+        if _runs_under_solid(d, solid, world.rasters, a, b):
             flags |= FLAG_UNDER_SOLID
         lift = 0.25
         edges.append([*frame.at(*a, lift=lift), *frame.at(*b, lift=lift),
@@ -521,6 +524,22 @@ def _under_solid(index, rasters, a, b, step: float = 0.5) -> bool:
     from .walknet import passage_under
 
     return passage_under(index, rasters, a, b, step)[0] is not None
+
+
+def _runs_under_solid(d: dict, solid, rasters, a, b) -> bool:
+    """Does this stretch run under a building the model draws with no way through?
+
+    `build-walknet` already asked, and wrote the answer onto the edge, so read that: the
+    network and this map draw their footprints from different places, and a map that
+    disagrees with the planner about which stretch goes through a building is worse than no
+    map. `solid` is `None` when the network answered; an older network carries no such field,
+    and then the question is put to the footprints and the lidar here instead. Either way
+    `open` -- a photograph of a breezeway -- is not "solid": the camera standing in it is a
+    real picture of a real place, which is why `_solid_footprints` leaves those buildings out.
+    """
+    if solid is None:
+        return d.get("passage") in ("enclosed", "unknown")
+    return _under_solid(solid, rasters, a, b)
 
 
 def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):

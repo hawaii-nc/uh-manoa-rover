@@ -491,3 +491,43 @@ def test_a_neighbours_building_is_not_a_question_for_the_owner():
     # a building UH's map does name, with no slab share recorded, is still a question
     _, named = _buildings({"buildings": [dict(row, campus=True)]}, frame, None)
     assert [c["cat"] for c in named] == ["unverified"]
+
+
+def test_the_map_takes_the_network_s_word_for_what_runs_under_a_building():
+    """`build-walknet` already walked every edge against the footprints and the lidar and
+    wrote the answer onto it. The map must read that rather than ask again from the world
+    report: the two draw their footprints from different places, and a map that disagrees
+    with the planner about which stretch goes through a building is worse than no map."""
+    from campus_rover.explorer import _runs_under_solid
+
+    def boom(*a, **k):                       # the geometric fallback must not be reached
+        raise AssertionError("asked again instead of reading the network's answer")
+
+    # `solid is None` is how `collect` says "the network answered".
+    assert _runs_under_solid({"passage": "enclosed"}, None, boom, (0, 0), (1, 0)) is True
+    assert _runs_under_solid({"passage": "unknown"}, None, boom, (0, 0), (1, 0)) is True
+    # A photograph of a breezeway: the rover drives through, the camera sees a real place.
+    assert _runs_under_solid({"passage": "open"}, None, boom, (0, 0), (1, 0)) is False
+    # Open air. Most edges are this.
+    assert _runs_under_solid({}, None, boom, (0, 0), (1, 0)) is False
+
+
+def test_an_older_network_with_no_answer_is_measured_here_instead():
+    """A network built before `passage` existed carries no field at all. Falling back to
+    "open air" would quietly let the dataset put a camera inside a building, so the
+    footprints and the lidar are asked here instead."""
+    import numpy as np
+
+    from campus_rover.explorer import _runs_under_solid, _solid_footprints
+    from campus_rover.lidar import Rasters
+
+    ring = [[0, 0], [40, 0], [40, 20], [0, 20], [0, 0]]
+    solid = _solid_footprints([{"id": "cch_1", "name": "WALLED", "ring": ring, "style": {}}])
+    n, res = 200, 0.5
+    nan = np.full((n, n), np.nan)
+    rasters = Rasters(0.0, 0.0, res, np.zeros((n, n)), np.full((n, n), 9.0), nan.copy(),
+                      np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+
+    # No `passage` key anywhere, so `collect` hands over an index and the geometry decides.
+    assert _runs_under_solid({}, solid, rasters, (5.0, 10.0), (35.0, 10.0)) is True
+    assert _runs_under_solid({}, solid, rasters, (5.0, 60.0), (35.0, 60.0)) is False
