@@ -347,6 +347,32 @@ open, 1,690 -> 1,137 m enclosed, `unknown` unchanged at 702 m) and 2,776 m2 into
 surface. `Style.ground_passage` is the rule, in one place; the explorer reads the sheet as a plain
 dict and a test compares the two copies over every combination so they cannot drift.
 
+**What a plan cannot be made to say: the piloti ground floor.** The twin can stand a building's
+ground storey on columns (`facade.open_ground_from_non`): it takes the plan's ground-floor NON
+fill, keeps the parts that reach an outside wall, and opens them. Until this was written,
+`evidence` turned that on by writing a key named `open_ground`, which the facade never reads, so
+it had never once taken effect outside the one twin sheet that sets it by hand. Writing the right
+key and gating it on `walkway_under: open` was tried and built: the Art Building opened 1,361 m2
+(36 % of its ground plate) and looked exactly like photo 1049_02, and Bachman Hall opened 914 m2
+-- 45 % of its plate, the whole corridor ring around its court -- against its own photograph
+(1107_01), which says the corridors are enclosed and the open part is a portico on one face. A
+plan draws rooms, not open air; only `corridors: open` makes its NON fill outdoors, and these
+buildings' corridors are enclosed. So the gating was backed out, `evidence` now writes no key for
+it at all, and the switch stays where a twin sheet sets it against geometry someone has looked at.
+What survived is the measurement: `_open_ground` records `open_ground_m2` and `open_ground_share`
+in the spec, which is what caught Bachman.
+
+**Still open: the raster hands the ground back and the model still builds over it.** The massing
+raises a solid prism wherever the lidar finds something standing, so where UH's survey draws
+walking surface under a building -- the 20,857 m2 above -- the planner says traversable and the
+camera sees a wall. `check-dataset --against` measures it: of the 2.1 % of ground pixels the
+raster calls traversable and the camera calls blocked, all on walkway land cover, the camera drew
+a building over 31 %, a curb over 30 % and a planter over 12 %, and 30 % of the row is more than
+one cell from any blocked cell, so it is not the grid. This predates `walkway_under` and applies
+to every `corridors: open` building too. The fix is not the plan's NON fill but UH's own survey:
+the opening's extent is the surveyed walking surface inside the footprint, which the raster
+already computes. Nobody has built that yet.
+
 **A crossing that never joined the network is not a crossing.** `build-walknet` used to report
 one number for this -- "203 not on the network" -- which hid the only part of it that matters.
 Broken out by evidence tier, 23 of UH's 36 `marked` crossings and 17 of its 54 `supported` ones

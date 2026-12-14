@@ -612,6 +612,12 @@ def plan_building(levels: dict, storeys: dict, footprint, non, doors, cfg: dict,
         if ground and f.get("open_ground_from_non") and level_non is not None \
                 and not level_non.is_empty:
             solid, columns = _open_ground(plate, level_non, f)
+            # What a photograph bought: the share of the ground storey now standing on
+            # columns. A reading that opens nearly the whole plate, or none of it, is one to
+            # look at, so the number is in the report rather than only in the geometry.
+            spec.notes["open_ground_m2"] = round(plate.area - solid.area, 1)
+            spec.notes["open_ground_share"] = (round(1 - solid.area / plate.area, 3)
+                                               if plate.area else 0.0)
             for c in columns:
                 spec.prism(COLUMN, materials[COLUMN], c, base, z_top)
             # the underside of the floor above, over the part left open

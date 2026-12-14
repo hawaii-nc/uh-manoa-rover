@@ -31,7 +31,6 @@ _NUMBER = re.compile(r"/(?:PDF/|building_images/)([0-9]{4}[A-Z0-9]*?)(?:_[0-9]+)
                      re.IGNORECASE)
 
 # What a sheet's own vocabulary means for the twin's geometry.
-OPEN_GROUND = {"arcade"}            # ground floor on columns, not walled
 CORRIDORS = {"open", "enclosed"}    # the only two answers that count as evidence
 # The sun shading the twin can build. `lanai` is deliberately not here: where a lanai
 # is the building's own open walkway the gallery is read off the plan's NON fill
@@ -101,8 +100,18 @@ def read_sheet(sheet: dict) -> dict:
     if sheet.get("windows") == "none":
         # A sheet that says the walls carry no windows: do not cut any.
         out.setdefault("facade", {})["blank"] = True
-    if sheet.get("ground_floor") in OPEN_GROUND:
-        out.setdefault("facade", {})["open_ground"] = True
+    # Nothing here turns on `facade.open_ground_from_non`, the twin's piloti ground floor,
+    # and that is deliberate. It opens the plan's ground-floor NON areas that reach an
+    # outside wall, so it is only sound where that NON fill really is open air -- which is
+    # what `corridors: open` says and what a sheet saying `ground_floor: arcade` or
+    # `walkway_under: open` does not. Both were tried, gated on `walkway_under: open` and
+    # built: Bachman Hall opened 914 m2, 45 % of its ground plate, hollowing out the
+    # corridor ring around its court, when its own photograph (1107_01) says the corridors
+    # are enclosed and the open part is a portico on one face. The Art Building's 1,361 m2
+    # looked right and could not be told from the same mistake. A plan draws rooms, not
+    # open air. The switch stays where a twin sheet sets it by hand, against geometry
+    # someone has looked at. (Until this was written, `evidence` set a key named
+    # `open_ground`, which the facade never reads, so none of this ever took effect.)
     if sheet.get("shading") in SHADING:
         # Eyebrows and fins stand out from the wall and throw the shadow the camera
         # sees. Only the two the twin can build are passed on: a `lanai` is already

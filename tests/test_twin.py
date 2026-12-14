@@ -1336,3 +1336,42 @@ def test_a_status_written_before_the_flags_still_reads(tmp_path):
 
     _twin_model(tmp_path, "9006", status="PASS")
     assert sorted(built(tmp_path)) == ["9006"]
+
+
+def test_a_sheet_cannot_open_a_plan_s_ground_floor_to_the_air(tmp_path):
+    """The twin's piloti ground floor opens the plan's ground-floor NON areas that reach an
+    outside wall. That is only sound where the NON fill really is open air, which is what
+    `corridors: open` says; `ground_floor: arcade` is a facade reading and `walkway_under`
+    is about the ground UH surveyed, and neither makes a plan's corridor outdoors. Gated on
+    `walkway_under` and built, Bachman Hall opened 45 % of its ground plate -- the corridor
+    ring round its court -- against its own photograph saying the corridors are enclosed. So
+    no sheet turns it on, and `evidence` writes no key for it at all; it had been writing one
+    named `open_ground`, which the facade never reads.
+    """
+    import yaml
+
+    from campus_rover.twin.config import DEFAULTS, load
+    from campus_rover.twin.evidence import overlay
+
+    sheets = tmp_path / "buildings"
+    sheets.mkdir()
+
+    def sheet(name, number, **extra):
+        (sheets / f"{name}.yaml").write_text(yaml.safe_dump(dict(
+            {"id": name, "name": name,
+             "sources": [f"https://manoa.hawaii.edu/planning/Public/PDF/{number}.pdf"]},
+            **extra)))
+
+    sheet("piers", "2001", walkway_under="open", ground_floor="arcade")
+    sheet("colonnade", "2002", ground_floor="arcade")
+    sheet("open_corridors", "2003", corridors="open")
+
+    for number in ("2001", "2002", "2003"):
+        facade = (overlay(number, sheets).get("facade") or {})
+        assert "open_ground" not in facade, "the key the facade never reads is gone"
+        assert "open_ground_from_non" not in facade, "no sheet turns the piloti floor on"
+        assert load(number, None, buildings=sheets)["facade"]["open_ground_from_non"] \
+            == DEFAULTS["facade"]["open_ground_from_non"] is False
+    # the gallery above, which the plan's NON *can* answer, still comes off the photograph
+    assert load("2003", None, buildings=sheets)["facade"]["gallery"] is True
+    assert load("2002", None, buildings=sheets)["facade"]["gallery"] is False
