@@ -213,6 +213,13 @@ Each `!` row carries three readings, and all three are needed to act on one:
   for the planner and mostly pavement in the picture, and a pixel a few centimetres over the line
   is the grid rather than the two models differing. Blank where the camera's answer is not one a
   cell can give -- a person is `dynamic` and no cell is, so there is no edge of one to be near.
+- **surveyed walkway inside a footprint** -- the share sitting on a cell a building footprint
+  would have blocked and the evidence handed back: the lidar finds nothing standing there, or the
+  building's photograph says its ground floor is open. The raster hands back every cell UH
+  surveyed as walking surface under the footprint, which is the survey; the 3D world opens a
+  photographed-open ground floor only one structural bay in from the walls a photograph read,
+  which is a named assumption (`docs/WORLD.md`). So a wall drawn where the raster has walkway is
+  usually that assumption, and this says how much of the row it is.
 - **where a thin barrier clips the cell** -- the share sitting on a cell the raster blocks because
   a barrier narrower than the cell crosses it. The rover cannot cross a 15 cm kerb, so the cell is
   blocked; four fifths of that cell is the pavement the kerb crosses, so the camera draws pavement.
@@ -229,7 +236,9 @@ used to come out broken into several, which is a gap a route can be planned thro
 `docs/WORLD.md`). Drawn by the outline, all 2,359 come out whole, for 1.82x the surveyed area
 instead of 1.64x. Agreement over the same 180 frames went 89.8 % -> 92.2 % (0.25 m) -> **92.4 %**
 (unbroken), and the row that matters most -- raster traversable, camera blocked -- 2.9 % -> 2.6 %
--> 2.1 %, of which 54 % is a cell edge and the camera drew a building over 38 % of the rest.
+-> 2.1 %. That row is now fully accounted for: 54 % of it is a cell edge, 37 % is surveyed walkway
+under a ground floor photographed open, where the world draws a wall one bay in and the raster
+hands the walkway back, and the camera drew a curb over 28 % of it. Nothing in it is unexplained.
 
 ## What to trust
 

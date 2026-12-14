@@ -332,6 +332,13 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
     # rather than counted as the two models disagreeing about what is on the ground.
     clips: Counter = Counter()
     clipped = grid.get("clipped")
+    # And how much sits on surveyed walking surface a building footprint would have blocked
+    # and the evidence handed back. The raster hands back every cell UH surveyed under a
+    # footprint; the 3D world opens a photographed-open ground floor only one bay in from
+    # the walls a photograph read. So a wall drawn where the raster has walkway is often
+    # that assumption, not a fault, and the share says which.
+    given: Counter = Counter()
+    handed = grid.get("handed_back")
     checked = 0
     for fid in ids:
         f_depth = root / "frames" / f"{fid}_depth.png"
@@ -385,6 +392,8 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
             drawn.update(zip(a, b, sem[near][on].tolist(), strict=True))
         if clipped is not None:
             clips.update(zip(a, b, clipped[ar, ac].tolist(), strict=True))
+        if handed is not None:
+            given.update(zip(a, b, handed[ar, ac].tolist(), strict=True))
         checked += 1
     # A cell the raster has no land-cover polygon for is not the camera being wrong: the
     # raster has nothing to say there. It is reported on its own rather than counted as a
@@ -415,6 +424,18 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
             return None
         return round(clips.get((a, b, True), 0) / n, 3)
 
+    def handed_share(a: int, b: int, n: int) -> dict | None:
+        """How much of this disagreement is walkway a footprint would have taken away."""
+        if not n or handed is None:
+            return None
+        nothing = given.get((a, b, 1), 0) + given.get((a, b, 3), 0)
+        photo = given.get((a, b, 2), 0) + given.get((a, b, 3), 0)
+        share = (nothing + photo - given.get((a, b, 3), 0)) / n
+        if share < 0.02:
+            return None
+        return {"share": round(share, 3), "photographed_open": round(photo / n, 3),
+                "no_building_standing": round(nothing / n, 3)}
+
     def camera_drew(a: int, b: int, n: int) -> list:
         """The classes the camera drew over one cell of the matrix, biggest first."""
         got = Counter({c: k for (ra, rb, c), k in drawn.items() if ra == a and rb == b})
@@ -429,7 +450,8 @@ def compare_raster(root: Path, grid_path: Path, sample: int | None = None,
                        "land_cover": land_cover(a, b, n) if a != b else [],
                        "drawn": camera_drew(a, b, n) if a != b else [],
                        "edge": edge_share(a, b, n) if a != b else None,
-                       "clipped": clip_share(a, b, n) if a != b else None}
+                       "clipped": clip_share(a, b, n) if a != b else None,
+                       "handed_back": handed_share(a, b, n) if a != b else None}
                       for (a, b), n in known.most_common(12)] if total else []}
 
 
@@ -475,6 +497,10 @@ def report(result: dict) -> str:
                     else f"   {p['edge']:.0%} on a cell edge")
             edge += ("" if not p.get("clipped")
                      else f", {p['clipped']:.0%} where a thin barrier clips the cell")
+            hb = p.get("handed_back")
+            edge += ("" if not hb else
+                     f"; {hb['share']:.0%} surveyed walkway inside a footprint "
+                     f"({hb['photographed_open']:.0%} under a ground floor photographed open)")
             out.append(f"   {mark} raster {p['raster']:<12s} camera {p['camera']:<12s} "
                        f"{p['share']:6.1%}" + (f"   on {where}" if where else "")
                        + (f"   drew {drew}" if drew else "") + edge)

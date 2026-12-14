@@ -268,7 +268,16 @@ def build_traversability(features, rasters, bbox, building_polys=(), discs=(), l
     walk = base == CODE[TRAVERSABLE]
     downgraded = float(((level != CODE[TRAVERSABLE]) & walk).sum() / max(walk.sum(), 1))
     clipped &= cls_idx == cover            # a cell a building took back is not a clipped one
+    # Which cells a footprint would have blocked and the evidence handed back, so a reader
+    # of the raster can tell them from ground no building was ever drawn over. The 3D world
+    # opens a photographed-open ground floor only one structural bay in from the walls a
+    # photograph read, a named assumption; the raster hands back every cell UH surveyed as
+    # walking surface under the footprint, which is the survey. The two legitimately differ
+    # and `check-dataset` can now say by how much instead of leaving it to be argued about.
+    handed = (kept_why["no_building_standing"].astype(np.uint8)
+              + 2 * kept_why["photographed_open"].astype(np.uint8)) * kept
     return {"level": level, "slope": slope, "cost": cost, "cls": cls_idx, "names": names,
+            "handed_back": handed,
             "clipped": clipped, "clipped_under": np.where(clipped, under, 0).astype(cover.dtype),
             "thin_barrier_m2": _thin_barriers(features, cls_idx, names, res, x0, y0, clipped),
             "x0": x0, "y0": y0, "res": res, "walkway_downgraded_for_slope": downgraded,
@@ -476,7 +485,8 @@ def summarize(grid: dict) -> dict:
 
 
 def save_grid(grid: dict, path: Path) -> None:
-    extra = {k: grid[k] for k in ("clipped", "clipped_under") if grid.get(k) is not None}
+    extra = {k: grid[k] for k in ("clipped", "clipped_under", "handed_back")
+             if grid.get(k) is not None}
     np.savez_compressed(path, level=grid["level"], slope=grid["slope"], cost=grid["cost"],
                         cls=grid["cls"], names=np.array(grid["names"]), x0=grid["x0"],
                         y0=grid["y0"], res=grid["res"], **extra)
@@ -489,7 +499,7 @@ def load_grid(path: Path) -> dict:
            "res": float(d["res"])}
     # Written since the barriers were drawn by the cells they touch; a grid saved before
     # that has no such cells to name, and every reader treats the absence as "none".
-    for k in ("clipped", "clipped_under"):
+    for k in ("clipped", "clipped_under", "handed_back"):
         if k in d.files:
             out[k] = d[k]
     return out

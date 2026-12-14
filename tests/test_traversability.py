@@ -541,6 +541,28 @@ def test_the_build_reports_which_evidence_handed_each_square_metre_back():
             assert split[reason] <= split["surveyed_under_a_footprint"]
 
 
+def test_the_grid_says_cell_by_cell_which_evidence_handed_one_back():
+    """A total is not enough to read a disagreement with. The 3D world opens a ground floor
+    photographed open only one structural bay in from the walls a photograph read -- a named
+    assumption -- while the raster hands back every cell UH surveyed under the footprint, so
+    a wall drawn where the raster has walkway is usually that assumption and not a fault.
+    `handed_back` is what lets the audit say so instead of leaving it to be argued about."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)
+    shut = _with_buildings(walk, bld, standing_m=9.0)
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])
+    assert not shut["handed_back"].any(), "nothing handed back, nothing to mark"
+    assert set(np.unique(open_["handed_back"])) == {0, 2}          # 2 = photographed open
+    handed = open_["handed_back"] == 2
+    assert (open_["cls"][handed] == open_["names"].index("walkway")).all()
+    assert (open_["level"][handed] == CODE[TRAVERSABLE]).all()
+    assert handed.sum() * 0.25 == pytest.approx(open_["surveyed_surface_kept_m2"], abs=0.5)
+
+    # nothing standing on it reads 1, and a cell both reasons reach reads 3
+    both = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=None,
+                           open_corridors=[box(40, 4, 76, 20)])
+    assert set(np.unique(both["handed_back"])) == {0, 3}
+
+
 def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
     """A building whose photograph says `corridors: open` and which the lidar finds nothing
     standing on is counted under both reasons, so their sum overshoots the area kept."""
