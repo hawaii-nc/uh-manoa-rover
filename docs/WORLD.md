@@ -313,15 +313,30 @@ are read, with a line saying so, because a crossing off the edge of the lidar is
 on a real road but is not evidence about this corridor, and counting it as `marked` overstates
 what is available. That leaves 32 marked and 52 supported. The rest fail for a reason that is
 now printed with them: an end more than 4 m from any surveyed walkable surface (6), no path
-within 12 m (3), or -- the common one, 10 marked and 15 supported -- the straight line from the
-crossing's end to the nearest path crosses ground that is not walkable.
+within 12 m (3), the pavement it lands on carries no path of its own (7 marked, 7 supported),
+or the straight line from the crossing's end to the nearest path crosses ground that is not
+walkable (3 marked, 8 supported).
 
-That last group is an open question, deliberately left open. The 0.85 straight-line test is what
-stops a connector being drawn across a planter or a kerb, so loosening it would put the planner
-back on ground the camera renders as a wall, which is the defect this project keeps finding.
-Connecting them properly means routing the connector *through* the walkable surface rather than
-straight at it, and that would add links and could make a route appear, so it is named here
-rather than done quietly.
+Those last two used to be one line, and the line was wrong for most of what it covered.
+Measured end by end over the surveyed crossings: of the 22 ends that fail the walkability
+test, 15 land on a piece of walkable pavement that carries no node of the network at all, 1
+lands on pavement whose nearest node is out of reach, and only 6 land on pavement that has a
+node within reach, i.e. only 6 where the straight line really is the whole problem. The
+orphaned pieces run from 1 to 178 m2 with a median of 14 -- a kerb apron, a median strip, a
+stub of sidewalk narrower than `min_width_m` -- and the skeleton's own min-width erosion is
+what removed them, so nothing is in the way: there is simply no path drawn on that pavement.
+`walknet.pavement_pieces` / `pavement_at` answer that question and `build-walknet` reports the
+areas, because telling the reader to look for an obstruction that is not there wastes the one
+thing this report is for.
+
+The 6 that a routed connector would recover are an open question, deliberately left open. The
+0.85 straight-line test is what stops a connector being drawn across a planter or a kerb, so
+loosening it would put the planner back on ground the camera renders as a wall, which is the
+defect this project keeps finding. Connecting them properly means routing the connector
+*through* the walkable surface rather than straight at it, and that would add links and could
+make a route appear, so it is named here rather than done quietly. What to do about the 15 is
+a separate question with a different answer -- the pavement is real and surveyed, and either
+the erosion or the gap-repair step has to reach it.
 
 **What runs under a building, and what a photograph says about it.** The same evidence the
 raster uses is now carried on the network itself. `build-walknet` asks, for every edge, whether

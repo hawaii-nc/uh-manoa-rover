@@ -73,6 +73,9 @@ class WalkReport:
     # metres of network running under a building, by what a photograph of its ground floor
     # says: open (a breezeway), enclosed (a wall), unknown (no photograph exists)
     passages_m: dict = field(default_factory=dict)
+    # areas, in m2, of the pieces of pavement a crossing end landed on that carry no node of
+    # the network: a kerb apron or a median strip the skeleton's own erosion removed
+    orphan_pavement_m2: list = field(default_factory=list)
     by_kind: dict = field(default_factory=dict)
     widths: dict = field(default_factory=dict)
     steep_share: float = 0.0
@@ -231,6 +234,57 @@ def clean_ground(rasters, building_polys, margin_m: float = 1.5, smooth_m: float
         idx = ndimage.distance_transform_edt(bad, return_distances=False, return_indices=True)
         z = z[tuple(idx)]
     return ndimage.gaussian_filter(z, smooth_m / rasters.res)
+
+
+def pavement_pieces(surface, points, grow: float = 0.3):
+    """Index the separate pieces of walkable pavement, with how many `points` sit on each.
+
+    A crossing whose end lands on a piece of pavement the skeleton never put a node on
+    cannot be attached to anything, and that is a different fault from one it could reach
+    if only the straight line between them stayed on pavement. Measured over UH's surveyed
+    crossings, it is also the common one: of the 22 ends that fail the walkability test, 15
+    land on a piece carrying no node at all (median 8 m2, from 1 to 178 -- a kerb apron, a
+    median strip, a stub of sidewalk narrower than `min_width_m`, which the skeleton's own
+    erosion removes), 1 lands on a piece whose nearest node is beyond reach, and 6 have a
+    node within reach on their own pavement. Reporting all 22 as unwalkable ground sends
+    the reader to the wrong place.
+
+    `grow` is how far a node may sit outside the polygon and still count as on it: the
+    skeleton rides the middle of the pavement, but a node snapped to an end can land a
+    centimetre or two off. Returns an index for `pavement_at`, or None with no pavement.
+    """
+    import shapely
+
+    pieces = list(getattr(surface, "geoms", [surface]))
+    pieces = [p for p in pieces if not p.is_empty]
+    if not pieces:
+        return None
+    grown = [p.buffer(grow) for p in pieces]
+    tree = shapely.STRtree(grown)
+    counts = [0] * len(pieces)
+    pts = np.asarray(points, dtype=float).reshape(-1, 2)
+    if len(pts):
+        # `intersects` and not `covers`: shapely applies the predicate with the query
+        # geometry on the left, and a point covers no polygon. For a point against a
+        # polygon the two mean the same thing anyway, boundary included.
+        _, piece = tree.query(shapely.points(pts), predicate="intersects")
+        for i in piece:
+            counts[int(i)] += 1
+    return tree, grown, [round(p.area, 1) for p in pieces], counts
+
+
+def pavement_at(index, p):
+    """`(area in m2, how many network nodes are on it)` for the pavement under `p`."""
+    from shapely.geometry import Point
+
+    if index is None:
+        return None
+    tree, grown, areas, counts = index
+    pt = Point(p)
+    for i in tree.query(pt):
+        if grown[int(i)].covers(pt):
+            return areas[int(i)], counts[int(i)]
+    return None
 
 
 def passage_index(buildings):
@@ -423,6 +477,8 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         order = np.argsort(d)[:k]
         return [(float(d[i]), node_list[i]) for i in order if d[i] <= radius]
 
+    pavement = pavement_pieces(surface, xy)
+
     def inside_share(a, b) -> float:
         n = max(2, int(math.dist(a, b) / 0.5))
         pts = [Point(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n)
@@ -552,6 +608,10 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
                 return new, None
         if not near and hit is None:
             return None, f"no path within {params.crossing_snap_m:.0f} m"
+        where = pavement_at(pavement, q)
+        if where is not None and where[1] == 0:
+            rep.orphan_pavement_m2.append(where[0])
+            return None, "the pavement it lands on carries no path of its own"
         return None, "the ground between it and the path is not walkable"
 
     # A centerline that runs along a flight of treads is stairs, whatever the skeleton called it.

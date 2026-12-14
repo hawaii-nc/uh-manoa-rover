@@ -342,3 +342,54 @@ def test_the_network_records_the_photograph_on_every_edge_that_runs_under_a_buil
     assert rep.passages_m.get("enclosed", 0) > 10
     open_air = [d for _, _, d in graph.g.edges(data=True) if not d.get("passage")]
     assert open_air, "the stretches either side are in the open air and stay unmarked"
+
+
+def test_pavement_with_no_path_on_it_is_counted_separately():
+    """`pavement_pieces` answers "is there any of our network on this piece of pavement at
+    all", which is a different question from "can the rover get from here to there"."""
+    import numpy as np
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+
+    from campus_rover.walknet import pavement_at, pavement_pieces
+
+    walked = box(0, 0, 60, 3)                     # a sidewalk the skeleton put nodes on
+    apron = box(80, 0, 83, 2)                     # a 6 m2 kerb apron it eroded away
+    index = pavement_pieces(unary_union([walked, apron]),
+                            np.array([[10.0, 1.5], [20.0, 1.5], [30.0, 1.5]]))
+    assert pavement_at(index, (20.0, 1.5)) == (180.0, 3)
+    assert pavement_at(index, (81.5, 1.0)) == (6.0, 0)
+    assert pavement_at(index, (500.0, 500.0)) is None
+    # a node a couple of centimetres off the polygon still counts as on it
+    assert pavement_pieces(walked, np.array([[10.0, 3.1]]))[3] == [1]
+
+
+def test_a_crossing_that_lands_on_a_kerb_apron_says_so():
+    """Of the 22 ends of UH's surveyed crossings that never joined, 15 land on a scrap of
+    pavement carrying no node at all and only 6 on pavement that has one within reach. The
+    old message, "the ground between it and the path is not walkable", was right for the 6
+    and wrong for the 15, and it sent the reader to look for an obstruction that is not
+    there: nothing is in the way, there is simply no path drawn on that pavement."""
+    import numpy as np
+    from shapely.geometry import box
+
+    from campus_rover.crossings import Crossing
+    from campus_rover.walknet import WalkParams, build_walk_graph
+
+    res = 0.5
+    bbox = (0.0, 0.0, 120.0, 60.0)
+    rasters = Rasters(bbox[0], bbox[1], res,
+                      np.zeros((int(60 / res), int(120 / res)), np.float32),
+                      np.full((int(60 / res), int(120 / res)), np.nan, np.float32),
+                      np.full((int(60 / res), int(120 / res)), np.nan, np.float32),
+                      np.full((int(60 / res), int(120 / res)), np.inf, np.float32),
+                      np.ones((int(60 / res), int(120 / res)), np.uint16))
+    by = {"walkway": [box(10, 10, 110, 14),            # the sidewalk, skeletonised
+                      box(50, 20, 55, 20.8)]}          # a 4 m2 apron, too narrow for a node
+    c = Crossing((52.5, 20.4), (52.5, 12.0), 8.4, "marked", ["marked crosswalk"])
+    graph, rep = build_walk_graph(by, rasters, bbox, (), WalkParams(), crossings=[c])
+
+    assert rep.crosswalks == 0 and rep.crosswalks_unsnapped == 1
+    why = rep.unsnapped_why["marked"]
+    assert list(why) == ["the pavement it lands on carries no path of its own"], why
+    assert rep.orphan_pavement_m2 and max(rep.orphan_pavement_m2) < 10

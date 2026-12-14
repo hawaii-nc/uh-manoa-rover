@@ -285,6 +285,11 @@ def cmd_build_walknet(args) -> int:
         print(f"    {lost} {tier} crossing(s) never joined the network{mark}")
         for reason, n in sorted(why.items(), key=lambda kv: -kv[1]):
             print(f"      {n:4d}  {reason}")
+    if rep.orphan_pavement_m2:
+        a = sorted(rep.orphan_pavement_m2)
+        print(f"    the pavement with no path of its own: {len(a)} piece(s), "
+              f"{a[0]:.0f}-{a[-1]:.0f} m2, median {a[len(a) // 2]:.0f} m2 "
+              f"-- a kerb apron or median the skeleton's min-width erosion removes")
     if rep.passages_m:
         print(f"  running under a building (m, by what its photograph says): {rep.passages_m}"
               f" -- only 'enclosed' is refused; 'unknown' means nobody has photographed it")
