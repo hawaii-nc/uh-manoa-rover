@@ -229,6 +229,60 @@ def test_the_page_has_a_colour_for_every_check_it_is_given(demo, tmp_path):
     assert used <= known, f"no colour in explorer.html for {sorted(used - known)}"
 
 
+def _frame_at_origin():
+    """An explorer frame that does not move anything: the check is about site coordinates."""
+    from campus_rover.explorer import _Frame
+
+    return _Frame(origin=(0.0, 0.0, 0.0), ground_z=lambda x, y: 0.0)
+
+
+def test_a_building_drawn_over_a_surveyed_walkway_is_flagged():
+    """A footprint with UH's own walkway running through it has a way under or through the
+    building. With no photo saying so the model draws it solid, the training labels call
+    that path blocked, and nobody notices. Measured on the real campus before the check
+    existed: 385 m of surveyed network ran through buildings drawn solid, four of which
+    turned out not to be buildings at all."""
+    import networkx as nx
+
+    from campus_rover.explorer import WALK_IN_FOOTPRINT_M, _buildings
+    from campus_rover.graph import CampusGraph
+
+    class FakePlanner:
+        def __init__(self, pts):
+            g = nx.Graph()
+            for i, (x, y) in enumerate(pts):
+                g.add_node(str(i), x=x, y=y)
+                if i:
+                    g.add_edge(str(i - 1), str(i), kind="walkway", length=2.0)
+            self.graph = CampusGraph(g)
+
+        def passable(self, d):
+            return True
+
+    # a 40 m walkway straight through a 30 x 30 m footprint
+    through = FakePlanner([(100.0 + t, 115.0) for t in range(0, 41, 2)])
+    beside = FakePlanner([(100.0 + t, 180.0) for t in range(0, 41, 2)])
+    row = {"id": "cch_9", "name": "SOMETHING", "number": None, "tier": "A",
+           "style_source": "unverified", "campus": True, "height_m": 10.0,
+           "footprint_m2": 900.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    _, flagged = _buildings({"buildings": [dict(row)]}, frame, through)
+    cats = {c["cat"] for c in flagged}
+    assert "walled-walkway" in cats, cats
+    hit = [c for c in flagged if c["cat"] == "walled-walkway"][0]
+    assert hit["sev"] == 3                                  # ahead of a plain grey building
+    assert "m of surveyed walkway" in hit["title"]
+
+    _, plain = _buildings({"buildings": [dict(row)]}, frame, beside)
+    assert {c["cat"] for c in plain} == {"unverified"}      # nothing runs through it
+
+    _, none = _buildings({"buildings": [dict(row)]}, frame, None)
+    assert {c["cat"] for c in none} == {"unverified"}       # no network to check against
+    assert WALK_IN_FOOTPRINT_M > 0
+
+
 def test_an_unknown_category_does_not_blank_the_page():
     """Belt as well as braces: the lookup falls back instead of throwing."""
     import campus_rover

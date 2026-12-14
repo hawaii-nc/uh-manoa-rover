@@ -203,7 +203,7 @@ def collect(site, world: World) -> dict:
     checks.extend(_network_checks(planner, frame, piece_of))
     route_pts = [(p[0] - 0, p[2]) for r in routes.values() for leg in r["legs"] for p in leg["pts"]]
     checks.extend(_ramp_checks(site, world, frame, route_pts))
-    buildings, building_checks = _buildings(report, frame)
+    buildings, building_checks = _buildings(report, frame, planner)
     checks.extend(building_checks)
     for c in checks:
         # Stable ids (a place, or a building), so your marks survive a rebuild of the data.
@@ -431,7 +431,42 @@ def _network_checks(planner, frame, piece_of) -> list:
     return out
 
 
-def _buildings(report: dict, frame: _Frame):
+WALK_IN_FOOTPRINT_M = 8.0        # worth asking about; shorter than this is a clipped corner
+
+
+def _walk_inside(planner, ring) -> float:
+    """Metres of passable surveyed walkway, ramp or stairs inside a footprint.
+
+    A footprint with walkway through it is a building with a way under or through it: an open
+    ground floor, a breezeway, a porte-cochere. Drawing it solid walls off a path UH's own
+    survey says is walkable, and the dataset's depth and traversability labels then agree
+    with the wall. Measured on the real campus before this check existed: 385 m of network
+    ran through buildings drawn solid."""
+    from shapely.geometry import LineString, Polygon
+
+    poly = Polygon(ring)
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    if poly.is_empty:
+        return 0.0
+    g = planner.graph.g
+    total = 0.0
+    minx, miny, maxx, maxy = poly.bounds
+    for u, v, d in g.edges(data=True):
+        if not planner.passable(d):
+            continue
+        a, b = planner.graph.xy(u), planner.graph.xy(v)
+        if max(a[0], b[0]) < minx or min(a[0], b[0]) > maxx:
+            continue
+        if max(a[1], b[1]) < miny or min(a[1], b[1]) > maxy:
+            continue
+        line = LineString([a, b])
+        if line.intersects(poly):
+            total += line.intersection(poly).length
+    return total
+
+
+def _buildings(report: dict, frame: _Frame, planner=None):
     buildings, checks = [], []
     for b in report["buildings"]:
         cx, cy = b["centroid"]
@@ -452,12 +487,27 @@ def _buildings(report: dict, frame: _Frame):
             "style": b.get("style"), "facts": facts})
         title = f"{b['name'].title()} ({b.get('abbrev') or b['id']})"
         if b["style_source"] == "unverified" and b["tier"] != "C":
-            checks.append({
-                "cat": "unverified", "sev": 2, "pos": pos, "building": b["id"],
-                "title": f"{title}: plain grey, not researched",
-                "why": "No photo-backed style sheet exists, so it is grey massing without "
-                       "windows or doors (by the project rule). Roughly what is this "
-                       "building, and what does its ground floor look like?"})
+            # How much of UH's own walkway network runs through this footprint. With no
+            # photo saying whether the ground floor is open, the model draws it solid, and
+            # that is a wall across a surveyed path -- the one question worth asking first.
+            walk_m = _walk_inside(planner, b["ring"]) if planner is not None else 0.0
+            if walk_m >= WALK_IN_FOOTPRINT_M:
+                checks.append({
+                    "cat": "walled-walkway", "sev": 3, "pos": pos, "building": b["id"],
+                    "title": f"{title}: {walk_m:.0f} m of surveyed walkway runs through it, "
+                             f"and it is drawn solid",
+                    "why": "UH's own walkway survey puts a path through this footprint, so "
+                           "there is a way under or through the building -- an open ground "
+                           "floor, a breezeway, an arcade. Nothing says so, so the model "
+                           "walls it in, and the training labels call that path blocked. "
+                           "Is the ground floor open here? One photograph settles it."})
+            else:
+                checks.append({
+                    "cat": "unverified", "sev": 2, "pos": pos, "building": b["id"],
+                    "title": f"{title}: plain grey, not researched",
+                    "why": "No photo-backed style sheet exists, so it is grey massing "
+                           "without windows or doors (by the project rule). Roughly what is "
+                           "this building, and what does its ground floor look like?"})
         elif b["style_source"] == "twin":
             checks.append({
                 "cat": "twin", "sev": 1 if b.get("qa") == "PASS" else 2, "pos": pos,
