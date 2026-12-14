@@ -8,7 +8,7 @@ not in git: UH asks that the floor plans and anything fitted from them are not p
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from shapely.ops import unary_union
@@ -29,6 +29,8 @@ class Workspace:
     rasters_path: Path
     shift_z: float = 0.0
     crs: str = ""
+    landcover: dict = field(default_factory=dict)   # UH's surveyed ground, as the world cfg
+                                                    # holds it: {"file", "field", "classes"}
 
     @classmethod
     def for_site(cls, site) -> Workspace:
@@ -47,6 +49,7 @@ class Workspace:
             rasters_path=root / rasters,
             shift_z=float(world.get("vertical_shift_m") or 0.0),
             crs=str(getattr(site, "crs", "") or site.raw.get("crs", "")),
+            landcover=dict(world.get("landcover") or {}),
         )
 
     # ---------------------------------------------------------------- per building
@@ -101,6 +104,28 @@ class Workspace:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(frame, indent=1))
         return frame
+
+    def walkways(self):
+        """UH's surveyed walking surface for the whole site, as one geometry.
+
+        `openground` asks it which wall of a building has walking surface behind it. The
+        photograph has already said the ground is open; this says where people walk, which
+        is the only source that bounds the opening -- see `openground` for the two that
+        were tried and measured and cannot.
+        """
+        if getattr(self, "_walkways", "miss") != "miss":
+            return self._walkways
+        path = self.root / (self.landcover.get("file") or "")
+        if not self.landcover.get("file") or not path.exists():
+            self._walkways = None
+            return None
+        from ..traversal import GROUND_SURFACES
+        from ..world import load_landcover
+
+        parts = [g for g, c, _ in load_landcover(path, self.landcover)
+                 if c in GROUND_SURFACES]
+        self._walkways = unary_union(parts) if parts else None
+        return self._walkways
 
     def numbers(self) -> list[str]:
         """Every mapped building number, plan-built first so failures show up early."""

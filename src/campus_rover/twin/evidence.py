@@ -100,18 +100,31 @@ def read_sheet(sheet: dict) -> dict:
     if sheet.get("windows") == "none":
         # A sheet that says the walls carry no windows: do not cut any.
         out.setdefault("facade", {})["blank"] = True
-    # Nothing here turns on `facade.open_ground_from_non`, the twin's piloti ground floor,
-    # and that is deliberate. It opens the plan's ground-floor NON areas that reach an
-    # outside wall, so it is only sound where that NON fill really is open air -- which is
-    # what `corridors: open` says and what a sheet saying `ground_floor: arcade` or
-    # `walkway_under: open` does not. Both were tried, gated on `walkway_under: open` and
-    # built: Bachman Hall opened 914 m2, 45 % of its ground plate, hollowing out the
-    # corridor ring around its court, when its own photograph (1107_01) says the corridors
-    # are enclosed and the open part is a portico on one face. The Art Building's 1,361 m2
-    # looked right and could not be told from the same mistake. A plan draws rooms, not
-    # open air. The switch stays where a twin sheet sets it by hand, against geometry
-    # someone has looked at. (Until this was written, `evidence` set a key named
-    # `open_ground`, which the facade never reads, so none of this ever took effect.)
+    # `facade.open_ground_from_non` -- the twin's piloti ground floor -- opens the plan's
+    # ground-floor NON areas that reach an outside wall. Neither `corridors: open` nor
+    # `walkway_under: open` is enough to turn it on by itself: both were tried and built,
+    # and Bachman Hall opened 914 m2, 45 % of its ground plate, hollowing out the corridor
+    # ring around its court, while the Art Building's 1,361 m2 of piers looked right and
+    # could not be told apart from it. A plan draws rooms, not open air, so what was
+    # missing was the extent. `open_ground_faces` supplies it below. (Before that was
+    # written, `evidence` set a key named `open_ground`, which the facade never reads, so
+    # none of this ever took effect at all.)
+    faces = [str(b) for b in (sheet.get("open_ground_faces") or [])]
+    if sheet.get("walkway_under") == "open":
+        # A photograph has said which side of the building stands open at the ground.
+        # That is what the earlier attempt was missing: on its own, the plan's NON fill
+        # opened Bachman Hall's whole corridor ring (914 m2, 45 % of its ground plate),
+        # and nothing in the plan or the lidar could tell that from the Art Building's
+        # piers, which were right. With the faces read, the NON fill only says where the
+        # rooms are not, inside the band the photograph allows.
+        out.setdefault("facade", {})["open_ground_from_non"] = True
+        if faces:
+            # the sheet read the faces off its own photograph; otherwise the pipeline
+            # asks UH's survey which wall has the walking surface behind it
+            out["facade"]["open_ground_faces"] = faces
+        depth = sheet.get("open_ground_depth_m")
+        if isinstance(depth, (int, float)) and depth > 0:
+            out["facade"]["open_ground_depth_m"] = float(depth)
     if sheet.get("shading") in SHADING:
         # Eyebrows and fins stand out from the wall and throw the shadow the camera
         # sees. Only the two the twin can build are passed on: a `lanai` is already

@@ -1357,6 +1357,41 @@ def test_an_unnamed_footprint_is_checked_against_uhs_own_survey():
     assert _slab_share((tree, slabs), box(29, 29, 49, 49)) == pytest.approx(0.0025, abs=6e-4)
 
 
+def test_a_sheet_cannot_say_where_the_ground_is_open_without_saying_that_it_is():
+    """`open_ground_faces` bounds the opening, so it only means anything on a sheet whose
+    photograph already answered the ground. Eight bearings, no repeats, and a depth only
+    where there is a face to measure it from."""
+    from campus_rover.style import Style
+
+    ok = Style(id="x", walkway_under="open", open_ground_faces=["w", "sw"],
+               open_ground_depth_m=4.5)
+    ok.validate()
+    Style(id="x", walkway_under="open", open_ground_faces=["n"]).validate()
+    Style(id="x").validate()            # saying nothing is always allowed
+
+    for bad, why in (
+        (Style(id="x", open_ground_faces=["w"]), "no ground reading"),
+        (Style(id="x", walkway_under="blocked", open_ground_faces=["w"]), "walled in"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["up"]), "not a bearing"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["w", "w"]), "repeats"),
+        (Style(id="x", open_ground_depth_m=4.0), "a depth with no face"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["w"],
+               open_ground_depth_m=40.0), "deeper than any portico"),
+    ):
+        with pytest.raises(ValueError):
+            bad.validate()
+        assert why
+
+
+def test_every_uh_sheet_that_says_where_the_ground_is_open_also_says_that_it_is():
+    """The real sheets, not a made-up one."""
+    from campus_rover.style import load_styles
+
+    for sid, style in load_styles(Path("sites/uh_manoa/buildings")).items():
+        if style.open_ground_faces:
+            assert style.walkway_under == "open", sid
+
+
 def test_the_ground_floor_and_the_corridors_above_are_two_different_questions():
     """`corridors` says whether the circulation above is open to the air; `walkway_under`
     says whether UH's surveyed walking surface inside the footprint runs under an open

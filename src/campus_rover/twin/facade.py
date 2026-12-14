@@ -609,9 +609,15 @@ def plan_building(levels: dict, storeys: dict, footprint, non, doors, cfg: dict,
                 if solid.is_empty or solid.area < plate.area * 0.15:
                     solid = plate       # the whole floor read as walkway: not credible
 
-        if ground and f.get("open_ground_from_non") and level_non is not None \
-                and not level_non.is_empty:
-            solid, columns = _open_ground(plate, level_non, f)
+        if ground and f.get("open_ground_from_non") and f.get("open_ground_faces") \
+                and level_non is not None and not level_non.is_empty:
+            # One structural bay in, unless the photograph measured the depth itself.
+            depth = f.get("open_ground_depth_m") or \
+                (f.get("module_ft", 10.0) + f.get("pier_ft", 3.0)) * FT
+            apron = face_apron(plate, f["open_ground_faces"], float(depth))
+            solid, columns = _open_ground(plate, level_non, f, apron=apron)
+            spec.notes["open_ground_faces"] = list(f.get("open_ground_faces") or [])
+            spec.notes["open_ground_depth_m"] = round(float(depth), 2)
             # What a photograph bought: the share of the ground storey now standing on
             # columns. A reading that opens nearly the whole plate, or none of it, is one to
             # look at, so the number is in the report rather than only in the geometry.
@@ -692,15 +698,56 @@ def massing_building(steps: list, footprint, cfg: dict, materials: dict,
     return spec
 
 
-def _open_ground(plate, non, f: dict):
+def face_apron(plate, faces, depth: float):
+    """The band reaching `depth` in from every wall of `plate` that faces a read bearing.
+
+    A photograph with a north arrow says which side of a building stands open at the
+    ground. Nothing else does: the plan draws rooms, the lidar cannot see under a slab
+    (measured -- its pulses reach the ground under 0.8 % of the roof core of the
+    buildings photographed as open and 0.4 % of the ones photographed as walled in, the
+    same noise floor), and UH's walkway layer runs through enclosed corridors too. So the
+    bearings bound the opening and this is the region they allow.
+    """
+    from ..style import BEARINGS
+
+    want = [BEARINGS[b] for b in faces if b in BEARINGS]
+    if not want or depth <= 0:
+        return None
+    bands = []
+    for part in polys(plate):
+        ring = list(orient(part, 1.0).exterior.coords)      # counter-clockwise
+        for (px, py), (qx, qy) in zip(ring, ring[1:], strict=False):
+            dx, dy = qx - px, qy - py
+            length = math.hypot(dx, dy)
+            if length < 0.5:
+                continue
+            nx, ny = dy / length, -dx / length              # outward of a CCW ring
+            if not any(nx * bx + ny * by >= 0.7071 for bx, by in want):
+                continue                                    # this wall faces another way
+            bands.append(Polygon([(px, py), (qx, qy),
+                                  (qx - nx * depth, qy - ny * depth),
+                                  (px - nx * depth, py - ny * depth)]).buffer(0.01))
+    if not bands:
+        return None
+    return unary_union(bands).intersection(plate)
+
+
+def _open_ground(plate, non, f: dict, apron=None):
     """The piloti ground floor: NON areas open to the air, on columns.
 
-    Only used where the building's style sheet says the corridors are open, read off a
-    photograph. A floor plan does not say whether a space is open to the air.
+    Only used where the building's style sheet says the ground is open, read off a
+    photograph. A floor plan does not say whether a space is open to the air, so `apron`
+    -- the band in from the faces that photograph shows open -- bounds how far the
+    opening may reach. Without it the plan's NON fill opens whatever it likes: built that
+    way Bachman Hall lost the whole corridor ring round its court.
     """
+    if apron is None or apron.is_empty:
+        return plate, []            # no face read open: nothing bounds the opening
+    region = non.intersection(plate).intersection(apron)
+    if region.is_empty:
+        return plate, []
     edge = plate.boundary.buffer(1.0)
-    openings = [q for q in polys(non.intersection(plate))
-                if q.intersects(edge) and q.area > 15]
+    openings = [q for q in polys(region) if q.intersects(edge) and q.area > 15]
     if not openings:
         return plate, []
     opened = unary_union(openings)

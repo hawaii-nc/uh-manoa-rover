@@ -94,6 +94,22 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             "corridors are open to the air or enclosed, and the plan cannot say")
         status["needs"] = "corridors"
         tier = "B"
+    # A photograph said the ground is open; it did not say which wall it is open behind.
+    # UH's survey does: `openground` names the walls with walking surface running along
+    # the inside of them. The sheet's own `open_ground_faces` wins where it has one.
+    if cfg.get("facade", {}).get("open_ground_from_non") \
+            and not cfg["facade"].get("open_ground_faces"):
+        from ..openground import faces_from_survey, geom_reader
+
+        walk = ws.walkways() if hasattr(ws, "walkways") else None
+        faces = faces_from_survey(footprint, geom_reader(walk)) if walk is not None else []
+        cfg["facade"]["open_ground_faces"] = faces
+        cfg["facade"]["open_ground_faces_source"] = "survey"
+        if not faces:
+            status["open_ground"] = ("no wall has UH's surveyed walking surface along most"
+                                     " of it, so the ground floor is left closed")
+    if cfg.get("facade", {}).get("open_ground_faces"):
+        status["open_ground_faces"] = list(cfg["facade"]["open_ground_faces"])
     origin = ws.frame()["origin"]
     pbr = ws.root / "cache" / "assets" / "pbr"
     pbr_dir = pbr if (pbr / "concrete_albedo.jpg").exists() else None
@@ -330,7 +346,8 @@ def summarise(ws, path=None) -> dict:
             rows.append(s)
     keys = ["number", "name", "status", "tier", "needs", "fallback", "why",
             "containment", "coverage", "fit_iou", "lidar_iou", "lidar_iou_footprint",
-            "levels", "theta", "north", "north_dev", "squared", "doors", "seconds"]
+            "levels", "theta", "north", "north_dev", "squared", "doors",
+            "open_ground_faces", "open_ground", "seconds"]
     target = Path(path or ws.out / "status.csv")
     with open(target, "w", newline="") as f:
         w = csv.DictWriter(f, keys, extrasaction="ignore")

@@ -1338,15 +1338,15 @@ def test_a_status_written_before_the_flags_still_reads(tmp_path):
     assert sorted(built(tmp_path)) == ["9006"]
 
 
-def test_a_sheet_cannot_open_a_plan_s_ground_floor_to_the_air(tmp_path):
+def test_a_plan_alone_cannot_open_a_ground_floor_but_a_photograph_and_the_survey_can(tmp_path):
     """The twin's piloti ground floor opens the plan's ground-floor NON areas that reach an
-    outside wall. That is only sound where the NON fill really is open air, which is what
-    `corridors: open` says; `ground_floor: arcade` is a facade reading and `walkway_under`
-    is about the ground UH surveyed, and neither makes a plan's corridor outdoors. Gated on
-    `walkway_under` and built, Bachman Hall opened 45 % of its ground plate -- the corridor
-    ring round its court -- against its own photograph saying the corridors are enclosed. So
-    no sheet turns it on, and `evidence` writes no key for it at all; it had been writing one
-    named `open_ground`, which the facade never reads.
+    outside wall. The plan cannot say that a corridor is outdoors, and on its own it is
+    wrong: gated on `walkway_under` and built, Bachman Hall opened 824 m2, 41 % of its
+    ground plate -- the corridor ring round its court -- against a photograph showing a
+    portico on one face. So two more things have to hold. A photograph says the ground is
+    open (`walkway_under: open`), and something says *which* wall it is open behind: the
+    sheet's own `open_ground_faces`, or else UH's survey, which `pipeline` asks. With the
+    faces the opening is bounded to a band one bay deep, and Bachman's comes out at 51 m2.
     """
     import yaml
 
@@ -1365,13 +1365,65 @@ def test_a_sheet_cannot_open_a_plan_s_ground_floor_to_the_air(tmp_path):
     sheet("piers", "2001", walkway_under="open", ground_floor="arcade")
     sheet("colonnade", "2002", ground_floor="arcade")
     sheet("open_corridors", "2003", corridors="open")
+    sheet("read_faces", "2004", walkway_under="open", open_ground_faces=["w"],
+          open_ground_depth_m=4.5)
 
-    for number in ("2001", "2002", "2003"):
+    # a facade reading and an open corridor above say nothing about the ground
+    for number in ("2002", "2003"):
         facade = (overlay(number, sheets).get("facade") or {})
-        assert "open_ground" not in facade, "the key the facade never reads is gone"
-        assert "open_ground_from_non" not in facade, "no sheet turns the piloti floor on"
+        assert "open_ground_from_non" not in facade
         assert load(number, None, buildings=sheets)["facade"]["open_ground_from_non"] \
             == DEFAULTS["facade"]["open_ground_from_non"] is False
+    # the ground read open turns it on, but names no face: `pipeline` asks the survey
+    got = overlay("2001", sheets)["facade"]
+    assert got["open_ground_from_non"] is True
+    assert "open_ground_faces" not in got
+    assert "open_ground" not in got, "the key the facade never reads is gone"
+    # a sheet that read the faces off its own photograph keeps them, depth and all
+    got = overlay("2004", sheets)["facade"]
+    assert got["open_ground_faces"] == ["w"] and got["open_ground_depth_m"] == 4.5
     # the gallery above, which the plan's NON *can* answer, still comes off the photograph
     assert load("2003", None, buildings=sheets)["facade"]["gallery"] is True
     assert load("2002", None, buildings=sheets)["facade"]["gallery"] is False
+
+
+def test_the_opening_reaches_only_in_from_the_faces_a_photograph_read():
+    """`face_apron` is what bounds the piloti floor, so it has to name the right walls."""
+    from shapely.geometry import Polygon
+
+    from campus_rover.twin.facade import face_apron
+
+    plate = Polygon([(0, 0), (40, 0), (40, 40), (0, 40)])
+    west = face_apron(plate, ["w"], 4.0)
+    assert west is not None
+    assert west.area == pytest.approx(40 * 4.0, abs=1.0)
+    assert west.bounds[2] == pytest.approx(4.0, abs=0.1)      # only the west strip
+    both = face_apron(plate, ["w", "e"], 4.0)
+    assert both.area == pytest.approx(2 * 40 * 4.0, abs=2.0)
+    assert face_apron(plate, [], 4.0) is None                 # no face read: no opening
+    assert face_apron(plate, ["w"], 0.0) is None
+    # a 45 degree wall counts under both bearings it sits between, and neither opposite
+    angled = Polygon([(0, 0), (40, 0), (40, 30), (30, 40), (0, 40)])
+    assert face_apron(angled, ["ne"], 3.0) is not None
+    assert face_apron(angled, ["sw"], 3.0).intersection(
+        Polygon([(30, 30), (40, 30), (40, 40), (30, 40)])).area == pytest.approx(0, abs=0.1)
+
+
+def test_with_no_face_read_the_ground_floor_is_left_closed():
+    """A plan's NON fill with nothing bounding it is the mistake, so it is refused."""
+    from shapely.geometry import Polygon
+
+    from campus_rover.twin.facade import _open_ground
+
+    plate = Polygon([(0, 0), (40, 0), (40, 40), (0, 40)])
+    ring = plate.difference(Polygon([(4, 4), (36, 4), (36, 36), (4, 36)]))
+    solid, columns = _open_ground(plate, ring, {}, apron=None)
+    assert solid.equals(plate) and columns == []
+    # with a face read, only the strip behind that face opens
+    from campus_rover.twin.facade import face_apron
+
+    solid, columns = _open_ground(plate, ring, {"column_spacing_ft": 20},
+                                  apron=face_apron(plate, ["w"], 4.0))
+    opened = plate.area - solid.area
+    assert 100 < opened < 250, opened       # one wall's strip, not the whole ring
+    assert columns, "an opened ground floor stands on something"

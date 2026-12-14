@@ -435,6 +435,9 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None
         "style": None if style is None else {
             "confidence": style.confidence, "corridors": style.corridors,
             "walkway_under": style.walkway_under,
+            # which walls that photograph shows standing open, where it said; the page
+            # only reads the ground from `walkway_under`, but the record is the sheet's
+            "open_ground_faces": list(style.open_ground_faces or []),
             "windows": style.windows, "wall": style.wall,
             "notes": (style.notes or "")[:500], "sources": list(style.sources)},
     }
