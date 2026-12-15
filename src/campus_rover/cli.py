@@ -840,6 +840,38 @@ def cmd_build_unity(args) -> int:
     return 0
 
 
+def cmd_sim_rig(args) -> int:  # pragma: no cover - drives a browser
+    """Drive the rover's cameras along the route and check what each one sees."""
+    from .dataset import CameraSpec
+    from .rig import simulate
+
+    site = load_site(args.site, args.sites_dir)
+    files = [Path(c) for c in args.camera] if args.camera else [site.root / "camera.yaml"]
+    rigs = {}
+    for f in files:
+        spec = CameraSpec.load(f)
+        if not spec.rig:
+            print(f"note: {f} has no rig; it is drawn as one camera in the middle of the rover")
+        rigs[spec.label or f.stem] = spec
+    if len(rigs) != len(files):
+        raise SystemExit("two camera files carry the same label; give each its own `label`")
+    out = Path(args.out)
+    only = {int(s) for s in args.stops.split(",")} if args.stops else None
+    summary = simulate(Path(args.explorer), out, rigs, spacing_m=args.spacing,
+                       radius_m=args.radius, far_m=args.far, views=args.views, only=only,
+                       progress=print)
+    print(f"sim-rig: {summary['stops']} stops ({summary['skipped']} skipped)")
+    for label, r in summary["results"].items():
+        share = r["people_seen_share"]
+        print(f"  {label}: people within {args.radius:g} m seen {r['people_seen']}/{r['people']}"
+              + (f" ({100 * share:.0f} %)" if share is not None else ""))
+        for name, v in r["by_sector"].items():
+            if v["of"]:
+                print(f"    {name:<13} {v['seen']:>4}/{v['of']:<4} ({100 * v['share']:.0f} %)")
+    print(f"  -> {out / 'sim.json'}, {out / 'sim.png'}, {out / 'views'}")
+    return 0
+
+
 def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     """Render training images along the route with class, traversability and depth labels."""
     from .dataset import CameraSpec, DatasetSpec, build_dataset
@@ -995,6 +1027,25 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--supersample", type=int, default=2,
                     help="draw the camera image at this multiple, then shrink (1 = fastest)")
     ds.set_defaults(func=cmd_build_dataset)
+
+    sim = sub.add_parser("sim-rig",
+                         help="drive the rover's cameras along the route: what does each one see")
+    sim.add_argument("--site", required=True)
+    sim.add_argument("--explorer", required=True,
+                     help="a folder from build-explorer with a scenario (not --hosted)")
+    sim.add_argument("--out", required=True, help="output folder")
+    sim.add_argument("--camera", action="append",
+                     help="camera yaml with a rig (default: sites/<site>/camera.yaml); give "
+                          "several to compare them on the same stops")
+    sim.add_argument("--spacing", type=float, default=8.0, help="meters between stops")
+    sim.add_argument("--radius", type=float, default=4.0,
+                     help="people and directions counted within this far of the rover (m)")
+    sim.add_argument("--far", type=float, default=6.0, help="depth the cameras trust (m)")
+    sim.add_argument("--views", type=int, default=4,
+                     help="stops at which every camera's picture is saved")
+    sim.add_argument("--stops", help="run only these stops, e.g. 9,20 (numbers from an earlier "
+                                     "run's stops.jsonl, same --spacing) and save their pictures")
+    sim.set_defaults(func=cmd_sim_rig)
 
     data = sub.add_parser("fetch-world-data",
                           help="download walkways, roads, footprints and lidar for build-world")

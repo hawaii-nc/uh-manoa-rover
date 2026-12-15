@@ -263,9 +263,20 @@ def build_rover(path: Path, spec: RoverSpec | None = None, camera=None) -> dict:
     cam_info = None
     if camera is not None:
         from . import isaac
+        from .rig import mounts
 
-        cam_info = isaac.add_camera(stage, UsdGeom, Gf, Sdf, camera,
-                                    start=(front_x, 0.0, 0.0), parent="/Rover/Camera")
+        if camera.rig:
+            # Each camera of the rig where the CAD puts it: forward and left of the middle
+            # between the axles (x = rear_axle_x + wheelbase / 2), facing its own yaw.
+            mid_x = spec.rear_axle_x_m + spec.wheelbase_m / 2.0
+            cam_info = [isaac.add_camera(stage, UsdGeom, Gf, Sdf, camera,
+                                         start=(mid_x + m.forward_m, m.left_m, 0.0),
+                                         parent=f"/Rover/Cameras/{m.name}", look_deg=m.yaw_deg,
+                                         height_m=m.height_m, tilt_deg=m.tilt_deg)
+                        | {"name": m.name} for m in mounts(camera)]
+        else:
+            cam_info = isaac.add_camera(stage, UsdGeom, Gf, Sdf, camera, look_deg=0.0,
+                                        start=(front_x, 0.0, 0.0), parent="/Rover/Camera")
 
     prim = root.GetPrim()
     for key, value in (("campus:massKg", spec.total_mass_kg),

@@ -80,13 +80,16 @@ def test_depth_cameras_are_d435_size_and_the_pods_are_cut_to_them(parts):
     for name in CAMERAS:
         m = parts[name]
         size = [hi - lo for lo, hi in zip(m["min"], m["max"], strict=True)]
-        assert size[1] < 95 and size[2] < 30  # 90 mm long, 8 deg down, the corners 30 deg out
+        assert size[1] < 95 and size[2] < 30  # 90 mm long, 8 deg down, the corners 70 deg out
         assert 45 < m["vol_cm3"] < 53  # inside the 52.9 cm3 stadium, less lens rings and threads
-    # the pods are not mirror images: the plug room is at the camera's USB end, which is the
-    # inboard (front) end on the left pod and the outboard end on the right
+    # the pods are not mirror images: the plug room is at the camera's USB end, which faces
+    # forward on the left pod and back along the side on the right
     left, right = parts["corner_pod_left"], parts["corner_pod_right"]
-    assert left["max"][0] > right["max"][0] + 3
+    mirror = [right["min"][0], -right["max"][1], right["min"][2],
+              right["max"][0], -right["min"][1], right["max"][2]]
+    assert max(abs(a - b) for a, b in zip(left["min"] + left["max"], mirror, strict=True)) > 3
     assert max(left["max"][0], right["max"][0]) <= 372  # behind the bumper line
+    assert max(left["max"][1], -right["min"][1]) < 347.8  # inside the wheel track
 
 
 def test_bought_parts_are_drawn_from_their_makers_sizes(parts):

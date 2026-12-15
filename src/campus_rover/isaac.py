@@ -275,13 +275,20 @@ def hdri_for(folder: Path | None, sky: str) -> Path | None:
 
 
 def add_camera(stage, UsdGeom, Gf, Sdf, camera, start=None, parent: str = "/World/RoverCamera",
-               sensor_width_mm: float = 6.4) -> dict:
+               sensor_width_mm: float = 6.4, look_deg: float = 90.0, height_m: float | None = None,
+               tilt_deg: float | None = None) -> dict:
     """A camera prim at the rover's own eye height and field of view.
 
     Isaac describes a lens in millimetres, so the horizontal field of view is converted into a
     focal length against an assumed sensor width: the pair gives the same picture as the field
     of view on its own, which is what the dataset and the real camera agree on. A camera marked
-    `placeholder` is still written, so the scene opens, but it says so in the stage."""
+    `placeholder` is still written, so the scene opens, but it says so in the stage.
+
+    `look_deg` is the direction it faces in the stage's x-y plane, counter-clockwise from +x: 90
+    (north, +y) for the world's camera, 0 for one facing a rover's front. `height_m` and
+    `tilt_deg` replace the camera file's own, for one camera of a rig."""
+    height_m = camera.height_m if height_m is None else height_m
+    tilt_deg = camera.tilt_deg if tilt_deg is None else tilt_deg
     cam = UsdGeom.Camera.Define(stage, parent)
     focal = (sensor_width_mm / 2.0) / math.tan(math.radians(camera.hfov_deg) / 2.0)
     aperture_v = sensor_width_mm * camera.height / camera.width
@@ -291,20 +298,21 @@ def add_camera(stage, UsdGeom, Gf, Sdf, camera, start=None, parent: str = "/Worl
     cam.CreateClippingRangeAttr(Gf.Vec2f(0.05, 2000.0))
     x, y, z = start or (0.0, 0.0, 0.0)
     xf = UsdGeom.Xformable(cam.GetPrim())
-    xf.AddTranslateOp().Set(Gf.Vec3d(float(x), float(y), float(z) + camera.height_m))
-    # A USD camera looks down its own -Z. Stand it up to look along +Y (north) and level,
-    # then apply the rover's tilt.
-    xf.AddRotateXYZOp().Set(Gf.Vec3f(90.0 + camera.tilt_deg, 0.0, 0.0))
+    xf.AddTranslateOp().Set(Gf.Vec3d(float(x), float(y), float(z) + height_m))
+    # A USD camera looks down its own -Z. Stand it up to look along +Y (north) and level, tilt
+    # it, then turn it about Z to face `look_deg`.
+    xf.AddRotateXYZOp().Set(Gf.Vec3f(90.0 + tilt_deg, 0.0, look_deg - 90.0))
     prim = cam.GetPrim()
-    for key, value in (("campus:cameraHeightM", camera.height_m),
+    for key, value in (("campus:cameraHeightM", height_m),
                        ("campus:hfovDeg", camera.hfov_deg),
-                       ("campus:tiltDeg", camera.tilt_deg)):
+                       ("campus:tiltDeg", tilt_deg)):
         prim.CreateAttribute(key, Sdf.ValueTypeNames.Float).Set(float(value))
     prim.CreateAttribute("campus:resolution", Sdf.ValueTypeNames.Int2).Set(
         Gf.Vec2i(int(camera.width), int(camera.height)))
     prim.CreateAttribute("campus:placeholder", Sdf.ValueTypeNames.Bool).Set(
         bool(getattr(camera, "placeholder", True)))
-    return {"path": parent, "height_m": camera.height_m, "hfov_deg": camera.hfov_deg,
+    return {"path": parent, "height_m": height_m, "tilt_deg": tilt_deg, "look_deg": look_deg,
+            "hfov_deg": camera.hfov_deg,
             "resolution": [camera.width, camera.height],
             "focal_length_mm": round(focal, 2), "sensor_width_mm": sensor_width_mm,
             "placeholder": bool(getattr(camera, "placeholder", True))}

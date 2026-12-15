@@ -5,7 +5,7 @@ v6.1 is v5.1 with new compute, new cameras and a new rear drive:
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
 - **Cameras:** four Intel RealSense D435i, all looking 8° down:
   - one in the middle of the hood front, in the old stereo-bar opening;
-  - one in each front corner, aimed 30° out;
+  - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
 
   Together they replace the four webcams, their pods and the USB hub.
@@ -156,6 +156,7 @@ You need Python 3.10 or newer, and FreeCAD for step 3. Run the commands from `ha
    - `GB_FACE_Y`, `HUB_Y0`, `SHAFT_Y0` for the motor, its hubs and where the wheel shaft starts
 2. Run steps 2 to 4 again.
 3. Look at the checks it prints: overlaps, lid swing, wheel travel and camera views must still show no hits.
+4. If a camera moved, copy `cameras` from the new `checks.json` into `rig` in `sites/uh_manoa/camera.yaml` (`tests/test_rig.py` fails until they match). The campus simulator then uses the new places: `campus-rover sim-rig` (see `docs/DATASET.md`). `python cad/coverage_v6.py --rig 30` writes a camera file with the corners at another aim, to compare the two on the campus.
 
 **To check another motor:** add it to `MOTORS` in `cad/drive_check_v6.py` (from its spec sheet) and run `python cad/drive_check_v6.py`. The rover's mass, weight split, rolling resistance and friction are at the top of the script, marked `ASSUMED`.
 

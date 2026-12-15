@@ -2,31 +2,18 @@
  "source": "campus_rover_v6.FCStd",
  "parts": 245,
  "changes": [
-  "removed can_terminator_120R",
-  "removed canable_usb_can",
-  "removed collar_in_left",
-  "removed collar_in_right",
-  "removed hex_adapter_left",
-  "removed hex_adapter_right",
-  "removed rs00_left",
-  "removed rs00_right",
-  "removed rs00_skid_left",
-  "removed rs00_skid_right",
-  "removed strip_can",
-  "removed t265",
-  "removed t265_pod",
   "gland_motor_rear_left -> PG13.5 gland (design_v6.pg13_gland)",
   "gland_motor_rear_right -> PG13.5 gland (design_v6.pg13_gland)",
   "gland_servo_left -> PG13.5 gland (design_v6.pg13_gland)",
   "gland_servo_right -> PG13.5 gland (design_v6.pg13_gland)",
   "roller_switch_left -> roller_switch_left, roller lever micro switch (design_v6.micro_switch)",
   "roller_switch_right -> roller_switch_right, roller lever micro switch (design_v6.micro_switch)",
-  "hood_FL: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +36.2 cm3",
-  "hood_FR: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +36.4 cm3",
+  "hood_FL: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +36.1 cm3",
+  "hood_FR: 3 mm pad inside the corner skin, then the corner opening for the depth camera: +37.2 cm3",
   "hood_RL: the rear camera opening and its 4x M4 holes: -8.3 cm3",
   "hood_RR: the rear camera opening and its 4x M4 holes: -8.3 cm3",
-  "shaft_left: cut to 132.4 mm (was 147.4), starts at y +182.0",
-  "shaft_right: cut to 132.4 mm (was 147.4), starts at y -182.0",
+  "shaft_left: cut to 132.4 mm (was 132.4), starts at y +182.0",
+  "shaft_right: cut to 132.4 mm (was 132.4), starts at y -182.0",
   "added end_pod_front, end_pod_rear, depth_cam_front, depth_cam_rear, hood_rear_back_plate, corner_pod_left, corner_pod_right, depth_cam_left, depth_cam_right, jetson_orin_nano, strip_jetson_a, strip_jetson_b, gobilda_5203_left, gobilda_5203_right, motor_mount_left, motor_mount_right, sonic_hub_left, sonic_hub_right, hyper_hub_left, hyper_hub_right, screw_m4_hub_left_1, screw_m4_hub_left_2, screw_m4_hub_left_3, screw_m4_hub_left_4, screw_m4_hub_right_1, screw_m4_hub_right_2, screw_m4_hub_right_3, screw_m4_hub_right_4, roboclaw_2x15a, vclamp, ddr_120c_12, ddr_tray, strip_roboclaw_a, strip_roboclaw_b, strip_vclamp_a, strip_vclamp_b"
  ],
  "interference": {
@@ -134,6 +121,40 @@
    "nearest_ground_seen_from_body_mm": 561.0
   }
  ],
+ "cameras": [
+  {
+   "name": "front",
+   "forward_m": 0.339,
+   "left_m": 0.0,
+   "height_m": 0.45,
+   "yaw_deg": 0.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "left",
+   "forward_m": 0.271,
+   "left_m": 0.233,
+   "height_m": 0.45,
+   "yaw_deg": 70.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "right",
+   "forward_m": 0.271,
+   "left_m": -0.233,
+   "height_m": 0.45,
+   "yaw_deg": -70.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "rear",
+   "forward_m": -0.339,
+   "left_m": 0.0,
+   "height_m": 0.45,
+   "yaw_deg": 180.0,
+   "tilt_deg": -8.0
+  }
+ ],
  "overall_mm": {
   "x": [
    -384.0,
@@ -149,10 +170,10 @@
   ]
  },
  "corner_pod_stands_out_mm": {
-  "front_left": 23.2,
-  "front_right": 16.7,
-  "side_left": 3.0,
-  "side_right": 3.0,
+  "front_left": 3.0,
+  "front_right": 3.0,
+  "side_left": 17.7,
+  "side_right": 22.1,
   "inside_bumper_line_x": 372.0,
   "inside_wheel_track_y": 347.8
  },

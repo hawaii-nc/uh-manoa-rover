@@ -224,7 +224,18 @@ def collect(site, world: World) -> dict:
         "sources": report.get("sources", {}), "report_checks": report.get("checks", {}),
         "trees": report.get("trees"), "props": report.get("props"),
         "surface_share": report.get("surface_share"),
+        "agents": _agents(world, frame),
     }
+
+
+def _agents(world: World, frame: _Frame) -> list:
+    """What the scenario placed (people, bicycles, cars, animals) as [kind, x, y, z] in viewer
+    coordinates, y the ground under it: `campus-rover sim-rig` checks which of them the rover's
+    cameras see."""
+    if world.agents is None:
+        return []
+    return [[p["key"], *frame.at(*p["xyz"])] for p in world.agents.placements
+            if p.get("kind") == "agent"]
 
 
 def _leg(site, planner, frame, srcs, dsts, wa, wb) -> dict:

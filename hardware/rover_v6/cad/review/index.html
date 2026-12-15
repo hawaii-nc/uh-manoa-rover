@@ -137,7 +137,7 @@ td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-
 <ul id="plist"></ul>
 <h2>To buy, not drawn in the model</h2>
 <ul id="extra"></ul>
-<details id="closeups"><summary>Close-up pictures with labels</summary><div class="gal" id="gal"></div></details>
+<details id="closeups"><summary>Pictures: close-ups, what the cameras cover, and the campus simulation</summary><div class="gal" id="gal"></div></details>
 <div id="groupbox">
 <h2>Part groups: hide or show</h2>
 <div id="groups"></div>
@@ -305,7 +305,7 @@ const VIEWS = {
   iso: {t: [0, 0, 260], d: [1, 0.85, 0.55], k: 1.0}, front: {t: [0, 0, 280], d: [1, 0, 0.12], k: 0.95},
   top: {t: [0, 0, 250], d: [0.0001, 0, 1], k: 1.0}, side: {t: [0, 0, 280], d: [0, 1, 0.1], k: 1.0},
   back: {t: [0, 0, 280], d: [-1, -0.7, 0.45], k: 1.0}, under: {t: [0, 0, 120], d: [0.5, 0.7, -0.6], k: 0.95},
-  corner: {t: [300, 200, 450], d: [1, 1.2, 0.5], k: 0.28}, rear: {t: [-345, 0, 450], d: [-1, -0.55, 0.4], k: 0.3},
+  corner: {t: [270, 235, 450], d: [0.6, 1.3, 0.5], k: 0.28}, rear: {t: [-345, 0, 450], d: [-1, -0.55, 0.4], k: 0.3},
   drive: {t: [-220, 110, 80], d: [-0.7, -1, 0.25], k: 0.3}, bay: {t: [0, 0, 200], d: [0.55, 0.65, 1.0], k: 0.72},
   steer: {t: [250, 0, 110], d: [1, 0.7, 0.35], k: 0.5}, cams: {t: [150, 0, 380], d: [1, 0.55, 0.8], k: 1.25}
 };
@@ -483,10 +483,11 @@ function buildGroups() {
 const C = INFO.checks, O = C.overall_mm, D = C.drive, cv = C.camera_views || [];
 const dims = `${Math.round(O.x[1] - O.x[0])} × ${Math.round(O.y[1] - O.y[0])} × ${Math.round(O.z[1] - O.z[0])} mm`;
 const blocked = Math.max(...cv.map(v => v.blocked_pct), 0), seen = Math.max(...cv.map(v => v.nearest_ground_seen_from_body_mm), 0);
+const cornerYaw = Math.abs((INFO.cameras.find(c => /left/.test(c.name)) || {yaw: 0}).yaw);
 const rows = keys => INFO.bom.filter(r => keys.includes(r.key));
 const STEPS = [
   {t: 'The whole rover', v: 'iso', x: `${dims} and ${INFO.n_parts} parts. Four RealSense D435i ride on the hood, the Jetson Orin Nano sits in the bay under it, and a goBILDA 5203 drives each rear wheel. Orange parts are the printed ones that are new in v6.`},
-  {t: 'Four depth cameras', v: 'cams', fov: true, sel: ['d435i', 'corner_pod', 'end_pod'], x: `Front centre, both front corners aimed 30° out, and rear centre, each in a printed pod on the lid. The blue cones are what they see: the rover blocks ${blocked} % of their view, and each sees the ground from ${(seen / 1000).toFixed(2)} m out.`},
+  {t: 'Four depth cameras', v: 'cams', fov: true, sel: ['d435i', 'corner_pod', 'end_pod'], x: `Front centre, both front corners aimed ${cornerYaw}° out to watch the sides, and rear centre, each in a printed pod on the lid. The blue cones are what they see: the rover blocks ${blocked} % of their view, and each sees the ground from ${(seen / 1000).toFixed(2)} m out.`},
   {t: 'A corner pod', v: 'corner', xray: true, sel: ['d435i', 'corner_pod', 'hood_front'], x: 'The pod bolts through the hood front section with 6 M3 screws; the reprinted section has a 3 mm pad inside for the nuts. The camera hangs from one 1/4-20 screw through the pod floor, and its USB cable needs a right-angle plug.'},
   {t: 'The rear camera', v: 'rear', sel: ['d435i', 'end_pod', 'rear_back_plate', 'hood_rear'], x: 'The same end pod as the front, turned round, bolted through the rear wall and a printed back plate. Cut your v5.1 rear sections for it, or print new ones.'},
   {t: 'Inside the bay', v: 'bay', lid: 100, xray: true, color: 'source', x: 'Lid open, body see-through, every part coloured by where it comes from: blue you have, orange to buy, yellow to print, grey is already on the v5.1 rover. The Jetson, RoboClaw, VClamp and the 48 V to 12 V converter sit on the bay tiles on printed slot strips.'},

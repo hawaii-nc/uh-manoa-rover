@@ -625,6 +625,7 @@ def main():
         print(f"suspension sweep ({time.time() - t:.0f} s):", json.dumps(checks["suspension_sweep"]["hits"]))
         t = time.time()
         checks["camera_views"] = camera_views(p)
+        checks["cameras"] = D.camera_rig()
         print(f"camera views ({time.time() - t:.0f} s):", json.dumps(checks["camera_views"], indent=1))
         bb = Compound(list(p.values())).bounding_box()
         checks["overall_mm"] = {"x": [round(bb.min.X, 1), round(bb.max.X, 1)], "y": [round(bb.min.Y, 1),

@@ -26,6 +26,7 @@ machine with Chromium works; a GPU makes it fast. `pip install playwright` for t
 from __future__ import annotations
 
 import base64
+import contextlib
 import functools
 import http.server
 import io
@@ -55,6 +56,15 @@ class CameraSpec:
     lateral_jitter_m: float = 0.5      # sideways error on the path
     placeholder: bool = True
     note: str = ""
+    # Cameras on the rover (`rig.Mount`: name, forward_m, left_m, height_m, yaw_deg, tilt_deg).
+    # Empty means one camera, `height_m` up and `tilt_deg`, at the middle of the rover.
+    rig: list = field(default_factory=list)
+    # The depth stream where it differs from the image above (a RealSense draws depth wider than
+    # colour). `campus-rover sim-rig` checks what the rover sees with it.
+    depth_hfov_deg: float | None = None
+    depth_width: int | None = None
+    depth_height: int | None = None
+    label: str = ""
 
     @classmethod
     def load(cls, path: Path | None) -> CameraSpec:
@@ -192,15 +202,58 @@ def png_array(data_url: str) -> np.ndarray:
 # ---- the run (drives a browser) --------------------------------------------------------------
 
 
-def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
-                  progress=print) -> dict:  # pragma: no cover - browser
-    """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
-    `--hosted`). Returns the summary written to `dataset.json`."""
+@contextlib.contextmanager
+def explorer_page(explorer_dir: Path, width: int, height: int):  # pragma: no cover - browser
+    """The explorer page of a built folder, served locally and opened in headless Chromium with
+    its own draw loop stopped. Yields the Playwright page once `window.__dataset` is ready."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as e:
-        raise SystemExit("build-dataset drives a browser: pip install playwright") from e
+        raise SystemExit("this drives a browser: pip install playwright") from e
+
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args, **kwargs) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(explorer_dir))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # A machine that already has a Chromium (a container image, a CI runner) can point at it
+    # with CAMPUS_ROVER_CHROMIUM instead of downloading playwright's own copy.
+    chromium = os.environ.get("CAMPUS_ROVER_CHROMIUM")
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
+                                               "--enable-unsafe-swiftshader",
+                                               "--ignore-gpu-blocklist",
+                                               "--no-sandbox", "--disable-dev-shm-usage"],
+                                         executable_path=chromium or None)
+            page = browser.new_page(viewport={"width": width, "height": height})
+            page.set_default_timeout(600_000)
+            page.add_init_script(STOP_PAGE_ANIMATION)
+            port = server.server_address[1]
+            page.goto(f"http://127.0.0.1:{port}/index.html?shot=1&aa=0&shadows=1")
+            # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
+            # frames away, and playwright's default polling waits for one of them.
+            page.wait_for_function("window.__ready === true", polling=200)
+            if not page.evaluate("!!window.__dataset"):
+                raise SystemExit(
+                    "this explorer folder is from an older build: run build-explorer again")
+            page.evaluate(HIDE_PAGE_UI)
+            yield page
+            browser.close()
+    finally:
+        server.shutdown()
+
+
+def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
+                  progress=print) -> dict:  # pragma: no cover - browser
+    """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
+    `--hosted`). Returns the summary written to `dataset.json`. With a camera rig every
+    position is drawn from each camera on the rover (frame `<n>_<camera>`)."""
     from PIL import Image
+
+    from .rig import mount_view, mounts
 
     data = json.loads((explorer_dir / "data.json").read_text())
     if not isinstance(data["files"]["ground"], str):
@@ -216,35 +269,9 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     rng = np.random.default_rng(spec.seed)
     ox, oy, oz = data["origin"]
     (out_dir / "frames").mkdir(parents=True, exist_ok=True)
-    class Quiet(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *args, **kwargs) -> None:
-            pass
-
-    handler = functools.partial(Quiet, directory=str(explorer_dir))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    rig = mounts(camera)
     rows, skipped = [], 0
-    # A machine that already has a Chromium (a container image, a CI runner) can point at it
-    # with CAMPUS_ROVER_CHROMIUM instead of downloading playwright's own copy.
-    chromium = os.environ.get("CAMPUS_ROVER_CHROMIUM")
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader",
-                                           "--enable-unsafe-swiftshader",
-                                           "--ignore-gpu-blocklist",
-                                           "--no-sandbox", "--disable-dev-shm-usage"],
-                                     executable_path=chromium or None)
-        page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
-        page.set_default_timeout(600_000)
-        page.add_init_script(STOP_PAGE_ANIMATION)
-        port = server.server_address[1]
-        page.goto(f"http://127.0.0.1:{port}/index.html?shot=1&aa=0&shadows=1")
-        # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
-        # frames away, and playwright's default polling waits for one of them.
-        page.wait_for_function("window.__ready === true", polling=200)
-        if not page.evaluate("!!window.__dataset"):
-            raise SystemExit(
-                "this explorer folder is from an older build: run build-explorer again")
-        page.evaluate(HIDE_PAGE_UI)
+    with explorer_page(explorer_dir, camera.width, camera.height) as page:
         classes = page.evaluate("window.__dataset.classes()")
         names = {c["id"]: c["name"] for c in classes}
         aspect = camera.width / camera.height
@@ -254,56 +281,67 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
                     "wet": bool(rng.random() < spec.wet_share),
                     "exposure": float(rng.uniform(*spec.exposure)),
                     "agents": bool(rng.random() < spec.people_share)}
-            placed = page.evaluate("(a) => window.__dataset.setView(a)", {
-                "x": pose["x"], "z": pose["z"], "yaw": pose["yaw"], "pitch": pose["pitch"],
-                "eye": pose["eye"], "hfov": camera.hfov_deg, "aspect": aspect})
-            if not placed:
-                skipped += 1
+            # the body's rock (pitch and height error) is shared by every camera on it
+            rock = pose["pitch"] - math.radians(camera.tilt_deg)
+            lift = pose["eye"] - camera.height_m
+            foot = page.evaluate("(a) => window.__dataset.groundAt(a.x, a.z)",
+                                 {"x": pose["x"], "z": pose["z"]})
+            if foot is None:
+                skipped += len(rig)
                 continue
             page.evaluate("(l) => window.__dataset.setLook(l)", look)
-            ss = spec.supersample
-            page.evaluate("() => window.__dataset.pass('real')")
-            rgb = Image.fromarray(png_array(page.evaluate(
-                f"window.__dataset.render({camera.width * 1}, {camera.height * 1}, {ss})")))
-            rgb = rgb.resize((camera.width, camera.height), Image.LANCZOS)
-            passes = {}
-            for kind in ("sem", "trav", "depth"):
-                page.evaluate(f"() => window.__dataset.pass('{kind}')")
-                passes[kind] = png_array(page.evaluate(
-                    f"window.__dataset.render({camera.width}, {camera.height}, 1)"))
-            page.evaluate("() => window.__dataset.pass('real')")
-            sem, trav = passes["sem"][..., 0], passes["trav"][..., 0]
-            depth = decode_depth_mm(passes["depth"])
-            near = depth[(depth < 65535)]
-            if near.size == 0 or np.median(near) < 300:
-                skipped += 1                       # pressed against a wall or inside a crown
-                continue
-            arr = np.asarray(rgb).astype(np.float32)
-            if spec.noise_sigma:
-                arr += rng.normal(0, spec.noise_sigma, arr.shape)
-            fid = f"{n:05d}"
-            Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
-                out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
-            Image.fromarray(sem.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_sem.png")
-            Image.fromarray(trav.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_trav.png")
-            Image.fromarray(depth.astype(np.uint16)).save(out_dir / "frames" / f"{fid}_depth.png")
-            rows.append({
-                "id": fid, "place": sample["place"], "split": places[sample["place"]],
-                "site_xy": [round(ox + placed["x"], 2), round(oy - placed["z"], 2)],
-                "ground_m": round(placed["foot"] + oz, 2),
-                "yaw_deg": round(math.degrees(pose["yaw"]), 2),
-                "pitch_deg": round(math.degrees(pose["pitch"]), 2),
-                "camera_height_m": round(pose["eye"], 3),
-                "route_heading_error_deg": round(-pose["yaw_error_deg"], 2),
-                "route_side_offset_m": round(-pose["side_m"], 3),
-                "route_s_m": round(sample["s"], 1), **look,
-                "classes": class_fractions(sem, names),
-                "traversable_share": round(float((trav == 2).mean()), 4),
-                "blocked_share": round(float((trav == 0).mean()), 4)})
+            for mount in rig:
+                view = mount_view(pose["x"], pose["z"], pose["yaw"], mount)
+                placed = page.evaluate("(a) => window.__dataset.setView(a)", {
+                    **view, "pitch": view["pitch"] + rock, "eye": view["eye"] + lift,
+                    "foot": foot, "hfov": camera.hfov_deg, "aspect": aspect})
+                if not placed:
+                    skipped += 1
+                    continue
+                ss = spec.supersample
+                page.evaluate("() => window.__dataset.pass('real')")
+                rgb = Image.fromarray(png_array(page.evaluate(
+                    f"window.__dataset.render({camera.width * 1}, {camera.height * 1}, {ss})")))
+                rgb = rgb.resize((camera.width, camera.height), Image.LANCZOS)
+                passes = {}
+                for kind in ("sem", "trav", "depth"):
+                    page.evaluate(f"() => window.__dataset.pass('{kind}')")
+                    passes[kind] = png_array(page.evaluate(
+                        f"window.__dataset.render({camera.width}, {camera.height}, 1)"))
+                page.evaluate("() => window.__dataset.pass('real')")
+                sem, trav = passes["sem"][..., 0], passes["trav"][..., 0]
+                depth = decode_depth_mm(passes["depth"])
+                near = depth[(depth < 65535)]
+                if near.size == 0 or np.median(near) < 300:
+                    skipped += 1                       # pressed against a wall or inside a crown
+                    continue
+                arr = np.asarray(rgb).astype(np.float32)
+                if spec.noise_sigma:
+                    arr += rng.normal(0, spec.noise_sigma, arr.shape)
+                fid = f"{n:05d}" if not camera.rig else f"{n:05d}_{mount.name}"
+                Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
+                    out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
+                Image.fromarray(sem.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_sem.png")
+                Image.fromarray(trav.astype(np.uint8)).save(
+                    out_dir / "frames" / f"{fid}_trav.png")
+                Image.fromarray(depth.astype(np.uint16)).save(
+                    out_dir / "frames" / f"{fid}_depth.png")
+                rows.append({
+                    "id": fid, "camera": mount.name, "place": sample["place"],
+                    "split": places[sample["place"]],
+                    "site_xy": [round(ox + placed["x"], 2), round(oy - placed["z"], 2)],
+                    "ground_m": round(placed["foot"] + oz, 2),
+                    "yaw_deg": round(math.degrees(view["yaw"]), 2),
+                    "pitch_deg": round(math.degrees(view["pitch"] + rock), 2),
+                    "camera_height_m": round(view["eye"] + lift, 3),
+                    "route_heading_error_deg": round(-pose["yaw_error_deg"], 2),
+                    "route_side_offset_m": round(-pose["side_m"], 3),
+                    "route_s_m": round(sample["s"], 1), **look,
+                    "classes": class_fractions(sem, names),
+                    "traversable_share": round(float((trav == 2).mean()), 4),
+                    "blocked_share": round(float((trav == 0).mean()), 4)})
             if (n + 1) % 5 == 0 or n + 1 == len(chosen):
-                progress(f"  frame {n + 1}/{len(chosen)} ({len(rows)} kept)")
-        browser.close()
-    server.shutdown()
+                progress(f"  position {n + 1}/{len(chosen)} ({len(rows)} frames kept)")
     return write_outputs(out_dir, rows, classes, camera, spec, skipped, places)
 
 

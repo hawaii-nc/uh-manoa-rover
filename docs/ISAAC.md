@@ -33,7 +33,7 @@ and in metres, so no rescaling.
 | Materials | colour, relief and roughness where `fetch-pbr` has run; flat tinted tiles otherwise |
 | Light | a dome light with a sky image, and a sun at Mānoa's real angle for the date and time |
 | Crowds | one point instancer per prototype, with per-instance ids |
-| Camera | a camera prim at the rover's own height and field of view |
+| Camera | a camera prim at the rover's own height and field of view (the rover file carries every camera of the rig) |
 
 The sun is computed from the date, the hour and Mānoa's latitude, so `--time 2026-12-21T08:00`
 is lit the way campus is lit on a December morning. Mānoa is inside the tropics: in June the
@@ -68,6 +68,16 @@ joint axes, and the rover is mostly out of its own camera's frame anyway.
 - Rear wheel joints limited to the RobStride 00's continuous torque, 5 N·m each.
 - Derived, not typed in: 2.08 m/s top speed and 131 N of push, which matches the build guide's
   "about 2.0 m/s loaded".
+- **The cameras** are the `rig` in `camera.yaml`, one prim each under `/Rover/Cameras/`, where the
+  CAD puts them: for rover v6.1 the four RealSense D435i (front, the two front corners aimed 70°
+  out to the sides, rear), forward and left of the middle between the axles, at their height, yaw
+  and 8° down tilt. With no rig, one camera faces the front from the front axle (`/Rover/Camera`).
+  They sit under `/Rover`, not inside the chassis body, because the chassis is a scaled box: to
+  have them ride along when the rover drives, attach them to the chassis in Isaac.
+
+The drive is still v5's (RobStride 00, direct). Rover v6.1 drives the rear wheels through two
+goBILDA 5203 at 60 rpm, 0.47 m/s at the top (`hardware/rover_v6/drive_check.json`); `RoverSpec`
+does not carry that yet.
 
 ## What is still assumed
 
@@ -77,8 +87,9 @@ the `.json` written beside the rover:
 - **Mass** is an estimate of 12.5 kg. Weigh the rover and pass `--mass`.
 - **Tyre and surface friction** are placeholders, as `physics.py` has always said.
 - **Curb height** is the 15 cm assumption: lidar cannot resolve it.
-- **The camera** is whatever `camera.yaml` says, still a placeholder until the real lens is
-  measured. Both stages say so rather than looking certain.
+- **The cameras** are whatever `camera.yaml` says. For `uh_manoa` that is rover v6.1 as
+  designed (the CAD's numbers, D435i fields of view), not yet measured on the built rover. A file
+  still marked `placeholder` says so in both stages rather than looking certain.
 
 ## Why the look is good enough
 

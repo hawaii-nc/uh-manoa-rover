@@ -120,6 +120,8 @@ def cameras():
 IMAGES = [  # (file in ../images, caption): shown when the browser cannot draw 3D
     ("v6_overview.png", "The whole rover"), ("v6_front.png", "From the front"), ("v6_rear.png", "From the back"),
     ("v6_lid_open.png", "Lid open"), ("v6_camera_coverage.png", "What the four cameras see"),
+    ("v6_campus_sim.png", "On the campus: people round the rover, seen or missed, corners at 30° and 70°"),
+    ("v6_campus_views.jpg", "On the campus: what each camera sees at one stop, corners at 30° and 70°"),
     ("v6_corner_pod.png", "Corner pod"), ("v6_corner_pod_inside.png", "Corner pod from inside the hood"),
     ("v6_rear_pod.png", "Rear pod"), ("v6_rear_pod_inside.png", "Rear pod from inside"),
     ("v6_bay.png", "The bay"), ("v6_jetson.png", "The Jetson on its strips"),

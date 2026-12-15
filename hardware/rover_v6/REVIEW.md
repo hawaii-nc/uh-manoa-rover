@@ -2,8 +2,97 @@
 
 What was tested, what holds up, what doesn't, and how hard v6 is to make.
 
-- **v6.1** (2026-12-15, the section below): four D435i and a goBILDA 5203 rear drive.
+- **Corner cameras to the sides** (2026-12-15, the first section below): the two corner D435i turned from 30° to 70° out, and the four cameras run through the campus model.
+- **v6.1** (2026-12-15): four D435i and a goBILDA 5203 rear drive.
 - **Sections 0 to 4** are the v6.0 review (2026-12-13), with a T265 in the front and RobStride RS00 motors on CAN. Where they mention the T265, the CANable or the RS00, v6.1 has replaced those parts. Their checks have been run again on v6.1 (below).
+
+---
+
+## The corner cameras turned to the sides: 70° (2026-12-15)
+
+**Short version.**
+- **At 30° all three front cameras looked ahead.** 57° of each corner's view lay inside the front camera's, and nothing saw beside the rover: a post abeam the wheels was never in any view.
+- **At 70° the corners watch the sides.** Each sees from 26.5° to 113.5° out on its own side, and still overlaps the front view by 17° (14° with Intel's ±3° tolerance), so a person walking from ahead to the side stays in sight.
+- **The path ahead stays covered.** The front camera alone gives depth across the whole path width from 0.35 m past the bumper. The rover stops in about 0.25 m from its 0.47 m/s top speed.
+- **Everything still fits.** Only the two corner pods and the two hood front sections change. 0 overlaps in 124 pairs, the lid still swings to 110°, all four views 0 % blocked.
+- **On the campus:** Along the 1.14 km route in the campus model (Holmes Hall to Campus Center to Architecture, with the class-change crowd), someone within 4 m of the rover was in a camera's depth view **76 % of the time, against 47 % at 30°**. Beside the rover it was 23 times in 25, against 0 in 25. Straight ahead and behind did not change.
+
+### Choosing the angle
+
+`python cad/coverage_v6.py --sides`, D435i depth 87° wide, 0.18 m nearest:
+
+| Corner aim | Round the body, 1 m out | 2 m out | Abeam: front wheel | middle | rear wheel | Unseen ahead of each front corner, up to | Overlap with the front view |
+|---|---|---|---|---|---|---|---|
+| 30° (before) | 54 % | 59 % | never | never | never | 0.34 m | 57° |
+| 60° | 68 % | 74 % | 0.26 m | 1.18 m | 2.10 m | 0.32 m | 27° |
+| 65° | 71 % | 77 % | 0.21 m | 0.82 m | 1.48 m | 0.42 m | 22° |
+| **70° (now)** | 73 % | 79 % | 0.20 m | 0.61 m | 1.12 m | 0.54 m | 17° |
+| 75° | 76 % | 82 % | 0.19 m | 0.48 m | 0.88 m | 0.78 m | 12° |
+| 90° | 77 % | 86 % | 0.18 m | 0.25 m | 0.48 m | 1.54 m | −3° (a gap) |
+
+- "Round the body" is the share of a loop 1 m (or 2 m) out from the rover's outline that some camera sees, for anything tall (a post, a person).
+- "Abeam" is how far out from the side a post first shows level with each axle and the middle.
+- Past 70° the side gains a little, but the wedge ahead of each front corner that nobody sees grows fast (0.78 m at 75°, 1.4 m at 80°) and the overlap with the front view runs out. 65° to 70° is the range where both hold; 70° was taken for the 0.61 m abeam the middle.
+- What is still not seen: two 23° wedges behind the side views, beside the rear camera's. Whatever comes from there crosses a side or the rear view first.
+- With the corners turned out, the front camera is the only one that sees the path straight ahead. If it drops out, the rover must stop (build guide, section 4, step 6).
+
+### What changed in the model
+
+`CORNER_YAW = 70` in `cad/design_v6.py`; the model, print files, checks and images were rebuilt from it.
+- **Corner pods:** they now stand 3.0 mm out at the front and 17.7 / 22.1 mm (left / right) at the side; at 30° it was 23.2 / 16.7 mm at the front and 3 mm at the side. The room for the right-angle USB plug is now toward the front on the left pod and toward the back on the right.
+- **Hood front sections:** the corner openings and their 3 mm pads move round with the pods. Reprint `hood_FL` and `hood_FR` (they had to be reprinted for v6.1 already).
+- **Corner camera to the tote:** 22.6 mm (was 28.6).
+- **USB runs:** left 1.65 m, right 1.80 m (were 1.66 / 1.86).
+- **Printing:** 2.35 kg and 168 h for the set (was 2.34 kg, 167 h).
+- **Checks** (`checks.json`, `assembly_checks.json`): 0 overlaps in 124 pairs; lid swing 0 hits; suspension sweep 0 hits; all four views 0 % blocked, ground seen from 0.56 m; every pod nut reachable, each camera slides out 120 mm. The ray check was also run at 30°, 60° and 65°: 0 % blocked at each.
+- **The rig in one place.** `checks.json` now lists the four cameras as the rover's software sees them (`cameras`: forward and left of the middle between the axles, height, yaw, tilt), and `sites/uh_manoa/camera.yaml` carries the same numbers under `rig`. A test keeps the two equal, so a change to the CAD that moves a camera fails until the site file follows.
+
+### In the campus model: `campus-rover sim-rig`
+
+`campus-rover sim-rig` puts the rover's four cameras on the route through the UH Mānoa model (`build-explorer --scenario class_change`), a stop every 4 m from Holmes Hall to Campus Center to the School of Architecture (1.14 km). At each stop it draws each camera's depth image as a D435i makes it (87° wide, 424 x 240, depth from 0.18 m to 6 m). Then it counts the people within 4 m. A person counts as seen when a point on them at knee, waist or shoulder height is in a depth image with nothing nearer in front. Both aims ran over the same 280 stops and the same people. Six stops were skipped because someone stood where the rover would be.
+
+| | Corners at 30° | **Corners at 70°** |
+|---|---|---|
+| Times someone was within 4 m, and was seen | 50 of 107 (47 %) | **81 of 107 (76 %)** |
+| … ahead (0–30° off the nose) | 16 of 17 | 16 of 17 |
+| … front corner (30–75°) | 19 of 26 | **26 of 26** |
+| … side (75–105°) | 0 of 25 | **23 of 25** |
+| … rear corner (105–150°) | 2 of 24 | 3 of 24 |
+| … behind (150–180°) | 13 of 15 | 13 of 15 |
+| Directions round the rover in some depth image, within 1.5 m | 58 % | **79 %** |
+| … within 4 m | 64 % | **85 %** |
+| Never in any depth image, within 4 m | 75–135° on each side | 110–135° on each side |
+
+![people round the rover, seen and missed](images/v6_campus_sim.png)
+
+![what each camera sees at one stop](images/v6_campus_views.jpg)
+
+*At this stop, 80 m along the route, three people stand 2.7 to 3.4 m off the rover's right side. At 30° (top row) the right camera looks past all three. At 70° (bottom row) it has all three in view.*
+
+- **The sides are now watched.** Every person at the front corners and 23 of 25 at the sides were in view. At 30° nobody at the sides was.
+- **Nothing was lost ahead.** The one person ahead that neither aim saw stood behind a car just in front of the rover, hidden from every camera.
+- **What is left is the two rear-corner wedges,** 110–135° on each side, where the CAD put them (113.5–136.5°). 21 of the 26 misses at 70° were there. Someone coming up from behind on that line is not in view until they reach the side or the rear camera. The rover's top speed is 0.47 m/s, so people walking past from behind do reach them.
+- The other misses at 70°: two at the side, 3.5 m and 4.0 m out, and two behind.
+- The right camera counted more people than the left (40 against 11) because the crowd stood more on that side of this route, not because of the cameras.
+
+What this simulation is, and is not:
+- **It is** the real route through the model built from UH's and the State's data, with the CAD's camera positions and the D435i's fields of view. The rover's own body is not drawn; the CAD ray check shows it blocks none of the four views.
+- **It is not a driving run.** Each stop is a frozen moment: people stand still and the rover does not react to them.
+- **"Seen" means in view with a clear line,** not detected by a model. Depth noise and holes (dark, shiny or sunlit surfaces), the IR projector and motion blur are not modelled.
+- **The crowd is the class-change scenario,** a modelled crowd, not a count of real people.
+
+To run it again (about 15 minutes; `out/` is not committed):
+
+```bash
+campus-rover build-explorer --site uh_manoa --out out/explorer --scenario class_change --max-file-mb 64
+python hardware/rover_v6/cad/coverage_v6.py --rig 30 > out/rig_30.yaml
+campus-rover sim-rig --site uh_manoa --explorer out/explorer --out out/rig_sim \
+    --camera out/rig_30.yaml --camera sites/uh_manoa/camera.yaml --spacing 4 --views 8
+campus-rover sim-rig --site uh_manoa --explorer out/explorer --out out/rig_sim_stops \
+    --camera out/rig_30.yaml --camera sites/uh_manoa/camera.yaml --spacing 4 --stops 20
+```
+
+The last line draws what every camera sees at stop 20 (the picture above).
 
 ---
 
@@ -12,14 +101,14 @@ What was tested, what holds up, what doesn't, and how hard v6 is to make.
 **Short version.**
 - **The four D435i fit and see out.** Nothing overlaps, the lid still opens to 110°, all four views are 0 % blocked, and each camera slides out of its pod with ordinary tools. With the front camera, depth covers the whole path width from 0.20 m past the bumper; the rear camera covers reversing.
 - **The two 5203s (60 rpm) can drive the rover, but slowly.** Up the steepest slope on the site (8.3 %) while pulling away, each motor works at 12 % of stall and 1.3 A. The rear wheels slip on wet concrete long before the motors stall. The top speed is **0.47 m/s**, against the 1.2 m/s the route planner assumes.
-- **Printing:** 18 parts, **2.34 kg of PETG and about 167 h**. Most of it is the two rear hood sections (410 g, 30 h each). They can be cut instead of reprinted (build guide, step 2).
+- **Printing:** 18 parts, **2.35 kg of PETG and about 168 h** (with the corners at 70°). Most of it is the two rear hood sections (410 g, 30 h each). They can be cut instead of reprinted (build guide, step 2).
 
 ### What changed from v6.0
 
 | | v6.0 | v6.1 |
 |---|---|---|
 | Front centre | T265 in the old stereo-bar opening | a D435i in the same opening, in `end_pod_front`, on the same 4x M4 and back plate |
-| Front corners | two D435(i), 30° out | unchanged |
+| Front corners | two D435(i), 30° out | two D435i, now 70° out to the sides (section above) |
 | Rear | nothing | a D435i in a new opening in the middle of the rear wall, in `end_pod_rear`, with a printed `hood_rear_back_plate`. The hood's middle rib is notched to make room |
 | Rear drive | 2x RobStride RS00 on CAN, through a CANable | 2x goBILDA 5203-2402-0100 (12 V, 60 rpm, 99.5:1) |
 | Motor to wheel | RS00 output boss | a printed `motor_mount` on the arm's five M3 holes; the motor's 8 mm REX shaft in a 1311 Thru-Hole Sonic Hub, bolted with 4x M4 x 16 to a 1310 Hyper Hub on the 1/2 in hex shaft, which is 15 mm shorter |
@@ -38,7 +127,7 @@ Checked in CAD (`checks.json`, `assembly_checks.json`):
   - Each pushes in from outside and has all four nuts reachable.
   - Their stacks are 11 mm (front) and 8.2 mm (rear), so they take **M4 x 20** (front) and **M4 x 16** (rear).
   - They stand 8 mm out from the hood.
-- **USB runs:** front 1.75 m, left 1.66 m, right 1.86 m, rear 1.04 m. With ties and bends the right one is tight on a 2 m cable.
+- **USB runs:** front 1.75 m, left 1.65 m, right 1.80 m, rear 1.04 m (at 70°). With ties and bends the right one is tight on a 2 m cable.
 
 Not checked here, and what to watch on the rover:
 - **USB bandwidth is fine on paper.** At 848 x 480 and 30 fps, depth plus colour is about 0.4 Gbit/s per camera, 1.6 Gbit/s for four. The kit's four USB-A ports share one USB 3.2 hub.
@@ -124,7 +213,7 @@ Still assumed: the Jetson's 86 x 58 mm hole pattern and its connector places, th
 
 ## 1. What doesn't make sense (ranked)
 
-### 1.1 The corner cameras missed the path straight ahead (design, done: now 30°)
+### 1.1 The corner cameras missed the path straight ahead (design, done: 30°; since turned to 70°, see the top section)
 
 The rover is 714 mm wide. The question is how much of that width the depth cameras see at each distance ahead of the bumper, compared with the distance the rover needs to stop.
 

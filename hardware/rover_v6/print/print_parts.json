@@ -2,9 +2,9 @@
  {
   "part": "corner_pod_left",
   "size_mm": [
-   149.2,
    94.0,
-   129.0
+   143.7,
+   132.7
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
@@ -15,15 +15,15 @@
  {
   "part": "corner_pod_right",
   "size_mm": [
-   142.7,
    94.0,
-   129.0
+   148.1,
+   144.9
   ],
   "fits_220_bed": true,
   "fits_256_bed": true,
-  "est_g": 88,
+  "est_g": 89,
   "3mf": true,
-  "notes": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, inboard on the left pod and outboard on the right. Same settings."
+  "notes": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, toward the front on the left pod and toward the back on the right. Same settings."
  },
  {
   "part": "ddr_tray",
@@ -86,7 +86,7 @@
   ],
   "fits_220_bed": false,
   "fits_256_bed": true,
-  "est_g": 351,
+  "est_g": 352,
   "3mf": true,
   "notes": "Mirror of hood_FL. The model has 1 closed internal cavity(ies); the print file fills it."
  },

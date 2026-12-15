@@ -3,7 +3,7 @@
 v6 keeps v5.1 (bay grid, adjustable battery cradle, printed body and hood, drive arms) and changes:
 
 - Compute: an NVIDIA Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
-- Cameras: four Intel RealSense D435i, one in each of the two front corners (aimed 30 deg out), one in the middle of
+- Cameras: four Intel RealSense D435i, one in each of the two front corners (aimed 70 deg out, to the sides), one in the middle of
   the hood front and one in the middle of the hood's rear wall. They replace the four Logitech C270 webcams.
 - Drive (v6.1): two goBILDA 5203 Yellow Jacket gearmotors (99.5:1, 60 rpm at 12 V) replace the RobStride RS00s, run
   by a RoboClaw 2x15A from a 48 V -> 12 V converter. CAN is gone.
@@ -58,9 +58,10 @@ DEPTH_USB_X = -12.5                   # USB-C in the camera's RIGHT end (-y) onl
                                       # vertical), centred 12.5 mm behind the face (mesh)
 DEPTH_HFOV, DEPTH_VFOV = 87.0, 58.0   # depth field of view (Intel). RGB is 69 x 42, inside it
 FOV_MARGIN = 3.0                      # Intel: +-3 deg from part to part. Windows and checks use the field + this
-CORNER_YAW = 30.0                     # aim out from straight ahead. At 30 the two views cover the rover's whole path
-                                      # width from 0.75 m past the bumper, inside its stopping distance; at 45 the
-                                      # middle of the path was never seen (coverage_v6.py --table, REVIEW.md 1.1)
+CORNER_YAW = 70.0                     # aim out from straight ahead: the corners watch the sides. Each sees 26.5..113.5
+                                      # deg from ahead, 17 deg into the front camera's field, which alone covers the
+                                      # path width from 0.35 m past the bumper. Abeam the middle of the rover they see
+                                      # from 0.61 m out (at 30: never). coverage_v6.py --sides, REVIEW.md 1.1
 CORNER_TILT = 8.0                     # look 8 deg down, as v4 (C270_TILT)
 CORNER_FACE_R = BR - 6.0              # camera face 6 mm inside the corner skin: keeps the pod clear of the tote
 PLUG = 14.0                           # room past the USB end for a right-angle USB-C plug, cable out of the back
@@ -91,6 +92,22 @@ def corner_origin(side=1):
     """Camera face centre in a front corner (side +1 left, -1 right)."""
     a = math.radians(side * CORNER_YAW)
     return Vector(CX + CORNER_FACE_R * math.cos(a), side * CY + CORNER_FACE_R * math.sin(a), CAM_Z)
+
+
+def camera_rig(corner_yaw=None):
+    """The four cameras as the campus simulator places them (sites/<site>/camera.yaml `rig`): face centre in m
+    from the rover's middle (x forward, y left, z up from the ground), yaw + to the left, tilt + up. Another
+    `corner_yaw` gives the rig the corners would make at that aim (coverage_v6.py --rig)."""
+    cy = CORNER_YAW if corner_yaw is None else corner_yaw
+    rows = [("front", end_origin(1), 0.0, END_TILT)]
+    for side, nm in ((1, "left"), (-1, "right")):
+        a = math.radians(side * cy)
+        rows.append((nm, Vector(CX + CORNER_FACE_R * math.cos(a), side * CY + CORNER_FACE_R * math.sin(a), CAM_Z),
+                     side * cy, CORNER_TILT))
+    rows.append(("rear", end_origin(-1), 180.0, END_TILT))
+    return [{"name": nm, "forward_m": round(o.X / 1000, 3), "left_m": round(o.Y / 1000, 3),
+             "height_m": round(o.Z / 1000, 3), "yaw_deg": float(yaw), "tilt_deg": -float(tilt)}
+            for nm, o, yaw, tilt in rows]
 
 
 def place_cam(shape, origin, yaw, tilt):

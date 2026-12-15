@@ -46,7 +46,7 @@ NOTES = {
                        "ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up "
                        "through the floor.",
     "corner_pod_right": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, "
-                        "inboard on the left pod and outboard on the right. Same settings.",
+                        "toward the front on the left pod and toward the back on the right. Same settings.",
     "hood_FL": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood "
                "sections.",
     "hood_FR": "Mirror of hood_FL.",

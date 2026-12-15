@@ -5,7 +5,7 @@ v6.1 keeps the v5.1 frame, body, steering, 48 V battery, bay grid and tote. Thre
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It does perception and navigation.
 - **Cameras:** four Intel RealSense D435i replace the four webcams, their pods and the USB hub:
   - one in the middle of the hood front, in the old stereo-bar opening;
-  - one in each front corner, aimed 30° out;
+  - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
 - **Rear drive:** two goBILDA 5203 Yellow Jacket gear motors (5203-2402-0100: 12 V, 60 rpm) replace the RobStride RS00s. A RoboClaw 2x15A runs them from the Jetson's serial port, and a Mean Well DDR-120C-12 makes their 12 V from the switched 48 V.
 
@@ -22,12 +22,12 @@ The bought parts in the model are drawn from their makers' published sizes, not 
 | | v5.1 | v6.1 |
 |---|---|---|
 | Compute | Raspberry Pi 5 | Jetson Orin Nano developer kit (8 GB; the "Super" kit is the same board) |
-| Cameras | 4 webcams on a USB hub: a stereo pair in the hood front, one in each front corner | 4 RealSense D435i, each on its own USB 3 port: front middle, both front corners (30° out), rear middle |
+| Cameras | 4 webcams on a USB hub: a stereo pair in the hood front, one in each front corner | 4 RealSense D435i, each on its own USB 3 port: front middle, both front corners (70° out, at the sides), rear middle |
 | Rear drive | 2 RobStride RS00 on CAN (48 V) | 2 goBILDA 5203-2402-0100 (12 V, 60 rpm) on a RoboClaw 2x15A, 12 V from a DDR-120C-12 |
 | Top speed | – | **0.47 m/s** on the flat, 0.44 m/s up the steepest slope the site allows (8.3 %). The site plans with 1.2 m/s (section 5) |
 | Compute power | 5 V regulator (D42V55F5) into the Pi's GPIO pins | 12 V regulator (D42V55F12, same footprint and place) into the Jetson's DC jack |
 | E-stop and bumper inputs | Pi GPIO with pull-ups in software | Jetson header pins 11, 13, 15 with 10 kΩ pull-ups on the wires (the Jetson has no software pull-ups) |
-| Printed parts new or changed | – | 18 parts (section 1c). About 2.34 kg of PETG with support, 167 h of printing. 128 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
+| Printed parts new or changed | – | 18 parts (section 1c). About 2.35 kg of PETG with support, 168 h of printing. 128 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
 | Size | 756 x 714 x 570 mm | the same. The corner pods stand 23 mm (left) and 17 mm (right) out of the hood at the front and 3 mm at the side; the front and rear pods 8 mm. All stay behind the bumper line and inside the wheel track |
 
 ---
@@ -104,16 +104,16 @@ Filament and time are from PrusaSlicer (`cad/slice_v6.py`, results in `print/sli
 
 | File | Qty | Size (mm) | Filament (of it support) | Time | Settings and notes |
 |---|---|---|---|---|---|
-| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 149 x 94 x 129 / 143 x 94 x 129 | 109 g (15 g) each | 7 h each | PETG or ASA, 4 walls. Lies on the outer face of the flange's side strip, the housing standing up; tree supports under the housing. **Not mirror images:** the room for the USB plug is at the camera's USB end, inboard on the left pod and outboard on the right |
+| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 144 x 94 x 133 / 148 x 94 x 145 | 112 g (20 g) / 116 g (21 g) | 7.4 h / 7.7 h | PETG or ASA, 4 walls. Lies on the outer face of the flange's side strip, the housing standing up; tree supports under the housing. **Not mirror images:** the room for the USB plug is at the camera's USB end, toward the front on the left pod and toward the back on the right |
 | `end_pod_front` / `end_pod_rear` | 1 + 1 | 41 x 210 x 60 | 90 g (21 g) each | 6.4 h each | PETG or ASA, 4 walls. The same shape turned 180°: print two of either file. Prints as it sits on the rover, supports under the housing |
-| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 471 g (107 g) / 464 g (100 g) | 34 h / 33 h | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). Each has a 3 mm pad inside the skin round the corner opening, for the pod's nuts |
+| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 459 g (95 g) / 475 g (110 g) | 33 h / 34 h | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). Each has a 3 mm pad inside the skin round the corner opening, for the pod's nuts |
 | `hood_RL` / `hood_RR` | 1 + 1 | 230 x 245 x 201 | 410 g (90 g) / 412 g (94 g) | 30 h each | **Or cut your printed v5.1 sections** (below). Each has half the rear opening, two of the M4 holes and half the notch in the middle rib |
 | `hood_rear_back_plate` | 1 | 64 x 210 x 4 | 14 g | 0.8 h | Flat. The front back plate mirrored: it takes the rear pod's nuts and ties the two rear sections together across the rib notch |
 | `motor_mount_left` / `motor_mount_right` | 1 + 1 | 62 x 62 x 111 | 43 g (7 g) / 44 g (8 g) | 3 h each | PETG or ASA, **5 walls, 40 % infill**: it carries the motor's torque into the arm. Counterbored face down, the cradle standing up |
 | `ddr_tray` | 1 | 149 x 112 x 13 | 49 g | 2.6 h | Flat, no support |
 | `strip_jetson_a` / `_b` | 1 + 1 | 106 x 20 x 5 | 8 g each | 0.5 h each | PETG or PLA, flat. M3 nuts slide into the channel underneath |
 | `strip_roboclaw_a` / `_b`, `strip_vclamp_a` / `_b` | 4 | 20 x 73 x 5 / 20 x 68 x 5 | 6 / 5 g each | 0.4 h each | As the Jetson strips |
-| **One set** | | | **2.34 kg (0.48 kg)** | **167 h** | |
+| **One set** | | | **2.35 kg (0.49 kg)** | **168 h** | |
 
 **Already have v5.1 hood sections printed?**
 - `hood_RL` and `hood_RR` only lose material in v6.1, so cut the ones you have instead of reprinting them (60 h saved). Print `hood_rear_back_plate` first and use it as the template:
@@ -141,7 +141,7 @@ Swap the two front sections of the hood for the reprinted `hood_FL` and `hood_FR
    - From outside, push the pod's camera housing into the corner opening until the flange lies on the hood.
    - Fit 6x M3 x 12 from outside, with washers and nuts inside: two on the front wall, two on the side wall, two on the corner.
    - The nuts sit on the 3 mm pad inside the hood. Tighten them snug.
-2. **Plug the USB cable into the camera first.** The D435i's USB-C port is in the end away from its colour lens. The right-angle plug goes in the room at that end of the housing (inboard on the left pod, outboard on the right), with the cable leaving backward.
+2. **Plug the USB cable into the camera first.** The D435i's USB-C port is in the end away from its colour lens. The right-angle plug goes in the room at that end of the housing (toward the front on the left pod, toward the back on the right), with the cable leaving backward.
 3. **Fit the camera.**
    - Open the lid. Slide the camera into the housing from behind until its face rests on the front lips.
    - The end stops keep it from sliding sideways.
@@ -149,7 +149,7 @@ Swap the two front sections of the hood for the reprinted `hood_FL` and `hood_FR
 
 ![front pods from inside](images/v6_corner_pod_inside.png)
 
-The camera looks 30° out from straight ahead and 8° down. The visor in front of its face keeps rain off and stays clear of the lenses' view (checked, section 5).
+The camera looks 70° out from straight ahead, at the side, and 8° down. The visor in front of its face keeps rain off and stays clear of the lenses' view (checked, section 5).
 
 ### Step 4. Front pod
 The front pod is the corner pods' camera housing on the old stereo bar's flange.
@@ -308,6 +308,8 @@ The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The P
 
    - Check that each runs at USB 3 speed: `lsusb -t` must show `5000M` on all four.
    - Start all four at 848 x 480, 30 fps, depth and colour: about 0.4 Gbit/s each, 1.6 Gbit/s together, well inside the 10 Gbit/s the four ports share. Leave them streaming for ten minutes with the IR projectors on. If a camera drops out or comes up at `480M`, suspect the ports' power first: put two cameras on a powered USB 3 hub and try again.
+   - Write down each camera's serial number and where it sits. The rig in `sites/uh_manoa/camera.yaml` names them `front`, `left`, `right` and `rear`, so the software can tell them apart by serial number rather than by the order they come up in.
+   - With the corners aimed 70° out, only the front camera sees straight ahead. The drive software must stop the rover when the front camera, or any camera, stops sending frames.
 7. **Shutting down.** Pulling the XT90-S key cuts the Jetson off with no warning, which can corrupt its card. Run `sudo poweroff` first and wait for the fan to stop. The E-stop doesn't need this: it cuts the drive and leaves the Jetson running.
 
 ---
@@ -350,33 +352,45 @@ What it assumes (`ASSUMED` in the script): the rover weighs 25 kg with a load, 5
 
 Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.json`), with a 10 mm cylinder for a nut driver and an 8 mm one for a key:
 
-- **Cameras:** each of the four slides out backward 120 mm with nothing in the way, its 1/4-20 screw is reachable from below, and the right-angle USB-C plug fits in its room. The corner cameras are 28.6 mm from the tote, the front and rear ones 41 mm.
+- **Cameras:** each of the four slides out backward 120 mm with nothing in the way, its 1/4-20 screw is reachable from below, and the right-angle USB-C plug fits in its room. The corner cameras are 22.6 mm from the tote, the front and rear ones 41 mm.
 - **Front and rear pods:** each pushes in from outside, and all four M4 nuts behind each back plate are reachable.
 - **Corner pod bolts:** all six nuts on each pod are reachable. Each bolt clamps the 3 mm flange and 4.2 mm of hood (1.2 mm skin + 3 mm pad).
 - **Drive:** the five M3 screws on each mount are reachable with a key from the arm's outer face; the hubs' clamp screws are reachable from below.
 - **Jetson:** its plugs have 45 mm of room, it lifts straight out once the tote is out, and it has 72 mm clear above it to the tote.
-- **USB cable runs:** front 1.75 m, left 1.66 m, right 1.86 m, rear 1.04 m, hinge loop included. Add 10 % for ties and bends: route the right corner's cable short, or give it a 3 m cable.
+- **USB cable runs:** front 1.75 m, left 1.65 m, right 1.80 m, rear 1.04 m, hinge loop included. Add 10 % for ties and bends: route the right corner's cable short, or give it a 3 m cable.
 
 ### What the cameras cover
 
 ![camera coverage](images/v6_camera_coverage.png)
 
-- Each corner camera is aimed 30° out and its depth is 87° wide, so it sees from 13.5° across the centre line to 73.5° out on its own side.
-- The front camera fills the triangle straight ahead that the corner cameras leave. With it, depth covers the whole path width from 0.20 m past the bumper.
+- Each corner camera is aimed 70° out and its depth is 87° wide, so it sees from 26.5° to 113.5° out on its own side: the side of the rover, from the front corner to a little behind it.
+- The front camera alone covers the path: depth across the whole path width from 0.35 m past the bumper. The corner views reach 17° into its view, so something walking from ahead to the side stays in view.
 - The rear camera sees 87° straight back, for reversing and for whatever closes in from behind.
+- That leaves two blind wedges, 23° each, behind the side views and beside the rear one.
 - The D435i measures depth from about 0.18 m at 848 x 480 (0.27 m at 1280 x 720), nearer than the 0.56 m where the ground comes into its view.
 - The bumper switches stop the rover on contact.
 
-**Why the corners stay at 30°.** The table is the share of the rover's 714 mm path width the two corner cameras see on their own, at each distance past the bumper. v6 was first drawn at 45°, which never saw the middle of the path (`REVIEW.md`, 1.1). With the front camera, every aim covers the whole width from 0.20 m; 30° keeps the corners' own overlap in case the front camera fails.
+**Why 70°.** v6.1 first aimed the corners 30° out, so with the front camera all three looked ahead and nothing watched the sides. Now the front camera covers the path alone, and the corners turn to the sides. The table is from `python cad/coverage_v6.py --sides`: how much of a line round the body is in some camera's view (a post or a person, anything tall), and how far out from the side a post first shows abeam each axle and the middle.
 
-| `CORNER_YAW` in `cad/design_v6.py` | 0.5 m | 1.0 m | 1.5 m | 2.0 m | 3.0 m | Whole width seen from (corners alone) |
-|---|---|---|---|---|---|---|
-| 45° (first drawing) | 37 % | 34 % | 30 % | 27 % | 19 % | never |
-| 40° | 53 % | 62 % | 71 % | 79 % | 96 % | 3.25 m |
-| 35° | 69 % | 90 % | 100 % | 100 % | 100 % | 1.25 m |
-| **30° (as built)** | 85 % | 100 % | 100 % | 100 % | 100 % | 0.75 m |
+| `CORNER_YAW` in `cad/design_v6.py` | Round the body, 1 m out | 2 m out | Abeam: front wheel | middle | rear wheel | Ahead and to the side, unseen up to | Overlap with the front view |
+|---|---|---|---|---|---|---|---|
+| 30° (before) | 54 % | 59 % | never | never | never | 0.34 m past the bumper | 57° |
+| 60° | 68 % | 74 % | 0.26 m | 1.18 m | 2.10 m | 0.32 m | 27° |
+| 65° | 71 % | 77 % | 0.21 m | 0.82 m | 1.48 m | 0.42 m | 22° |
+| **70° (as built)** | 73 % | 79 % | 0.20 m | 0.61 m | 1.12 m | 0.54 m | 17° |
+| 75° | 76 % | 82 % | 0.19 m | 0.48 m | 0.88 m | 0.78 m | 12° |
+| 90° | 77 % | 86 % | 0.18 m | 0.25 m | 0.48 m | 1.54 m | −3° (a gap) |
 
-`python cad/coverage_v6.py --table` prints it, with and without the front camera. At 0.47 m/s the rover stops in about 0.25 m (0.3 s to react, then 1 m/s²).
+- Past 70° the side gets a little more, but the wedge just ahead of each front corner that no camera sees grows fast (0.78 m at 75°, 1.4 m at 80°), and the overlap with the front view, which keeps a person in sight as they pass from ahead to the side, shrinks to nothing.
+- With Intel's ±3° tolerance taken off the field (84°), 70° still overlaps the front view by 14°.
+- Nothing on the rover blocks any of the four views at 70° (the ray check, section 5).
+- If the front camera fails, the corners no longer see the path straight ahead. Stop the rover when any camera drops out.
+
+`python cad/coverage_v6.py --table` prints the path-ahead table. At 0.47 m/s the rover stops in about 0.25 m (0.3 s to react, then 1 m/s²), inside the 0.35 m where the front camera's depth covers the whole path.
+
+**On the campus** (`campus-rover sim-rig`, `docs/DATASET.md`). The four cameras were run along the 1.14 km route through the campus model, Holmes Hall to Campus Center to Architecture, with the class-change crowd, a stop every 4 m. Someone within 4 m of the rover was in a camera's depth view 76 % of the time with the corners at 70°, against 47 % at 30°. At the sides it was 23 times in 25, against 0 in 25. Ahead and behind did not change. 21 of the 26 misses were in the two rear-corner wedges above. The full table, the pictures and what the run does not model are in `REVIEW.md`, at the top.
+
+![people round the rover, seen and missed](images/v6_campus_sim.png)
 
 ### Where the numbers came from
 
