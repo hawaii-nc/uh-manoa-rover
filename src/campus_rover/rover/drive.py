@@ -185,6 +185,12 @@ class D435iRig:  # pragma: no cover - hardware
         missing = [s for s in serials if s not in found]
         if missing:
             raise ValueError(f"cameras not connected: {missing}; connected: {found}")
+        usb = {d.get_info(rs.camera_info.serial_number):
+               d.get_info(rs.camera_info.usb_type_descriptor)
+               for d in rs.context().query_devices()
+               if d.supports(rs.camera_info.usb_type_descriptor)}
+        self.usb = {cam.name: usb.get(serial) for cam, serial in zip(cams, serials, strict=True)}
+        self.fps = profile.fps
         self.pipes = {}
         for cam, serial in zip(cams, serials, strict=True):
             cfg = rs.config()
@@ -216,14 +222,64 @@ class D435iRig:  # pragma: no cover - hardware
                              np.asanyarray(depth.get_data()).astype(np.float32) * scale)
         return out
 
+    def frame_numbers(self, seconds: float) -> dict:
+        """Every frame each camera sends for `seconds`, as the camera's own colour and depth
+        frame numbers (for `stream_report`): a gap in them is a frame lost on the way."""
+        got = {name: {"color": [], "depth": []} for name in self.pipes}
+        end = self.clock() + seconds
+        while self.clock() < end:
+            idle = True
+            for name, (pipe, _, _) in self.pipes.items():
+                fs = pipe.poll_for_frames()
+                if not fs:
+                    continue
+                idle = False
+                color, depth = fs.get_color_frame(), fs.get_depth_frame()
+                if color:
+                    got[name]["color"].append(color.get_frame_number())
+                if depth:
+                    got[name]["depth"].append(depth.get_frame_number())
+            if idle:
+                time.sleep(0.002)
+        return got
+
     def close(self) -> None:
         for pipe, _, _ in self.pipes.values():
             pipe.stop()
 
 
+def stream_report(numbers: dict, seconds: float, fps: float, usb: dict | None = None,
+                  min_share: float = 0.95) -> list[dict]:
+    """Per camera, from `D435iRig.frame_numbers`: frames a second received and frames lost
+    (gaps in the camera's own numbering) for colour and depth, and whether it is fit to drive
+    on: at least `min_share` of the rate asked for, and on USB 3. Four cameras share the
+    Jetson's USB, so a camera that keeps up alone can still lose frames with the others on."""
+    rows = []
+    for name, streams in numbers.items():
+        row = {"camera": name, "usb": (usb or {}).get(name)}
+        problems = []
+        for kind in ("color", "depth"):
+            seen = sorted(set(streams.get(kind, [])))
+            lost = sum(max(0, b - a - 1) for a, b in zip(seen, seen[1:], strict=False))
+            rate = len(seen) / seconds if seconds > 0 else 0.0
+            row[f"{kind}_fps"] = round(rate, 1)
+            row[f"{kind}_lost"] = lost
+            if rate < min_share * fps:
+                problems.append(f"{kind} at {rate:.1f} of {fps:g} fps")
+            if lost:
+                problems.append(f"{lost} {kind} frames lost")
+        if row["usb"] is not None and not str(row["usb"]).startswith("3"):
+            problems.append(f"on USB {row['usb']}, not USB 3")
+        row["ok"] = not problems
+        row["problems"] = problems
+        rows.append(row)
+    return rows
+
+
 class GnssReader:  # pragma: no cover - hardware
-    """NMEA from a u-blox receiver on a serial port (USB shows it as /dev/ttyACM0), read in a
-    thread; `latest()` gives the newest fix once, projected to the site frame."""
+    """NMEA from a u-blox receiver on a serial port (the Jetson's header UART is /dev/ttyTHS1;
+    a USB receiver shows as /dev/ttyACM0), read in a thread; `latest()` gives the newest fix
+    once, projected to the site frame."""
 
     def __init__(self, port: str, crs: str, baud: int = 38400, clock=time.monotonic) -> None:
         import serial
@@ -267,6 +323,7 @@ class RoverIO:  # pragma: no cover - hardware
         self.odometry = odometry or WheelOdometry()
         self.clock = clock
         self._status = None
+        self.last_frame = None                  # the newest RigFrame, for FrameRecorder
 
     def now(self) -> float:
         return self.clock()
@@ -286,7 +343,8 @@ class RoverIO:  # pragma: no cover - hardware
         if not views:
             return None
         t = self.clock()
-        return self.perception(RigFrame(t, self.odometry.pose_at(t), views))
+        self.last_frame = RigFrame(t, self.odometry.pose_at(t), views)
+        return self.perception(self.last_frame)
 
     def status(self):
         self._poll()
@@ -431,6 +489,66 @@ def site_rig(site):
 
     path = site.root / "camera.yaml"
     return CameraSpec.load(path).rig() if path.exists() else None
+
+
+class FrameRecorder:
+    """Keeps a camera frame now and then for training (`drive --record` on the rover; never
+    in the simulator, whose frames are not camera frames). Every `every_s` it saves each
+    camera's colour image as JPEG and its depth as a 16-bit PNG in millimetres (0: no depth),
+    and writes one line per image to `frames.jsonl`: the time, the camera, the odometry pose
+    and where the rover thought it was on the map, so the frames can be labelled from the
+    map and from where the rover drove (docs/TRAINING.md).
+
+    The frames show people on campus. They stay on this machine: the default folder is under
+    the site's `cache/`, which is not in git, and the training plan says what to do with them."""
+
+    def __init__(self, out_dir: Path, every_s: float = 2.0, jpeg_quality: int = 90,
+                 run: str | None = None) -> None:
+        self.dir = Path(out_dir)
+        self.every_s, self.jpeg_quality = every_s, jpeg_quality
+        self.run = run or dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.last_t = -math.inf
+        self.saved = 0
+        self._n = 0
+        self._index = None
+
+    def __call__(self, frame, pose: Pose2D | None = None) -> int:
+        """Save `frame` (a `perception.RigFrame`) if `every_s` has passed; images written."""
+        if frame is None or not frame.views or frame.t - self.last_t < self.every_s:
+            return 0
+        from PIL import Image
+
+        self.dir.mkdir(parents=True, exist_ok=True)
+        if self._index is None:
+            self._index = (self.dir / "frames.jsonl").open("a")
+        self.last_t = frame.t
+        self._n += 1
+        wall = dt.datetime.now().isoformat(timespec="milliseconds")
+        for name, view in frame.views.items():
+            fid = f"{self.run}_{self._n:06d}_{name}"
+            Image.fromarray(np.asarray(view.color, np.uint8)).save(
+                self.dir / f"{fid}_rgb.jpg", quality=self.jpeg_quality)
+            depth = None
+            if view.depth is not None:
+                mm = np.nan_to_num(np.asarray(view.depth, np.float64) * 1000.0, nan=0.0)
+                Image.fromarray(np.clip(np.round(mm), 0, 65535).astype(np.uint16)).save(
+                    self.dir / f"{fid}_depth.png")
+                depth = f"{fid}_depth.png"
+            row = {"id": fid, "t": round(frame.t, 3), "time": wall, "camera": name,
+                   "rgb": f"{fid}_rgb.jpg", "depth": depth,
+                   "odom": [round(frame.odom.x, 3), round(frame.odom.y, 3),
+                            round(frame.odom.yaw, 4)],
+                   "pose": None if pose is None else [round(pose.x, 3), round(pose.y, 3),
+                                                      round(pose.yaw, 4)]}
+            self._index.write(json.dumps(row) + "\n")
+            self.saved += 1
+        self._index.flush()
+        return len(frame.views)
+
+    def close(self) -> None:
+        if self._index is not None:
+            self._index.close()
+            self._index = None
 
 
 def tick_logger(path: Path | None, every: int = 1, echo: Callable[[str], None] | None = None,

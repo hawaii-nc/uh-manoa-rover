@@ -254,3 +254,56 @@ def test_gnss_holds_drifting_odometry_to_the_map():
     assert last.state == ARRIVED and ap.localizer.fixes > 20
     assert math.dist(world.pose.xy, last.pose.xy) < 2.0
     assert math.dist(world.pose.xy, (30.0, 30.0)) < off_alone
+
+
+# ---- the camera stream check (check-cameras) ----------------------------------------------------
+
+
+def test_the_stream_check_counts_lost_frames_and_slow_or_usb2_cameras():
+    from campus_rover.rover.drive import stream_report
+
+    full = list(range(1, 151))                             # 150 frames in 10 s at 15 fps
+    numbers = {
+        "front": {"color": full, "depth": full},
+        "back": {"color": [n for n in full if n % 10], "depth": full},     # every 10th lost
+        "left": {"color": full[:100], "depth": full[:100]},                # stopped at 6.7 s
+        "right": {"color": full + full[-3:], "depth": full},               # repeats are fine
+    }
+    usb = {"front": "3.2", "back": "3.2", "left": "3.2", "right": "2.1"}
+    rows = {r["camera"]: r for r in stream_report(numbers, 10.0, 15, usb)}
+    assert rows["front"]["ok"] and rows["front"]["color_fps"] == 15.0
+    assert rows["back"]["color_lost"] == 14 and not rows["back"]["ok"]   # 150 is past the end
+    assert rows["left"]["color_fps"] == 10.0 and not rows["left"]["ok"]
+    assert rows["right"]["color_lost"] == 0
+    assert rows["right"]["problems"] == ["on USB 2.1, not USB 3"]
+
+
+# ---- keeping frames for training (drive --record) ----------------------------------------------
+
+
+def test_recorded_frames_keep_colour_depth_and_where_the_rover_was(tmp_path):
+    import json
+
+    from PIL import Image
+
+    from campus_rover.rover.drive import FrameRecorder
+
+    rec = FrameRecorder(tmp_path / "frames", every_s=2.0, run="r1")
+    color = np.zeros((48, 64, 3), np.uint8)
+    color[:, :, 0] = 200
+    depth = np.full((48, 64), 2.5, np.float32)
+    depth[0, 0] = np.nan                                   # no depth there
+    views = {"front": View(color, depth), "left": View(color)}
+    assert rec(RigFrame(10.0, Pose2D(1.0, 2.0, 0.5), views), Pose2D(500.0, 20.0, 1.0)) == 2
+    assert rec(RigFrame(11.0, Pose2D(), views)) == 0       # not yet 2 s later
+    assert rec(RigFrame(12.5, Pose2D(), {"back": View(color)})) == 1
+    rec.close()
+    rows = [json.loads(line) for line in (tmp_path / "frames" / "frames.jsonl").open()]
+    assert [r["camera"] for r in rows] == ["front", "left", "back"]
+    assert rows[0]["odom"] == [1.0, 2.0, 0.5] and rows[0]["pose"] == [500.0, 20.0, 1.0]
+    assert rows[1]["depth"] is None and rows[2]["pose"] is None
+    mm = np.asarray(Image.open(tmp_path / "frames" / rows[0]["depth"]))
+    assert mm.dtype == np.uint16 and mm[0, 0] == 0 and mm[10, 10] == 2500
+    rgb = np.asarray(Image.open(tmp_path / "frames" / rows[0]["rgb"]))
+    assert rgb.shape == (48, 64, 3) and abs(int(rgb[5, 5, 0]) - 200) < 4
+    assert rec.saved == 3

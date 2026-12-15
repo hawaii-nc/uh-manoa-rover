@@ -282,6 +282,13 @@ def test_cli_drive_in_the_simulator(sites_dir, tmp_path, capsys):
     assert (tmp_path / "run.jsonl").read_text().count("\n") >= 40
 
 
+def test_the_simulator_has_no_camera_frames_to_record(sites_dir, tmp_path, capsys):
+    code = main(["--sites-dir", str(sites_dir), "drive", "--site", "demo_campus", "--route",
+                 "B", "--sim", "--record", str(tmp_path / "frames")])
+    assert code == 1 and "simulator has none" in capsys.readouterr().err
+    assert not (tmp_path / "frames").exists()
+
+
 # ---- the link to the Pi -------------------------------------------------------------------------
 
 

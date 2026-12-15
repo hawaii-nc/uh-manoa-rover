@@ -1,8 +1,8 @@
 """Wiring diagram for Campus Rover v5 as SVG (+ PNG via Chromium)."""
 import os, sys
-W, H = 2000, 1200
+W, H = 2000, 1560
 C = {"b48": "#d62728", "sw48": "#ff7f0e", "gnd": "#111111", "v5": "#8e44ad", "v75": "#e377c2", "v33": "#17becf",
-     "can": "#1f77b4", "sig": "#2ca02c", "usb": "#7f7f7f"}
+     "can": "#1f77b4", "sig": "#2ca02c", "usb": "#7f7f7f", "v12": "#8c564b", "eth": "#bcbd22"}
 out = []
 
 
@@ -42,12 +42,12 @@ block(1380, 40, 590, 300, "Raspberry Pi 5", [
     "pin 11 GPIO17 <- E-stop NC-B (pressed / broken = 1)",
     "pin 13 GPIO27 <- left bumper NC",
     "pin 15 GPIO22 <- right bumper NC",
-    "USB3 (blue) x2 -> front stereo cams",
-    "USB2 -> left cam;  USB2 -> hub -> right cam + CANable",
+    "USB -> CANable",
+    "Ethernet -> Jetson (Pi 192.168.50.2, UDP 9100 in)",
     "EEPROM: PSU_MAX_CURRENT=5000 (fed through GPIO 5 V)",
     "can0 at 1 Mbit/s (gs_usb / SocketCAN)"], fill="#eaf2fb")
 block(30, 430, 300, 130, "E-stop (hood, kept)", ["NC-A: 5 V -> SSR 3 (+)", "NC-B: GPIO17 -> GND", "(add a 2nd NC contact block)", "pressed: motors + servos off"], fill="#fdecea")
-block(380, 430, 300, 130, "WAGO 221-415  W3  GND", ["battery -, SSR 4, 3 regulators,", "motor harness -, charge socket -", "(Pi GND comes via the 5 V reg)"], fill="#f2f2f2")
+block(380, 430, 300, 130, "WAGO 221-415  W3  GND", ["battery -, SSR 4, 4 regulators,", "motor harness -, charge socket -", "(Pi GND comes via the 5 V reg)"], fill="#f2f2f2")
 block(1060, 430, 250, 115, "2x Pololu D42V55F7 (7.5 V)", ["IN <- W2 via 5 A 58 V fuse", "OUT 7.5 V -> servo L, servo R", "(one regulator per servo)"], fill="#fdf2f8")
 block(1380, 430, 280, 130, "PCA9685 servo board", ["VCC 3.3 V (Pi pin 1), I2C 0x40", "ch0 -> 74AHCT125 1A", "ch1 -> 74AHCT125 2A", "V+ terminal NOT used"], fill="#eef7ee")
 block(1700, 430, 270, 130, "74AHCT125 (kept)", ["VCC 5 V, 1OE + 2OE -> GND", "1Y -> left servo signal", "2Y -> right servo signal"], fill="#eef7ee")
@@ -55,9 +55,21 @@ block(1380, 610, 280, 110, "MKS HBL380 servos x2", ["power: its own 7.5 V regula
 block(1700, 610, 270, 110, "BNO085 IMU (kept)", ["VIN 3.3 V, GND", "SDA/SCL on I2C1 (0x4A)"], fill="#eef7ee")
 block(30, 760, 320, 130, "RS00 right (CAN ID 2)", ["XT30(2+2): +48 V, GND, CAN-H/L", "last node: 120 ohm across H-L", "CAN_TIMEOUT 4000 (0.2 s)"], fill="#ececec")
 block(420, 760, 320, 130, "RS00 left  (CAN ID 1)", ["XT30(2+2): +48 V, GND, CAN-H/L", "T-splice at the plug, stub <= 5 cm", "CAN_TIMEOUT 4000 (0.2 s)"], fill="#ececec")
-block(820, 760, 300, 130, "CANable 2.0 (USB-CAN)", ["candleLight / gs_usb firmware", "termination jumper ON", "USB -> Pi (through the hub)"], fill="#eaf2fb")
+block(820, 760, 300, 130, "CANable 2.0 (USB-CAN)", ["candleLight / gs_usb firmware", "termination jumper ON", "USB -> Pi"], fill="#eaf2fb")
 block(1380, 790, 280, 95, "Bumper roller switches x2", ["NC to GND, other side to GPIO", "pull-ups on in software"], fill="#eef7ee")
-block(1700, 790, 270, 95, "Cameras x4 + USB hub (kept)", ["MJPEG 640 x 480, 30 fps", "lock exposure + WB (v4l2-ctl)"], fill="#eaf2fb")
+block(30, 960, 380, 150, "GNSS: u-blox M10 + active antenna", ["TX -> Jetson pin 10, RX <- pin 8", "VCC: pin 1 (3.3 V) or pin 2 (5 V), GND pin 6",
+      "3.3 V UART, NMEA GGA, 38400 baud", "antenna on the hood tray, away from USB 3"], fill="#eef7ee")
+block(460, 960, 380, 150, "4x Intel RealSense D435i", ["front, back, left, right (camera.yaml)", "USB-C -> Jetson USB-A, 1 m cables",
+      "848 x 480, 15 fps, colour + depth", "about 2 W each from USB (Intel's budget)"], fill="#eaf2fb")
+block(1060, 960, 250, 120, "Pololu D42V110F12 (12 V)", ["IN <- W1 via 3 A 58 V fuse", "OUT 12 V -> Jetson DC jack", "GND -> W3; always on (no SSR)"], fill="#f6eee9")
+block(1380, 940, 590, 200, "Jetson Orin Nano (dev kit)", [
+    "DC jack <- 12 V (takes 9-20 V, up to 5 A)",
+    "USB-A x4 (one internal hub, 10 Gb/s) -> the four D435i only",
+    "USB-C: host port on its own root hub (spare)",
+    "Ethernet -> Pi 5 (Jetson 192.168.50.1, UDP 9101 in)",
+    "pin 8 UART TX -> GNSS RX, pin 10 UART RX <- GNSS TX",
+    "pin 1 3.3 V or pin 2 5 V, pin 6 GND -> GNSS",
+    "UART on pins 8/10 via jetson-io: /dev/ttyTHS1 (check)"], fill="#eaf2fb")
 
 # ---------------- +48 V always
 wire([(260, 110), (310, 110)], C["b48"], "14 AWG", (262, 100))
@@ -88,8 +100,17 @@ wire([(420, 800), (350, 800)], C["sw48"], None, None, width=3)
 wire([(420, 820), (350, 820)], C["gnd"], None, None, width=3)
 wire([(420, 840), (350, 840)], C["can"], None, None, width=3)
 out.append('<text x="40" y="915" font-size="13" fill="#555">left -> right motor: +48 V, GND, CAN-H/L under the floor, slack loop at each motor</text>')
-wire([(970, 760), (970, 730), (1352, 730), (1352, 330), (1380, 330)], C["usb"], "USB (via hub)", (1180, 724), width=3)
-wire([(1835, 790), (1835, 760), (1950, 760), (1950, 340)], C["usb"], "USB", (1890, 754), width=3)
+wire([(970, 760), (970, 730), (1352, 730), (1352, 330), (1380, 330)], C["usb"], "USB", (1180, 724), width=3)
+# ---------------- Jetson: 12 V, cameras, GNSS, Ethernet to the Pi
+wire([(980, 140), (1020, 140), (1020, 240), (1050, 240), (1050, 395), (1020, 395), (1020, 1000), (1060, 1000)],
+     C["b48"], "3 A fuse", (1025, 950), width=3)
+wire([(1310, 1020), (1380, 1020)], C["v12"], "12 V", (1322, 1010), width=4)
+wire([(1380, 1095), (1340, 1095), (1340, 1100), (840, 1100)], C["usb"], "USB 3 x4 (1 m)", (870, 1092), width=4)
+wire([(1380, 1125), (1360, 1125), (1360, 1180), (220, 1180), (220, 1110)], C["sig"], "UART + 3.3 V / GND (pins 1, 6, 8, 10)", (240, 1173), width=2)
+wire([(1970, 250), (1988, 250), (1988, 1040), (1970, 1040)], C["eth"], None, None, width=4)
+out.append('<text x="1705" y="815" font-size="14" fill="#8a8a10" font-weight="600">Ethernet cable (right edge): UDP</text>')
+out.append('<text x="1705" y="835" font-size="14" fill="#8a8a10">commands to the Pi, status back</text>')
+out.append('<text x="1705" y="855" font-size="14" fill="#8a8a10">(wheel speed, yaw rate, e-stop)</text>')
 # ---------------- signals
 wire([(1520, 340), (1520, 430)], C["sig"], "I2C", (1527, 390), width=2)
 wire([(1685, 340), (1685, 665), (1700, 665)], C["sig"], "I2C", (1660, 600), width=2)
@@ -100,11 +121,12 @@ wire([(1380, 840), (1372, 840), (1372, 345)], C["sig"], None, None, width=2)
 out.append('<text x="1388" y="905" font-size="13" fill="#2ca02c">bumpers -> GPIO27 / GPIO22</text>')
 
 # legend
-lx, ly = 30, 960
+lx, ly = 30, 1260
 out.append(f'<text x="{lx}" y="{ly}" font-size="18" font-weight="700">Wire colours</text>')
 for i, (k, t) in enumerate([("b48", "+48 V always on (battery, after key + main fuse)"), ("sw48", "+48 V switched by the SSR (E-stop)"),
                              ("gnd", "ground (one star point: WAGO W3)"), ("v5", "5 V"), ("v75", "7.5 V servo power"),
-                             ("can", "CAN bus 1 Mbit/s (twisted pair)"), ("sig", "signals (I2C, PWM, switches)"), ("usb", "USB")]):
+                             ("v12", "12 V Jetson power"), ("can", "CAN bus 1 Mbit/s (twisted pair)"),
+                             ("sig", "signals (I2C, PWM, switches, UART)"), ("usb", "USB"), ("eth", "Ethernet (Jetson <-> Pi)")]):
     y = ly + 28 + i * 26
     out.append(f'<line x1="{lx}" y1="{y - 5}" x2="{lx + 50}" y2="{y - 5}" stroke="{C[k]}" stroke-width="5"/>')
     out.append(f'<text x="{lx + 62}" y="{y}" font-size="15">{t}</text>')
@@ -113,16 +135,17 @@ notes = ["Rules",
          "2. Pull the XT90-S key before working inside. Press the E-stop before charging.",
          "3. One ground point (W3). The CAN, I2C and servo signals all share it.",
          "4. CAN: CANable end terminated (jumper ON), far end 120 ohm at the right motor plug. Stubs <= 5 cm.",
-         "5. The SSR only cuts the motors and servos. The Pi stays on, sees the E-stop on GPIO17 and logs it.",
+         "5. The SSR only cuts the motors and servos. The Pi and the Jetson stay on; the Pi sees the E-stop on GPIO17.",
          "6. Set each RS00 once with RobStride's tool or SDK: CAN ID 1 (left), 2 (right), CAN_TIMEOUT 4000.",
          "7. Different battery? Any 7S-13S Li-ion with a common-port BMS works; speed scales with voltage.",
-         "8. Different board? Keep its job (5 V for the Pi, 7.5 V servo power, SocketCAN adapter, 3.3 V I2C)."]
+         "8. Different board? Keep its job (5 V for the Pi, 9-20 V for the Jetson, 7.5 V servos, SocketCAN, 3.3 V I2C).",
+         "9. Cameras: one per Jetson USB-A port, nothing else on those ports. Check: campus-rover check-cameras."]
 for i, t in enumerate(notes):
     out.append(f'<text x="{620}" y="{ly + i * 26}" font-size="{18 if i == 0 else 15}" font-weight="{700 if i == 0 else 400}">{t}</text>')
 
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="DejaVu Sans, Arial, sans-serif">'
        f'<rect width="{W}" height="{H}" fill="#ffffff"/>'
-       f'<text x="30" y="40" font-size="26" font-weight="700">Campus Rover v5 wiring (RS00 rear drive, 48 V, Pi 5, cameras only)</text>'
+       f'<text x="30" y="40" font-size="26" font-weight="700">Campus Rover v5 wiring (RS00 drive, 48 V, Jetson + Pi 5, 4x D435i)</text>'
        + "".join(out) + "</svg>")
 od = sys.argv[1]
 open(os.path.join(od, "wiring_v5.svg"), "w").write(svg)

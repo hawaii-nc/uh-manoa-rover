@@ -970,6 +970,41 @@ def cmd_fetch_models(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_check_cameras(args) -> int:  # pragma: no cover - hardware
+    """Stream every camera in camera.yaml at the rover's settings and count what arrives."""
+    import time
+
+    from .dataset import CameraSpec
+    from .rover.drive import D435iRig, stream_report
+
+    site = load_site(args.site, args.sites_dir)
+    cam_path = site.root / "camera.yaml"
+    camera = CameraSpec.load(cam_path if cam_path.exists() else None)
+    profile = camera.camera_profile()
+    if profile is None or profile.driver != "realsense":
+        print("camera.yaml: check-cameras is for RealSense cameras (profile d435i)",
+              file=sys.stderr)
+        return 1
+    try:
+        rig = D435iRig(camera.rig(), profile)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
+    try:
+        time.sleep(2.0)                       # auto-exposure settles; the first frames are slow
+        numbers = rig.frame_numbers(args.seconds)
+    finally:
+        rig.close()
+    rows = stream_report(numbers, args.seconds, profile.fps, rig.usb)
+    print(f"{len(rows)} camera(s), {profile.width} x {profile.height} at {profile.fps:g} fps, "
+          f"colour and depth, {args.seconds:g} s")
+    for r in rows:
+        print(f"  {r['camera']:<6} USB {r['usb'] or '?':<4} colour {r['color_fps']:5.1f} fps "
+              f"({r['color_lost']} lost)  depth {r['depth_fps']:5.1f} fps "
+              f"({r['depth_lost']} lost)  {'ok' if r['ok'] else '; '.join(r['problems'])}")
+    return 0 if all(r["ok"] for r in rows) else 2
+
+
 def cmd_bench_models(args) -> int:  # pragma: no cover - timing, run on the rover
     from .rover.detect import Detector
 
@@ -994,6 +1029,11 @@ def cmd_drive(args) -> int:
         week_time_now,
     )
     from .rover.localize import Pose2D
+
+    if args.sim and args.record:
+        print("--record keeps real camera frames; the simulator has none (build-dataset makes "
+              "simulated training images)", file=sys.stderr)
+        return 1
 
     site = load_site(args.site, args.sites_dir)
     depart = WeekTime.parse(args.time) if args.time else week_time_now(site)
@@ -1072,12 +1112,29 @@ def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - 
         link = UdpLink((host, int(port or DEFAULT_PI[1])), ("", args.listen or STATUS_PORT))
     else:
         setup.autopilot.params.require_status = False
-    gnss = GnssReader(args.gnss, site.crs) if args.gnss else None
+    gnss = GnssReader(args.gnss, site.crs, baud=args.gnss_baud) if args.gnss else None
     io = RoverIO(source, RigPerception(camera, detector), link, gnss)
+    record = None
+    if args.record:
+        from .rover.drive import FrameRecorder
+
+        folder = site.root / "cache" / "frames" if args.record == "cache" else Path(args.record)
+        record = FrameRecorder(folder, every_s=args.record_every)
+        print(f"recording a frame from each camera every {args.record_every:g} s into {folder} "
+              "(people on campus: keep these on this machine)")
+
+    def tick(t):
+        on_tick(t)
+        if record is not None:
+            record(io.last_frame, t.pose)
+
     try:
-        last = run(setup.autopilot, io, max_s=args.max_s, on_tick=on_tick)
+        last = run(setup.autopilot, io, max_s=args.max_s, on_tick=tick)
     finally:
         on_tick.close()
+        if record is not None:
+            record.close()
+            print(f"recorded {record.saved} images")
         source.close()
         if gnss is not None:
             gnss.close()
@@ -1169,6 +1226,12 @@ def build_parser() -> argparse.ArgumentParser:
     bm.add_argument("--runs", type=int, default=50)
     bm.set_defaults(func=cmd_bench_models)
 
+    cc = sub.add_parser("check-cameras", help="on the rover: stream every camera in "
+                        "camera.yaml together and count lost frames (USB and power check)")
+    cc.add_argument("--site", required=True)
+    cc.add_argument("--seconds", type=float, default=60.0)
+    cc.set_defaults(func=cmd_check_cameras)
+
     dt = sub.add_parser("detect", help="run the detector on photos and list what it finds")
     dt.add_argument("images", nargs="+")
     dt.add_argument("--model", default="dfine_s")
@@ -1199,7 +1262,10 @@ def build_parser() -> argparse.ArgumentParser:
                     help="rover cameras and planning, but send nothing to the Pi")
     dr.add_argument("--pi", help="the Pi's address host:port (default 192.168.50.2:9100)")
     dr.add_argument("--listen", type=int, help="UDP port for the Pi's status (default 9101)")
-    dr.add_argument("--gnss", help="serial port of the GNSS receiver, e.g. /dev/ttyACM0")
+    dr.add_argument("--gnss", help="serial port of the GNSS receiver, e.g. /dev/ttyTHS1 (the "
+                    "Jetson's header UART) or /dev/ttyACM0 (USB)")
+    dr.add_argument("--gnss-baud", type=int, default=38400,
+                    help="the receiver's UART rate (default 38400; older u-blox: 9600)")
     dr.add_argument("--heading", type=float,
                     help="compass bearing the rover faces at the start (default: along the "
                     "first walkway)")
@@ -1209,6 +1275,10 @@ def build_parser() -> argparse.ArgumentParser:
                     "sites/<site>/cache/crowd_counts.jsonl; never written in --sim or "
                     "--dry-run)")
     dr.add_argument("--log", help="run log, one JSON line per cycle (default out/runs/...)")
+    dr.add_argument("--record", metavar="DIR", help="on the rover: keep each camera's frame "
+                    "every --record-every seconds for training; 'cache' means "
+                    "sites/<site>/cache/frames (docs/TRAINING.md)")
+    dr.add_argument("--record-every", type=float, default=2.0)
     dr.add_argument("--max-s", type=float, help="stop after this many seconds")
     dr.add_argument("--echo-s", type=float, default=30.0, help="seconds between progress lines")
     dr.set_defaults(func=cmd_drive)

@@ -59,7 +59,7 @@ A crashed Jetson or a pulled cable therefore stops the rover without any softwar
 - No hardware video encoder (NVENC), so do not stream video from the rover; software encoding costs CPU cores the planner needs. Log detections and counts, not video.
 - No DLA, so everything neural runs on the one GPU. That is why there is one detector model and not several.
 - JetPack 6 is Ubuntu 22.04.
-- The barrel jack takes 9-20 V and USB-C is not a power input. It needs its own regulator from the 48 V pack: a 48 V to 19 V DC-DC rated at least 45 W, fused, on the same e-stop-independent rail as the Pi. Not in the BUILD_GUIDE yet.
+- The barrel jack takes 9-20 V and USB-C is not a power input. It gets its own regulator from the 48 V pack, 12 V from a Pololu D42V110F12 (60 V input, 9 A), fused, on the same e-stop-independent rail as the Pi (`hardware/rover_v5/BUILD_GUIDE.md`, section 4).
 
 **Four Intel RealSense D435i** (front, back, left, right). From
 [Intel's specifications](https://www.intel.com/content/www/us/en/products/sku/190004/intel-realsense-depth-camera-d435i/specifications.html)
@@ -80,7 +80,7 @@ and [store page](https://store.intelrealsense.com/buy-intel-realsense-depth-came
   cmake .. -DBUILD_WITH_CUDA=ON -DFORCE_RSUSB_BACKEND=ON -DBUILD_PYTHON_BINDINGS=ON -DCMAKE_BUILD_TYPE=Release
   ```
 
-  Then `rs-enumerate-devices -s` lists the four serial numbers for `camera.yaml`, and `lsusb -t` should show each camera at 5000M (USB 3). A camera that comes up on USB 2 cannot carry colour and depth at this size. None of this has been tried on this rover yet; four cameras on one USB controller in particular need checking for dropped frames.
+  Then `rs-enumerate-devices -s` lists the four serial numbers for `camera.yaml`, and `lsusb -t` should show each camera at 5000M (USB 3). A camera that comes up on USB 2 cannot carry colour and depth at this size. `campus-rover check-cameras --site uh_manoa` streams all four together and counts lost frames. None of this has been tried on this rover yet. The dev kit's four USB-A ports share one internal hub; the BUILD_GUIDE's wiring (section 4) says what to move if frames are lost.
 - **Power.** The cameras take their power from USB, from the Jetson. Measure the Jetson's draw with all four streaming before sizing the 19 V regulator (above).
 
 **Rover v5** (`rover_usd.RoverSpec`, `hardware/rover_v5/BUILD_GUIDE.md`).
@@ -343,14 +343,15 @@ send(tick.command)                                  # UDP to the Pi
 | `arrived` | at the goal |
 
 Every cycle writes one JSON line to `out/runs/` (the default log path): state, reason, speed,
-steering, pose, progress, people, clear distance and timings. No images.
+steering, pose, progress, people, clear distance and timings. No images: those are kept only
+when `--record` asks for them, for training (`docs/TRAINING.md`), and never in the simulator.
 
 **How to run it:**
 
 ```bash
 campus-rover drive --site demo_campus --route A --sim --time "Mon 09:20" --obstacle-at 0.3
 campus-rover drive --site uh_manoa --route A --dry-run
-campus-rover drive --site uh_manoa --route A --gnss /dev/ttyACM0
+campus-rover drive --site uh_manoa --route A --gnss /dev/ttyTHS1
 ```
 
 - **Simulator.** `--sim` runs on simulated time with `rover/sim.py`.
@@ -391,7 +392,7 @@ from the wheels and the gyro, and GNSS keeps it on the map.
   - Below 0.02 m/s the rover is taken to stand still and the gyro is ignored: it cannot turn on the spot, and a standing gyro only shows its bias.
   - A gap of more than 2 s (the Pi restarted, its clock went back) is not bridged.
   - Camera frames arrive between packets; `pose_at` gives the pose at the frame's time.
-- **GNSS.** A u-blox receiver on USB sends NMEA. `parse_gga` checks each sentence and reads the fix, and `pyproj` puts it in the site's coordinates.
+- **GNSS.** A u-blox receiver on the Jetson's header UART (`/dev/ttyTHS1`, wiring in the BUILD_GUIDE) sends NMEA; a USB receiver works too (`/dev/ttyACM0`). `parse_gga` checks each sentence and reads the fix, and `pyproj` puts it in the site's coordinates.
   - Error is taken as HDOP × 2 m (assumption).
   - Next to buildings and under monkeypod canopies it is worse than HDOP says.
 - **Fusion.** `Localizer` keeps the shift and turn from the odometry's frame to the map as a 3-number Kalman filter.
@@ -406,11 +407,11 @@ from the wheels and the gyro, and GNSS keeps it on the map.
 
 - **The Pi side.**
   - The program around `link.Watchdog`: RobStride velocity commands over SocketCAN, PCA9685 servo pulses from `ackermann_angles`, e-stop and bumper inputs, status back, with wheel speed and yaw rate averaged over each interval (section 8).
-  - The BUILD_GUIDE still describes the Pi with webcams. Update its wiring for the Jetson, the four D435i (USB 3 to the Jetson), the GNSS and the 48 V to 19 V regulator.
+  - The BUILD_GUIDE has the wiring for the Jetson, the four D435i, the GNSS and the 12 V regulator, but the CAD does not have them yet: brackets for the cameras and a place on the grid for the Jetson.
 - **Untried on the hardware.** `D435iRig`, `GnssReader` and `RoverIO` are written against librealsense's and pyserial's interfaces but have not run on the hardware. Four cameras on the Jetson's USB in particular need checking for dropped frames.
 - **Map matching and visual odometry** (section 8).
-- **Segmentation for traversability.** Train on `build-dataset` frames on the RTX GPU, in colour, at the 640×360 view, so walkway edges, lawn and planters enter the grid (`Percept.ground`). Choose an Apache/MIT architecture and check the weights' licence as well as the code's (SegFormer's, for one, is non-commercial).
-- **Fine-tuning the detector** on frames from the rover's four cameras and from the sim, with campus chickens and cats.
+- **Segmentation for traversability.** The plan is in `docs/TRAINING.md`: PIDNet-S from ImageNet weights, trained on `build-dataset` frames, then fine-tuned on real frames (`drive --record`). The real frames are labelled from where the rover drove, its depth, the surveyed walkways and SAM 2. That labelling code is not written yet, nor the step that feeds the labels into the grid (`Percept.ground`).
+- **Fine-tuning the detector**, only if it measures short on the rover's own frames (`docs/TRAINING.md`, step 2).
 - **Calibration.** The four mounts and serial numbers, each unit's own lens numbers, the reaction time in `SafetyLimits`, the odometry and localizer's drift numbers and the friction values in `physics.py` are all placeholders.
 - **Tuning.** The planner weights should be tuned in Isaac Sim with the `class_change` crowd, which has walkway edges, slopes and real camera frames.
 
