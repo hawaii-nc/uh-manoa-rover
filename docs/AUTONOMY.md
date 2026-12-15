@@ -130,11 +130,38 @@ lens:                  # optional: this unit's own calibration, from `rs-enumera
 | `depth_anything_v2_small` | Depth Anything V2 Small | Apache-2.0 | 99 MB | 518×518 | optional monocular depth past stereo range; only the Small model is Apache (Base/Large are non-commercial) |
 
 The sizes are FP32 ONNX. As a TensorRT FP16 engine, D-FINE-S (about 10 M parameters) is about
-20 MB. That is probably close to the "23 MB vision model" you saw. A ~22 MB file is also the
-size of Ultralytics' YOLOv8s, which is AGPL-3.0 and so ruled out.
+20 MB. Ultralytics' YOLO models are AGPL-3.0 and so ruled out.
 
 D-FINE-N (smaller) was tried and **rejected**: the published ONNX export scored people at most
 0.36 on a clear photo, so it looks broken.
+
+**Cactus Mirage: looked at, not used as the detector** (December 2026). This is the 22 MB
+vision model.
+- **What it is.** [Cactus Compute, November 2026](https://cactuscompute.com/blog/mirage), Apache-2.0 (weights and engine).
+  - 51.3 M parameters, 21.6 MB at 2 bits (`mirage.cact` in `Cactus-Compute/mirage` on Hugging Face).
+  - One pass describes the scene and gives objects with boxes and masks. A small language model names the objects, so there is no fixed class list. It also reads text (Latin script) and picks answers from a list you give it.
+  - Cactus's own figures: 74 ms on a Galaxy S26's NPU, 107 ms on its CPU. No COCO accuracy is published.
+- **Why not the detector:**
+  - On the Jetson it runs on the CPU only. The engine is built for linux-arm64 with no CUDA or TensorRT version, so it leaves the GPU unused and competes with the planner for the 6 cores.
+  - Its answer is written token by token, so the time per image varies from frame to frame.
+  - It found fewer people in the test below.
+  - The post does not say how to train it on `build-dataset` frames.
+- **Where it could help later.** A slow second opinion that does not touch the GPU, logged for a person and never used to steer or to decide that a way is clear. For example, reading a "SIDEWALK CLOSED" sign, or answering why a walkway is blocked after the autopilot has waited there.
+
+Tested on this container's 4 x86 cores with `pip install cactus-compute` (objects only)
+against D-FINE-S on ONNX Runtime CPU. Both at a 0.4 threshold, people checked by eye on crops:
+
+| Photo (people in it) | D-FINE-S | Mirage | D-FINE-S time | Mirage time |
+|---|---|---|---|---|
+| Street crossing: 3 cyclists, 2 walking, 2 in cars (7) | 7, plus 1 duplicate box | 2 (one walker named "cyclist") | 0.12 s | 1.3-1.7 s |
+| Airport apron: a worker, a bus driver (2) | 2 | 2, plus the letter "A" on a bus sign | 0.13-0.15 s | 1.3-1.5 s |
+| Parked cars, no people (0) | 0 | 0 | 0.14-0.16 s | 0.9-1.4 s |
+| Harbour skyline, no people (0) | 1 (a buoy, 0.43) | 0 | 0.15-0.19 s | 1.4-1.6 s |
+
+Below 0.4, Mirage also named the letters "N" and "S" and a dark patch inside the bus as people.
+Four photos (Hugging Face's `Xenova/transformers.js-docs` test images, not campus) are a smoke
+test, not an evaluation. On the Jetson, D-FINE-S runs on the GPU with TensorRT, so the gap there
+is likely wider than on this CPU (`bench-models` measures it there).
 
 **Tested here** (CPU, ONNX Runtime) on a CC0 photo of two students:
 
