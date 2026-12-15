@@ -16,9 +16,31 @@ from build123d import Axis, GeomType, Mesher, Pos, Shape, Solid, export_stl
 WORK = os.environ.get("ROVER_V6_WORK", os.path.expanduser("~/rover_v6_work"))
 BEDS = {"220": (220.0, 220.0, 250.0), "256": (256.0, 256.0, 256.0)}   # common bed / Bambu P1S, X1C class
 NOTES = {
-    "t265_pod": "Flange face down; the 45 deg window chamfer prints without support. PETG or ASA. 4x M4 through "
-                "the hood front and the existing back plate; 2x M3x6 into the T265 (low torque, the threads are "
-                "shallow).",
+    "end_pod_front": "Prints as it sits on the rover, flange upright (the housing stands 8 mm proud of the flange, "
+                     "so the flange cannot lie flat); organic supports under the housing, about 21 g. PETG or ASA, "
+                     "4 walls. 4x M4 x 20 through the hood front and the existing back plate; the D435i on its "
+                     "1/4-20 screw up through the housing floor, as in the corner pods.",
+    "end_pod_rear": "The same shape as end_pod_front turned 180 deg about z: print two of either file. 4x M4 through "
+                    "the rear wall and hood_rear_back_plate (M4 x 16 here: the rear wall is 1.2 mm, the front 4 mm).",
+    "hood_rear_back_plate": "Flat on its face, no supports. PETG or ASA. The v5.1 front back plate mirrored; inside "
+                            "the rear wall it takes the 4x M4 nuts and ties hood_RL and hood_RR together across the "
+                            "notch in their middle rib.",
+    "hood_RL": "v5.1 hood rear-left section with half the rear camera opening, two of the M4 holes and half the rib "
+               "notch. Same settings as the other hood sections.",
+    "hood_RR": "Mirror of hood_RL.",
+    "motor_mount_left": "Counterbored face down (the face against the arm), the cradle standing up. PETG "
+                        "or ASA, 5 walls, 40 % infill: it carries the motor's torque into the arm. A little "
+                        "support in the cable tie slots (about 8 g). Fit the motor "
+                        "first with 4x M4 x 10 from this face, then 5x M3 x 18 from the arm's outer face into the "
+                        "nuts in the pockets.",
+    "motor_mount_right": "Mirror of motor_mount_left.",
+    "ddr_tray": "Base down, no supports. PETG. 4x M5 through the bay floor beside tile T2 (drill the floor to the "
+                "tray's holes), nylon nuts underneath; one 20 mm hook-and-loop strap through the end slots over the "
+                "converter, clear of its terminals.",
+    "strip_roboclaw_a": "Flat. M3 nuts slide into the channel underneath (all four board strips).",
+    "strip_roboclaw_b": "Flat.",
+    "strip_vclamp_a": "Flat.",
+    "strip_vclamp_b": "Flat.",
     "corner_pod_left": "Lies on the outer face of the flange's side strip (the part on the rover's side wall), "
                        "the corner and the camera housing standing up; tree supports under the housing. PETG or "
                        "ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up "

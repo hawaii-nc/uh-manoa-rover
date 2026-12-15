@@ -1,6 +1,94 @@
 # Campus Rover v6: design review
 
-What was tested, what holds up, what doesn't, and how hard v6 is to make. Reviewed 2026-12-13 against the committed model (`model/campus_rover_v6.FCStd`). Numbers marked "as built now" are from after the real parts were drawn in (section 0).
+What was tested, what holds up, what doesn't, and how hard v6 is to make.
+
+- **v6.1** (2026-12-15, the section below): four D435i and a goBILDA 5203 rear drive.
+- **Sections 0 to 4** are the v6.0 review (2026-12-13), with a T265 in the front and RobStride RS00 motors on CAN. Where they mention the T265, the CANable or the RS00, v6.1 has replaced those parts. Their checks have been run again on v6.1 (below).
+
+---
+
+## v6.1: four D435i and the 5203 drive (2026-12-15)
+
+**Short version.**
+- **The four D435i fit and see out.** Nothing overlaps, the lid still opens to 110°, all four views are 0 % blocked, and each camera slides out of its pod with ordinary tools. With the front camera, depth covers the whole path width from 0.20 m past the bumper; the rear camera covers reversing.
+- **The two 5203s (60 rpm) can drive the rover, but slowly.** Up the steepest slope on the site (8.3 %) while pulling away, each motor works at 12 % of stall and 1.3 A. The rear wheels slip on wet concrete long before the motors stall. The top speed is **0.47 m/s**, against the 1.2 m/s the route planner assumes.
+- **Printing:** 18 parts, **2.34 kg of PETG and about 167 h**. Most of it is the two rear hood sections (410 g, 30 h each). They can be cut instead of reprinted (build guide, step 2).
+
+### What changed from v6.0
+
+| | v6.0 | v6.1 |
+|---|---|---|
+| Front centre | T265 in the old stereo-bar opening | a D435i in the same opening, in `end_pod_front`, on the same 4x M4 and back plate |
+| Front corners | two D435(i), 30° out | unchanged |
+| Rear | nothing | a D435i in a new opening in the middle of the rear wall, in `end_pod_rear`, with a printed `hood_rear_back_plate`. The hood's middle rib is notched to make room |
+| Rear drive | 2x RobStride RS00 on CAN, through a CANable | 2x goBILDA 5203-2402-0100 (12 V, 60 rpm, 99.5:1) |
+| Motor to wheel | RS00 output boss | a printed `motor_mount` on the arm's five M3 holes; the motor's 8 mm REX shaft in a 1311 Thru-Hole Sonic Hub, bolted with 4x M4 x 16 to a 1310 Hyper Hub on the 1/2 in hex shaft, which is 15 mm shorter |
+| Motor controller | in the RS00 | RoboClaw 2x15A on the Jetson's UART (pins 8/10), with a 1k/2k divider on its TX line |
+| Motor power | 48 V straight to the RS00 | Mean Well DDR-120C-12 on the switched 48 V (W2) through a 5 A fuse, so the E-stop still cuts the drive. A Pololu VClamp clamps at 13.5 V with a 6.8 Ω 50 W brake resistor, below the converter's 14.4 V over-voltage trip, which latches off |
+| USB | 3 cameras and the CANable on the four USB-A ports | the four D435i: ports 1 and 2 front and rear, 3 and 4 left and right |
+
+### Do the cameras work?
+
+Checked in CAD (`checks.json`, `assembly_checks.json`):
+- **Overlaps:** 0 in 124 pairs. That covers every new part, the four re-cut hood sections and both shortened shafts, against the whole rover.
+- **Lid swing to 110°:** 0 hits with all four pods on the lid.
+- **Views:** all four 0 % blocked; each sees the ground from 0.56 m out from the body.
+- **Fitting:** each camera slides out backward 120 mm, its 1/4-20 screw is reachable from below, and its right-angle USB-C plug fits.
+- **Front and rear pods:**
+  - Each pushes in from outside and has all four nuts reachable.
+  - Their stacks are 11 mm (front) and 8.2 mm (rear), so they take **M4 x 20** (front) and **M4 x 16** (rear).
+  - They stand 8 mm out from the hood.
+- **USB runs:** front 1.75 m, left 1.66 m, right 1.86 m, rear 1.04 m. With ties and bends the right one is tight on a 2 m cable.
+
+Not checked here, and what to watch on the rover:
+- **USB bandwidth is fine on paper.** At 848 x 480 and 30 fps, depth plus colour is about 0.4 Gbit/s per camera, 1.6 Gbit/s for four. The kit's four USB-A ports share one USB 3.2 hub.
+- **USB power and enumeration are the risk.** All four ports share that hub, and users report cameras dropping out or coming up at USB 2 speed with four on one bus ([NVIDIA forum](https://forums.developer.nvidia.com/t/4-usb-cameras-using-same-usb-bus/288786)).
+  - First check: run all four together for half an hour (build guide, section 4).
+  - If one drops out, a powered USB 3 hub fed from the 12 V side is the fallback.
+- **Rain:** as in 1.4, the D435i is not sealed. The rear camera now has an opening in the rear wall too.
+
+### Do the 5203s work?
+
+`cad/drive_check_v6.py`, results in `drive_check.json`. It treats each motor as a brushed gear motor between goBILDA's no-load and stall points (12 V: 60 rpm at 0.25 A, 133.2 kg·cm at 9.2 A):
+
+| | Each motor | Share of stall | Speed | Current |
+|---|---|---|---|---|
+| Flat | 0.28 N·m | 2 % | 0.47 m/s | 0.44 A |
+| Up 8.3 % | 1.05 N·m | 8 % | 0.44 m/s | 0.97 A |
+| Pulling away up 8.3 % | 1.53 N·m | 12 % | – | 1.3 A |
+| 6 mm lip | 2.0 N·m | 15 % | – | 1.6 A |
+| 13 mm lip | 2.87 N·m | 22 % | – | 2.2 A |
+
+- **Torque: yes.** At the RoboClaw's 4.5 A limit the two push 163 N. The rear wheels slip at 81 N dry and 53 N wet, so traction runs out before the motors do. The steepest slope before slipping is 30 % dry and 18.5 % wet; the site's limit is 8.3 %.
+- **Speed: no.** The 0.47 m/s top speed is under half the planner's `speed_mps` (1.2 in `sites/uh_manoa/site.yaml`).
+  - Either set `speed_mps` to about 0.45 so planned times are honest, or change the gearbox.
+  - The fastest 5203 that still does every case inside 4.5 A is the **5203-2402-0051** (117 rpm): 0.90 m/s flat, 0.79 m/s up 8.3 %, 2.9 A on a 6 mm lip.
+  - The 223 and 312 rpm ratios reach 1.2 m/s but need 5 and 8 A on a 6 mm lip.
+- **Lips are a traction limit, not a motor limit.**
+  - A 6 mm lip needs a friction coefficient of 0.42: it grips dry, not wet.
+  - A 13 mm square lip needs 0.67, more than the 0.60 assumed even dry. Take those slowly and square on.
+- **Supply:** both motors at the limit draw 9 A, inside the converter's 10 A.
+- **Encoders:** 2786 counts per wheel turn, 0.17 mm of travel per count.
+- **In CAD:**
+  - The motors, mounts, hubs and screws swing with the arms through the whole −4 to +20 mm travel with 0 hits. The lowest point is 41 mm above the ground.
+  - Coupling: 8 mm of REX shaft in the Sonic Hub, 19 mm of hex in the Hyper Hub.
+  - The five M3 screws and the hub clamps can be reached with a key.
+
+### Smaller points
+
+- **v5.1's drawing has the left shaft turned 15° from its bearings.** Its hex corners cross the bearings' hex bores (72 mm³ each). On the rover the bearing races turn to meet the shaft, so this is reported on its own in `checks.json` (`v5_1_drawing`), not counted as a hit. The Hyper Hub is drawn turned to match each shaft.
+- **The rear hood sections change.** If yours are printed, cut the rear opening using the printed back plate as the template rather than reprinting 820 g.
+- **The RoboClaw sits on the 12 V side only.** Never connect it to the 48 V bus. Set the current limit (4.5 A), serial timeout (0.2 s) and baud in Motion Studio before the first drive.
+
+### What is still assumed
+
+The rover's mass (25 kg, 55 % on the rear wheels), rolling resistance and friction for the drive check; each D435i's power (about 3.5 W); the RoboClaw and VClamp hole places and the converter's terminals; which way the 5203 face plate's flats point. All are listed in the build guide, section 5. The drive check's mass and friction should be measured before the speed or the lip limits are relied on.
+
+---
+
+## v6.0 review (2026-12-13)
+
+Reviewed against the v6.0 model. Numbers marked "as built now" are from after the real parts were drawn in (section 0).
 
 **Short version.**
 - The layout works: nothing overlaps, the lid opens to 110°, every camera and the Jetson can be fitted and taken out with ordinary tools, and the build is mostly swapping parts on a v5.1 rover.

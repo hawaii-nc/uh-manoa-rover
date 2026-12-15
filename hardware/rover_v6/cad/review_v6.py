@@ -104,12 +104,14 @@ def cameras():
     """Camera positions and aims for the viewer's view cones (from design_v6)."""
     import design_v6 as D
     out = []
-    for side, nm in ((1, "D435 left"), (-1, "D435 right")):
+    for side, nm in ((1, "D435i left"), (-1, "D435i right")):
         o = D.corner_origin(side)
         out.append({"name": nm, "at": [o.X, o.Y, o.Z], "yaw": side * D.CORNER_YAW, "tilt": D.CORNER_TILT,
                     "hfov": D.DEPTH_HFOV, "vfov": D.DEPTH_VFOV, "kind": "depth"})
-    out.append({"name": "T265", "at": [D.FRONT_X, 0.0, D.CAM_Z], "yaw": 0.0, "tilt": D.T265_TILT,
-                "hfov": 140.0, "vfov": 110.0, "kind": "tracking"})
+    for end, nm in ((1, "D435i front"), (-1, "D435i rear")):
+        o = D.end_origin(end)
+        out.append({"name": nm, "at": [o.X, o.Y, o.Z], "yaw": D.end_yaw(end), "tilt": D.END_TILT,
+                    "hfov": D.DEPTH_HFOV, "vfov": D.DEPTH_VFOV, "kind": "depth"})
     return out
 
 
@@ -134,8 +136,9 @@ def main():
         shutil.copy(os.path.join(REPO, "src", "campus_rover", "viewer", "vendor", f), os.path.join(a.dest, "vendor"))
     checks = json.load(open(os.path.join(a.src, "checks.json")))
     info = {"model": "campus_rover_v6.gltf.json" if a.embed else "campus_rover_v6.glb", "lid": [x for x in A.LID if x in meta], "hinge": list(A.LID_HINGE), "cameras": cameras(),
-            "checks": {k: checks.get(k) for k in ("interference", "lid_swing", "camera_views", "overall_mm",
-                                                   "corner_pod_stands_out_mm")}}
+            "checks": {k: checks.get(k) for k in ("interference", "lid_swing", "suspension_sweep", "camera_views",
+                                                   "overall_mm", "corner_pod_stands_out_mm", "end_pod_stands_out_mm",
+                                                   "drive")}}
     html = open(os.path.join(HERE, "review", "index.html")).read()
     html = html.replace("/*INFO*/null", json.dumps(info, separators=(",", ":")))
     open(os.path.join(a.dest, "index.html"), "w").write(html)

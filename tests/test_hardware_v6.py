@@ -7,6 +7,7 @@ one of them and not the rest.
 
 import importlib.util
 import json
+import math
 import struct
 import xml.etree.ElementTree as ET
 import zipfile
@@ -16,9 +17,14 @@ import pytest
 
 V6 = Path(__file__).resolve().parents[1] / "hardware" / "rover_v6"
 GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_stereo_pod",
-        "hood_pod_", "pololu_d42v55f5")
-NEW = ("t265", "t265_pod", "depth_cam_left", "depth_cam_right", "corner_pod_left",
-       "corner_pod_right", "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b")
+        "hood_pod_", "pololu_d42v55f5", "t265", "rs00", "canable", "strip_can", "can_terminator",
+        "hex_adapter_", "collar_in_")
+CAMERAS = ("depth_cam_front", "depth_cam_left", "depth_cam_right", "depth_cam_rear")
+NEW = CAMERAS + ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left",
+                 "corner_pod_right", "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
+                 "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
+                 "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right",
+                 "roboclaw_2x15a", "vclamp", "ddr_120c_12", "ddr_tray")
 
 
 def _load(name):
@@ -48,7 +54,7 @@ def test_freecad_file_holds_the_parts_list(parts):
     assert all(f in names for f in labels.values())
 
 
-def test_v6_removes_the_pi_and_webcams_and_adds_the_new_parts(parts):
+def test_v6_removes_the_pi_webcams_t265_and_rs00_and_adds_the_new_parts(parts):
     assert not [n for n in parts if n.startswith(GONE)]
     assert all(n in parts and parts[n]["new_in_v6"] for n in NEW)
     assert "pololu_d42v55f12_jetson" in parts
@@ -58,20 +64,23 @@ def test_checks_pass():
     c = json.loads((V6 / "checks.json").read_text())
     assert c["interference"]["hits_over_1mm3"] == []
     assert c["lid_swing"]["hits_over_1mm3"] == []
+    # the only overlap left is v5.1's own drawing: its left shaft turned 15 deg in its bearings
+    drawn = {(h["a"], h["b"]) for h in c["interference"]["v5_1_drawing"]["pairs"]}
+    assert drawn <= {("shaft_left", "bearing_in_left"), ("shaft_left", "bearing_out_left")}
+    assert c["suspension_sweep"]["hits"] == []
     views = {v["camera"]: v for v in c["camera_views"]}
-    assert views["depth_cam_left"]["blocked_pct"] == 0
-    assert views["depth_cam_right"]["blocked_pct"] == 0
-    assert views["t265"]["blocked_pct"] < 1
+    assert set(views) == set(CAMERAS)
+    assert all(v["blocked_pct"] == 0 for v in views.values())
     pods = c["corner_pod_stands_out_mm"]
     assert pods["inside_bumper_line_x"] <= 372
 
 
 def test_depth_cameras_are_d435_size_and_the_pods_are_cut_to_them(parts):
-    """The corner cameras are RealSense D435s (90 x 25 x 25 mm), not the 124 mm D455-size box."""
-    for name in ("depth_cam_left", "depth_cam_right"):
+    """The four cameras are RealSense D435i (90 x 25 x 25 mm), not the 124 mm D455-size box."""
+    for name in CAMERAS:
         m = parts[name]
         size = [hi - lo for lo, hi in zip(m["min"], m["max"], strict=True)]
-        assert size[1] < 95 and size[2] < 30  # 90 mm long, aimed 30 deg out and 8 deg down
+        assert size[1] < 95 and size[2] < 30  # 90 mm long, 8 deg down, the corners 30 deg out
         assert 45 < m["vol_cm3"] < 53  # inside the 52.9 cm3 stadium, less lens rings and threads
     # the pods are not mirror images: the plug room is at the camera's USB end, which is the
     # inboard (front) end on the left pod and the outboard end on the right
@@ -81,19 +90,62 @@ def test_depth_cameras_are_d435_size_and_the_pods_are_cut_to_them(parts):
 
 
 def test_bought_parts_are_drawn_from_their_makers_sizes(parts):
+    def size(n):
+        return [hi - lo for lo, hi in zip(parts[n]["min"], parts[n]["max"], strict=True)]
+
     for side in ("left", "right"):
-        rs = parts[f"rs00_{side}"]
-        size = [hi - lo for lo, hi in zip(rs["min"], rs["max"], strict=True)]
-        assert size[0] == pytest.approx(57.0, abs=0.2) and size[2] == pytest.approx(57.0, abs=0.2)
-        assert rs["vol_cm3"] == pytest.approx(123.4, rel=0.03)  # RobStride's own RS00 model
+        gb = size(f"gobilda_5203_{side}")  # goBILDA 5203: 125.25 mm body + 23.5 mm REX shaft
+        assert gb[1] == pytest.approx(148.75, abs=0.2) and gb[0] == pytest.approx(37.6, abs=0.3)
+        assert size(f"hyper_hub_{side}")[1] == pytest.approx(20.0, abs=0.1)
         sw = parts[f"roller_switch_{side}"]
         assert sw["max"][2] - sw["min"][2] == pytest.approx(19.8, abs=0.1)  # Omron SS body height
     for name in ("gland_motor_rear_left", "gland_motor_rear_right", "gland_servo_left",
                  "gland_servo_right"):
         g = parts[name]
         assert g["max"][1] - g["min"][1] == pytest.approx(24.0, abs=0.2)  # PG13.5 hex, 24 AF
+    rc, vc, ddr = size("roboclaw_2x15a"), size("vclamp"), size("ddr_120c_12")
+    assert sorted(rc[:2]) == pytest.approx([53.3, 73.7], abs=0.2)  # 2.1 x 2.9 in
+    assert sorted(vc[:2]) == pytest.approx([37.0, 47.9], abs=0.2)  # 1.455 x 1.885 in
+    assert ddr[0] == pytest.approx(125.2, abs=0.2) and ddr[2] == pytest.approx(32.0, abs=0.2)
     c = json.loads((V6 / "checks.json").read_text())
-    assert "RS00" in c["interference"]["checked"] and c["interference"]["pairs_tested"] >= 36
+    assert "5203" in c["interference"]["checked"] and c["interference"]["pairs_tested"] >= 100
+
+
+def test_drive_couples_the_motor_to_the_wheel_shaft():
+    d = json.loads((V6 / "checks.json").read_text())["drive"]
+    assert d["rex_engagement_in_sonic_hub_mm"] >= 7.5  # the hub's full 8 mm bore
+    assert d["hex_engagement_in_hyper_hub_mm"] >= 15
+    assert d["hex_shaft_starts_y"] > d["rex_tip_y"]  # the two shafts do not touch
+    assert d["lowest_drive_part_z"] > 40
+    rows = json.loads((V6 / "checks.json").read_text())["suspension_sweep"]["rows"]
+    assert min(r["lowest_point_z"] for r in rows) > 35  # with the wheel hanging 4 mm
+
+
+def test_drive_check_is_current_and_says_what_the_60_rpm_motor_can_do():
+    mod = _load("drive_check_v6")
+    saved = json.loads((V6 / "drive_check.json").read_text())
+    now = mod.check()
+    for k in ("flat_cruise", "steepest_slope_pulling_away", "lips", "torque_at_current_limit_nm"):
+        assert now[k] == saved[k]
+    assert saved["can_drive_the_rover"] is True
+    # 60 rpm on a 6 in wheel is 0.48 m/s with no load: not the site's walking speed
+    assert saved["no_load_speed_mps"] == pytest.approx(0.479, abs=0.002)
+    assert saved["reaches_site_speed"] is False
+    pull = saved["steepest_slope_pulling_away"]
+    assert pull["share_of_stall"] < 0.25 and pull["current_a"] < mod.CURRENT_LIMIT
+    assert 2 * mod.CURRENT_LIMIT <= saved["supply_rated_a"]
+
+
+def test_drive_check_motor_model_on_its_own_numbers():
+    mod = _load("drive_check_v6")
+    m = mod.motor("5203-2402-0100")
+    assert m["t_stall"] == pytest.approx(13.07, abs=0.01)  # 133.2 kg.cm
+    free = mod.operating_point(m, 0.0)  # no load: the rated 60 rpm and 0.25 A
+    assert free["speed_mps"] == pytest.approx(60 / 60 * math.pi * mod.WHEEL_D, abs=0.001)
+    assert free["current_a"] == pytest.approx(0.25)
+    stall = mod.operating_point(m, m["t_stall"])  # stalled: no speed, 9.2 A
+    assert stall["speed_mps"] == 0 and stall["current_a"] == pytest.approx(9.2)
+    assert mod.road_force(0.1, mass=10.0) > mod.road_force(0.0, mass=10.0)
 
 
 def _stl_box_and_volume(path):
@@ -136,6 +188,11 @@ def test_corner_pods_clamp_the_hood_pad_and_every_nut_is_reachable():
     for cam in a["depth_cameras"]:
         assert cam["tripod_screw_tool_blocked_by"] == {}
         assert cam["right_angle_usb_c_plug_blocked_by"] == {}
+    assert {c["camera"] for c in a["depth_cameras"]} == set(CAMERAS)
+    for pod in ("end_pod_front", "end_pod_rear"):
+        assert a["end_pods"][pod]["push_in"] == "free"
+        assert all(b["nut_driver_blocked_by"] == {} for b in a["end_pods"][pod]["m4_bolts"])
+    assert all(r <= 2.0 for r in a["usb_cable_run_m"]["runs"].values())  # 2 m C-to-A cables
 
 
 def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate():
@@ -145,7 +202,9 @@ def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate()
     assert set(rows) == set(table)
     for name, r in rows.items():
         assert r["part_g"] + r["support_g"] == pytest.approx(r["filament_g"], abs=0.2)
-        assert table[name]["est_g"] == pytest.approx(r["part_g"], rel=0.2)
+        # est_g is make_files' rough figure before slicing (volume x 0.9, as if nearly solid);
+        # a part with a broad flat base prints lighter (ddr_tray: 3 mm base, 17 % under it)
+        assert table[name]["est_g"] == pytest.approx(r["part_g"], rel=0.25)
     total = sum(r["filament_g"] for r in rows.values())
     assert report["total"]["filament_g"] == pytest.approx(total, abs=0.5)
 
@@ -174,3 +233,5 @@ def test_wiring_diagram_is_valid_svg(tmp_path, monkeypatch):
     root = ET.parse(tmp_path / "wiring_v6.svg").getroot()
     text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
     assert "Jetson Orin Nano" in text and "Raspberry" not in text
+    assert "RoboClaw 2x15A" in text and "D435i" in text
+    assert "T265" not in text and "CANable" not in text and "RS00" not in text

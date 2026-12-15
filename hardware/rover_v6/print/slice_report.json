@@ -20,6 +20,30 @@
    "hours": 6.9
   },
   {
+   "part": "ddr_tray",
+   "filament_g": 49.08,
+   "support_g": 0,
+   "part_g": 49.1,
+   "time": "2h 36m 25s",
+   "hours": 2.6
+  },
+  {
+   "part": "end_pod_front",
+   "filament_g": 89.51,
+   "support_g": 21.1,
+   "part_g": 68.4,
+   "time": "6h 25m 36s",
+   "hours": 6.4
+  },
+  {
+   "part": "end_pod_rear",
+   "filament_g": 89.46,
+   "support_g": 21.0,
+   "part_g": 68.4,
+   "time": "6h 26m 54s",
+   "hours": 6.4
+  },
+  {
    "part": "hood_FL",
    "filament_g": 470.98,
    "support_g": 107.2,
@@ -34,6 +58,46 @@
    "part_g": 364.2,
    "time": "1d 9h 17m 24s",
    "hours": 33.3
+  },
+  {
+   "part": "hood_RL",
+   "filament_g": 409.66,
+   "support_g": 89.9,
+   "part_g": 319.8,
+   "time": "1d 6h 20m 49s",
+   "hours": 30.3
+  },
+  {
+   "part": "hood_RR",
+   "filament_g": 412.15,
+   "support_g": 94.2,
+   "part_g": 317.9,
+   "time": "1d 6h 9m 30s",
+   "hours": 30.2
+  },
+  {
+   "part": "hood_rear_back_plate",
+   "filament_g": 13.67,
+   "support_g": 0,
+   "part_g": 13.7,
+   "time": "50m 2s",
+   "hours": 0.8
+  },
+  {
+   "part": "motor_mount_left",
+   "filament_g": 43.09,
+   "support_g": 7.4,
+   "part_g": 35.7,
+   "time": "3h 6m 25s",
+   "hours": 3.1
+  },
+  {
+   "part": "motor_mount_right",
+   "filament_g": 43.78,
+   "support_g": 8.1,
+   "part_g": 35.6,
+   "time": "3h 10m 41s",
+   "hours": 3.2
   },
   {
    "part": "strip_jetson_a",
@@ -52,18 +116,42 @@
    "hours": 0.5
   },
   {
-   "part": "t265_pod",
-   "filament_g": 47.93,
-   "support_g": 0.4,
-   "part_g": 47.5,
-   "time": "2h 29m 18s",
-   "hours": 2.5
+   "part": "strip_roboclaw_a",
+   "filament_g": 5.69,
+   "support_g": 0,
+   "part_g": 5.7,
+   "time": "24m 1s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_roboclaw_b",
+   "filament_g": 5.69,
+   "support_g": 0,
+   "part_g": 5.7,
+   "time": "24m 1s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_vclamp_a",
+   "filament_g": 5.28,
+   "support_g": 0,
+   "part_g": 5.3,
+   "time": "22m 32s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_vclamp_b",
+   "filament_g": 5.28,
+   "support_g": 0,
+   "part_g": 5.3,
+   "time": "22m 32s",
+   "hours": 0.4
   }
  ],
  "total": {
-  "filament_g": 1216.4,
-  "support_g": 238.1,
-  "part_g": 978.3,
-  "hours": 84.5
+  "filament_g": 2340.8,
+  "support_g": 479.4,
+  "part_g": 1861.4,
+  "hours": 166.6
  }
 }

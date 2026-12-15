@@ -1,11 +1,12 @@
-"""Campus Rover v6: Jetson Orin Nano, three cameras, no Raspberry Pi, no phone.
+"""Campus Rover v6: Jetson Orin Nano, four RealSense D435i, goBILDA 5203 rear drive, no Raspberry Pi, no phone.
 
-v6 keeps v5.1 (RS00 rear drive, bay grid, adjustable battery cradle, printed body and hood) and changes the
-compute and the cameras:
+v6 keeps v5.1 (bay grid, adjustable battery cradle, printed body and hood, drive arms) and changes:
 
 - Compute: an NVIDIA Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
-- Cameras: one Intel RealSense T265 in the middle of the hood front, and two depth cameras ("the silver cameras")
-  in the two front corners, aimed 30 deg out. They replace the four Logitech C270 webcams and their pods.
+- Cameras: four Intel RealSense D435i, one in each of the two front corners (aimed 30 deg out), one in the middle of
+  the hood front and one in the middle of the hood's rear wall. They replace the four Logitech C270 webcams.
+- Drive (v6.1): two goBILDA 5203 Yellow Jacket gearmotors (99.5:1, 60 rpm at 12 V) replace the RobStride RS00s, run
+  by a RoboClaw 2x15A from a 48 V -> 12 V converter. CAN is gone.
 
 Frame: x forward, y left, z up, mm, ground z = 0 (the same as v4.4 and v5.1).
 Every number says where it came from. ASSUMED marks the ones nobody has measured yet.
@@ -14,12 +15,12 @@ import math
 import os
 import sys
 
-from build123d import (Axis, Cylinder, Plane, Pos, RectangleRounded, RegularPolygon, SlotOverall, Solid,
-                       Vector, Wire, extrude)
+from build123d import (Axis, Box, Circle, Cylinder, Plane, Pos, RectangleRounded, RegularPolygon, SlotOverall,
+                       Solid, Vector, Wire, extrude)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rover_v5", "cad"))
-from design_v5 import (AX, STRIP_T, TILE_TOP, box, cyl_x, cyl_y, cyl_z, mirror_y,  # noqa: E402,F401
-                       slot_strip, slot_strip_y, xz_prism)
+from design_v5 import (AX, HEX_AF, RING_HOLES, RING_USED, STRIP_T, TILE_TOP, Y_MOTOR_FACE, box,  # noqa: E402,F401
+                       cyl_x, cyl_y, cyl_z, hex_y, mirror_y, slot_strip, slot_strip_y, xz_prism)
 
 # ---------------------------------------------------------------- body (rover_v4.py, checked on the v5.1 export)
 BL, BW, BR = 690.0, 490.0, 110.0      # body length, width, plan corner radius (rover_v4.py)
@@ -29,19 +30,13 @@ SKIN = 1.2                            # hood skin (hood_FL corner: r 108.8..110.
 HINGE = (-357.0, 355.0)               # hood hinge pin axis (x, z), along y (hood_hinge_left: bore r 2.75)
 BUMPER_X = 372.0                      # front face of the bumper bar (v5.1 bumper_bar_left)
 CAM_Z = 450.0                         # camera height above the ground, as v4 (rover_v4.py CAM_Z)
-# The v4 stereo bar's opening and bolts in the hood front (rover_v4.py), reused as they are by the T265 pod.
+# The v4 stereo bar's opening and bolts in the hood front (rover_v4.py), reused as they are by the front pod. The
+# rear pod gets the same opening and bolts in the hood's rear wall.
 S_OPEN = (97.5, -26.0, 26.5)          # half width, bottom, top, about (FRONT_X, 0, CAM_Z)
 S_BOLTS = [(y, z) for y in (101.0, -101.0) for z in (-15.0, 15.0)]
 S_FLANGE = (105.0, -26.0, 34.0)       # half width, bottom, top of the v4 bar's flange
 
 # ---------------------------------------------------------------- cameras
-# Intel RealSense T265 (tracking camera: two fisheyes + IMU, gives pose, no depth map)
-T265 = (108.0, 24.5, 12.5)            # L x H x D, Intel ARK
-T265_SCREWS = 50.0                    # 2x M3 on the back, 50 mm apart (Intel datasheet, quoted by CNX Software)
-T265_BASELINE = 64.0                  # fisheye baseline (Intel datasheet)
-T265_TILT = 0.0                       # level: the tracker keeps the horizon in view
-T265_HFOV, T265_VFOV = 140.0, 120.0   # ASSUMED usable fisheye field for the checks (163 +-5 deg diagonal, Intel)
-
 # Intel RealSense D435 / D435i: the silver cameras (the D435i is the same body with an IMU inside).
 # From RealSense's own description of the camera (realsense-ros, realsense2_description: urdf/_d435.urdf.xacro and
 # meshes/d435.dae, Apache-2.0), checked against Intel's spec page (90 x 25 x 25 mm, USB-C, 1/4-20 underneath, 2x M3
@@ -122,14 +117,6 @@ def body_band(r_in, r_out, z0, z1):
 
 
 # ---------------------------------------------------------------- camera bodies (outside sizes only)
-def t265_body():
-    L, H, D = T265
-    b = box(-D, 0, -L / 2, L / 2, -H / 2, H / 2)
-    for y in (-T265_BASELINE / 2, T265_BASELINE / 2):                 # fisheye domes
-        b += Pos(0.6, y, 0) * Cylinder(6.0, 1.2).rotate(Axis.Y, 90)
-    return b
-
-
 def stadium_x(L, H, x0, x1):
     """Obround L x H in the y-z plane (ends full half-rounds), from x0 to x1."""
     return extrude(Plane.YZ.offset(x0) * SlotOverall(L, H), amount=x1 - x0)
@@ -163,35 +150,8 @@ def depth_plug():
         cyl_x(-DEPTH[2] - 10, DEPTH_USB_X, -L / 2 - 8, 0, 2.3)
 
 
-def t265_camera():
-    return Pos(FRONT_X, 0, CAM_Z) * t265_body().rotate(Axis.Y, T265_TILT)
-
-
 def depth_camera(side=1):
     return place_cam(depth_body(), corner_origin(side), side * CORNER_YAW, CORNER_TILT)
-
-
-# ---------------------------------------------------------------- T265 pod (hood front, middle)
-def t265_pod():
-    """Bolts into the v4 stereo bar's opening with its four M4 bolts and the existing back plate, so the middle
-    of the hood stays as it is. The T265 face sits in the skin plane: its micro-USB plug then clears the flange,
-    and the 3 mm flange is chamfered at 45 deg round the window so the fisheyes see past it.
-    Local frame: (FRONT_X, 0, CAM_Z), x forward."""
-    L, H, D = T265
-    hw, zb, zt = S_FLANGE
-    pod = box(0, 3, -hw, hw, zb, zt)                                         # flange, as the v4 bar
-    back = -D                                                                # T265 back face
-    cradle = box(back - 3, 0, -L / 2 - 3, L / 2 + 3, -H / 2 - 3, H / 2 + 3)
-    cradle -= box(back, 0.5, -L / 2 - 4, L / 2 + 4, -H / 2 - 0.3, H / 2 + 0.3)   # open at both ends for the plug
-    pod += cradle
-    pod -= frustum(L + 0.6, H + 0.6, 90, 90, depth=4.0, x0=-0.01)           # 45 deg chamfered window
-    pod -= box(-0.6, 0.5, -L / 2 - 0.3, L / 2 + 0.3, -H / 2 - 0.3, H / 2 + 0.3)
-    for y in (-T265_SCREWS / 2, T265_SCREWS / 2):                            # 2x M3 into the T265
-        pod -= cyl_x(back - 4, back + 0.5, y, 0, 1.7)
-        pod -= cyl_x(back - 4, back - 1.5, y, 0, 3.1)                        # head counterbore
-    for y, z in S_BOLTS:                                                     # the bar's 4x M4
-        pod -= cyl_x(-1, 4, y, z, 2.2)
-    return Pos(FRONT_X, 0, CAM_Z) * pod
 
 
 # ---------------------------------------------------------------- corner pods (hood front corners)
@@ -315,6 +275,57 @@ def hood_corner_cut(side=1):
     return cut
 
 
+# ---------------------------------------------------------------- end pods (hood front middle and rear wall middle)
+END_FACE_IN = 6.0                     # camera face this far inside the skin, as in the corners (CORNER_FACE_R)
+END_TILT = 8.0                        # look 8 deg down, as the corners
+REAR_SKIN_IN = -FRONT_X + SKIN        # inner face of the hood's rear wall (hood_RL probe: skin x -345.0..-343.8)
+REAR_RIB_TO = -329.0                  # the middle rib reaches x -329.8 (probe), notched to here
+REAR_NOTCH = (-32.5, 32.5)            # z of the notch about CAM_Z: the back plate's height (418..482) and 0.5 more
+
+
+def end_origin(end=1):
+    """Camera face centre in the middle of the hood front (end +1) or of its rear wall (end -1)."""
+    return Vector(end * (FRONT_X - END_FACE_IN), 0, CAM_Z)
+
+
+def end_yaw(end=1):
+    return 0.0 if end > 0 else 180.0
+
+
+def end_camera(end=1):
+    return place_cam(depth_body(), end_origin(end), end_yaw(end), END_TILT)
+
+
+def end_pod(end=1):
+    """One printed part at each end of the hood: the v4 stereo bar's flange (3 mm, on the outside of the skin, the
+    same 4x M4 bolts) and the corner pods' camera housing through it. At the front it bolts into the existing
+    opening with the existing back plate (hood_stereo_back_plate); at the rear into the same opening cut in the rear
+    wall, with a second back plate (hood_rear_back_plate)."""
+    hw, zb, zt = S_FLANGE
+    o, yaw = end_origin(end), end_yaw(end)
+    x0, x1 = sorted((end * FRONT_X, end * (FRONT_X + WALL)))
+    flange = box(x0, x1, -hw, hw, CAM_Z + zb, CAM_Z + zt)
+    flange -= place_cam(_pocket_local(), o, yaw, END_TILT)
+    pod = flange + place_cam(_housing_local(), o, yaw, END_TILT)
+    pod -= place_cam(depth_view_local(), o, yaw, END_TILT)
+    for y, z in S_BOLTS:
+        pod -= cyl_x(x0 - 1, x1 + 1, y, CAM_Z + z, 2.2)
+    return pod
+
+
+def hood_rear_cut():
+    """What comes out of hood_RL / hood_RR: the v4 stereo opening and its 4x M4 holes, mirrored to the rear wall,
+    and a notch in the rib that joins the two halves down the middle (y 0..+-3, 13 mm deep) where the camera and the
+    back plate sit. The back plate's four bolts then tie the halves together there."""
+    hw, zb, zt = S_OPEN
+    x0, x1 = -FRONT_X - 2, REAR_SKIN_IN + 1
+    cut = box(x0, x1, -hw, hw, CAM_Z + zb, CAM_Z + zt)
+    for y, z in S_BOLTS:
+        cut += cyl_x(x0, x1, y, CAM_Z + z, 2.2)
+    cut += box(REAR_SKIN_IN, REAR_RIB_TO, -3.5, 3.5, CAM_Z + REAR_NOTCH[0], CAM_Z + REAR_NOTCH[1])
+    return cut
+
+
 # ---------------------------------------------------------------- Jetson Orin Nano developer kit
 # The I/O row on the +y edge, left to right seen from +y: DC jack, DisplayPort, 2x USB-A, 2x USB-A, RJ45, USB-C.
 # Connector sizes are the standard ones for each kind; where they sit along the edge is ASSUMED from NVIDIA's photos
@@ -367,40 +378,249 @@ def jetson_strips():
     return {"strip_jetson_a": slot_strip(x0, x1, yc - hy / 2), "strip_jetson_b": slot_strip(x0, x1, yc + hy / 2)}
 
 
+# ---------------------------------------------------------------- rear drive: goBILDA 5203 Yellow Jacket (v6.1)
+# 5203-2402-0100: 99.5:1, 60 rpm no load at 12 V (goBILDA spec sheet). Sizes from goBILDA's drawing (125.1 long,
+# dia 36, 8 mm REX shaft 23.5 long, 4x M4 x 10 deep on a 16 mm square in the face) with the lengths along the axis
+# checked on goBILDA's own model (measured only; the model is not in this repository). Distances behind the face:
+GB_FACE_Y = 158.0                     # motor face (left side; the right mirrors): MOUNT_T in front of the arm plate
+MOUNT_T = Y_MOTOR_FACE - GB_FACE_Y    # 7 mm printed plate between the motor face and the arm's motor plate
+GB_SHAFT = 23.5                       # REX shaft past the face
+GB_REX_AF, GB_REX_D = 7.0, 8.0        # 8 mm REX: a 7 mm hex rounded to dia 8
+GB_FACE_PLATE = (17.1, 36.0, 31.9)    # length, dia, across its two flats (the flats' direction is ASSUMED)
+GB_GEARBOX = (50.3, 35.96)            # length (from the face), dia
+GB_CAN = (45.5, 106.95, 35.6)         # motor can: from, to, dia
+GB_LABEL = (55.8, 89.95, 37.5)        # yellow label band
+GB_CAP = (106.95, 125.25, 36.9)       # encoder cap, to the back end
+GB_CONN = (111.4, 118.6)              # encoder connector along the cap (goBILDA's model), turned to the top here
+GB_HOLE_SQ = 16.0                     # 4x M4 x 10 deep on a 16 mm square
+GB_HOLE_PAIR = 24.0                   # 2 more M4 on a line through the axis, 24 apart
+GB_CONN_TO_HOLE = 167.2               # angle from the encoder connector to the first face hole (goBILDA's model)
+GB_CONN_ANGLE = 90.0                  # connector straight up, toward the floor gland
+GB_MASS = 0.486                       # kg (spec sheet)
+# goBILDA 1311-0016-4008 Thru-Hole Sonic Hub (8 mm REX bore) bolted to a 1310-0016-2500 Hyper Hub (1/2 in hex
+# bore) with 4x M4 x 16: the motor's REX shaft drives the wheel's 1/2 in hex shaft through two aluminium hubs. The
+# Sonic Hub's holes are plain, so the screws go in from its motor side into the Hyper Hub's threads. The Hyper Hub
+# also takes the place of the inner shaft collar. Sizes measured on goBILDA's models.
+SONIC = (32.0, 25.4, 8.0, 14.0, 2.0)  # dia, across the flats, body length, boss dia, boss height (14 g)
+HYPER = (27.0, 20.0)                  # body dia, length (25 g); lobes r 4 round each of the 4x M4 (16 mm square)
+HUB_Y0 = 173.2                        # Sonic Hub body: 173.2..181.2 (boss 171.2..173.2, screw heads 169.2..173.2)
+HYPER_Y = (181.2, 201.2)              # Hyper Hub, against the existing inner hex spacer (201.2..204.4)
+SHAFT_Y0 = 182.0                      # the 1/2 in hex shaft now starts here (v5.1: 167.0); 0.5 past the REX tip
+M4_HEAD = (7.0, 4.0)                  # ISO 4762 M4 socket head: dia, height
+
+
+def _pol(r, deg):
+    ax, az = AX
+    return ax + r * math.cos(math.radians(deg)), az + r * math.sin(math.radians(deg))
+
+
+def gb_face_holes():
+    """The 4 face holes on the 16 mm square, as placed (x, z)."""
+    a0 = GB_CONN_ANGLE + GB_CONN_TO_HOLE
+    return [_pol(GB_HOLE_SQ / math.sqrt(2), a0 + 90 * k) for k in range(4)]
+
+
+def rex_y(y0, y1, grow=0.0):
+    """8 mm REX shaft (or bore, with grow) along y on the axle."""
+    ax, az = AX
+    f = RegularPolygon((GB_REX_AF + grow) / math.sqrt(3), 6) & Circle(GB_REX_D / 2 + grow / 2)
+    return Pos(ax, y0, az) * extrude(f, amount=y1 - y0).rotate(Axis.X, -90)
+
+
+def gobilda_5203(side=1):
+    """goBILDA 5203-2402-0100 on the rear axle, output to the wheel (+y on the left), encoder connector up."""
+    ax, az = AX
+    f = GB_FACE_Y
+
+    def seg(r, a, b):                                                   # a..b mm behind the face
+        return cyl_y(ax, az, r, f - b, f - a)
+    L, D, flats = GB_FACE_PLATE
+    rot = GB_CONN_ANGLE + GB_CONN_TO_HOLE - 45.0                        # the square's own turn
+    plate = seg(D / 2, 0, L) & Pos(ax, f - L / 2, az) * Box(60, L + 2, flats).rotate(Axis.Y, -rot)
+    m = plate + seg(GB_GEARBOX[1] / 2, L - 0.1, GB_GEARBOX[0])
+    m += seg(GB_CAN[2] / 2, GB_CAN[0], GB_CAN[1]) + seg(GB_LABEL[2] / 2, GB_LABEL[0], GB_LABEL[1])
+    m += seg(GB_CAP[2] / 2, GB_CAP[0], GB_CAP[1])
+    cx, cz = _pol(GB_CAP[2] / 2 - 1.5, GB_CONN_ANGLE)                   # encoder connector (JST-PH class)
+    m += Pos(cx, f - sum(GB_CONN) / 2, cz) * Box(10.0, GB_CONN[1] - GB_CONN[0], 6.0).rotate(Axis.Y, 90 - GB_CONN_ANGLE)
+    m -= seg(8.5, -0.1, 4.0)                                            # bearing recess in the face
+    for x, z in gb_face_holes():
+        m -= cyl_y(x, z, 1.65, f - 10.0, f + 0.1)
+    for a in (0.0, 180.0):
+        x, z = _pol(GB_HOLE_PAIR / 2, rot + a)
+        m -= cyl_y(x, z, 1.65, f - 10.0, f + 0.1)
+    m += rex_y(f - 4.0, f + GB_SHAFT)
+    return m if side > 0 else mirror_y(m)
+
+
+def motor_mount(side=1):
+    """Printed, one per side. A 7 mm plate between the motor face and the drive arm's motor plate, bolted to the
+    arm with the 5 M3 the RS00 used (M3 x 18 from the arm's outboard face into nuts in pockets on this plate's
+    motor side), the motor bolted to it with 4x M4 x 10 (heads sunk from the arm side), and a half-shell cradle
+    under the motor that doubles as a skid. Two cable ties round the motor through the cradle's slots."""
+    ax, az = AX
+    y0, y1 = GB_FACE_Y, Y_MOTOR_FACE
+    plate = cyl_y(ax, az, 31.0, y0, y1)
+    cy0 = y0 - (GB_CAP[0] - 3.0)                                        # cradle: from the encoder cap to the plate
+    r_in, r_out = GB_LABEL[2] / 2 + 0.25, GB_LABEL[2] / 2 + 2.85
+    cradle = (cyl_y(ax, az, r_out, cy0, y0 + 0.5) - cyl_y(ax, az, r_in, cy0 - 1, y0 + 1)) & \
+        box(ax - 30, ax + 30, cy0 - 1, y0 + 1, az - 30, az)
+    m = plate + cradle
+    for yc in (cy0 + 14.0, y0 - 40.0):                                  # cable tie slots, both sides of the cradle
+        for sx in (-1, 1):
+            m -= box(ax + sx * (r_in - 1) - 3, ax + sx * (r_in - 1) + 3, yc - 2.5, yc + 2.5, az - 9, az - 4)
+    m -= cyl_y(ax, az, 5.0, y0 - 1, y1 + 1)                             # REX shaft through
+    for x, z in gb_face_holes():                                        # 4x M4 x 10, heads sunk 4.2
+        m -= cyl_y(x, z, 2.2, y0 - 1, y1 + 1)
+        m -= cyl_y(x, z, 3.8, y1 - 4.2, y1 + 1)
+    nut = RegularPolygon(5.6 / math.sqrt(3), 6)                         # M3 nut, 5.5 AF + 0.1
+    for i in RING_USED:
+        x, z = RING_HOLES[i]
+        m -= cyl_y(x, z, 1.7, y0 - 1, y1 + 1)
+        m -= Pos(x, y0 - 1, z) * extrude(nut, amount=1 + 2.6).rotate(Axis.X, -90)
+    return m if side > 0 else mirror_y(m)
+
+
+def sonic_hub(side=1):
+    """goBILDA 1311-0016-4008 Thru-Hole Sonic Hub (8 mm REX), boss toward the motor."""
+    ax, az = AX
+    d, flats, t, bd, bh = SONIC
+    y0 = HUB_Y0
+    h = cyl_y(ax, az, d / 2, y0, y0 + t) & box(ax - flats / 2, ax + flats / 2, y0 - 1, y0 + t + 1, az - d, az + d)
+    h += cyl_y(ax, az, bd / 2, y0 - bh, y0)
+    h -= rex_y(y0 - bh - 1, y0 + t + 1, grow=0.1)
+    for x, z in hub_holes():
+        h -= cyl_y(x, z, 2.15, y0 - 1, y0 + t + 1)
+    h -= box(ax - 0.5, ax + 0.5, y0 - 1, y0 + t + 1, az - d, az - 3.5)  # clamp slit
+    h += cyl_x(ax - 6.0, ax + 6.0, y0 + t / 2, az - 11.0, 2.8) - cyl_x(ax - 7, ax + 7, y0 + t / 2, az - 11.0, 1.5)
+    return h if side > 0 else mirror_y(h)
+
+
+def hyper_hub(side=1, hex_deg=0.0):
+    """goBILDA 1310-0016-2500 Hyper Hub (1/2 in hex bore), on the wheel shaft against the inner hex spacer. The bore
+    is turned `hex_deg` about the axle to meet the shaft as v5.1 draws it (assemble_v6 measures it)."""
+    ax, az = AX
+    y0, y1 = HYPER_Y
+    h = cyl_y(ax, az, HYPER[0] / 2, y0, y1)
+    for x, z in hub_holes():
+        h += cyl_y(x, z, 4.0, y0, y1)
+        h -= cyl_y(x, z, 2.0, y0 - 1, y1 + 1)                           # M4 tapped, drawn at the screw's size
+    h -= hex_y(ax, az, HEX_AF + 0.05, y0 - 1, y1 + 1).rotate(Axis((ax, 0, az), (0, 1, 0)), -hex_deg)
+    for ys, sx in ((y0 + 5.0, 1), (y1 - 5.0, -1)):                      # two clamp slits, one from each end
+        h -= box(ax - 20 if sx < 0 else ax, ax + 20 if sx > 0 else ax, ys - 0.5, ys + 0.5, az - 20, az + 20)
+    return h if side > 0 else mirror_y(h)
+
+
+def hub_holes():
+    """The hubs' 16 mm square (x, z); the hubs turn with the wheel, drawn square to the axes."""
+    ax, az = AX
+    return [(ax + sx * GB_HOLE_SQ / 2, az + sz * GB_HOLE_SQ / 2) for sx in (-1, 1) for sz in (-1, 1)]
+
+
+def hub_screws(side=1):
+    """4x M4 x 16 socket head from the Sonic Hub's motor side into the Hyper Hub, one solid each."""
+    out = []
+    for x, z in hub_holes():
+        sc = cyl_y(x, z, M4_HEAD[0] / 2, HUB_Y0 - M4_HEAD[1], HUB_Y0) + cyl_y(x, z, 1.9, HUB_Y0, HUB_Y0 + 16.0)
+        sc -= cyl_y(x, z, 1.5, HUB_Y0 - M4_HEAD[1] - 1, HUB_Y0 - M4_HEAD[1] + 2.5)    # hex socket (round here)
+        out.append(sc if side > 0 else mirror_y(sc))
+    return out
+
+
+# ---------------------------------------------------------------- motor power (v6.1)
+# RoboClaw 2x15A (Basicmicro, Pololu #3683): 2.1 x 2.9 x 0.9 in, 6-34 V, 15 A per channel, encoder inputs,
+# USB + TTL serial. Pololu VClamp (#3597): 1.885 x 1.455 x 0.62 in, takes the regenerative energy into an external
+# resistor because a DC-DC converter cannot. Mean Well DDR-120C-12 (data sheet): 33.6-67.2 V in, 12 V 10 A out,
+# 32 x 125.2 x 102 mm (W x H x D), DIN rail clip on its back.
+ROBOCLAW = (73.7, 53.3, 22.9)         # x, y, z as placed: the 2.9 in side along x
+ROBOCLAW_XY = (0.5, -37.0)            # board corner on tile T2, ahead of the battery's front stop, between the fuses
+                                      # (y <= -48) and the IMU (y >= 29)
+VCLAMP = (37.0, 47.9, 15.7)           # the 1.885 in side along y
+VCLAMP_XY = (-33.5, 38.0)             # beside the RoboClaw, left of the battery stop, clear of the converter tray
+STRIP_PAST = 10.0                     # the strips run this far past each board end so its holes land in the slot
+DDR = (125.2, 102.0, 32.0)            # lying on its side: H along x, D along y, W up
+DDR_XY = (-100.0, 104.0)             # on the bay floor beside tile T2, under the tote's edge, DIN clip to the wall
+BOARD_STANDOFF = 6.0
+HOLES_INSET = 3.8                     # ASSUMED corner hole inset for both boards: measure yours, the strips take any
+
+
+def _board(x0, y0, size):
+    """A board on standoffs: PCB, a component block, terminal blocks along its -x edge (which edge is ASSUMED)."""
+    lx, ly, lz = size
+    z0 = TILE_TOP + STRIP_T + BOARD_STANDOFF
+    b = box(x0, x0 + lx, y0, y0 + ly, z0, z0 + 1.6)
+    for x, y in board_holes(x0, y0, size):
+        b -= cyl_z(x, y, 1.6, z0 - 1, z0 + 3)
+    b += box(x0 + 12, x0 + lx - 6, y0 + 6, y0 + ly - 6, z0 + 1.6, z0 + lz * 0.55)
+    b += box(x0 + 1, x0 + 11, y0 + 8, y0 + ly - 8, z0 + 1.6, z0 + lz)   # screw terminals
+    return b
+
+
+def board_holes(x0, y0, size):
+    lx, ly, _ = size
+    i = HOLES_INSET
+    return [(x0 + i, y0 + i), (x0 + lx - i, y0 + i), (x0 + i, y0 + ly - i), (x0 + lx - i, y0 + ly - i)]
+
+
+def roboclaw():
+    return _board(*ROBOCLAW_XY, ROBOCLAW)
+
+
+def vclamp():
+    return _board(*VCLAMP_XY, VCLAMP)
+
+
+def board_strips():
+    """Slot strips along y under each board's two hole rows (the v5 universal strips): the slot stops 12 mm short
+    of each strip end, so a strip runs STRIP_PAST beyond the board for the corner holes to land in it."""
+    out = {}
+    for nm, (x0, y0), (lx, ly, _) in (("roboclaw", ROBOCLAW_XY, ROBOCLAW), ("vclamp", VCLAMP_XY, VCLAMP)):
+        for k, x in (("a", x0 + HOLES_INSET), ("b", x0 + lx - HOLES_INSET)):
+            out[f"strip_{nm}_{k}"] = slot_strip_y(y0 - STRIP_PAST, y0 + ly + STRIP_PAST, x)
+    return out
+
+
+DDR_TRAY_T = 3.0                      # printed tray on the floor: 3 mm base, corner posts
+DDR_TRAY_END = 12.0                   # tray margin at each end (x) for the M5 screws and the strap slot
+
+
+def ddr_120c_12():
+    """Mean Well DDR-120C-12 lying on its side in its tray: case, DIN clip on its back (+y, toward the tub wall),
+    the input and output terminal blocks at the two ends, screws reached from its front (-y). Where the terminals
+    sit along the ends is ASSUMED."""
+    lx, ly, lz = DDR
+    x0, y0 = DDR_XY
+    z0 = 153.1 + DDR_TRAY_T
+    d = box(x0, x0 + lx, y0, y0 + ly, z0, z0 + lz)
+    d -= box(x0 - 1, x0 + 6, y0 + 10, y0 + 40, z0 + 4, z0 + lz - 4)    # terminal blocks at the ends
+    d -= box(x0 + lx - 6, x0 + lx + 1, y0 + 10, y0 + 40, z0 + 4, z0 + lz - 4)
+    d += box(x0 + lx / 2 - 20, x0 + lx / 2 + 20, y0 + ly, y0 + ly + 6, z0 + 4, z0 + lz - 4)   # DIN clip
+    return d
+
+
+def ddr_tray():
+    """Printed tray for the converter: 3 mm base, an L post at each corner, 4x M5 through the floor (nylon nuts
+    underneath), and a slot at each end for one hook-and-loop strap over the converter, clear of the terminals."""
+    lx, ly, lz = DDR
+    x0, y0 = DDR_XY
+    z0 = 153.1
+    e = DDR_TRAY_END
+    t = box(x0 - e, x0 + lx + e, y0 - 3, y0 + ly + 6.5, z0, z0 + DDR_TRAY_T)
+    zt = z0 + DDR_TRAY_T + 10
+    for xa, xb in ((x0 - 3, x0), (x0 + lx, x0 + lx + 3)):                 # posts at the ends, the corners only
+        for ya, yb in ((y0 - 3, y0 + 8), (y0 + ly - 8, y0 + ly + 3)):
+            t += box(xa, xb, ya, yb, z0, zt)
+    for xa, xb in ((x0 - 3, x0 + 12), (x0 + lx - 12, x0 + lx + 3)):       # and along the long sides
+        for ya, yb in ((y0 - 3, y0), (y0 + ly, y0 + ly + 3)):
+            t += box(xa, xb, ya, yb, z0, zt)
+    for xs in (x0 - e / 2, x0 + lx + e / 2):
+        t -= box(xs - 1.5, xs + 1.5, y0 + 44, y0 + 70, z0 - 1, z0 + 10)    # strap slot
+        for ys in (y0 + 12, y0 + ly - 12):
+            t -= cyl_z(xs, ys, 2.75, z0 - 1, z0 + 10)                   # M5
+    return t
+
+
 # ---------------------------------------------------------------- bought parts that came with vendor CAD
 # The repository is public, so these are drawn here from the makers' published numbers, not copied from their CAD.
-
-def rs00(side=1):
-    """RobStride RS00 drive module, placed as v5.1 (output to +y on the left, connector up). Sizes measured on
-    RobStride's published model (RS00 STEP, github.com/RobStride/Product_Information) and its manual: case dia 57 x
-    51.1 to the fixed-ring face; ring face r 21-28.5 with 6x M3 x 5.5 on PCD 50; output boss dia 35, 1 mm proud, 6x M3
-    x 6 on PCD 27 and a dia 9.5 centre bore; 4x M3 x 4 in the back on PCD 51; 11 notches round the rear rim; the
-    XT30(2+2) socket (AMASS XT30PB(2+2)-M) in a pocket at the top of the rim, power pins 5 mm apart."""
-    from design_v5 import Y_MOTOR_FACE as yf
-    ax, az = AX
-
-    def ring(r, angles):
-        return [(ax + r * math.cos(math.radians(a)), az + r * math.sin(math.radians(a))) for a in angles]
-
-    s = cyl_y(ax, az, 28.5, yf - 51.1, yf)
-    s -= cyl_y(ax, az, 21.0, yf - 1.0, yf + 0.1)                           # groove between ring and output
-    s += cyl_y(ax, az, 17.5, yf - 1.0, yf + 1.0)                           # output boss
-    s -= cyl_y(ax, az, 4.75, yf - 2.5, yf + 1.1)
-    for x, z in ring(26.2, [a for a in range(0, 360, 30) if a != 90]):     # rear rim notches
-        s -= cyl_y(x, z, 3.4, yf - 49.5, yf - 38.9)
-    for x, z in ring(25.5, (45, 135, 225, 315)):                           # back: 4x M3
-        s -= cyl_y(x, z, 1.25, yf - 51.2, yf - 47.0)
-    for x, z in ring(25.0, range(30, 360, 60)):                            # fixed ring: 6x M3 on PCD 50
-        s -= cyl_y(x, z, 1.25, yf - 5.5, yf + 0.1)
-    for x, z in ring(13.5, range(0, 360, 60)):                             # output: 6x M3 on PCD 27
-        s -= cyl_y(x, z, 1.25, yf - 5.0, yf + 1.1)
-    s -= box(ax - 8.2, ax + 9.3, yf - 48.4, yf - 41.2, az + 18.3, az + 30)  # connector pocket, socket on its floor
-    xt = box(ax - 7.18, ax + 8.32, yf - 47.39, yf - 42.18, az + 18.3, az + 27.1)
-    for dx in (-3.68, 1.32):
-        xt -= cyl_z(ax + dx, yf - 44.79, 1.0, az + 21.1, az + 27.5)
-    s += xt
-    return s if side > 0 else mirror_y(s)
-
 
 GLAND_FLOOR = (149.06, 153.06)        # z of the bay floor's underside and top at the glands (floor_FL / floor_RL)
 GLAND_HEX = 24.0                      # ASSUMED: the usual spanner size of a PG13.5 nylon gland. Measure yours
@@ -452,11 +672,14 @@ def micro_switch(bb):
 
 
 if __name__ == "__main__":
-    for nm, s in (("t265_pod", t265_pod()), ("corner_pod_left", corner_pod(1)), ("hood cut L", hood_corner_cut(1)),
-                  ("corner_pod_right", corner_pod(-1)), ("depth_camera_left", depth_camera(1)),
-                  ("t265", t265_camera()), ("jetson", jetson_orin_nano()), ("rs00_left", rs00(1)),
-                  ("rs00_right", rs00(-1))):
+    for nm, s in (("end_pod_front", end_pod(1)), ("end_pod_rear", end_pod(-1)), ("corner_pod_left", corner_pod(1)),
+                  ("hood cut L", hood_corner_cut(1)), ("hood rear cut", hood_rear_cut()),
+                  ("depth_cam_front", end_camera(1)), ("depth_cam_rear", end_camera(-1)),
+                  ("jetson", jetson_orin_nano()), ("gobilda_5203_left", gobilda_5203(1)),
+                  ("gobilda_5203_right", gobilda_5203(-1)), ("motor_mount_left", motor_mount(1)),
+                  ("sonic_hub_left", sonic_hub(1)), ("hyper_hub_left", hyper_hub(1)), ("hub_screw", hub_screws(1)[0]),
+                  ("roboclaw", roboclaw()), ("vclamp", vclamp()), ("ddr", ddr_120c_12()), ("ddr_tray", ddr_tray())):
         bb = s.bounding_box()
         print(f"{nm:20s} vol {s.volume / 1000:7.1f} cm3  x {bb.min.X:7.1f}..{bb.max.X:7.1f}  y {bb.min.Y:7.1f}..{bb.max.Y:7.1f}"
-              f"  z {bb.min.Z:6.1f}..{bb.max.Z:6.1f}")
+              f"  z {bb.min.Z:6.1f}..{bb.max.Z:6.1f}  solids {len(s.solids())}")
     print("housing z", corner_pod_bounds(1), "face", corner_origin(1))

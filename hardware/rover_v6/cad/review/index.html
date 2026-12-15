@@ -45,15 +45,15 @@ td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-
 </head>
 <body>
 <header>
-<h1>Campus Rover v6</h1>
-<p>Jetson Orin Nano in the bay, a RealSense T265 in the middle of the hood front, a RealSense D435 in each front corner. <span class="key"></span>Orange parts are new in v6.</p>
+<h1>Campus Rover v6.1</h1>
+<p>Jetson Orin Nano in the bay, four RealSense D435i (hood front, both front corners, hood rear), a goBILDA 5203 on each rear wheel run by a RoboClaw. <span class="key"></span>Orange parts are new in v6.</p>
 </header>
 <main>
 <div id="stage">
 <canvas id="c"></canvas>
 <div id="load">Loading the model…</div>
 <div id="views" class="row">
-<button data-v="iso">3/4 view</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="corner">Corner pod</button>
+<button data-v="iso">3/4 view</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="corner">Corner pod</button><button data-v="rear">Rear pod</button><button data-v="drive">Drive</button>
 </div>
 <div id="pick"></div>
 </div>
@@ -100,7 +100,8 @@ scene.add(ground);
 const VIEWS = {
   iso: {t: [0, 0, 260], d: [1, 0.85, 0.55], k: 1.0}, front: {t: [0, 0, 280], d: [1, 0, 0.12], k: 0.95},
   top: {t: [0, 0, 250], d: [0.0001, 0, 1], k: 1.0}, side: {t: [0, 0, 280], d: [0, 1, 0.1], k: 1.0},
-  corner: {t: [300, 200, 450], d: [1, 1.2, 0.5], k: 0.28}
+  corner: {t: [300, 200, 450], d: [1, 1.2, 0.5], k: 0.28},
+  rear: {t: [-345, 0, 450], d: [-1, -0.55, 0.4], k: 0.3}, drive: {t: [-220, 110, 80], d: [-0.7, -1, 0.25], k: 0.3}
 };
 function view(n) {
   const v = VIEWS[n], t = new THREE.Vector3(...v.t), d = new THREE.Vector3(...v.d).normalize();
@@ -160,7 +161,7 @@ for (const c of INFO.cameras) {
 }
 
 function buildGroups() {
-  const order = ['v6 cameras', 'v6 compute', 'body', 'bay', 'power and electronics', 'frame', 'drive and steering', 'other'];
+  const order = ['v6 cameras', 'v6 compute', 'v6.1 drive', 'v6.1 motor power', 'body', 'bay', 'power and electronics', 'frame', 'drive and steering', 'other'];
   const html = order.filter(g => groups.has(g)).map(g => {
     const G = groups.get(g);
     return `<label class="g"><input type="checkbox" data-g="${esc(g)}" checked><i style="background:${esc(G.color)}"></i><span>${esc(g)}</span><small>${G.n}</small></label>`;
@@ -172,10 +173,14 @@ function buildGroups() {
 function buildChecks() {
   const c = INFO.checks, rows = [];
   if (c.interference) rows.push(['Parts that overlap (v6 parts vs all)', c.interference.hits_over_1mm3.length ? `${c.interference.hits_over_1mm3.length} hits` : 'none', !c.interference.hits_over_1mm3.length]);
+  if (c.interference && c.interference.v5_1_drawing) rows.push(['v5.1 drawing, not a clash: left hex shaft turned 15° in its bearings', `${c.interference.v5_1_drawing.pairs.length} pairs`, null]);
   if (c.lid_swing) rows.push(['Lid opened 5–110°: hits', c.lid_swing.hits_over_1mm3.length ? `${c.lid_swing.hits_over_1mm3.length}` : 'none', !c.lid_swing.hits_over_1mm3.length]);
+  if (c.suspension_sweep) rows.push(['Motor, mount and hubs through the wheel travel (−4…+20 mm): hits', c.suspension_sweep.hits.length ? `${c.suspension_sweep.hits.length}` : 'none', !c.suspension_sweep.hits.length]);
+  if (c.drive) { const d = c.drive; rows.push(['Lowest drive part above the ground', `${d.lowest_drive_part_z} mm`, null]); rows.push(['1/2 in hex in the Hyper Hub / 8 mm REX in the Sonic Hub', `${d.hex_engagement_in_hyper_hub_mm} / ${d.rex_engagement_in_sonic_hub_mm} mm`, null]); rows.push(['Gap between the two motors', `${d.gap_between_the_motors_mm} mm`, null]); }
   for (const v of c.camera_views || []) rows.push([`${v.camera}: view blocked by the rover`, `${v.blocked_pct} %`, v.blocked_pct < 1]);
   for (const v of c.camera_views || []) rows.push([`${v.camera}: sees the ground from`, `${(v.nearest_ground_seen_from_body_mm / 1000).toFixed(2)} m out`, null]);
   if (c.corner_pod_stands_out_mm) { const s = c.corner_pod_stands_out_mm; rows.push(['Corner pods stand out of the body (front, left / right)', `${s.front_left} / ${s.front_right} mm`, null]); rows.push(['Corner pods stand out of the side walls (left / right)', `${s.side_left} / ${s.side_right} mm`, null]); }
+  if (c.end_pod_stands_out_mm) { const s = c.end_pod_stands_out_mm; rows.push(['Front / rear pods stand out of the hood', `${s.front} / ${s.rear} mm`, null]); }
   if (c.overall_mm) { const o = c.overall_mm; rows.push(['Overall L × W × H', `${Math.round(o.x[1]-o.x[0])} × ${Math.round(o.y[1]-o.y[0])} × ${Math.round(o.z[1]-o.z[0])} mm`, null]); }
   $('#checks').innerHTML = rows.map(([a, b, ok]) => `<tr><td>${esc(a)}</td><td class="${ok ? 'ok' : ''}">${esc(b)}</td></tr>`).join('');
 }

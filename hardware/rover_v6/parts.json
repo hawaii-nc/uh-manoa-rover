@@ -774,42 +774,6 @@
   "vol_cm3": 109.32
  },
  {
-  "name": "can_terminator_120R",
-  "group": "power and electronics",
-  "color": "#4b8b5a",
-  "printed": false,
-  "new_in_v6": false,
-  "min": [
-   -180.0,
-   -150.0,
-   120.0
-  ],
-  "max": [
-   -170.0,
-   -140.0,
-   128.0
-  ],
-  "vol_cm3": 0.8
- },
- {
-  "name": "canable_usb_can",
-  "group": "power and electronics",
-  "color": "#4b8b5a",
-  "printed": false,
-  "new_in_v6": false,
-  "min": [
-   95.0,
-   -22.0,
-   165.1
-  ],
-  "max": [
-   155.0,
-   0.0,
-   177.1
-  ],
-  "vol_cm3": 15.84
- },
- {
   "name": "charge_socket",
   "group": "power and electronics",
   "color": "#4b8b5a",
@@ -844,42 +808,6 @@
    240.0
   ],
   "vol_cm3": 4.86
- },
- {
-  "name": "collar_in_left",
-  "group": "drive and steering",
-  "color": "#8a8f96",
-  "printed": false,
-  "new_in_v6": false,
-  "min": [
-   -234.3,
-   191.2,
-   61.9
-  ],
-  "max": [
-   -205.7,
-   200.7,
-   90.5
-  ],
-  "vol_cm3": 4.78
- },
- {
-  "name": "collar_in_right",
-  "group": "drive and steering",
-  "color": "#8a8f96",
-  "printed": false,
-  "new_in_v6": false,
-  "min": [
-   -234.3,
-   -200.7,
-   61.9
-  ],
-  "max": [
-   -205.7,
-   -191.2,
-   90.5
-  ],
-  "vol_cm3": 4.78
  },
  {
   "name": "collar_out_left",
@@ -952,6 +880,42 @@
    498.0
   ],
   "vol_cm3": 76.62
+ },
+ {
+  "name": "ddr_120c_12",
+  "group": "v6.1 motor power",
+  "color": "#7d8a96",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -100.0,
+   104.0,
+   156.1
+  ],
+  "max": [
+   25.2,
+   212.0,
+   188.1
+  ],
+  "vol_cm3": 405.77
+ },
+ {
+  "name": "ddr_tray",
+  "group": "v6.1 motor power",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -112.0,
+   101.0,
+   153.1
+  ],
+  "max": [
+   37.2,
+   212.5,
+   166.1
+  ],
+  "vol_cm3": 51.91
  },
  {
   "name": "deck_beam_1",
@@ -1098,6 +1062,24 @@
   "vol_cm3": 44.45
  },
  {
+  "name": "depth_cam_front",
+  "group": "v6 cameras",
+  "color": "#b9bec5",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   313.0,
+   -45.0,
+   438.0
+  ],
+  "max": [
+   340.4,
+   45.0,
+   465.3
+  ],
+  "vol_cm3": 51.55
+ },
+ {
   "name": "depth_cam_left",
   "group": "v6 cameras",
   "color": "#b9bec5",
@@ -1111,6 +1093,24 @@
   "max": [
    346.7,
    225.0,
+   465.3
+  ],
+  "vol_cm3": 51.55
+ },
+ {
+  "name": "depth_cam_rear",
+  "group": "v6 cameras",
+  "color": "#b9bec5",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -340.4,
+   -45.0,
+   438.0
+  ],
+  "max": [
+   -313.0,
+   45.0,
    465.3
   ],
   "vol_cm3": 51.55
@@ -1168,6 +1168,42 @@
    118.0
   ],
   "vol_cm3": 177.01
+ },
+ {
+  "name": "end_pod_front",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   312.0,
+   -105.0,
+   424.0
+  ],
+  "max": [
+   353.0,
+   105.0,
+   484.0
+  ],
+  "vol_cm3": 56.5
+ },
+ {
+  "name": "end_pod_rear",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -353.0,
+   -105.0,
+   424.0
+  ],
+  "max": [
+   -312.0,
+   105.0,
+   484.0
+  ],
+  "vol_cm3": 56.5
  },
  {
   "name": "estop_button",
@@ -1566,40 +1602,40 @@
   "vol_cm3": 13.13
  },
  {
-  "name": "hex_adapter_left",
-  "group": "drive and steering",
-  "color": "#dcdcd4",
-  "printed": true,
-  "new_in_v6": false,
+  "name": "gobilda_5203_left",
+  "group": "v6.1 drive",
+  "color": "#f2c230",
+  "printed": false,
+  "new_in_v6": true,
   "min": [
-   -236.0,
-   166.0,
-   60.2
+   -238.8,
+   32.8,
+   57.5
   ],
   "max": [
-   -204.0,
-   178.0,
-   92.2
+   -201.2,
+   181.5,
+   96.2
   ],
-  "vol_cm3": 7.02
+  "vol_cm3": 129.89
  },
  {
-  "name": "hex_adapter_right",
-  "group": "drive and steering",
-  "color": "#dcdcd4",
-  "printed": true,
-  "new_in_v6": false,
+  "name": "gobilda_5203_right",
+  "group": "v6.1 drive",
+  "color": "#f2c230",
+  "printed": false,
+  "new_in_v6": true,
   "min": [
-   -236.0,
-   -178.0,
-   60.2
+   -238.8,
+   -181.5,
+   57.5
   ],
   "max": [
-   -204.0,
-   -166.0,
-   92.2
+   -201.2,
+   -32.8,
+   96.2
   ],
-  "vol_cm3": 7.02
+  "vol_cm3": 129.89
  },
  {
   "name": "hex_spacer_in_left",
@@ -1786,7 +1822,7 @@
   "group": "body",
   "color": "#dcdcd4",
   "printed": true,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
    -345.0,
    0.0,
@@ -1797,14 +1833,14 @@
    245.0,
    552.0
   ],
-  "vol_cm3": 280.18
+  "vol_cm3": 271.9
  },
  {
   "name": "hood_RR",
   "group": "body",
   "color": "#dcdcd4",
   "printed": true,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
    -345.0,
    -245.0,
@@ -1815,7 +1851,7 @@
    0.0,
    552.0
   ],
-  "vol_cm3": 277.31
+  "vol_cm3": 269.03
  },
  {
   "name": "hood_estop_backer",
@@ -1872,6 +1908,24 @@
   "vol_cm3": 13.76
  },
  {
+  "name": "hood_rear_back_plate",
+  "group": "body",
+  "color": "#dcdcd4",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -343.8,
+   -105.0,
+   418.0
+  ],
+  "max": [
+   -339.8,
+   105.0,
+   482.0
+  ],
+  "vol_cm3": 12.78
+ },
+ {
   "name": "hood_stereo_back_plate",
   "group": "body",
   "color": "#dcdcd4",
@@ -1888,6 +1942,42 @@
    482.0
   ],
   "vol_cm3": 12.78
+ },
+ {
+  "name": "hyper_hub_left",
+  "group": "v6.1 drive",
+  "color": "#c9ccd1",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -233.5,
+   181.2,
+   62.7
+  ],
+  "max": [
+   -206.5,
+   201.2,
+   89.7
+  ],
+  "vol_cm3": 7.98
+ },
+ {
+  "name": "hyper_hub_right",
+  "group": "v6.1 drive",
+  "color": "#c9ccd1",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -233.5,
+   -201.2,
+   62.7
+  ],
+  "max": [
+   -206.5,
+   -181.2,
+   89.7
+  ],
+  "vol_cm3": 7.98
  },
  {
   "name": "imu_bno085",
@@ -2086,6 +2176,42 @@
    171.0
   ],
   "vol_cm3": 4.75
+ },
+ {
+  "name": "motor_mount_left",
+  "group": "v6.1 drive",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -251.0,
+   54.1,
+   45.2
+  ],
+  "max": [
+   -189.0,
+   165.0,
+   107.2
+  ],
+  "vol_cm3": 36.06
+ },
+ {
+  "name": "motor_mount_right",
+  "group": "v6.1 drive",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -251.0,
+   -165.0,
+   45.2
+  ],
+  "max": [
+   -189.0,
+   -54.1,
+   107.2
+  ],
+  "vol_cm3": 36.06
  },
  {
   "name": "nut_m8_1",
@@ -2520,6 +2646,24 @@
   "vol_cm3": 107.52
  },
  {
+  "name": "roboclaw_2x15a",
+  "group": "v6.1 motor power",
+  "color": "#1d4f91",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   0.5,
+   -37.0,
+   171.1
+  ],
+  "max": [
+   74.2,
+   16.3,
+   194.0
+  ],
+  "vol_cm3": 39.47
+ },
+ {
   "name": "rod_collar_front",
   "group": "drive and steering",
   "color": "#8a8f96",
@@ -2700,76 +2844,148 @@
   "vol_cm3": 1.35
  },
  {
-  "name": "rs00_left",
-  "group": "drive and steering",
-  "color": "#303338",
+  "name": "screw_m4_hub_left_1",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
   "printed": false,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
-   -248.5,
-   113.9,
-   47.7
+   -231.5,
+   169.2,
+   64.7
   ],
   "max": [
-   -191.5,
-   166.0,
-   104.7
+   -224.5,
+   189.2,
+   71.7
   ],
-  "vol_cm3": 125.94
+  "vol_cm3": 0.32
  },
  {
-  "name": "rs00_right",
-  "group": "drive and steering",
-  "color": "#303338",
+  "name": "screw_m4_hub_left_2",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
   "printed": false,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
-   -248.5,
-   -166.0,
-   47.7
+   -231.5,
+   169.2,
+   80.7
   ],
   "max": [
-   -191.5,
-   -113.9,
-   104.7
+   -224.5,
+   189.2,
+   87.7
   ],
-  "vol_cm3": 125.94
+  "vol_cm3": 0.32
  },
  {
-  "name": "rs00_skid_left",
-  "group": "drive and steering",
-  "color": "#303338",
-  "printed": true,
-  "new_in_v6": false,
+  "name": "screw_m4_hub_left_3",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
   "min": [
-   -251.9,
-   110.9,
-   44.2
+   -215.5,
+   169.2,
+   64.7
   ],
   "max": [
-   -188.1,
-   164.0,
-   74.2
+   -208.5,
+   189.2,
+   71.7
   ],
-  "vol_cm3": 14.79
+  "vol_cm3": 0.32
  },
  {
-  "name": "rs00_skid_right",
-  "group": "drive and steering",
-  "color": "#303338",
-  "printed": true,
-  "new_in_v6": false,
+  "name": "screw_m4_hub_left_4",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
   "min": [
-   -251.9,
-   -164.0,
-   44.2
+   -215.5,
+   169.2,
+   80.7
   ],
   "max": [
-   -188.1,
-   -110.9,
-   74.2
+   -208.5,
+   189.2,
+   87.7
   ],
-  "vol_cm3": 14.79
+  "vol_cm3": 0.32
+ },
+ {
+  "name": "screw_m4_hub_right_1",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -231.5,
+   -189.2,
+   64.7
+  ],
+  "max": [
+   -224.5,
+   -169.2,
+   71.7
+  ],
+  "vol_cm3": 0.32
+ },
+ {
+  "name": "screw_m4_hub_right_2",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -231.5,
+   -189.2,
+   80.7
+  ],
+  "max": [
+   -224.5,
+   -169.2,
+   87.7
+  ],
+  "vol_cm3": 0.32
+ },
+ {
+  "name": "screw_m4_hub_right_3",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -215.5,
+   -189.2,
+   64.7
+  ],
+  "max": [
+   -208.5,
+   -169.2,
+   71.7
+  ],
+  "vol_cm3": 0.32
+ },
+ {
+  "name": "screw_m4_hub_right_4",
+  "group": "v6.1 drive",
+  "color": "#2b2d31",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -215.5,
+   -189.2,
+   80.7
+  ],
+  "max": [
+   -208.5,
+   -169.2,
+   87.7
+  ],
+  "vol_cm3": 0.32
  },
  {
   "name": "screw_m5_1",
@@ -3010,10 +3226,10 @@
   "group": "drive and steering",
   "color": "#8a8f96",
   "printed": false,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
    -227.1,
-   167.0,
+   182.0,
    69.1
   ],
   "max": [
@@ -3021,14 +3237,14 @@
    314.4,
    83.3
   ],
-  "vol_cm3": 20.59
+  "vol_cm3": 18.49
  },
  {
   "name": "shaft_right",
   "group": "drive and steering",
   "color": "#8a8f96",
   "printed": false,
-  "new_in_v6": false,
+  "new_in_v6": true,
   "min": [
    -227.3,
    -314.4,
@@ -3036,10 +3252,10 @@
   ],
   "max": [
    -212.7,
-   -167.0,
+   -182.0,
    82.6
   ],
-  "vol_cm3": 20.59
+  "vol_cm3": 18.49
  },
  {
   "name": "shock_body_rear_left",
@@ -3186,6 +3402,42 @@
   "vol_cm3": 108.31
  },
  {
+  "name": "sonic_hub_left",
+  "group": "v6.1 drive",
+  "color": "#c9ccd1",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -232.7,
+   171.2,
+   60.2
+  ],
+  "max": [
+   -207.3,
+   181.2,
+   92.2
+  ],
+  "vol_cm3": 5.05
+ },
+ {
+  "name": "sonic_hub_right",
+  "group": "v6.1 drive",
+  "color": "#c9ccd1",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -232.7,
+   -181.2,
+   60.2
+  ],
+  "max": [
+   -207.3,
+   -171.2,
+   92.2
+  ],
+  "vol_cm3": 5.05
+ },
+ {
   "name": "ssr_crydom_d1d12",
   "group": "power and electronics",
   "color": "#4b8b5a",
@@ -3330,24 +3582,6 @@
   "vol_cm3": 3.22
  },
  {
-  "name": "strip_can",
-  "group": "bay",
-  "color": "#7fb2d9",
-  "printed": true,
-  "new_in_v6": false,
-  "min": [
-   90.0,
-   -21.0,
-   160.1
-  ],
-  "max": [
-   160.0,
-   -1.0,
-   165.1
-  ],
-  "vol_cm3": 5.12
- },
- {
   "name": "strip_imu",
   "group": "bay",
   "color": "#7fb2d9",
@@ -3456,6 +3690,42 @@
   "vol_cm3": 2.53
  },
  {
+  "name": "strip_roboclaw_a",
+  "group": "v6.1 motor power",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -5.7,
+   -47.0,
+   160.1
+  ],
+  "max": [
+   14.3,
+   26.3,
+   165.1
+  ],
+  "vol_cm3": 5.37
+ },
+ {
+  "name": "strip_roboclaw_b",
+  "group": "v6.1 motor power",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   60.4,
+   -47.0,
+   160.1
+  ],
+  "max": [
+   80.4,
+   26.3,
+   165.1
+  ],
+  "vol_cm3": 5.37
+ },
+ {
   "name": "strip_servoL",
   "group": "bay",
   "color": "#7fb2d9",
@@ -3492,6 +3762,42 @@
   "vol_cm3": 3.22
  },
  {
+  "name": "strip_vclamp_a",
+  "group": "v6.1 motor power",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -39.7,
+   28.0,
+   160.1
+  ],
+  "max": [
+   -19.7,
+   95.9,
+   165.1
+  ],
+  "vol_cm3": 4.96
+ },
+ {
+  "name": "strip_vclamp_b",
+  "group": "v6.1 motor power",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -10.3,
+   28.0,
+   160.1
+  ],
+  "max": [
+   9.7,
+   95.9,
+   165.1
+  ],
+  "vol_cm3": 4.96
+ },
+ {
   "name": "stub_axle_left",
   "group": "drive and steering",
   "color": "#8a8f96",
@@ -3526,42 +3832,6 @@
    87.2
   ],
   "vol_cm3": 19.63
- },
- {
-  "name": "t265",
-  "group": "v6 cameras",
-  "color": "#2b2d31",
-  "printed": false,
-  "new_in_v6": true,
-  "min": [
-   332.5,
-   -54.0,
-   437.8
-  ],
-  "max": [
-   346.2,
-   54.0,
-   462.2
-  ],
-  "vol_cm3": 33.35
- },
- {
-  "name": "t265_pod",
-  "group": "v6 cameras",
-  "color": "#e8833a",
-  "printed": true,
-  "new_in_v6": true,
-  "min": [
-   329.5,
-   -105.0,
-   424.0
-  ],
-  "max": [
-   348.0,
-   105.0,
-   484.0
-  ],
-  "vol_cm3": 46.2
  },
  {
   "name": "tile_T1",
@@ -3868,6 +4138,24 @@
    246.0
   ],
   "vol_cm3": 13.03
+ },
+ {
+  "name": "vclamp",
+  "group": "v6.1 motor power",
+  "color": "#1d4f91",
+  "printed": false,
+  "new_in_v6": true,
+  "min": [
+   -33.5,
+   38.0,
+   171.1
+  ],
+  "max": [
+   3.5,
+   85.9,
+   186.8
+  ],
+  "vol_cm3": 12.08
  },
  {
   "name": "wago_221_415_48v_always",

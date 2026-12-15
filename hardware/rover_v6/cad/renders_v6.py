@@ -22,7 +22,9 @@ import design_v6 as D  # noqa: E402
 
 RED, GREY, CTX, ORANGE = "#e74c3c", "#c9cdd3", "#e4e7eb", "#e8833a"
 REMOVED_V51 = ("raspberry_pi_5", "strip_pi_", "cam_front_", "cam_left", "cam_right", "hood_stereo_pod",
-               "hood_stereo_back_cap", "hood_pod_", "usb_hub_")
+               "hood_stereo_back_cap", "hood_pod_", "usb_hub_",
+               "rs00", "hex_adapter_", "collar_in_", "canable_usb_can", "strip_can",   # v6.1 drive
+               "can_terminator")
 
 
 def main():
@@ -72,61 +74,106 @@ def main():
     CAM_R = [round(D.corner_origin(-1).X), round(D.corner_origin(-1).Y)]
     r_pad = D.BR - D.SKIN - D.PAD / 2
     PAD_AT = [round(D.CX + r_pad * 0.7071), round(D.CY + r_pad * 0.7071), 494]
+    F, B = [round(D.end_origin(1).X), 0], [round(D.end_origin(-1).X), 0]
+    DRIVE = ("gobilda_5203_left", "motor_mount_left", "sonic_hub_left", "hyper_hub_left") + tuple(
+        f"screw_m4_hub_left_{k}" for k in range(1, 5))
     specs = [
         {"out": "v6_overview.png", "w": 1500, "h": 1000,
-         "title": "Campus Rover v6: Jetson Orin Nano, T265 in the middle, depth cameras in the two front corners",
+         "title": "Campus Rover v6.1: four RealSense D435i (front, two corners, rear), goBILDA 5203 rear drive",
          "items": full(), "cam": {"dir": [1.0, 0.85, 0.55], "fov": 30, "zoom": 0.95},
-         "labels": [{"text": "Intel RealSense T265", "at": [348, 0, 466]},
-                    {"text": f"depth camera, left ({D.CORNER_YAW:g} deg out)", "at": [*CAM_L, 470]},
-                    {"text": "depth camera, right", "at": [*CAM_R, 470]},
+         "labels": [{"text": "D435i front", "at": [348, 0, 470]},
+                    {"text": f"D435i left ({D.CORNER_YAW:g} deg out)", "at": [*CAM_L, 470]},
+                    {"text": "D435i right", "at": [*CAM_R, 470]},
                     {"text": "e-stop", "at": [-250, 110, 570]}]},
-        {"out": "v6_front.png", "w": 1500, "h": 800, "title": "Front: the three cameras at 450 mm",
+        {"out": "v6_rear.png", "w": 1500, "h": 1000,
+         "title": "From behind: the rear D435i in the middle of the hood's rear wall",
+         "items": full(), "cam": {"dir": [-1.0, -0.7, 0.45], "fov": 30, "zoom": 0.95},
+         "labels": [{"text": "D435i rear (looks straight back)", "at": [-348, 0, 470]},
+                    {"text": "e-stop", "at": [-250, 110, 570]}]},
+        {"out": "v6_front.png", "w": 1500, "h": 800, "title": "Front: three D435i at 450 mm",
          "items": full(fit=("hood_FL", "hood_FR", L, R, "bumper_bar_left", "bumper_bar_right")),
          "cam": {"dir": [1, 0, 0.12], "ortho": True, "zoom": 0.62},
-         "labels": [{"text": "T265 (in the old stereo opening)", "at": [348, 20, 462]},
+         "labels": [{"text": "D435i front (in the old stereo opening)", "at": [348, 20, 462]},
                     {"text": "corner pod L", "at": [350, 200, 488]}, {"text": "corner pod R", "at": [350, -200, 488]}]},
         {"out": "v6_corner_pod.png", "w": 1400, "h": 1000,
-         "title": "Front-left corner: printed pod, flange on the hood skin, camera on its 1/4-20 screw",
+         "title": "Front-left corner and front middle: printed pods, flanges on the hood skin",
          "items": [it("hood_FL", op=0.35, fit=False), it("hood_ML", op=0.35, fit=False), it("tub_FL", fit=False),
-                   it(L), it("depth_cam_left"), it("t265_pod", fit=False), it("t265", fit=False),
+                   it(L), it("depth_cam_left"), it("end_pod_front", fit=False), it("depth_cam_front", fit=False),
                    it("hood_stereo_back_plate", fit=False)],
          "cam": {"dir": [1.0, 1.25, 0.55], "fov": 30, "zoom": 1.25},
          "labels": [{"text": "flange: 6x M3 through the skin", "at": [344, 125, 477]},
-                    {"text": "RealSense D435 in its housing", "at": [*CAM_L, 468]}]},
+                    {"text": "RealSense D435i in its housing", "at": [*CAM_L, 468]}]},
         {"out": "v6_corner_pod_inside.png", "w": 1400, "h": 1000,
-         "title": "The same corner from inside (hood hidden): open back for the cable, 1/4-20 hole in the floor",
-         "items": [it(L), it("depth_cam_left"), it("t265_pod"), it("t265"), it("hood_stereo_back_plate"),
-                   it("hood_FL", op=0.12, fit=False)],
+         "title": "The same from inside (hood hidden): open backs for the cables, 1/4-20 hole in each floor",
+         "items": [it(L), it("depth_cam_left"), it("end_pod_front"), it("depth_cam_front"),
+                   it("hood_stereo_back_plate"), it("hood_FL", op=0.12, fit=False)],
          "cam": {"dir": [-0.9, -0.55, 0.6], "fov": 30, "zoom": 0.95},
-         "labels": [{"text": "T265 cradle: 2x M3 into its back", "at": [331, 0, 450]},
+         "labels": [{"text": "front pod: the corner housing on the v4 bar's flange", "at": [*F, 466]},
                     {"text": "M3 nuts on a 3 mm pad inside the skin, under the flange", "at": PAD_AT},
                     {"text": "existing back plate (kept)", "at": [339, -80, 480]}]},
+        {"out": "v6_rear_pod.png", "w": 1400, "h": 1000,
+         "title": "Rear pod: the same part as the front one, in a new opening in the rear wall",
+         "items": [it("hood_RL", op=0.4, fit=False), it("hood_RR", op=0.4, fit=False), it("end_pod_rear"),
+                   it("depth_cam_rear"), it("hood_rear_back_plate", fit=False)],
+         "cam": {"dir": [-1.0, -0.55, 0.4], "fov": 30, "zoom": 1.0},
+         "labels": [{"text": "flange: 4x M4 through the wall", "at": [-349, -101, 480]},
+                    {"text": "D435i rear", "at": [*B, 466]}]},
+        {"out": "v6_rear_pod_inside.png", "w": 1400, "h": 1000,
+         "title": "Rear pod from inside: printed back plate, middle rib notched where the camera sits",
+         "items": [it("hood_RL", op=0.3, fit=False), it("hood_RR", op=0.3, fit=False), it("end_pod_rear"),
+                   it("depth_cam_rear"), it("hood_rear_back_plate")],
+         "cam": {"dir": [0.9, 0.55, 0.45], "fov": 30, "zoom": 1.0},
+         "labels": [{"text": "hood_rear_back_plate (4 mm, printed)", "at": [-340, 80, 482]},
+                    {"text": "rib notched here", "at": [-336, 0, 484]},
+                    {"text": "USB-C out of the open back", "at": [-325, -40, 452]}]},
         {"out": "v6_bay.png", "w": 1500, "h": 1000,
-         "title": "Bay from above (lid, tote and deck beams hidden): Jetson on tile T3 where the Pi 5 was",
+         "title": "Bay from above (lid, tote and deck beams hidden): Jetson, RoboClaw, VClamp, 12 V converter",
          "items": full(hide=("hood_", "tote_", "deck_beam_", "estop", "keeper_", "latch_"),
                        opac={n: 0.35 for n in meta if n.startswith("tub_")},
                        fit=[n for n in meta if n.startswith(("tile_", "floor_"))]),
          "cam": {"dir": [0, 0, 1], "up": [1, 0, 0], "ortho": True, "zoom": 0.62},
          "labels": [{"text": "Jetson Orin Nano (I/O edge to +y)", "at": [136, 50, 206]},
-                    {"text": "CANable", "at": [125, -11, 177]},
+                    {"text": "RoboClaw 2x15A", "at": [37, -10, 196]},
+                    {"text": "VClamp", "at": [-15, 62, 188]},
+                    {"text": "DDR-120C-12 (48 V to 12 V for the motors)", "at": [-85, 195, 190]},
                     {"text": "Pololu D42V55F12 (12 V for the Jetson)", "at": [221, -86, 175]},
-                    {"text": "fuse 3 A (Jetson)", "at": [56, -73, 172]},
                     {"text": "battery", "at": [-170, 0, 230]}]},
+        {"out": "v6_motor_power.png", "w": 1400, "h": 1000,
+         "title": "Motor power on tile T2: RoboClaw 2x15A, VClamp and the DDR-120C-12 in its printed tray",
+         "items": [it("roboclaw_2x15a"), it("vclamp"), it("ddr_120c_12"), it("ddr_tray"),
+                   *[it(n) for n in meta if n.startswith(("strip_roboclaw", "strip_vclamp"))],
+                   it("tile_T2", fit=False), it("battery_48v_example", op=0.3, fit=False),
+                   it("batt_stop_front", fit=False), it("jetson_orin_nano", op=0.5, fit=False)],
+         "cam": {"dir": [0.8, -0.7, 1.0], "fov": 30, "zoom": 1.0},
+         "labels": [{"text": "RoboClaw 2x15A (UART to the Jetson)", "at": [37, -10, 196]},
+                    {"text": "VClamp + resistor (regen)", "at": [-15, 62, 188]},
+                    {"text": "DDR-120C-12, strapped in its tray", "at": [-37, 158, 190]}]},
         {"out": "v6_jetson.png", "w": 1400, "h": 1000,
-         "title": "Jetson Orin Nano developer kit on its slot strips (tile T3): I/O edge to +y",
+         "title": "Jetson Orin Nano developer kit on its slot strips (tile T3): 4x USB-A to the 4 D435i",
          "items": [it("jetson_orin_nano"), it("strip_jetson_a"), it("strip_jetson_b"), it("tile_T3", fit=False)],
          "cam": {"dir": [0.45, 0.75, 1.3], "fov": 30, "zoom": 0.9},
          "labels": [{"text": "DC jack, DP, 4x USB-A, RJ45, USB-C", "at": [146, 90, 186]},
                     {"text": "module under heatsink and fan", "at": [136, 40, 190]},
-                    {"text": "40-pin header", "at": [114, 12, 181]}]},
+                    {"text": "40-pin header (UART to the RoboClaw)", "at": [114, 12, 181]}]},
         {"out": "v6_drive_rear_left.png", "w": 1400, "h": 1000,
-         "title": "Rear left: RobStride RS00 on the drive arm, PG13.5 gland in the floor",
-         "items": [it("rs00_left"), it("gland_motor_rear_left"), it("drive_arm_left", op=0.3, fit=False),
-                   it("floor_RL", op=0.3, fit=False), it("rs00_skid_left", fit=False)],
-         "cam": {"dir": [-0.45, -1.0, 0.55], "fov": 30, "zoom": 1.0},
-         "labels": [{"text": "XT30(2+2) socket", "at": [-218, 120, 103]},
-                    {"text": "back: 4x M3, notched rim", "at": [-200, 114, 70]},
-                    {"text": "PG13.5 gland: dome above the floor, lock nut under it", "at": [-250, 160, 180]}]},
+         "title": "Rear left: goBILDA 5203 (60 rpm) in a printed mount on the v5.1 drive arm",
+         "items": [*[it(n) for n in DRIVE], it("shaft_left", fit=False), it("gland_motor_rear_left", fit=False),
+                   it("drive_arm_left", op=0.45, fit=False), it("wheel_left", op=0.25, fit=False),
+                   it("floor_RL", op=0.12, fit=False)],
+         "cam": {"dir": [-0.7, -1.0, 0.25], "fov": 30, "zoom": 1.15},
+         "labels": [{"text": "goBILDA 5203-2402-0100", "at": [-220, 90, 97]},
+                    {"text": "motor_mount: plate on the arm's 5x M3 + cradle", "at": [-220, 140, 45]},
+                    {"text": "PG13.5 gland", "at": [-250, 160, 180]}]},
+        {"out": "v6_drive_coupling.png", "w": 1400, "h": 1000,
+         "title": "Coupling: 8 mm REX into the Sonic Hub, 4x M4 into the Hyper Hub on the 1/2 in hex shaft",
+         "items": [it("sonic_hub_left"), it("hyper_hub_left"), *[it(f"screw_m4_hub_left_{k}") for k in range(1, 5)],
+                   it("shaft_left", op=0.6, fit=False), it("gobilda_5203_left", op=0.35, fit=False),
+                   it("motor_mount_left", op=0.35, fit=False), it("drive_arm_left", op=0.2, fit=False),
+                   it("hex_spacer_in_left", fit=False), it("bearing_in_left", op=0.6, fit=False)],
+         "cam": {"dir": [-1.0, -0.75, 0.45], "fov": 30, "zoom": 1.7},
+         "labels": [{"text": "1311 Sonic Hub", "at": [-220, 176, 92]},
+                    {"text": "1310 Hyper Hub", "at": [-220, 191, 92]},
+                    {"text": "hex shaft, shortened", "at": [-220, 230, 85]}]},
         {"out": "v6_bumper_switch.png", "w": 1400, "h": 1000,
          "title": "Left bumper: roller lever micro switch, roller 0.5 mm behind the bumper bar",
          "items": [it("roller_switch_left"), it("bumper_block_left", op=0.45), it("bumper_bar_left", op=0.35, fit=False),
@@ -134,7 +181,7 @@ def main():
          "cam": {"dir": [0.35, 1.0, 0.45], "fov": 30, "zoom": 0.8},
          "labels": [{"text": "roller", "at": [349, 171, 99]}, {"text": "2x M2.3 holes, 9.5 apart", "at": [337, 171, 110]}]},
         {"out": "v6_lid_open.png", "w": 1500, "h": 1000,
-         "title": "Lid open 60 deg: the camera pods ride on it; checked 5 to 110 deg with no hits",
+         "title": "Lid open 60 deg: all four camera pods ride on it; checked 5 to 110 deg with no hits",
          "items": full(lid_open=True), "cam": {"dir": [0.9, 1.1, 0.5], "fov": 30, "zoom": 1.0}, "labels": []},
     ]
     if a.v51 and os.path.exists(os.path.join(rdir, "v51.json")):
@@ -142,18 +189,22 @@ def main():
         items = []
         for n in names:
             gone = n.startswith(REMOVED_V51)
-            op = 1.0 if gone else (0.3 if n.startswith(("hood_", "tub_")) else 1.0)
+            see_through = ("hood_", "tub_", "wheel_left", "wheel_insert_", "drive_arm_left",  # rear-left drive
+                           "shock_", "pivot_bracket_rear_left", "rail_long_left", "bearing_",
+                           "fender_rear_left")
+            op = 1.0 if gone else (0.3 if n.startswith(see_through) else 1.0)
             if n.startswith("tote_"):
                 continue
             items.append({"src": "render/v51", "name": n, "color": RED if gone else GREY, "opacity": op,
                           "fit": True})
         specs.insert(0, {"out": "v6_removed.png", "w": 1500, "h": 1000,
-                         "title": "What comes out of v5.1 (red): Pi 5, 4 webcams and their pods, USB hub",
-                         "items": items, "cam": {"dir": [1.0, 0.85, 0.7], "fov": 30, "zoom": 0.95},
-                         "labels": [{"text": "Raspberry Pi 5 + strips", "at": [140, 50, 190]},
+                         "title": "What comes out of v5.1 (red): Pi 5, webcams and pods, USB hub, RS00 drive, CAN",
+                         "items": items, "cam": {"dir": [1.0, 0.85, 0.5], "fov": 30, "zoom": 0.95},
+                         "labels": [{"text": "Raspberry Pi 5, CANable + strips", "at": [140, 50, 190]},
                                     {"text": "stereo pod + 2 webcams", "at": [345, 0, 484]},
                                     {"text": "corner pods + webcams", "at": [300, 200, 484]},
-                                    {"text": "USB hub + bracket", "at": [-85, 225, 262]}]})
+                                    {"text": "USB hub + bracket", "at": [-85, 225, 262]},
+                                    {"text": "RS00 + skid, hex adapter, collar", "at": [-220, 185, 105]},]})
     import importlib.util
     spec = importlib.util.spec_from_file_location("render_v6", os.path.join(HERE, "render.py"))
     render = importlib.util.module_from_spec(spec)

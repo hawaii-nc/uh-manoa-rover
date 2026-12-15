@@ -1,0 +1,135 @@
+{
+ "motor": "5203-2402-0100",
+ "gear_ratio": 99.5,
+ "no_load_speed_mps": 0.479,
+ "stall_torque_nm": 13.07,
+ "assumed": {
+  "mass_kg": 25.0,
+  "rear_share": 0.55,
+  "rolling_resistance": 0.03,
+  "accel_mps2": 0.5,
+  "friction_dry": 0.6,
+  "friction_wet": 0.39
+ },
+ "site": {
+  "site": "uh_manoa",
+  "speed_mps": 1.2,
+  "max_slope": 0.083
+ },
+ "flat_cruise": {
+  "torque_nm": 0.28,
+  "share_of_stall": 0.021,
+  "speed_mps": 0.469,
+  "current_a": 0.44
+ },
+ "steepest_slope_cruise": {
+  "torque_nm": 1.052,
+  "share_of_stall": 0.081,
+  "speed_mps": 0.44,
+  "current_a": 0.97
+ },
+ "steepest_slope_pulling_away": {
+  "torque_nm": 1.529,
+  "share_of_stall": 0.117,
+  "speed_mps": 0.423,
+  "current_a": 1.3
+ },
+ "lips": [
+  {
+   "lip_mm": 6.0,
+   "torque_nm": 1.999,
+   "share_of_stall": 0.153,
+   "speed_mps": 0.406,
+   "current_a": 1.62,
+   "friction_needed": 0.42,
+   "grips_dry": true,
+   "grips_wet": false
+  },
+  {
+   "lip_mm": 13.0,
+   "torque_nm": 2.871,
+   "share_of_stall": 0.22,
+   "speed_mps": 0.374,
+   "current_a": 2.22,
+   "friction_needed": 0.67,
+   "grips_dry": false,
+   "grips_wet": false
+  }
+ ],
+ "current_limit_a": 4.5,
+ "torque_at_current_limit_nm": 6.2,
+ "push_at_current_limit_n": 162.9,
+ "rear_wheels_slip_at_n": {
+  "dry": 80.9,
+  "wet": 52.6
+ },
+ "steepest_slope_at_current_limit": 0.82,
+ "steepest_slope_before_slip": {
+  "dry": 0.3,
+  "wet": 0.185
+ },
+ "supply_peak_a": 9.0,
+ "supply_rated_a": 10.0,
+ "encoder_counts_per_wheel_rev": 2786.0,
+ "mm_per_count": 0.172,
+ "can_drive_the_rover": true,
+ "reaches_site_speed": false,
+ "verdict": "Torque: yes. Up the steepest slope the site allows (8.3%) while pulling away, each motor gives 1.53 N m, 12% of stall, at 1.3 A. Speed: no. Top speed is 0.47 m/s on the flat and 0.44 m/s up 8.3%, against the 1.2 m/s the site plans with (sites/uh_manoa/site.yaml speed_mps).",
+ "other_5203_ratios": [
+  {
+   "motor": "5203-2402-0100",
+   "ratio": 99.5,
+   "flat_mps": 0.469,
+   "slope_mps": 0.44,
+   "slope_pulling_away_share_of_stall": 0.117,
+   "slope_pulling_away_a": 1.3,
+   "lip_6mm_a": 1.62,
+   "lip_13mm_share_of_stall": 0.22,
+   "can_drive_the_rover": true
+  },
+  {
+   "motor": "5203-2402-0071",
+   "ratio": 71.2,
+   "flat_mps": 0.65,
+   "slope_mps": 0.593,
+   "slope_pulling_away_share_of_stall": 0.166,
+   "slope_pulling_away_a": 1.74,
+   "lip_6mm_a": 2.2,
+   "lip_13mm_share_of_stall": 0.313,
+   "can_drive_the_rover": true
+  },
+  {
+   "motor": "5203-2402-0051",
+   "ratio": 50.9,
+   "flat_mps": 0.895,
+   "slope_mps": 0.787,
+   "slope_pulling_away_share_of_stall": 0.228,
+   "slope_pulling_away_a": 2.29,
+   "lip_6mm_a": 2.92,
+   "lip_13mm_share_of_stall": 0.428,
+   "can_drive_the_rover": true
+  },
+  {
+   "motor": "5203-2402-0027",
+   "ratio": 26.9,
+   "flat_mps": 1.646,
+   "slope_mps": 1.277,
+   "slope_pulling_away_share_of_stall": 0.41,
+   "slope_pulling_away_a": 3.92,
+   "lip_6mm_a": 5.05,
+   "lip_13mm_share_of_stall": 0.77,
+   "can_drive_the_rover": false
+  },
+  {
+   "motor": "5203-2402-0019",
+   "ratio": 19.2,
+   "flat_mps": 2.197,
+   "slope_mps": 1.391,
+   "slope_pulling_away_share_of_stall": 0.641,
+   "slope_pulling_away_a": 5.99,
+   "lip_6mm_a": 7.75,
+   "lip_13mm_share_of_stall": 1.204,
+   "can_drive_the_rover": false
+  }
+ ]
+}

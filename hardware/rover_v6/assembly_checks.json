@@ -99,6 +99,14 @@
  ],
  "depth_cameras": [
   {
+   "camera": "depth_cam_front",
+   "slides_out_backward": "free for 120 mm",
+   "tripod_screw_tool_blocked_by": {},
+   "right_angle_usb_c_plug_blocked_by": {},
+   "gap_to_tote_mm": 41.0,
+   "pod_gap_to_tote_mm": 40.0
+  },
+  {
    "camera": "depth_cam_left",
    "slides_out_backward": "free for 120 mm",
    "tripod_screw_tool_blocked_by": {},
@@ -113,61 +121,181 @@
    "right_angle_usb_c_plug_blocked_by": {},
    "gap_to_tote_mm": 28.6,
    "pod_gap_to_tote_mm": 27.6
+  },
+  {
+   "camera": "depth_cam_rear",
+   "slides_out_backward": "free for 120 mm",
+   "tripod_screw_tool_blocked_by": {},
+   "right_angle_usb_c_plug_blocked_by": {},
+   "gap_to_tote_mm": 41.0,
+   "pod_gap_to_tote_mm": 40.0
   }
  ],
- "t265_pod": {
-  "push_in": "free",
-  "m4_bolts": [
-   {
-    "at_yz": [
-     101.0,
-     -15.0
-    ],
-    "stack_mm": {
-     "t265_pod": 3.0,
-     "hood_FL": 4.0,
-     "hood_stereo_back_plate": 4.0
+ "end_pods": {
+  "end_pod_front": {
+   "push_in": "free",
+   "m4_bolts": [
+    {
+     "at_yz": [
+      101.0,
+      -15.0
+     ],
+     "stack_mm": {
+      "end_pod_front": 3.0,
+      "hood_FL": 4.0,
+      "hood_stereo_back_plate": 4.0
+     },
+     "screw_mm": 17.2,
+     "nut_driver_blocked_by": {}
     },
-    "nut_driver_blocked_by": {}
+    {
+     "at_yz": [
+      101.0,
+      15.0
+     ],
+     "stack_mm": {
+      "end_pod_front": 3.0,
+      "hood_FL": 4.0,
+      "hood_stereo_back_plate": 4.0
+     },
+     "screw_mm": 17.2,
+     "nut_driver_blocked_by": {}
+    },
+    {
+     "at_yz": [
+      -101.0,
+      -15.0
+     ],
+     "stack_mm": {
+      "end_pod_front": 3.0,
+      "hood_FR": 4.0,
+      "hood_stereo_back_plate": 4.0
+     },
+     "screw_mm": 17.2,
+     "nut_driver_blocked_by": {}
+    },
+    {
+     "at_yz": [
+      -101.0,
+      15.0
+     ],
+     "stack_mm": {
+      "end_pod_front": 3.0,
+      "hood_FR": 4.0,
+      "hood_stereo_back_plate": 4.0
+     },
+     "screw_mm": 17.2,
+     "nut_driver_blocked_by": {}
+    }
+   ]
+  },
+  "end_pod_rear": {
+   "push_in": "free",
+   "m4_bolts": [
+    {
+     "at_yz": [
+      101.0,
+      -15.0
+     ],
+     "stack_mm": {
+      "end_pod_rear": 3.0,
+      "hood_RL": 1.2,
+      "hood_rear_back_plate": 4.0
+     },
+     "screw_mm": 14.4,
+     "nut_driver_blocked_by": {}
+    },
+    {
+     "at_yz": [
+      101.0,
+      15.0
+     ],
+     "stack_mm": {
+      "end_pod_rear": 3.0,
+      "hood_RL": 1.2,
+      "hood_rear_back_plate": 4.0
+     },
+     "screw_mm": 14.4,
+     "nut_driver_blocked_by": {}
+    },
+    {
+     "at_yz": [
+      -101.0,
+      -15.0
+     ],
+     "stack_mm": {
+      "end_pod_rear": 3.0,
+      "hood_RR": 1.2,
+      "hood_rear_back_plate": 4.0
+     },
+     "screw_mm": 14.4,
+     "nut_driver_blocked_by": {}
+    },
+    {
+     "at_yz": [
+      -101.0,
+      15.0
+     ],
+     "stack_mm": {
+      "end_pod_rear": 3.0,
+      "hood_RR": 1.2,
+      "hood_rear_back_plate": 4.0
+     },
+     "screw_mm": 14.4,
+     "nut_driver_blocked_by": {}
+    }
+   ]
+  }
+ },
+ "drive_5203": {
+  "m3_motor_mount_screws": [
+   {
+    "hole": 0,
+    "at_xz": [
+     -220.0,
+     101.2
+    ],
+    "hex_key_from_outboard_blocked_by": {}
    },
    {
-    "at_yz": [
-     101.0,
-     15.0
+    "hole": 1,
+    "at_xz": [
+     -241.7,
+     88.7
     ],
-    "stack_mm": {
-     "t265_pod": 3.0,
-     "hood_FL": 4.0,
-     "hood_stereo_back_plate": 4.0
-    },
-    "nut_driver_blocked_by": {}
+    "hex_key_from_outboard_blocked_by": {}
    },
    {
-    "at_yz": [
-     -101.0,
-     -15.0
+    "hole": 2,
+    "at_xz": [
+     -241.7,
+     63.7
     ],
-    "stack_mm": {
-     "t265_pod": 3.0,
-     "hood_FR": 4.0,
-     "hood_stereo_back_plate": 4.0
-    },
-    "nut_driver_blocked_by": {}
+    "hex_key_from_outboard_blocked_by": {}
    },
    {
-    "at_yz": [
-     -101.0,
-     15.0
+    "hole": 3,
+    "at_xz": [
+     -220.0,
+     51.2
     ],
-    "stack_mm": {
-     "t265_pod": 3.0,
-     "hood_FR": 4.0,
-     "hood_stereo_back_plate": 4.0
-    },
-    "nut_driver_blocked_by": {}
+    "hex_key_from_outboard_blocked_by": {}
+   },
+   {
+    "hole": 4,
+    "at_xz": [
+     -198.3,
+     63.7
+    ],
+    "hex_key_from_outboard_blocked_by": {}
    }
   ],
-  "gap_to_tote_mm": 60.5
+  "hub_clamp_screw_from_below_blocked_by": {
+   "sonic_hub_left": {},
+   "hyper_hub_left": {},
+   "hyper_hub_left_2": {}
+  },
+  "note": "the clamp screws turn with the wheel: roll the rover until each faces down, then reach it from below with the rover on its side"
  },
  "jetson": {
   "usb_plug_room_45mm_blocked_by": {},
@@ -176,9 +304,10 @@
  },
  "usb_cable_run_m": {
   "runs": {
+   "depth_cam_front": 1.75,
    "depth_cam_left": 1.66,
    "depth_cam_right": 1.86,
-   "t265": 1.68
+   "depth_cam_rear": 1.04
   },
   "note": "routed along the hood roof and the tub wall, plus a 150 mm loop at the hinge; add 10 % for ties and bends"
  }
