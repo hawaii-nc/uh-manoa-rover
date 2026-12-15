@@ -67,16 +67,18 @@ You have the four D435i and the two 5203-2402-0100 motors.
 | Qty | Part | What must match | Example | About |
 |---|---|---|---|---|
 | 1 | Jetson Orin Nano developer kit | 8 GB, with its heatsink and fan | NVIDIA Jetson Orin Nano Super Developer Kit | $249 (NVIDIA list price) |
-| 1 | 12 V regulator for the Jetson | input ≥ 60 V, 12 V, ≥ 3.5 A | Pololu D42V55F12 (#5577), 12 V 4.5 A, 12–60 V in | check Pololu |
+| 1 | SSD for the Jetson | M.2 2280 NVMe, PCIe Gen 3 or 4, 256 GB or more. **The kit comes without storage**: JetPack goes on this (or on a microSD card) | – | ~$40 |
+| 1 | 12 V regulator for the Jetson | input ≥ 60 V, 12 V, ≥ 3.5 A | [Pololu D42V55F12 (#5577)](https://www.pololu.com/product/5577), 12 V 4.5 A, 12–60 V in | $47.95 |
 | 1 | DC barrel plug pigtail | 5.5 x 2.5 mm, center positive, 18 AWG | – | ~$3 |
-| 2 | goBILDA Thru-Hole Sonic Hub, 8 mm REX bore | onto the 5203's 8 mm REX shaft | [goBILDA 1311-0016-4008](https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/) | check goBILDA |
-| 2 | goBILDA Hyper Hub, 1/2 in hex bore | onto the wheel shaft | [goBILDA 1310-0016-2500](https://www.gobilda.com/1310-series-hyper-hub-1-2-hex-bore/) | check goBILDA |
-| 1 | Motor controller | 2 channels, ≥ 6 A each, 12 V, quadrature encoder inputs, TTL serial | [RoboClaw 2x15A](https://www.pololu.com/product/3683) (Basicmicro) | check Pololu |
-| 1 | Voltage clamp + brake resistor | clamps the 12 V bus when the motors brake | [Basicmicro VClamp](https://www.pololu.com/product/3597) + a 6.8 Ω 50 W resistor in an aluminium housing | check Pololu |
-| 1 | 48 V → 12 V converter for the motors | 33.6–67.2 V in, 12 V, ≥ 9 A | [Mean Well DDR-120C-12](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF), 12 V 10 A, DIN rail | ~$40 |
+| 2 | goBILDA Thru-Hole Sonic Hub, 8 mm REX bore | onto the 5203's 8 mm REX shaft | [goBILDA 1311-0016-4008](https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/) | $7.99 each |
+| 2 | goBILDA Hyper Hub, 1/2 in hex bore | onto the wheel shaft | [goBILDA 1310-0016-2500](https://www.gobilda.com/1310-series-hyper-hub-1-2-hex-bore/) | $7.99 each |
+| 1 | Motor controller | 2 channels, ≥ 6 A each, 12 V, quadrature encoder inputs, TTL serial | [RoboClaw 2x15A](https://www.pololu.com/product/3683) (Basicmicro) | $99.95 (on backorder at Pololu on 2026-12-15: order it first) |
+| 1 | Voltage clamp + brake resistor | clamps the 12 V bus when the motors brake | [Basicmicro VClamp](https://www.pololu.com/product/3597) + a 6.8 Ω 50 W resistor in an aluminium housing (Ohmite HS50-6R8-J or TE THS506R8J) | $19.95 + ~$7 |
+| 1 | 48 V → 12 V converter for the motors | 33.6–67.2 V in, 12 V, ≥ 9 A | [Mean Well DDR-120C-12](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF), 12 V 10 A, DIN rail | ~$69 (US distributors) |
 | 1 | 5 A 58 V MINI blade fuse + inline holder | converter input, from W2 | Littelfuse 0997 series, as the other fuses | – |
 | 4 | USB 3 cable, USB-C to A, 2 m | **right-angle plug at the camera end, cable leaving toward the back of the camera.** The pods leave 14 mm beside the port (the model's plug head stands 12 mm out), so a straight plug (35 mm) doesn't fit. Routed over the hinge the runs are 1.0 m (rear) to 1.9 m (right corner), so the cameras' own 1 m cables are too short | – | ~$8 each |
-| 2 | 4-wire encoder lead | from the 5203's encoder plug to the RoboClaw's encoder pins (0.1 in) | goBILDA's encoder cable, or crimp your own | – |
+| 2 | Encoder breakout cable | the 5203's encoder plug is a 4-pin JST XH; the RoboClaw's encoder inputs are 0.1 in header pins. The motor's own 470 mm lead plus this 300 mm cable reaches the RoboClaw | [goBILDA 3801-0919-0300](https://www.gobilda.com/encoder-breakout-cable-4-pos-jst-xh-mh-fc-to-4-x-1-pos-tjc8-mh-fc-300mm-length/) (JST XH to 4 female jumper sockets) | $3.99 each |
+| 4 | 3.5 mm bullet connector, to mate the motor leads | the 5203's power leads end in 3.5 mm bullets and the RoboClaw has screw terminals: crimp or solder these to short 16 AWG leads | – | ~$8 a pack |
 | 4 | 1/4-20 x 5/16 in screw (about 8 mm) | 3 mm pod floor + 5 mm into the camera. Never longer than the camera's thread is deep | – | – |
 | 12 | M3 x 12 + 2 washers + nut | corner pods to the hood, 6 per pod, nuts inside. They clamp the 3 mm flange and 4.2 mm of hood (skin + pad) | – | – |
 | 4 | M4 x 20 + washer + nyloc | front pod through the hood front and the back plate (the stereo pod's old holes). The stack is 11 mm | – | – |
@@ -92,6 +94,8 @@ You have the four D435i and the two 5203-2402-0100 motors.
 | 12 | M3 x 10 + nut | slot strips to the tiles, as in v5 | – | – |
 
 No longer needed from the v5 or v6.0 lists: the D42V55F5, the RS00s, the CANable and the T265.
+
+Prices without ~ were read on the seller's page on 2026-12-15; ~ is a listing or an estimate. If you want 0.90 m/s instead of 0.47 m/s (section 5), the 5203-2402-0051 is $54.99, the same price and size as the 0100.
 
 ### 1c. Print
 
