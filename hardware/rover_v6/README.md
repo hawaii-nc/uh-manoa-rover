@@ -37,7 +37,8 @@ Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit
 | `cad/make_files_v6.py` | Print files (STL + 3MF) in print orientation |
 | `cad/assembly_checks_v6.py` | The assembly checks (`assembly_checks.json`) |
 | `cad/slice_v6.py`, `cad/slice_petg.ini` | Slices the print files with PrusaSlicer's command line (`print/slice_report.json`) |
-| `cad/review_v6.py`, `cad/review/index.html` | The design-review page: a 3D viewer in the browser with part groups, the lid, camera views and the checks |
+| `cad/review_v6.py`, `cad/review/index.html` | The design-review page: the whole model in the browser, with a guided tour, the lid, pull-apart, a section cut, measuring, camera views and the checks |
+| `cad/bom_v6.py` | The review page's parts list: every part in one row, marked have, buy, print or already on the v5.1 rover, and what is bought but not drawn |
 | `cad/renders_v6.py`, `cad/coverage_v6.py`, `cad/wiring_v6.py` | Renders, camera coverage plot, wiring diagram |
 | `cad/fcstd.py`, `cad/step_names.py` | Read a FreeCAD file or a named STEP without FreeCAD |
 | `cad/base/hood_front_v5_1.brep`, `cad/base/hood_rear_v5_1.brep` | The v5.1 hood front and rear sections before v6 cut them, so the cuts can be made again |

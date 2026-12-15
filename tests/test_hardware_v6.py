@@ -235,3 +235,21 @@ def test_wiring_diagram_is_valid_svg(tmp_path, monkeypatch):
     assert "Jetson Orin Nano" in text and "Raspberry" not in text
     assert "RoboClaw 2x15A" in text and "D435i" in text
     assert "T265" not in text and "CANable" not in text and "RS00" not in text
+
+
+def test_review_parts_list_puts_every_part_in_one_row_with_its_source(parts):
+    bom = _load("bom_v6")
+    rows = bom.bom(list(parts.values()))
+    names = [n for r in rows for n in r["parts"]]
+    assert sorted(names) == sorted(parts)
+    src = {s: {n for r in rows if r["src"] == s for n in r["parts"]} for s in bom.SOURCES}
+    have = {"jetson_orin_nano", "gobilda_5203_left", "gobilda_5203_right"}
+    assert src["have"] == set(CAMERAS) | have
+    printed = {p["part"] for p in json.loads((V6 / "print" / "print_parts.json").read_text())}
+    assert src["print"] == printed
+    for n in NEW:  # every new part is owned, bought or printed, never "already on the rover"
+        assert n not in src["rover"], n
+    assert {"roboclaw_2x15a", "vclamp", "ddr_120c_12"} <= src["buy"]
+    assert len({(r["src"], r["key"]) for r in rows}) == len(rows)
+    assert all(len(row) == 3 and row[0] >= 1 for row in bom.NOT_MODELLED)
+    assert bom.base_name("strap_loop_0L") == "strap_loop" and bom.base_name("hood_ML") == "hood"

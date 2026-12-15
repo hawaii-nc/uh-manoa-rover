@@ -1,11 +1,12 @@
-"""The design-review page: the rover as a GLB and a three.js viewer (groups, lid, camera views, checks).
+"""The design-review page: the rover as a GLB and a three.js viewer (tour, parts list, lid, cut, measure, checks).
 
     python cad/review_v6.py            # writes $ROVER_V6_WORK/out/review/
     cd ~/rover_v6_work/out/review && python -m http.server 8000     # then open http://localhost:8000
     python cad/review_v6.py --embed    # the model as .gltf.json instead, for hosts that do not serve .glb
 
 The GLB keeps the model's frame (mm, z up); every node is named after its part and carries its group, whether it is
-printed, and whether it is new in v6.
+printed, and whether it is new in v6. The page's parts list (bom_v6.py) says where each part comes from, and the
+renders in ../images stand in for the 3D view where a browser has no WebGL.
 """
 import argparse
 import json
@@ -115,6 +116,18 @@ def cameras():
     return out
 
 
+IMAGES = [  # (file in ../images, caption): shown when the browser cannot draw 3D
+    ("v6_overview.png", "The whole rover"), ("v6_front.png", "From the front"), ("v6_rear.png", "From the back"),
+    ("v6_lid_open.png", "Lid open"), ("v6_camera_coverage.png", "What the four cameras see"),
+    ("v6_corner_pod.png", "Corner pod"), ("v6_corner_pod_inside.png", "Corner pod from inside the hood"),
+    ("v6_rear_pod.png", "Rear pod"), ("v6_rear_pod_inside.png", "Rear pod from inside"),
+    ("v6_bay.png", "The bay"), ("v6_jetson.png", "The Jetson on its strips"),
+    ("v6_motor_power.png", "Motor power: RoboClaw, VClamp, converter"), ("v6_drive_rear_left.png", "Rear-left drive"),
+    ("v6_drive_coupling.png", "Motor to wheel shaft"), ("v6_bumper_switch.png", "Bumper switch"),
+    ("v6_removed.png", "What comes out of v5.1"),
+]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--src", default=os.path.join(WORK, "out"))
@@ -134,11 +147,17 @@ def main():
         os.remove(glb)
     for f in ("three.module.min.js", "GLTFLoader.js", "OrbitControls.js", "BufferGeometryUtils.js", "THREE_LICENSE"):
         shutil.copy(os.path.join(REPO, "src", "campus_rover", "viewer", "vendor", f), os.path.join(a.dest, "vendor"))
+    os.makedirs(os.path.join(a.dest, "images"), exist_ok=True)
+    for f, _ in IMAGES:
+        shutil.copy(os.path.join(HERE, "..", "images", f), os.path.join(a.dest, "images", f))
     checks = json.load(open(os.path.join(a.src, "checks.json")))
+    import bom_v6
     info = {"model": "campus_rover_v6.gltf.json" if a.embed else "campus_rover_v6.glb", "lid": [x for x in A.LID if x in meta], "hinge": list(A.LID_HINGE), "cameras": cameras(),
             "checks": {k: checks.get(k) for k in ("interference", "lid_swing", "suspension_sweep", "camera_views",
                                                    "overall_mm", "corner_pod_stands_out_mm", "end_pod_stands_out_mm",
-                                                   "drive")}}
+                                                   "drive")},
+            "n_parts": n, "bom": bom_v6.bom(list(meta.values())), "extra": bom_v6.NOT_MODELLED,
+            "images": [["images/" + f, c] for f, c in IMAGES]}
     html = open(os.path.join(HERE, "review", "index.html")).read()
     html = html.replace("/*INFO*/null", json.dumps(info, separators=(",", ":")))
     open(os.path.join(a.dest, "index.html"), "w").write(html)

@@ -3,75 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campus Rover v6 review</title>
-<meta name="claude:search" content="A 3D design review of a small campus delivery rover: turn the model, open its lid, hide part groups, show what each camera sees and click any part for its size and whether it is printed. Light stone panels beside a full-size CAD view with orange highlights on the parts that changed. Like a CAD viewer or a model inspector.">
+<title>Campus Rover v6.1 review</title>
+<meta name="claude:search" content="A full 3D model of a small four-wheeled campus rover to turn, take apart and go over part by part. A guided tour walks through the cameras, the bay, the drive and the steering; a parts list colours every part by whether it is owned, to buy, to print or already on the rover. It can open the lid, pull the parts apart, cut through the body and measure between two points, like a CAD viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#14120f,#efebe6);--ink2:light-dark(#5d5853,#a8a199);--rule:light-dark(#d4cfc8,#3a352f);--acc:#c8371e;--v6:#e8833a}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding:14px 20px 10px;border-bottom:1px solid var(--rule)}
-h1{font-size:clamp(22px,3vw,34px);line-height:1.05;margin:0;font-weight:700}
-header p{margin:0;color:var(--ink2);font-size:15px;max-width:70ch}
-main{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:calc(100dvh - 76px);min-height:520px}
-#stage{position:relative;background:light-dark(#f6f5f3,#0f0e0c)}
+html,body{height:100%}
+body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding:12px max(16px,2vw) 10px;border-bottom:1px solid var(--rule)}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:0;color:var(--ink2);font-size:15px;max-width:75ch}
+main{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:560px}
+#stage{position:relative;background:light-dark(#f6f5f3,#0f0e0c);overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px}
-#views{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
-#pick{position:absolute;left:12px;bottom:12px;right:12px;max-width:440px;background:var(--panel);border:1px solid var(--rule);padding:10px 14px;font-size:14px;display:none}
-#pick b{font-size:16px}
-aside{background:var(--panel);border-left:1px solid var(--rule);overflow-y:auto;padding:14px 16px 24px}
-h2{font-size:13px;color:var(--ink2);font-weight:600;margin:18px 0 6px}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px;padding:16px;text-align:center}
+#views{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#views button{pointer-events:auto}
+#pick{position:absolute;left:12px;bottom:12px;right:12px;max-width:460px;background:var(--panel);border:1px solid var(--rule);padding:10px 44px 10px 14px;font-size:14px;display:none}
+#pick b{font-size:16px}#pick .x{position:absolute;right:4px;top:4px;border:0;min-height:36px;padding:0 10px;font-size:20px;line-height:1}
+#nogl{display:none;position:absolute;inset:0;overflow-y:auto;padding:16px}
+#nogl p{max-width:70ch;margin:0 0 12px}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal figure{flex:none;width:min(560px,86%);margin:0;scroll-snap-align:start;background:#fff;border:1px solid var(--rule)}
+.gal img{display:block;width:100%;height:auto}.gal figcaption{padding:6px 10px;font-size:14px;color:#3c3833;background:#fff}
+aside{background:var(--panel);border-left:1px solid var(--rule);overflow-y:auto;padding:14px 16px 28px}
+h2{font-size:14px;color:var(--ink2);font-weight:600;margin:22px 0 8px}
 h2:first-child{margin-top:0}
-button{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--ink2)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,select{font:inherit;font-size:15px;min-height:40px;padding:4px 12px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink2)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
-label.g{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px;cursor:pointer}
+#tour{border:1px solid var(--rule);padding:12px 14px;background:light-dark(#f6f5f3,#181614)}
+#tour h3{margin:0 0 4px;font-size:19px;line-height:1.2}
+#tour p{margin:0 0 10px;font-size:15px}
+#tour .nav{display:flex;align-items:center;gap:8px}#tour .nav span{flex:1;color:var(--ink2);font-size:14px}
+#tour .nav button{min-width:84px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-bottom:6px}
+.seg button{margin-left:-1px;font-size:14px;padding:4px 6px;line-height:1.2}
+label.sl{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.cut{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.cut select{font-size:16px}
+#psearch{width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
+#chips{margin:8px 0}
+#chips button{font-size:14px;min-height:36px;padding:2px 10px}
+#chips i,.prow i,.legend i{display:inline-block;width:12px;height:12px;border:1px solid rgba(0,0,0,.25);margin-right:6px;vertical-align:-1px}
+ul{list-style:none;margin:0;padding:0}
+.prow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:8px 2px;min-height:44px;align-items:start}
+.prow i{margin-top:5px}.prow b{font-weight:600;display:block;line-height:1.3}.prow small{display:block;color:var(--ink2);font-size:13px;line-height:1.35}
+.prow em{font-style:normal;color:var(--ink2);font-variant-numeric:tabular-nums}
+.prow.on{background:light-dark(#fbe9e4,#3a1f18)}
+.empty{color:var(--ink2);padding:8px 0}
+#extra li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+#extra small{display:block;color:var(--ink2);font-size:13px}
+label.g{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px;cursor:pointer;min-height:40px}
 label.g input{width:18px;height:18px;accent-color:var(--acc)}
 label.g i{width:12px;height:12px;flex:none;border:1px solid var(--rule)}
 label.g span{flex:1}label.g small{color:var(--ink2)}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
 .ok{color:light-dark(#1d6b35,#6fcf8a);font-weight:600}
 .note{color:var(--ink2);font-size:13px;margin:8px 0 0}
 .key{display:inline-block;width:10px;height:10px;background:var(--v6);margin-right:6px}
-@media(max-width:820px){main{grid-template-columns:1fr;height:auto}#stage{height:62dvh}aside{border-left:0;border-top:1px solid var(--rule)}}
+@media(max-width:860px){body{height:auto}main{flex:none;grid-template-columns:1fr;min-height:0}#stage{height:64dvh;min-height:380px}aside{border-left:0;border-top:1px solid var(--rule)}#views button{min-height:36px;font-size:14px;padding:2px 9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
 <header>
 <h1>Campus Rover v6.1</h1>
-<p>Jetson Orin Nano in the bay, four RealSense D435i (hood front, both front corners, hood rear), a goBILDA 5203 on each rear wheel run by a RoboClaw. <span class="key"></span>Orange parts are new in v6.</p>
+<p>The whole rover as it will be built: every part, where it sits and where it comes from. Follow the tour, or drag to turn it and click any part.</p>
 </header>
 <main>
 <div id="stage">
-<canvas id="c"></canvas>
+<canvas id="c" aria-label="3D model of the rover"></canvas>
 <div id="load">Loading the model…</div>
 <div id="views" class="row">
-<button data-v="iso">3/4 view</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="corner">Corner pod</button><button data-v="rear">Rear pod</button><button data-v="drive">Drive</button>
+<button data-v="iso">3/4 view</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="back">Back</button><button data-v="under">Under</button>
 </div>
-<div id="pick"></div>
+<div id="pick" role="status"></div>
+<div id="nogl">
+<p><b>This browser could not start 3D graphics (WebGL), so the model can't turn here.</b> Open this page in Chrome, Edge, Safari or Firefox with hardware acceleration on, or open <code>hardware/rover_v6/model/campus_rover_v6.FCStd</code> in FreeCAD 1.0. The parts list beside this still works. These are the rendered views of the same model:</p>
+<div class="gal" id="gal"></div>
+</div>
 </div>
 <aside>
+<div id="tourbox">
+<h2>Go over it, step by step</h2>
+<div id="tour" aria-live="polite"><h3 id="tt"></h3><p id="tx"></p>
+<div class="nav"><button id="prev">Back</button><span id="tn"></span><button id="next">Next</button></div></div>
+</div>
+<div id="controls">
+<h2>Colour the parts by</h2>
+<div class="seg" role="group" aria-label="Colour the parts by">
+<button id="c_model" data-c="model">Model colours</button><button id="c_source" data-c="source">Where each comes from</button><button id="c_changed" data-c="changed">What changed in v6</button>
+</div>
 <h2>Show</h2>
 <div class="row">
 <button id="xray" aria-pressed="false">See through the body</button>
 <button id="fov" aria-pressed="false">Camera views</button>
-<button id="only" aria-pressed="false">Only what changed</button>
 <button id="edges" aria-pressed="true">Edges</button>
+<button id="measure" aria-pressed="false">Measure</button>
 </div>
-<h2>Lid <span id="lidv">0°</span></h2>
-<input id="lid" type="range" min="0" max="110" step="1" value="0" aria-label="Lid opening angle">
-<h2>Part groups</h2>
+<label class="sl" for="lid"><span>Open the lid</span><span id="lidv">0°</span></label>
+<input id="lid" type="range" min="0" max="110" step="1" value="0">
+<label class="sl" for="explode"><span>Pull the parts apart</span><span id="explodev">0 %</span></label>
+<input id="explode" type="range" min="0" max="100" step="1" value="0">
+<label class="sl" for="cut"><span>Cut away</span><span id="cutv">off</span></label>
+<div class="cut"><select id="axis" aria-label="Cut direction"><option value="off">No cut</option><option value="y">From the left</option><option value="x">From the front</option><option value="z">From the top</option></select>
+<input id="cut" type="range" min="0" max="100" step="1" value="50" aria-label="How much to cut away"></div>
+</div>
+<h2>Parts list</h2>
+<input id="psearch" type="search" placeholder="Search parts, e.g. hub, D435i, M8" aria-label="Search parts">
+<div id="chips" class="row" role="group" aria-label="Show parts that are"></div>
+<ul id="plist"></ul>
+<h2>To buy, not drawn in the model</h2>
+<ul id="extra"></ul>
+<div id="groupbox">
+<h2>Part groups: hide or show</h2>
 <div id="groups"></div>
+</div>
 <h2>Checks (from assemble_v6.py)</h2>
 <table id="checks"></table>
-<p class="note">Click a part for its name and size. Drag to turn, scroll or pinch to zoom, right-drag to pan.</p>
+<p class="note">Drag to turn, scroll or pinch to zoom, right-drag or two-finger drag to pan. Click a part to see what it is and every other part of the same kind; Esc or the × clears it. Sizes are in mm.</p>
 </aside>
 </main>
 <script type="module">
@@ -82,93 +140,31 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 const INFO = /*INFO*/null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const canvas = $('#c'), stage = $('#stage');
-const R = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
-R.setClearColor(0x000000, 0);
-R.setPixelRatio(Math.min(devicePixelRatio, 2));
-const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
-cam.up.set(0, 0, 1);
-const ctl = new OrbitControls(cam, canvas);
-ctl.enableDamping = true;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.7));
-const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(600, 400, 1200); scene.add(d1);
-const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-700, -500, 400); scene.add(d2);
-const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 64), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.05}));
-scene.add(ground);
+const SRC = {have: {name: 'You have', color: '#2f6fdb'}, buy: {name: 'To buy', color: '#e8590c'},
+  print: {name: 'To print', color: '#e3b008'}, rover: {name: 'On the v5.1 rover', color: '#cdc8c0'}};
+const rowOf = new Map();
+INFO.bom.forEach((r, i) => { r.i = i; r.parts.forEach(n => rowOf.set(n, r)); });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const VIEWS = {
-  iso: {t: [0, 0, 260], d: [1, 0.85, 0.55], k: 1.0}, front: {t: [0, 0, 280], d: [1, 0, 0.12], k: 0.95},
-  top: {t: [0, 0, 250], d: [0.0001, 0, 1], k: 1.0}, side: {t: [0, 0, 280], d: [0, 1, 0.1], k: 1.0},
-  corner: {t: [300, 200, 450], d: [1, 1.2, 0.5], k: 0.28},
-  rear: {t: [-345, 0, 450], d: [-1, -0.55, 0.4], k: 0.3}, drive: {t: [-220, 110, 80], d: [-0.7, -1, 0.25], k: 0.3}
-};
-function view(n) {
-  const v = VIEWS[n], t = new THREE.Vector3(...v.t), d = new THREE.Vector3(...v.d).normalize();
-  const dist = 2300 * v.k * (stage.clientWidth < 600 ? 1.35 : 1);
-  ctl.target.copy(t); cam.position.copy(t.clone().add(d.multiplyScalar(dist))); ctl.update();
+// ---------- parts list, checks: these work without 3D ----------
+let filt = 'all', query = '', selRow = null, onRow = () => {};
+function chips() {
+  const n = s => INFO.bom.filter(r => s === 'all' || r.src === s).length;
+  $('#chips').innerHTML = [['all', 'All', null], ...Object.entries(SRC).map(([k, v]) => [k, v.name, v.color])]
+    .map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filt === k}">${c ? `<i style="background:${c}"></i>` : ''}${esc(t)} ${n(k)}</button>`).join('');
 }
-function size() {
-  const w = stage.clientWidth, h = stage.clientHeight;
-  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+function listParts() {
+  const q = query.trim().toLowerCase();
+  const rows = INFO.bom.filter(r => (filt === 'all' || r.src === filt) &&
+    (!q || `${r.label} ${r.note} ${r.group} ${r.parts.join(' ')}`.toLowerCase().includes(q)));
+  $('#plist').innerHTML = rows.map(r => `<li><button class="prow${selRow === r ? ' on' : ''}" data-r="${r.i}" title="${esc(SRC[r.src].name)}"><i style="background:${SRC[r.src].color}"></i><span><b>${esc(r.label)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}<small>${esc(SRC[r.src].name)} · ${esc(r.group)}</small></span><em>×${r.parts.length}</em></button></li>`).join('')
+    || '<li class="empty">No part matches.</li>';
 }
-const ro = new ResizeObserver(size); ro.observe(stage);
-
-const parts = [], groups = new Map(), lidSet = new Set(INFO.lid);
-let xray = false, only = false, edgesOn = true, picked = null;
-const hinge = new THREE.Vector3(INFO.hinge[0], 0, INFO.hinge[1]);
-
-function style(p) {
-  const m = p.mesh.material, body = /^(hood_|tub_)/.test(p.name) && !p.info.new_in_v6;
-  let op = p.baseOpacity;
-  if (xray && body) op = Math.min(op, 0.16);
-  if (only && !p.info.new_in_v6) op = Math.min(op, 0.12);
-  m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1;
-  m.color.copy(only && !p.info.new_in_v6 ? new THREE.Color(0xb9b4ad) : p.baseColor);
-  m.emissive.setHex(p === picked ? 0x5a1206 : 0x000000);
-  if (p.edges) p.edges.material.color.setHex(p === picked ? 0xc8371e : 0x1b1d22);
-  if (p.edges) { p.edges.visible = edgesOn && op > 0.3; }
-  p.mesh.visible = groups.get(p.info.group).on;
-  if (p.edges) p.edges.visible = p.edges.visible && p.mesh.visible;
-}
-const restyle = () => parts.forEach(style);
-
-function setLid(deg) {
-  $('#lidv').textContent = deg + '°';
-  const a = -deg * Math.PI / 180;
-  const M = new THREE.Matrix4().makeTranslation(hinge.x, 0, hinge.z)
-    .multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
-  for (const p of parts) if (lidSet.has(p.name)) { p.mesh.matrix.copy(M); p.mesh.matrixWorldNeedsUpdate = true; }
-  fovGroup.matrix.copy(M); fovGroup.matrixWorldNeedsUpdate = true;
-}
-
-// camera view cones
-const fovGroup = new THREE.Group(); fovGroup.matrixAutoUpdate = false; fovGroup.visible = false; scene.add(fovGroup);
-for (const c of INFO.cameras) {
-  const L = c.kind === 'depth' ? 1500 : 700, h = Math.tan(c.hfov * Math.PI / 360) * L, v = Math.tan(c.vfov * Math.PI / 360) * L;
-  const g = new THREE.BufferGeometry();
-  const P = [[0,0,0],[L,-h,-v],[L,h,-v],[L,h,v],[L,-h,v]].flat();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setIndex([0,1,2, 0,2,3, 0,3,4, 0,4,1, 1,3,2, 1,4,3]);
-  const col = c.kind === 'depth' ? 0x257de0 : 0xf47230;
-  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide}));
-  const lines = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: col}));
-  const o = new THREE.Group(); o.add(mesh, lines);
-  o.position.set(...c.at);
-  o.rotation.order = 'ZYX';
-  o.rotation.set(0, c.tilt * Math.PI / 180, c.yaw * Math.PI / 180);
-  fovGroup.add(o);
-}
-
-function buildGroups() {
-  const order = ['v6 cameras', 'v6 compute', 'v6.1 drive', 'v6.1 motor power', 'body', 'bay', 'power and electronics', 'frame', 'drive and steering', 'other'];
-  const html = order.filter(g => groups.has(g)).map(g => {
-    const G = groups.get(g);
-    return `<label class="g"><input type="checkbox" data-g="${esc(g)}" checked><i style="background:${esc(G.color)}"></i><span>${esc(g)}</span><small>${G.n}</small></label>`;
-  }).join('');
-  $('#groups').innerHTML = html;
-  $('#groups').addEventListener('change', e => { const g = e.target.dataset.g; if (g) { groups.get(g).on = e.target.checked; restyle(); } });
-}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filt = b.dataset.f; chips(); listParts(); } });
+$('#psearch').addEventListener('input', e => { query = e.target.value; listParts(); });
+$('#plist').addEventListener('click', e => { const b = e.target.closest('.prow'); if (b) onRow(INFO.bom[+b.dataset.r]); });
+$('#extra').innerHTML = INFO.extra.map(([q, t, n]) => `<li><b>${esc(q)}×</b><span>${esc(t)}<small>${esc(n)}</small></span></li>`).join('');
+chips(); listParts();
 
 function buildChecks() {
   const c = INFO.checks, rows = [];
@@ -184,15 +180,163 @@ function buildChecks() {
   if (c.overall_mm) { const o = c.overall_mm; rows.push(['Overall L × W × H', `${Math.round(o.x[1]-o.x[0])} × ${Math.round(o.y[1]-o.y[0])} × ${Math.round(o.z[1]-o.z[0])} mm`, null]); }
   $('#checks').innerHTML = rows.map(([a, b, ok]) => `<tr><td>${esc(a)}</td><td class="${ok ? 'ok' : ''}">${esc(b)}</td></tr>`).join('');
 }
+buildChecks();
 
-function showPick(p) {
-  picked = p; restyle();
-  const box = $('#pick');
-  if (!p) { box.style.display = 'none'; return; }
-  const s = p.info.size_mm;
-  box.innerHTML = `<b>${esc(p.name)}</b><br>${esc(p.info.group)} · ${p.info.printed ? 'printed' : 'bought or cut'}${p.info.new_in_v6 ? ' · new in v6' : ''}<br>${s.map(x => x.toFixed(1)).join(' × ')} mm (box, as placed)`;
-  box.style.display = 'block';
+// ---------- 3D ----------
+const canvas = $('#c'), stage = $('#stage');
+let R = null;
+try { R = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); } catch (e) { R = null; }
+if (!R) {
+  $('#load').remove(); $('#views').remove(); canvas.remove();
+  ['#tourbox', '#controls', '#groupbox'].forEach(s => $(s).remove());
+  $('#gal').innerHTML = INFO.images.map(([f, cap]) => `<figure><img src="${esc(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('');
+  $('#nogl').style.display = 'block';
+} else {
+R.setClearColor(0x000000, 0);
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.localClippingEnabled = true;
+const V3 = THREE.Vector3;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
+cam.up.set(0, 0, 1);
+const ctl = new OrbitControls(cam, canvas);
+ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 1.7));
+const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(600, 400, 1200); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0xffffff, 0.5); d2.position.set(-700, -500, 400); scene.add(d2);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 64), new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.05, depthWrite: false}));
+scene.add(ground);
+
+const VIEWS = {
+  iso: {t: [0, 0, 260], d: [1, 0.85, 0.55], k: 1.0}, front: {t: [0, 0, 280], d: [1, 0, 0.12], k: 0.95},
+  top: {t: [0, 0, 250], d: [0.0001, 0, 1], k: 1.0}, side: {t: [0, 0, 280], d: [0, 1, 0.1], k: 1.0},
+  back: {t: [0, 0, 280], d: [-1, -0.7, 0.45], k: 1.0}, under: {t: [0, 0, 120], d: [0.5, 0.7, -0.6], k: 0.95},
+  corner: {t: [300, 200, 450], d: [1, 1.2, 0.5], k: 0.28}, rear: {t: [-345, 0, 450], d: [-1, -0.55, 0.4], k: 0.3},
+  drive: {t: [-220, 110, 80], d: [-0.7, -1, 0.25], k: 0.3}, bay: {t: [0, 0, 200], d: [0.55, 0.65, 1.0], k: 0.72},
+  steer: {t: [250, 0, 110], d: [1, 0.7, 0.35], k: 0.5}, cams: {t: [150, 0, 380], d: [1, 0.55, 0.8], k: 1.25}
+};
+let anim = null;
+function fly(t, p) {
+  if (reduce) { ctl.target.copy(t); cam.position.copy(p); ctl.update(); return; }
+  anim = {t0: performance.now(), a: [ctl.target.clone(), cam.position.clone()], b: [t, p]};
 }
+function view(n) {
+  const v = VIEWS[n], t = new V3(...v.t), d = new V3(...v.d).normalize();
+  const dist = 2300 * v.k * (stage.clientWidth < 600 ? 1.35 : 1);
+  fly(t, t.clone().add(d.multiplyScalar(dist)));
+}
+function frame(box) {
+  const c = box.getCenter(new V3()), r = Math.max(box.getSize(new V3()).length() / 2, 40);
+  const vf = cam.fov * Math.PI / 360, hf = Math.atan(Math.tan(vf) * cam.aspect);
+  const d = cam.position.clone().sub(ctl.target).normalize();
+  fly(c, c.clone().add(d.multiplyScalar(r / Math.sin(Math.min(vf, hf)) * 1.05)));
+}
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(size); ro.observe(stage);
+
+const S = {color: 'model', xray: false, fov: false, edges: true, measure: false, lid: 0, explode: 0, axis: 'off', cut: 50};
+const parts = [], groups = new Map(), lidSet = new Set(INFO.lid), sel = new Set();
+const hinge = new V3(INFO.hinge[0], 0, INFO.hinge[1]);
+const grey = new THREE.Color(0xb9b4ad), srcCol = {};
+for (const [k, v] of Object.entries(SRC)) srcCol[k] = new THREE.Color().setStyle(v.color);
+const BODY = /^(hood_|tub_|floor_|fender_|inlet_|fan_plate|charge_socket_plate|tote_)/;
+
+function style(p) {
+  const m = p.mesh.material, row = rowOf.get(p.name), on = sel.has(p);
+  let op = p.baseOpacity, col = p.baseColor;
+  if (S.color === 'source' && row) col = srcCol[row.src];
+  if (S.color === 'changed' && !p.info.new_in_v6) { col = grey; op = Math.min(op, 0.12); }
+  if (S.xray && BODY.test(p.name) && !on) op = Math.min(op, 0.14);
+  if (sel.size && !on) op = Math.min(op, 0.08);
+  m.color.copy(col); m.opacity = op; m.transparent = op < 1; m.depthWrite = op >= 1;
+  m.emissive.setHex(on ? 0x5a1206 : 0x000000);
+  p.mesh.visible = groups.get(p.info.group).on;
+  p.edges.material.color.setHex(on ? 0xc8371e : 0x1b1d22);
+  p.edges.visible = S.edges && op > 0.3 && p.mesh.visible;
+}
+const restyle = () => parts.forEach(style);
+
+const lidM = new THREE.Matrix4();
+function place() {
+  const a = -S.lid * Math.PI / 180, t = S.explode;
+  lidM.makeTranslation(hinge.x, 0, hinge.z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(-hinge.x, 0, -hinge.z));
+  for (const p of parts) {
+    const T = new THREE.Matrix4().makeTranslation(p.out.x * t, p.out.y * t, p.out.z * t);
+    p.mesh.matrix.copy(lidSet.has(p.name) ? T.multiply(lidM) : T); p.mesh.matrixWorldNeedsUpdate = true;
+  }
+  fovGroup.matrix.copy(lidM); fovGroup.matrixWorldNeedsUpdate = true;
+  fovGroup.visible = S.fov && t === 0;
+}
+
+// section cut
+const plane = new THREE.Plane(), AX = {x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1]};
+let cutAxisNow = 'off';
+function cut() {
+  if (S.axis !== cutAxisNow) {
+    cutAxisNow = S.axis;
+    for (const p of parts) for (const m of [p.mesh.material, p.edges.material]) { m.clippingPlanes = S.axis === 'off' ? null : [plane]; m.needsUpdate = true; }
+  }
+  if (S.axis === 'off') return;
+  const [lo, hi] = INFO.checks.overall_mm[S.axis];
+  plane.normal.set(...AX[S.axis]); plane.constant = hi + 5 - (hi - lo + 10) * S.cut / 100;
+}
+
+// camera view cones
+const fovGroup = new THREE.Group(); fovGroup.matrixAutoUpdate = false; fovGroup.visible = false; scene.add(fovGroup);
+for (const c of INFO.cameras) {
+  const L = 1500, h = Math.tan(c.hfov * Math.PI / 360) * L, v = Math.tan(c.vfov * Math.PI / 360) * L;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([[0,0,0],[L,-h,-v],[L,h,-v],[L,h,v],[L,-h,v]].flat(), 3));
+  g.setIndex([0,1,2, 0,2,3, 0,3,4, 0,4,1, 1,3,2, 1,4,3]);
+  const col = 0x257de0;
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide})),
+        new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: col})));
+  o.position.set(...c.at); o.rotation.order = 'ZYX'; o.rotation.set(0, c.tilt * Math.PI / 180, c.yaw * Math.PI / 180);
+  fovGroup.add(o);
+}
+
+// measuring
+const mGroup = new THREE.Group(); scene.add(mGroup);
+const mPts = [];
+function measure(pt) {
+  if (mPts.length === 2) { mPts.length = 0; mGroup.clear(); }
+  mPts.push(pt.clone());
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(4, 16, 8), new THREE.MeshBasicMaterial({color: 0xc8371e, depthTest: false}));
+  dot.position.copy(pt); dot.renderOrder = 10; mGroup.add(dot);
+  const box = $('#pick');
+  if (mPts.length === 1) { box.innerHTML = '<b>Measure</b><br>Now click a second point.'; box.style.display = 'block'; return; }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts), new THREE.LineBasicMaterial({color: 0xc8371e, depthTest: false}));
+  l.renderOrder = 10; mGroup.add(l);
+  const d = mPts[1].clone().sub(mPts[0]);
+  box.innerHTML = `<b>${d.length().toFixed(1)} mm</b><br>along the length ${Math.abs(d.x).toFixed(1)}, across ${Math.abs(d.y).toFixed(1)}, up ${Math.abs(d.z).toFixed(1)} mm${S.explode ? '<br>The parts are pulled apart: set that to 0 for true distances.' : ''}<br>Click again to start a new measurement.`;
+  box.insertAdjacentHTML('beforeend', '<button class="x" aria-label="Close">×</button>');
+}
+function endMeasure() { mPts.length = 0; mGroup.clear(); }
+
+// selection
+function boxOf(list) { const b = new THREE.Box3(); list.forEach(p => b.expandByObject(p.mesh)); return b; }
+function select(row, part, fit) {
+  sel.clear(); selRow = row || null;
+  if (row) parts.filter(p => rowOf.get(p.name) === row).forEach(p => sel.add(p));
+  restyle(); listParts();
+  const box = $('#pick');
+  if (!row) { box.style.display = 'none'; return; }
+  const s = part && part.info.size_mm;
+  box.innerHTML = `<b>${esc(row.label)}</b> ×${row.parts.length}<br><i style="display:inline-block;width:10px;height:10px;background:${SRC[row.src].color};margin-right:6px"></i>${esc(SRC[row.src].name)}${row.note ? ' · ' + esc(row.note) : ''}`
+    + (part ? `<br><small>This one: ${esc(part.name)}, ${s.map(x => x.toFixed(1)).join(' × ')} mm (box as placed), ${part.info.printed ? 'printed' : 'bought or cut'}</small>` : '')
+    + '<button class="x" aria-label="Clear the selection">×</button>';
+  box.style.display = 'block';
+  if (fit && sel.size) frame(boxOf([...sel]));
+  const li = document.querySelector(`.prow[data-r="${row.i}"]`);
+  if (li && !fit) li.scrollIntoView({block: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
+}
+onRow = row => select(selRow === row ? null : row, null, selRow !== row);
+$('#pick').addEventListener('click', e => { if (e.target.closest('.x')) { endMeasure(); select(null); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') { endMeasure(); select(null); } });
 
 const ray = new THREE.Raycaster(); let down = null;
 canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -200,23 +344,77 @@ canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
-  const hits = ray.intersectObjects(parts.filter(p => p.mesh.visible && p.mesh.material.opacity > 0.3).map(p => p.mesh), false);
-  showPick(hits.length ? hits[0].object.userData.part : null);
+  const hits = ray.intersectObjects(parts.filter(p => p.mesh.visible && p.mesh.material.opacity > 0.3).map(p => p.mesh), false)
+    .filter(h => S.axis === 'off' || plane.distanceToPoint(h.point) >= 0);
+  if (S.measure) { if (hits.length) measure(hits[0].point); return; }
+  const p = hits.length ? hits[0].object.userData.part : null;
+  select(p ? rowOf.get(p.name) : null, p, false);
 });
 
-function toggle(id, fn) {
-  const b = $(id);
-  b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); });
+// controls
+function sync() {
+  for (const k of ['model', 'source', 'changed']) $('#c_' + k).setAttribute('aria-pressed', S.color === k);
+  for (const k of ['xray', 'fov', 'edges', 'measure']) $('#' + k).setAttribute('aria-pressed', S[k]);
+  $('#lid').value = S.lid; $('#lidv').textContent = S.lid + '°';
+  $('#explode').value = Math.round(S.explode * 100); $('#explodev').textContent = Math.round(S.explode * 100) + ' %';
+  $('#axis').value = S.axis; $('#cut').value = S.cut; $('#cut').disabled = S.axis === 'off';
+  $('#cutv').textContent = S.axis === 'off' ? 'off' : S.cut + ' %';
 }
-toggle('#xray', on => { xray = on; restyle(); });
-toggle('#only', on => { only = on; restyle(); });
-toggle('#edges', on => { edgesOn = on; restyle(); });
-toggle('#fov', on => { fovGroup.visible = on; });
-$('#lid').addEventListener('input', e => setLid(+e.target.value));
+function apply() { sync(); place(); cut(); restyle(); }
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.color = b.dataset.c; apply(); } });
+for (const k of ['xray', 'fov', 'edges', 'measure']) $('#' + k).addEventListener('click', () => {
+  S[k] = !S[k];
+  if (k === 'measure') { endMeasure(); select(null); if (S.measure) { $('#pick').innerHTML = '<b>Measure</b><br>Click a first point on a part.'; $('#pick').style.display = 'block'; } }
+  apply();
+});
+$('#lid').addEventListener('input', e => { S.lid = +e.target.value; apply(); });
+$('#explode').addEventListener('input', e => { S.explode = +e.target.value / 100; apply(); });
+$('#axis').addEventListener('change', e => { S.axis = e.target.value; apply(); });
+$('#cut').addEventListener('input', e => { S.cut = +e.target.value; apply(); });
 $('#views').addEventListener('click', e => { const v = e.target.dataset.v; if (v) view(v); });
+
+function buildGroups() {
+  const order = ['v6 cameras', 'v6 compute', 'v6.1 drive', 'v6.1 motor power', 'body', 'bay', 'power and electronics', 'frame', 'drive and steering', 'other'];
+  $('#groups').innerHTML = order.filter(g => groups.has(g)).map(g => {
+    const G = groups.get(g);
+    return `<label class="g"><input type="checkbox" data-g="${esc(g)}" checked><i style="background:${esc(G.color)}"></i><span>${esc(g)}</span><small>${G.n}</small></label>`;
+  }).join('');
+  $('#groups').addEventListener('change', e => { const g = e.target.dataset.g; if (g) { groups.get(g).on = e.target.checked; restyle(); } });
+}
+
+// the tour
+const C = INFO.checks, O = C.overall_mm, D = C.drive, cv = C.camera_views || [];
+const dims = `${Math.round(O.x[1] - O.x[0])} × ${Math.round(O.y[1] - O.y[0])} × ${Math.round(O.z[1] - O.z[0])} mm`;
+const blocked = Math.max(...cv.map(v => v.blocked_pct), 0), seen = Math.max(...cv.map(v => v.nearest_ground_seen_from_body_mm), 0);
+const rows = keys => INFO.bom.filter(r => keys.includes(r.key));
+const STEPS = [
+  {t: 'The whole rover', v: 'iso', x: `${dims} and ${INFO.n_parts} parts. Four RealSense D435i ride on the hood, the Jetson Orin Nano sits in the bay under it, and a goBILDA 5203 drives each rear wheel. Orange parts are the printed ones that are new in v6.`},
+  {t: 'Four depth cameras', v: 'cams', fov: true, sel: ['d435i', 'corner_pod', 'end_pod'], x: `Front centre, both front corners aimed 30° out, and rear centre, each in a printed pod on the lid. The blue cones are what they see: the rover blocks ${blocked} % of their view, and each sees the ground from ${(seen / 1000).toFixed(2)} m out.`},
+  {t: 'A corner pod', v: 'corner', xray: true, sel: ['d435i', 'corner_pod', 'hood_front'], x: 'The pod bolts through the hood front section with 6 M3 screws; the reprinted section has a 3 mm pad inside for the nuts. The camera hangs from one 1/4-20 screw through the pod floor, and its USB cable needs a right-angle plug.'},
+  {t: 'The rear camera', v: 'rear', sel: ['d435i', 'end_pod', 'rear_back_plate', 'hood_rear'], x: 'The same end pod as the front, turned round, bolted through the rear wall and a printed back plate. Cut your v5.1 rear sections for it, or print new ones.'},
+  {t: 'Inside the bay', v: 'bay', lid: 100, xray: true, color: 'source', x: 'Lid open, body see-through, every part coloured by where it comes from: blue you have, orange to buy, yellow to print, grey is already on the v5.1 rover. The Jetson, RoboClaw, VClamp and the 48 V to 12 V converter sit on the bay tiles on printed slot strips.'},
+  {t: 'The rear drive', v: 'drive', xray: true, sel: ['motor', 'motor_mount', 'sonic_hub', 'hyper_hub', 'screw_m4_hub', 'shaft'], x: `Each 5203 bolts to a printed mount on the drive arm. A Sonic Hub on its 8 mm shaft bolts face to face to a Hyper Hub on the 1/2 in hex wheel shaft (${D.hex_engagement_in_hyper_hub_mm} mm of hex in the hub). Top speed is about 0.47 m/s; the lowest drive part is ${Math.round(D.lowest_drive_part_z)} mm above the ground.`},
+  {t: 'Steering and bumper', v: 'steer', sel: ['servo', 'servo_horn', 'pushrod', 'knuckle', 'c_hub', 'front_wheel', 'roller_switch', 'bumper_bar'], x: 'Kept from v5.1: two servos steer the front wheels through pushrods and knuckles, and the bumper bar presses two roller switches that stop the rover.'},
+  {t: 'Every part, pulled apart', v: 'iso', color: 'source', explode: 0.55, x: 'The same colours as the bay. Click any part, or a row of the parts list below, to find every part of that kind. The list ends with what you buy that the model does not draw: cables, connectors and the SSD.'},
+];
+let step = 0;
+function showStep(i) {
+  step = (i + STEPS.length) % STEPS.length;
+  const s = STEPS[step];
+  Object.assign(S, {color: s.color || 'model', xray: !!s.xray, fov: !!s.fov, measure: false, lid: s.lid || 0, explode: s.explode || 0, axis: 'off'});
+  endMeasure(); apply();
+  $('#tt').textContent = s.t; $('#tx').textContent = s.x; $('#tn').textContent = `${step + 1} of ${STEPS.length}`;
+  sel.clear(); selRow = null; $('#pick').style.display = 'none';
+  if (s.sel) rows(s.sel).forEach(r => parts.filter(p => rowOf.get(p.name) === r).forEach(p => sel.add(p)));
+  restyle(); listParts(); view(s.v);
+}
+$('#prev').addEventListener('click', () => showStep(step - 1));
+$('#next').addEventListener('click', () => showStep(step + 1));
+$('#tt').textContent = STEPS[0].t; $('#tx').textContent = STEPS[0].x; $('#tn').textContent = `1 of ${STEPS.length}`;
 
 async function load() {
   const res = await fetch(INFO.model);
+  if (!res.ok) throw new Error(`the model file answered ${res.status}`);
   const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), chunks = [];
   let got = 0;
   for (;;) {
@@ -226,15 +424,18 @@ async function load() {
   }
   const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
   const gltf = await new GLTFLoader().parseAsync(buf.buffer, './');
+  const all = new THREE.Box3().setFromObject(gltf.scene), mid = all.getCenter(new V3());
   gltf.scene.traverse(n => {
     if (!n.isMesh) return;
     const info = n.userData.group ? n.userData : (n.parent?.userData || {});
     const name = n.userData.group ? n.name : n.parent.name;
-    n.geometry.computeVertexNormals();
+    n.geometry.computeVertexNormals(); n.geometry.computeBoundingBox();
     n.material = n.material.clone();
     n.material.side = THREE.DoubleSide;
     n.material.polygonOffset = true; n.material.polygonOffsetFactor = 1; n.material.polygonOffsetUnits = 1;
-    const p = {name, info, mesh: n, baseColor: n.material.color.clone(), baseOpacity: n.material.opacity};
+    const c = n.geometry.boundingBox.getCenter(new V3()), out = c.clone().sub(mid);
+    if (lidSet.has(name)) out.z += 380;
+    const p = {name, info, mesh: n, out, baseColor: n.material.color.clone(), baseOpacity: n.material.opacity};
     n.userData.part = p;
     n.matrixAutoUpdate = false; n.updateMatrix();
     p.edges = new THREE.LineSegments(new THREE.EdgesGeometry(n.geometry, 28), new THREE.LineBasicMaterial({color: 0x1b1d22, transparent: true, opacity: 0.55}));
@@ -244,12 +445,20 @@ async function load() {
     g.n++; groups.set(info.group, g);
   });
   scene.add(gltf.scene);
-  buildGroups(); buildChecks(); restyle(); view('iso');
+  buildGroups(); apply(); showStep(0);
   $('#load').remove();
 }
 size(); view('iso');
-R.setAnimationLoop(() => { ctl.update(); R.render(scene, cam); });
+R.setAnimationLoop(now => {
+  if (anim) {
+    const k = Math.min((now - anim.t0) / 600, 1), e = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+    ctl.target.lerpVectors(anim.a[0], anim.b[0], e); cam.position.lerpVectors(anim.a[1], anim.b[1], e);
+    if (k === 1) anim = null;
+  }
+  ctl.update(); R.render(scene, cam);
+});
 load().catch(err => { $('#load').textContent = 'The model did not load: ' + err.message; });
+}
 }
 </script>
 </body>
