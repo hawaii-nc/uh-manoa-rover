@@ -414,7 +414,7 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **5203 details:** which way the face plate's two flats point. The encoder plug is drawn on top.
 - **RoboClaw and VClamp holes:** 3.8 mm in from each corner. The strips' slots take any spacing along their length, so measure yours and slide the standoffs to match.
 - **DDR-120C-12 terminals:** drawn at the two ends of the case. Check your unit before you set the tray's strap.
-- **D435i details the published model doesn't give:** how deep the 1/4-20 thread goes (5 mm assumed, so keep the screw at 8 mm) and the right-angle plug's size (12 mm out from the port, 13 mm tall, assumed). The checks give the view 3° more than the 87 x 58° field all round so the openings never clip it.
+- **D435i details the published model doesn't give:** how deep the 1/4-20 thread goes (5 mm assumed, so keep the screw at 8 mm) and the right-angle plug's size (drawn as a 15 x 15 mm head standing out of the port, assumed: larger than the three plugs listed above; check yours at the test-fit). The checks give the view 3° more than the 87 x 58° field all round so the openings never clip it.
 - **D435i power:** about 3.5 W each, for the 12 V budget. Measure it, and watch for drop-outs with all four streaming (section 4, step 6).
 - **Jetson mounting holes:** 86 x 58 mm. NVIDIA publishes the pattern only in the carrier board's design files. The Orin Nano kit has the Jetson Nano kit's outline and cases are sold to fit both, which points to the same pattern, but measure your board.
 - **Jetson connectors:** the order and places of the plugs along the I/O edge and the 40-pin header's place are assumed. They are drawn for clearance checks only.
