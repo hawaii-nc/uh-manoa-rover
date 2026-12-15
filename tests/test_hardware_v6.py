@@ -16,11 +16,13 @@ from pathlib import Path
 import pytest
 
 V6 = Path(__file__).resolve().parents[1] / "hardware" / "rover_v6"
-GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_stereo_pod",
+GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_stereo_",
         "hood_pod_", "pololu_d42v55f5", "t265", "rs00", "canable", "strip_can", "can_terminator",
         "hex_adapter_", "collar_in_")
 CAMERAS = ("depth_cam_front", "depth_cam_left", "depth_cam_right", "depth_cam_rear")
-NEW = CAMERAS + ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left",
+PODS = ("end_pod_front", "corner_pod_left", "corner_pod_right", "end_pod_rear")
+PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_rear")
+NEW = CAMERAS + PLUGS + ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left",
                  "corner_pod_right", "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
                  "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
                  "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right",
@@ -181,21 +183,49 @@ def test_print_files_match_the_table(parts):
         assert t["fits_256_bed"] and all(s <= 256 for s in size)
 
 
-def test_corner_pods_clamp_the_hood_pad_and_every_nut_is_reachable():
+def test_pods_clamp_4_mm_of_hood_and_every_bolt_is_reachable():
     a = json.loads((V6 / "assembly_checks.json").read_text())
-    bolts = a["corner_pod_bolts"]
-    assert len(bolts) == 12
+    bolts = a["pod_bolts"]
+    assert len(bolts) == 16 and {b["pod"] for b in bolts} == set(PODS)  # 4x M3 per pod
     for b in bolts:
-        assert b["hood_mm"] >= 4.0  # 1.2 mm skin + 3 mm pad, not the bare skin
-        assert b["nut_driver_blocked_by"] == {}
+        assert b["flange_mm"] == pytest.approx(3.0, abs=0.2)
+        assert b["inside_mm"] >= 4.0  # 1.2 mm skin + a 3 mm pad or back plate, not the bare skin
+        assert b["screw_mm"] <= 12  # M3 x 12 with a washer and a nut
+        assert b["hex_key_blocked_by"] == {} and b["nut_driver_blocked_by"] == {}
     for cam in a["depth_cameras"]:
         assert cam["tripod_screw_tool_blocked_by"] == {}
-        assert cam["right_angle_usb_c_plug_blocked_by"] == {}
+        assert cam["slides_out_backward"] == "free for 120 mm"
     assert {c["camera"] for c in a["depth_cameras"]} == set(CAMERAS)
-    for pod in ("end_pod_front", "end_pod_rear"):
-        assert a["end_pods"][pod]["push_in"] == "free"
-        assert all(b["nut_driver_blocked_by"] == {} for b in a["end_pods"][pod]["m4_bolts"])
+    assert all(v["push_in"] == "free" for v in a["pods_push_in"].values())
+    assert set(a["pods_push_in"]) == set(PODS)
     assert all(r <= 2.0 for r in a["usb_cable_run_m"]["runs"].values())  # 2 m C-to-A cables
+
+
+def test_every_pod_has_room_for_a_right_angle_usb_c_plug(parts):
+    """The plugs are drawn in the model (a 15 x 15 mm head standing out of the port, cable going
+    back), so the overlap check and the lid swing cover them as well as the plug check."""
+    a = json.loads((V6 / "assembly_checks.json").read_text())
+    assert a["usb_c_plug"]["room_past_camera_end_mm"] >= a["usb_c_plug"]["head_checked_mm"][0] + 2
+    assert a["usb_c_plug"]["head_checked_mm"][0] >= 15  # the largest makers' head is 14.8 mm
+    for cam in a["depth_cameras"]:
+        assert cam["right_angle_usb_c_plug_blocked_by"] == {}
+        assert cam["usb_c_plug_gap_to_pod_mm"] > 0
+    for n in PLUGS:
+        assert parts[n]["new_in_v6"] and not parts[n]["printed"]
+    c = json.loads((V6 / "checks.json").read_text())
+    assert "USB plugs" in c["lid_swing"]["checked"]
+
+
+def test_pods_are_small_frames_round_the_camera(parts):
+    """One design for all four: the housing and a 3 mm flange just round it (v6.1's first corner
+    pods wrapped the whole hood corner, 77 cm3; the front pod used the 210 mm stereo-bar flange)."""
+    for n in PODS:
+        m = parts[n]
+        size = sorted(hi - lo for lo, hi in zip(m["min"], m["max"], strict=True))
+        assert m["vol_cm3"] < 50
+        assert size[2] < 130 and size[1] < 80  # about 123 mm along the camera, 61 to 65 mm tall
+    plate = parts["hood_rear_back_plate"]
+    assert [hi - lo for lo, hi in zip(plate["min"], plate["max"], strict=True)][1] < 130
 
 
 def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate():

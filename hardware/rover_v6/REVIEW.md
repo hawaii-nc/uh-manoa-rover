@@ -2,9 +2,86 @@
 
 What was tested, what holds up, what doesn't, and how hard v6 is to make.
 
-- **Corner cameras to the sides** (2026-12-15, the first section below): the two corner D435i turned from 30° to 70° out, and the four cameras run through the campus model.
+- **Smaller pods and room for USB-C** (2026-12-15, the first section below): one compact pod design for all four cameras, and a right-angle USB-C plug drawn and checked in each.
+- **Corner cameras to the sides** (2026-12-15): the two corner D435i turned from 30° to 70° out, and the four cameras run through the campus model.
 - **v6.1** (2026-12-15): four D435i and a goBILDA 5203 rear drive.
 - **Sections 0 to 4** are the v6.0 review (2026-12-13), with a T265 in the front and RobStride RS00 motors on CAN. Where they mention the T265, the CANable or the RS00, v6.1 has replaced those parts. Their checks have been run again on v6.1 (below).
+
+---
+
+## Smaller pods, and room for a USB-C plug (2026-12-15)
+
+Asked: make sure a USB-C cable plugs into each camera, and make the orange camera pods smaller.
+
+**Short version.**
+- **USB-C:** each pod leaves 18 mm past the camera's USB end (it was 14). That takes a **right-angle (90°) plug with the cable going back** into the hood.
+  - The model now draws that plug in all four pods, as a 15 x 15 mm head; the makers' heads are 7 to 15 mm.
+  - The overlap check, the lid swing and a plug check all pass with it.
+- **A straight plug can't be used.** It is about 35 mm long, and the D435i's port is in the end of the camera:
+  - At the left corner the camera lies along the curve of the hood, so the plug's end would be 11.6 mm outside the hood (3.5 mm at the right).
+  - At the front and rear it would fit inside, but every pod would grow about 20 mm. One cable type for all four is simpler.
+- **The pods are half the size.** All four are now one design: the camera housing and a 3 mm flange just round it, held by 4x M3.
+- **Everything still fits.** 0 overlaps in 128 pairs, the lid swings to 110°, all four views are 0 % blocked, and every bolt, nut and camera can be reached.
+
+### Why the pods were large
+
+Neither reason had to do with the camera:
+- **Corner pods:** the flange wrapped the whole hood corner (94 mm tall, 16 mm onto each wall) to cover v5.1's webcam opening and three old screw holes.
+- **Front pod:** it reused the v4 stereo bar's 210 mm flange, its four M4 holes and its back plate. The rear pod copied them.
+
+`hood_FL` and `hood_FR` are reprinted for v6 anyway, so the reprint now fills those old openings and holes (`hood_front_fill` in `cad/design_v6.py`; the sizes are from probing the v5.1 hood). Each pod then only has to cover its own opening.
+
+### What changed
+
+| | Before | Now |
+|---|---|---|
+| Corner pods | flange round the whole corner, 6x M3; 133 x 144 x 94 mm, 77 cm³ | flange 14.5 mm above and below the housing and 4 mm past its ends, 4x M3; 122 x 78 x 64 mm, 42 cm³ |
+| Front and rear pods | the stereo bar's 210 x 60 mm flange, 4x M4; 57 cm³ | the same design as the corners, 123 x 61 mm, 4x M3; 41 cm³ |
+| Room for the USB-C plug | 14 mm past the camera's end | 18 mm, checked with the plug drawn in |
+| Front back plate | the v5.1 stereo back plate, kept | taken out: the front pod has its own M3s and a pad |
+| `hood_rear_back_plate` | 210 x 64 x 4 mm, the front plate mirrored | a 3 mm frame the shape of the flange, 123 x 61 mm. Still the template for cutting the rear opening |
+| `hood_FL` / `hood_FR` | 3 mm pad round the whole corner | old openings filled; a 3 mm pad only under each flange (the front pod's spans the seam) |
+| Rear opening (cut by hand) | 195 x 52.5 mm, centred on the seam | 117 x 33.5 mm, 67 mm onto `hood_RL` and 50 mm onto `hood_RR` |
+| Bolts | 12x M3 x 12, 4x M4 x 20, 4x M4 x 16 | 16x M3 x 12 |
+
+The pods are lighter but cover the same opening, so they stand out of the hood no further than before:
+- The left corner pod stands 17.7 mm out of the side wall, as before.
+- The right one stands 23.5 mm out (it was 22.1). Its plug room points back along the side, and that room is now 4 mm longer.
+- Neither corner pod reaches the hood front any more.
+
+### Which USB-C cable
+
+- **A one-piece cable with a right-angle plug** at the camera end, USB-C to USB-A, USB 3 (5 Gbit/s or more), 2 m.
+  - The bend must cross the plug's flat face. Sellers call that "up/down angle", for a port lying flat.
+  - The D435i's port stands on its edge, so that plug sends the cable forward or back. Turn it over for back.
+- **Many right-angle cables and adapters are USB 2.0 only.** At 480 Mbit/s a D435i can't stream depth and colour together at full rate. Check the listing, and on the rover check that `lsusb -t` shows `5000M` for each camera (build guide, section 4).
+- **An adapter also fits:** a 90° USB-C male-to-female adapter rated for 10 Gbit/s, such as Delock 65914 (26.3 x 14.15 x 14.78 mm), with a straight cable into it.
+  - It is one more joint to work loose on a rover, so a one-piece cable is the better choice.
+- Sizes used: Lindy's 90° USB-C cables, heads 6.5 x 23.7 x 10.9 and 7 x 24 x 6.8 mm, and the Delock adapter above (the makers' listings).
+- The check uses a 15 x 15 mm head, larger than both. It clears the pod by 1 mm at its tightest, against the end stop under the camera, and the end wall by 3 mm. Its cable stub stays 17.6 mm or more from the tote.
+
+### Checks (`checks.json`, `assembly_checks.json`)
+
+- **Overlaps:** 0 in 128 pairs, with the four plugs drawn in.
+- **Lid swing to 110°:** 0 hits.
+- **Views:** all four 0 % blocked; the ground is seen from 0.56 m out.
+- **Pod bolts:** all 16 clamp 3 mm of flange and 4.2 mm of hood: the 1.2 mm skin and a 3 mm pad, or the back plate at the rear. So an M3 x 12 with a washer and a nut ends about 2 mm past the nut.
+  - Each head can be reached with a key from outside.
+  - Each nut can be reached with a nut driver inside. The bolts sit 9 mm above and below the housing, so the driver clears it.
+- **Fitting:** every pod pushes in from outside; every camera slides out backward 120 mm, and its 1/4-20 screw is reachable from below.
+- **USB runs:** front 1.72 m, left 1.63 m, right 1.77 m, rear 1.06 m, hinge loop included.
+
+### Printing
+
+The pods now print **face down**: the visor's front edge on the bed, the open back up. Their flange follows the hood and their housing is tilted 8°, so no other side is flat. To let them sit flat, the flange is trimmed 1.2 mm at one corner, where the tilt carried it past the visor.
+
+| | Before | Now |
+|---|---|---|
+| Corner pods | 112 g (20 g support), 7.4 h / 116 g (21 g), 7.7 h | 64 g (11 g), 4.7 h / 66 g (14 g), 4.9 h |
+| Front and rear pods | 90 g (21 g), 6.4 h each | 57 g (8 g), 3.8 h each |
+| `hood_FL` / `hood_FR` | 459 g, 33 h / 475 g, 34 h | 436 g, 32 h / 448 g, 33 h |
+| `hood_rear_back_plate` | 14 g, 0.8 h | 11 g, 0.7 h |
+| One set (18 parts) | 2.35 kg, 168 h | **2.12 kg (0.41 kg of it support), 154 h** |
 
 ---
 

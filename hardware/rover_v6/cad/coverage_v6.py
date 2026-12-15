@@ -10,7 +10,7 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle, Wedge  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, Rectangle, Wedge  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import design_v6 as D  # noqa: E402

@@ -22,7 +22,7 @@ import design_v6 as D  # noqa: E402
 
 RED, GREY, CTX, ORANGE = "#e74c3c", "#c9cdd3", "#e4e7eb", "#e8833a"
 REMOVED_V51 = ("raspberry_pi_5", "strip_pi_", "cam_front_", "cam_left", "cam_right", "hood_stereo_pod",
-               "hood_stereo_back_cap", "hood_pod_", "usb_hub_",
+               "hood_stereo_back_cap", "hood_stereo_back_plate", "hood_pod_", "usb_hub_",
                "rs00", "hex_adapter_", "collar_in_", "canable_usb_can", "strip_can",   # v6.1 drive
                "can_terminator")
 
@@ -72,8 +72,9 @@ def main():
     L, R = "corner_pod_left", "corner_pod_right"
     CAM_L = [round(D.corner_origin(1).X), round(D.corner_origin(1).Y)]
     CAM_R = [round(D.corner_origin(-1).X), round(D.corner_origin(-1).Y)]
-    r_pad = D.BR - D.SKIN - D.PAD / 2
-    PAD_AT = [round(D.CX + r_pad * 0.7071), round(D.CY + r_pad * 0.7071), 494]
+    p_up, n_up = D.pod_bolts(*D.pod_poses()["left"])[1]          # the left pod's upper front bolt, inside
+    PAD_AT = [round(p_up.X - n_up.X * 6), round(p_up.Y - n_up.Y * 6), round(p_up.Z + 6)]
+    PLUG_L = D.usb_plug("left").bounding_box().center()
     F, B = [round(D.end_origin(1).X), 0], [round(D.end_origin(-1).X), 0]
     DRIVE = ("gobilda_5203_left", "motor_mount_left", "sonic_hub_left", "hyper_hub_left") + tuple(
         f"screw_m4_hub_left_{k}" for k in range(1, 5))
@@ -93,39 +94,39 @@ def main():
         {"out": "v6_front.png", "w": 1500, "h": 800, "title": "Front: three D435i at 450 mm",
          "items": full(fit=("hood_FL", "hood_FR", L, R, "bumper_bar_left", "bumper_bar_right")),
          "cam": {"dir": [1, 0, 0.12], "ortho": True, "zoom": 0.62},
-         "labels": [{"text": "D435i front (in the old stereo opening)", "at": [348, 20, 462]},
+         "labels": [{"text": "D435i front", "at": [348, 20, 462]},
                     {"text": "corner pod L", "at": [350, 200, 488]}, {"text": "corner pod R", "at": [350, -200, 488]}]},
         {"out": "v6_corner_pod.png", "w": 1400, "h": 1000,
-         "title": "Front-left corner and front middle: printed pods, flanges on the hood skin",
+         "title": "Front-left corner and front middle: one compact pod per camera, 4x M3 each",
          "items": [it("hood_FL", op=0.35, fit=False), it("hood_ML", op=0.35, fit=False), it("tub_FL", fit=False),
-                   it(L), it("depth_cam_left"), it("end_pod_front", fit=False), it("depth_cam_front", fit=False),
-                   it("hood_stereo_back_plate", fit=False)],
+                   it(L), it("depth_cam_left"), it("usb_c_plug_left"), it("end_pod_front", fit=False),
+                   it("depth_cam_front", fit=False), it("usb_c_plug_front", fit=False)],
          "cam": {"dir": [1.0, 1.25, 0.55], "fov": 30, "zoom": 1.25},
-         "labels": [{"text": "flange: 6x M3 through the skin", "at": [344, 125, 477]},
-                    {"text": "RealSense D435i in its housing", "at": [*CAM_L, 468]}]},
+         "labels": [{"text": "flange: 4x M3 through the skin and a 3 mm pad", "at": [*CAM_L, 486]},
+                    {"text": "RealSense D435i in its housing", "at": [*CAM_L, 462]}]},
         {"out": "v6_corner_pod_inside.png", "w": 1400, "h": 1000,
-         "title": "The same from inside (hood hidden): open backs for the cables, 1/4-20 hole in each floor",
-         "items": [it(L), it("depth_cam_left"), it("end_pod_front"), it("depth_cam_front"),
-                   it("hood_stereo_back_plate"), it("hood_FL", op=0.12, fit=False)],
+         "title": "The same from inside (hood faint): right-angle USB-C plug in its room, cable out of the open back",
+         "items": [it(L), it("depth_cam_left"), it("usb_c_plug_left"), it("end_pod_front"), it("depth_cam_front"),
+                   it("usb_c_plug_front"), it("hood_FL", op=0.12, fit=False)],
          "cam": {"dir": [-0.9, -0.55, 0.6], "fov": 30, "zoom": 0.95},
-         "labels": [{"text": "front pod: the corner housing on the v4 bar's flange", "at": [*F, 466]},
-                    {"text": "M3 nuts on a 3 mm pad inside the skin, under the flange", "at": PAD_AT},
-                    {"text": "existing back plate (kept)", "at": [339, -80, 480]}]},
+         "labels": [{"text": "front pod: the same housing, 4x M3", "at": [*F, 472]},
+                    {"text": "M3 nuts on a 3 mm pad inside the skin", "at": PAD_AT},
+                    {"text": "right-angle USB-C plug", "at": [round(PLUG_L.X), round(PLUG_L.Y), round(PLUG_L.Z + 10)]}]},
         {"out": "v6_rear_pod.png", "w": 1400, "h": 1000,
          "title": "Rear pod: the same part as the front one, in a new opening in the rear wall",
          "items": [it("hood_RL", op=0.4, fit=False), it("hood_RR", op=0.4, fit=False), it("end_pod_rear"),
-                   it("depth_cam_rear"), it("hood_rear_back_plate", fit=False)],
+                   it("depth_cam_rear"), it("usb_c_plug_rear"), it("hood_rear_back_plate", fit=False)],
          "cam": {"dir": [-1.0, -0.55, 0.4], "fov": 30, "zoom": 1.0},
-         "labels": [{"text": "flange: 4x M4 through the wall", "at": [-349, -101, 480]},
+         "labels": [{"text": "flange: 4x M3 through the wall", "at": [-349, -56, 478]},
                     {"text": "D435i rear", "at": [*B, 466]}]},
         {"out": "v6_rear_pod_inside.png", "w": 1400, "h": 1000,
-         "title": "Rear pod from inside: printed back plate, middle rib notched where the camera sits",
+         "title": "Rear pod from inside: printed back plate for the nuts, middle rib notched where the camera sits",
          "items": [it("hood_RL", op=0.3, fit=False), it("hood_RR", op=0.3, fit=False), it("end_pod_rear"),
-                   it("depth_cam_rear"), it("hood_rear_back_plate")],
+                   it("depth_cam_rear"), it("usb_c_plug_rear"), it("hood_rear_back_plate")],
          "cam": {"dir": [0.9, 0.55, 0.45], "fov": 30, "zoom": 1.0},
-         "labels": [{"text": "hood_rear_back_plate (4 mm, printed)", "at": [-340, 80, 482]},
+         "labels": [{"text": "hood_rear_back_plate (3 mm, printed)", "at": [-340, 60, 482]},
                     {"text": "rib notched here", "at": [-336, 0, 484]},
-                    {"text": "USB-C out of the open back", "at": [-325, -40, 452]}]},
+                    {"text": "right-angle USB-C plug", "at": [-325, 52, 466]}]},
         {"out": "v6_bay.png", "w": 1500, "h": 1000,
          "title": "Bay from above (lid, tote and deck beams hidden): Jetson, RoboClaw, VClamp, 12 V converter",
          "items": full(hide=("hood_", "tote_", "deck_beam_", "estop", "keeper_", "latch_"),

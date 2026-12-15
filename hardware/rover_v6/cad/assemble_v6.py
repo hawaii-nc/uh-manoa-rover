@@ -23,12 +23,12 @@ import sys
 import time
 
 import numpy as np
-from build123d import Axis, Color, Compound, Location, Plane, Pos, Solid, Vector, export_step
+from build123d import Axis, Color, Compound, Location, Solid, Vector, export_step
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import design_v6 as D  # noqa: E402
-from design_v5 import box, cyl_z  # noqa: E402
+from design_v5 import box  # noqa: E402
 from step_names import read  # noqa: E402
 
 WORK = os.environ.get("ROVER_V6_WORK", os.path.expanduser("~/rover_v6_work"))
@@ -44,7 +44,8 @@ REMOVE = {
     "canable_usb_can", "strip_can",                           # v6.1: the RoboClaw is on the Jetson's UART
     "strip_pi_a", "strip_pi_b",                               # the Pi's strips
     "cam_front_left", "cam_front_right", "cam_left", "cam_right",   # 4x Logitech C270
-    "hood_stereo_pod", "hood_stereo_back_cap",                # C270 stereo bar (its back plate stays: the front pod uses it)
+    "hood_stereo_pod", "hood_stereo_back_cap",                # C270 stereo bar
+    "hood_stereo_back_plate",                                 # its back plate: the front pod has its own M3s and pad
     "hood_pod_left", "hood_pod_right", "hood_pod_cap_left", "hood_pod_cap_right",   # C270 corner pods
     "usb_hub_4port", "usb_hub_bracket",                       # the Jetson has 4 USB-A ports: the 4 cameras
 }
@@ -52,8 +53,9 @@ RENAME = {"pololu_d42v55f5_pi": "pololu_d42v55f12_jetson",   # same board family
           "fuse_pi_3A_58V": "fuse_jetson_3A_58V",
           "strip_5v": "strip_12v"}
 HUB_SCREWS = tuple(f"screw_m4_hub_{s}_{k}" for s in ("left", "right") for k in range(1, 5))
+PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_rear")
 V6_PARTS = ("end_pod_front", "end_pod_rear", "depth_cam_front", "depth_cam_rear", "hood_rear_back_plate",
-            "corner_pod_left", "corner_pod_right", "depth_cam_left", "depth_cam_right",
+            "corner_pod_left", "corner_pod_right", "depth_cam_left", "depth_cam_right") + PLUGS + (
             "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
             "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
             "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right") + HUB_SCREWS + (
@@ -61,11 +63,12 @@ V6_PARTS = ("end_pod_front", "end_pod_rear", "depth_cam_front", "depth_cam_rear"
             "strip_roboclaw_a", "strip_roboclaw_b", "strip_vclamp_a", "strip_vclamp_b")
 CAMERAS = ("depth_cam_front", "depth_cam_left", "depth_cam_right", "depth_cam_rear")
 LID = ("hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL", "hood_RR", "hood_hinge_left", "hood_hinge_right",
-       "hood_estop_backer", "hood_stereo_back_plate", "keeper_left", "keeper_right", "estop_button",
+       "hood_estop_backer", "keeper_left", "keeper_right", "estop_button",
        "estop_contact_block", "estop_contact_block_2", "end_pod_front", "end_pod_rear", "hood_rear_back_plate",
-       "corner_pod_left", "corner_pod_right", "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right")
+       "corner_pod_left", "corner_pod_right", "depth_cam_front", "depth_cam_rear", "depth_cam_left",
+       "depth_cam_right") + PLUGS
 LID_MOVERS = ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left", "corner_pod_right",
-              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right")
+              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right") + PLUGS
 # The left drive arm and everything on it, for the suspension sweep (v5.1: wheel travel -4..+20 mm)
 ARM_LEFT = ("drive_arm_left", "gobilda_5203_left", "motor_mount_left", "sonic_hub_left", "hyper_hub_left",
             "shaft_left", "bearing_in_left", "bearing_out_left", "collar_out_left", "hex_spacer_in_left",
@@ -78,6 +81,7 @@ LID_HINGE = (D.HINGE[0], D.HINGE[1])                         # x, z of the pin a
 GROUPS = [  # (group, colour, name prefixes) - first match wins
     ("v6 cameras", "#e8833a", ("end_pod_", "corner_pod_")),
     ("v6 cameras", "#b9bec5", ("depth_cam_",)),
+    ("v6 cameras", "#2b2d31", ("usb_c_plug_",)),
     ("v6.1 drive", "#f2c230", ("gobilda_5203_",)),
     ("v6.1 drive", "#e8833a", ("motor_mount_",)),
     ("v6.1 drive", "#c9ccd1", ("sonic_hub_", "hyper_hub_")),
@@ -107,7 +111,7 @@ GROUPS = [  # (group, colour, name prefixes) - first match wins
     ("drive and steering", "#5a5f66", ("servo_", "shock_body_")),
 ]
 PRINTED = ("end_pod_", "corner_pod_", "strip_", "tub_", "hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL",
-           "hood_RR", "hood_hinge_", "hinge_tub_", "hood_stereo_back_plate", "hood_rear_back_plate",
+           "hood_RR", "hood_hinge_", "hinge_tub_", "hood_rear_back_plate",
            "hood_estop_backer", "floor_", "tote_guide_", "bumper_block_", "inlet_", "charge_socket_plate", "fan_plate",
            "drive_arm_", "wheel_insert_", "tile_T", "batt_stop_", "strap_loop_", "deck_post_", "shock_tower_",
            "motor_mount_", "ddr_tray", "hex_spacer_", "c_hub_", "knuckle_", "pivot_bracket_", "pivot_hub", "rod_support_", "fender_rear_")
@@ -244,24 +248,23 @@ def to_v6(parts):
     base = _base(BASE, parts, ("hood_FL", "hood_FR"))
     for n, side in (("hood_FL", 1), ("hood_FR", -1)):
         before = base[n].volume
-        p[n] = cut_keep_voids(base[n], D.hood_corner_cut(side), n, add=D.hood_corner_pad(side))
-        log.append(f"{n}: {D.PAD:g} mm pad inside the corner skin, then the corner opening for the depth camera: "
-                   f"{(p[n].volume - before) / 1000:+.1f} cm3")
+        p[n] = cut_keep_voids(base[n], D.hood_front_cut(side), n, add=D.hood_front_add(side))
+        log.append(f"{n}: v5.1's webcam and stereo-bar openings filled, {D.PAD:g} mm pads inside the skin under the "
+                   f"corner and front pods, then their openings and M3 holes: {(p[n].volume - before) / 1000:+.1f} cm3")
     base = _base(BASE_REAR, parts, ("hood_RL", "hood_RR"))
     for n in ("hood_RL", "hood_RR"):
         before = base[n].volume
         p[n] = cut_keep_voids(base[n], D.hood_rear_cut(), n)
-        log.append(f"{n}: the rear camera opening and its 4x M4 holes: {(p[n].volume - before) / 1000:+.1f} cm3")
+        log.append(f"{n}: the rear camera opening, its M3 holes and the rib notch: {(p[n].volume - before) / 1000:+.1f} cm3")
     # the 1/2 in hex shafts now start inside the Hyper Hubs
     for n, sgn in (("shaft_left", 1), ("shaft_right", -1)):
         y0, y1 = sorted((sgn * D.SHAFT_Y0, sgn * 400.0))
         before = p[n].bounding_box().size.Y
         p[n] = one_solid(p[n] & box(-400, 0, y0, y1, 0, 200), n)
         log.append(f"{n}: cut to {p[n].bounding_box().size.Y:.1f} mm (was {before:.1f}), starts at y {sgn * D.SHAFT_Y0:+.1f}")
-    back = p["hood_stereo_back_plate"].mirror(Plane.YZ)
     new = {"end_pod_front": D.end_pod(1), "end_pod_rear": D.end_pod(-1), "depth_cam_front": D.end_camera(1),
            "depth_cam_rear": D.end_camera(-1), "jetson_orin_nano": D.jetson_orin_nano(),
-           "hood_rear_back_plate": back.translate((D.REAR_SKIN_IN - back.bounding_box().min.X, 0, 0)),
+           "hood_rear_back_plate": D.rear_back_plate(),
            "roboclaw_2x15a": D.roboclaw(), "vclamp": D.vclamp(), "ddr_120c_12": D.ddr_120c_12(),
            "ddr_tray": D.ddr_tray()}
     for side, nm in ((1, "left"), (-1, "right")):
@@ -273,6 +276,7 @@ def to_v6(parts):
         new[f"hyper_hub_{nm}"] = D.hyper_hub(side, hex_phase(p[f"shaft_{nm}"]))
         for k, sc in enumerate(D.hub_screws(side), 1):
             new[f"screw_m4_hub_{nm}_{k}"] = sc
+    new.update({f"usb_c_plug_{nm}": D.usb_plug(nm) for nm in D.pod_poses()})
     new.update(D.jetson_strips())
     new.update(D.board_strips())
     p.update({n: one_solid(s, n) for n, s in new.items()})
@@ -616,9 +620,9 @@ def main():
         print(f"interference: {len(hits)} hits in {pairs} pairs ({time.time() - t:.0f} s)")
         t = time.time()
         sw = lid_swing(p, list(LID_MOVERS))
-        checks["lid_swing"] = {"checked": "camera parts on the lid (front, corner and rear pods and cameras, the rear "
-                                          "back plate), opened 5..110 deg about the hinge pin, against every part "
-                                          "that stays", "hits_over_1mm3": sw}
+        checks["lid_swing"] = {"checked": "camera parts on the lid (front, corner and rear pods, cameras and USB "
+                                          "plugs, the rear back plate), opened 5..110 deg about the hinge pin, "
+                                          "against every part that stays", "hits_over_1mm3": sw}
         print(f"lid swing: {len(sw)} hits ({time.time() - t:.0f} s)")
         t = time.time()
         checks["suspension_sweep"] = suspension_sweep(p)

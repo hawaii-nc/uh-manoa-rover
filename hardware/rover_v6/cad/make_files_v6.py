@@ -10,22 +10,25 @@ import argparse
 import json
 import math
 import os
+import sys
 
 from build123d import Axis, GeomType, Mesher, Pos, Shape, Solid, export_stl
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design_v6 as D  # noqa: E402
 
 WORK = os.environ.get("ROVER_V6_WORK", os.path.expanduser("~/rover_v6_work"))
 BEDS = {"220": (220.0, 220.0, 250.0), "256": (256.0, 256.0, 256.0)}   # common bed / Bambu P1S, X1C class
 NOTES = {
-    "end_pod_front": "Prints as it sits on the rover, flange upright (the housing stands 8 mm proud of the flange, "
-                     "so the flange cannot lie flat); organic supports under the housing, about 21 g. PETG or ASA, "
-                     "4 walls. 4x M4 x 20 through the hood front and the existing back plate; the D435i on its "
-                     "1/4-20 screw up through the housing floor, as in the corner pods.",
-    "end_pod_rear": "The same shape as end_pod_front turned 180 deg about z: print two of either file. 4x M4 through "
-                    "the rear wall and hood_rear_back_plate (M4 x 16 here: the rear wall is 1.2 mm, the front 4 mm).",
-    "hood_rear_back_plate": "Flat on its face, no supports. PETG or ASA. The v5.1 front back plate mirrored; inside "
-                            "the rear wall it takes the 4x M4 nuts and ties hood_RL and hood_RR together across the "
-                            "notch in their middle rib.",
-    "hood_RL": "v5.1 hood rear-left section with half the rear camera opening, two of the M4 holes and half the rib "
+    "end_pod_front": "Prints face down: the visor's front edge on the bed, the open back up; a little support "
+                     "under the flange. PETG or ASA, 4 walls. 4x M3 x 12 through the flange and the hood front's 3 mm pad, "
+                     "washers and nuts inside; the D435i on its 1/4-20 screw up through the housing floor.",
+    "end_pod_rear": "The same shape as end_pod_front turned 180 deg about z: print two of either file. 4x M3 x 12 "
+                    "through the rear wall and hood_rear_back_plate.",
+    "hood_rear_back_plate": "Flat on its face, no supports. PETG or ASA. A 3 mm frame the shape of the pod's flange: "
+                            "inside the rear wall it takes the 4x M3 nuts and ties hood_RL and hood_RR together "
+                            "across the notch in their middle rib. It is also the template for cutting the opening.",
+    "hood_RL": "v5.1 hood rear-left section with half the rear camera opening, two of the M3 holes and half the rib "
                "notch. Same settings as the other hood sections.",
     "hood_RR": "Mirror of hood_RL.",
     "motor_mount_left": "Counterbored face down (the face against the arm), the cradle standing up. PETG "
@@ -41,14 +44,14 @@ NOTES = {
     "strip_roboclaw_b": "Flat.",
     "strip_vclamp_a": "Flat.",
     "strip_vclamp_b": "Flat.",
-    "corner_pod_left": "Lies on the outer face of the flange's side strip (the part on the rover's side wall), "
-                       "the corner and the camera housing standing up; tree supports under the housing. PETG or "
-                       "ASA, 4 walls. 6x M3 with washers and nuts inside; the camera's 1/4-20 screw goes up "
-                       "through the floor.",
+    "corner_pod_left": "Prints face down: the visor's front edge on the bed, the open back up; support under the "
+                       "flange. PETG or ASA, 4 walls. 4x M3 x 12 with washers, nuts inside on the hood's 3 mm pad; "
+                       "the camera's 1/4-20 screw goes up through the floor.",
     "corner_pod_right": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, "
                         "toward the front on the left pod and toward the back on the right. Same settings.",
-    "hood_FL": "v5.1 hood front-left section with the corner camera opening. Same settings as the other hood "
-               "sections.",
+    "hood_FL": "v5.1 hood front-left section, reprinted: the old webcam and stereo-bar openings filled, a 3 mm pad "
+               "inside the skin under each pod's flange, the corner and front camera openings and their M3 holes. "
+               "Same settings as the other hood sections.",
     "hood_FR": "Mirror of hood_FL.",
     "strip_jetson_a": "Flat. M3 nuts slide into the channel underneath.",
     "strip_jetson_b": "Flat.",
@@ -66,9 +69,16 @@ def flat_area_down(s):
     return area
 
 
-def orient(s):
+def face_down(s, pose):
+    """A camera pod turned into its camera's frame and then face down: the visor's front edge on the bed, the open
+    back up. Its flange follows the skin and its housing is tilted 8 deg, so no other way gives it a flat face."""
+    o, yaw, tilt = pose
+    return s.translate(-o).rotate(Axis.Z, -yaw).rotate(Axis.Y, -tilt).rotate(Axis.Y, 90)
+
+
+def orient(s, as_it_sits=False):
     """The axis-aligned orientation with the most flat area on the bed, then the turn about z that fits the bed."""
-    cands = [(), (("x", 90),), (("x", -90),), (("x", 180),), (("y", 90),), (("y", -90),)]
+    cands = [()] if as_it_sits else [(), (("x", 90),), (("x", -90),), (("x", 180),), (("y", 90),), (("y", -90),)]
     best, best_a = s, -1.0
     for c in cands:
         t = s
@@ -131,7 +141,8 @@ def main():
         if len(shells) > 1:      # v4.5.1 hood pieces: a closed cavity behind the latch keeper. Printed solid.
             part = Solid(shells[0])
             note += f" The model has {len(shells) - 1} closed internal cavity(ies); the print file fills it."
-        s, fits = orient(part)
+        pose = D.pod_pose_of(m["name"])
+        s, fits = orient(face_down(part, pose), as_it_sits=True) if pose else orient(part)
         bb = s.bounding_box()
         stl = os.path.join(a.dest, m["name"] + ".stl")
         export_stl(s, stl, tolerance=0.02, angular_tolerance=0.1)

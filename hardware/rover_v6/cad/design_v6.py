@@ -15,8 +15,8 @@ import math
 import os
 import sys
 
-from build123d import (Axis, Box, Circle, Cylinder, Plane, Pos, RectangleRounded, RegularPolygon, SlotOverall,
-                       Solid, Vector, Wire, extrude)
+from build123d import (Axis, Box, Circle, Face, Plane, Pos, RectangleRounded, RegularPolygon,
+                       SlotOverall, Solid, Vector, Wire, extrude)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "rover_v5", "cad"))
 from design_v5 import (AX, HEX_AF, RING_HOLES, RING_USED, STRIP_T, TILE_TOP, Y_MOTOR_FACE, box,  # noqa: E402,F401
@@ -30,11 +30,6 @@ SKIN = 1.2                            # hood skin (hood_FL corner: r 108.8..110.
 HINGE = (-357.0, 355.0)               # hood hinge pin axis (x, z), along y (hood_hinge_left: bore r 2.75)
 BUMPER_X = 372.0                      # front face of the bumper bar (v5.1 bumper_bar_left)
 CAM_Z = 450.0                         # camera height above the ground, as v4 (rover_v4.py CAM_Z)
-# The v4 stereo bar's opening and bolts in the hood front (rover_v4.py), reused as they are by the front pod. The
-# rear pod gets the same opening and bolts in the hood's rear wall.
-S_OPEN = (97.5, -26.0, 26.5)          # half width, bottom, top, about (FRONT_X, 0, CAM_Z)
-S_BOLTS = [(y, z) for y in (101.0, -101.0) for z in (-15.0, 15.0)]
-S_FLANGE = (105.0, -26.0, 34.0)       # half width, bottom, top of the v4 bar's flange
 
 # ---------------------------------------------------------------- cameras
 # Intel RealSense D435 / D435i: the silver cameras (the D435i is the same body with an IMU inside).
@@ -64,8 +59,15 @@ CORNER_YAW = 70.0                     # aim out from straight ahead: the corners
                                       # from 0.61 m out (at 30: never). coverage_v6.py --sides, REVIEW.md 1.1
 CORNER_TILT = 8.0                     # look 8 deg down, as v4 (C270_TILT)
 CORNER_FACE_R = BR - 6.0              # camera face 6 mm inside the corner skin: keeps the pod clear of the tote
-PLUG = 14.0                           # room past the USB end for a right-angle USB-C plug, cable out of the back
-                                      # (a straight plug sticks out 35 mm: RealSense's own plug model)
+PLUG = 18.0                           # room past the USB end for a right-angle USB-C plug, cable going back. Such
+                                      # a head stands 7 to 15 mm out of the port: Lindy's 90 deg USB-C cables, heads
+                                      # 6.5 x 23.7 x 10.9 and 7 x 24 x 6.8 mm; Delock 65914, a 90 deg USB-C adapter
+                                      # (10 Gbps), 26.3 x 14.15 x 14.78 mm (makers' listings). A straight plug sticks
+                                      # out 35 mm (RealSense's own plug model): at the corners its end would be 12 mm
+                                      # outside the hood, because the camera lies along the curve of the corner
+PLUG_HEAD = (15.0, 15.0, 6.0, 20.0)   # the plug the pods are checked with (depth_plug): out from the camera's end,
+                                      # tall, and from this far in front of the port's centre to this far behind it
+PLUG_CABLE = 5.0                      # ASSUMED: a USB 3 cable's usual diameter
 END_GAP = 1.0                         # room past the other end
 WALL = 3.0
 VISOR = 12.0                          # the housing walls run this far in front of the camera face, through the flange
@@ -160,18 +162,25 @@ def depth_body():
 
 
 def depth_plug():
-    """A right-angle USB-C plug in the camera's right end, cable going back: what the pod must leave room for (head
-    about 12 x 13 x 7 mm past the end). Camera frame."""
+    """A right-angle USB-C plug in the camera's right end, cable going back: the head (PLUG_HEAD, an envelope round
+    the makers' sizes) and 15 mm of cable. What each pod must leave room for. Camera frame."""
     L = DEPTH[0]
-    return box(DEPTH_USB_X - 3.5, DEPTH_USB_X + 3.5, -L / 2 - 12, -L / 2, -6.5, 6.5) + \
-        cyl_x(-DEPTH[2] - 10, DEPTH_USB_X, -L / 2 - 8, 0, 2.3)
+    out, tall, ahead, behind = PLUG_HEAD
+    head = box(DEPTH_USB_X - behind, DEPTH_USB_X + ahead, -L / 2 - out, -L / 2, -tall / 2, tall / 2)
+    x0, y0, z0 = plug_cable_start()
+    return head + cyl_x(x0, DEPTH_USB_X - behind, y0, z0, PLUG_CABLE / 2)
+
+
+def plug_cable_start():
+    """Where the cable leaves the plug (camera frame): the start of the USB run to the Jetson."""
+    return (DEPTH_USB_X - PLUG_HEAD[3] - 15.0, -DEPTH[0] / 2 - PLUG_HEAD[0] / 2, 0.0)
 
 
 def depth_camera(side=1):
     return place_cam(depth_body(), corner_origin(side), side * CORNER_YAW, CORNER_TILT)
 
 
-# ---------------------------------------------------------------- corner pods (hood front corners)
+# ---------------------------------------------------------------- camera housing (the same in all four pods)
 def _pocket_span():
     """y range of the camera pocket: the camera, PLUG past its USB end (-y), END_GAP past the other."""
     L = DEPTH[0]
@@ -194,9 +203,11 @@ def _housing_local():
     y0, y1 = _pocket_span()
     s = _housing_box() - _pocket_local()
     s += box(0, LIP, y0, y1, -H / 2 - 0.3, H / 2 + 0.3) - box(-1, LIP + 1, -L / 2 - 0.3, L / 2 + 0.3, -H / 2 + 2, H / 2 - 2)
-    # end stops along the bottom of the rounded ends, in the back 4 mm: the camera can't slide sideways
+    # end stops along the bottom of the rounded ends, in the back 4 mm: the camera can't slide sideways. The one at
+    # the USB end stops 1 mm past the camera, so the plug room's floor is clear for the plug
     r = DEPTH_END_R
-    stops = box(-D, -D + 4, y0, -L / 2 + r, -H / 2 - 0.3, -H / 2 + 4) + box(-D, -D + 4, L / 2 - r, y1, -H / 2 - 0.3, -H / 2 + 4)
+    stops = box(-D, -D + 4, -L / 2 - 1, -L / 2 + r, -H / 2 - 0.3, -H / 2 + 4) + \
+        box(-D, -D + 4, L / 2 - r, y1, -H / 2 - 0.3, -H / 2 + 4)
     s += stops - stadium_x(L + 0.6, H + 0.6, -D - 1, 1)
     s -= cyl_z(-DEPTH_TRIPOD, 0, TRIPOD_D / 2, -H / 2 - WALL - 1, -H / 2 + 1)        # 1/4-20 from below
     return s
@@ -215,89 +226,24 @@ def depth_view_local(depth=60.0):
                                               depth=depth, x0=-0.5)
 
 
-def corner_pod_bounds(side=1):
-    """z range of the camera housing (world), from the tilted housing."""
-    hb = place_cam(_housing_local(), corner_origin(side), side * CORNER_YAW, CORNER_TILT).bounding_box()
-    return math.floor(hb.min.Z), math.ceil(hb.max.Z)
-
-
-# The flange covers the old v4 pod opening and its 3.8 mm pad (hood_FL probe: pad r 106.0..110 between about 20 and
-# 70 deg, z 418..487). The skin there is r 108.8..110, so the flange sits on r 110.
-FLANGE_Z = (404.0, 498.0)
-FLANGE_END = 16.0                     # how far the flange runs onto the flat front and side walls past the arc
-# The skin alone (1.2 mm) is too thin to clamp, and the old pad's edge left a 2.8 mm step under the upper corner nut.
-# So hood_FL / hood_FR get a pad inside the skin under the whole flange: the nuts sit on 4.2 mm with a flat inner
-# face, and the old pad is buried in it. The skin is plain from z 400 to 502 there (hood_FL probe), so the pad fits.
-PAD = 3.0
-
-
-def corner_bolts(side=1):
-    """6x M3 through the flange and the skin: (point on the skin's outer face, outward normal). Two on the flat front
-    wall, two on the flat side wall (clear of the housing, which reaches the arc ends), two at 45 deg above and below
-    the old opening."""
-    out = []
-    for z in (425.0, 477.0):
-        out.append((Vector(FRONT_X, side * (CY - 10), z), Vector(1, 0, 0)))
-        out.append((Vector(CX - 10, side * BW / 2, z), Vector(0, side, 0)))
-    d = Vector(math.cos(math.radians(45)), side * math.sin(math.radians(45)), 0)
-    for z in (412.0, 490.0):
-        out.append((Vector(CX, side * CY, z) + d * BR, d))
-    return out
-
-
-def corner_pod(side=1):
-    """One printed part per corner: a 3 mm flange on the outside of the skin, round the corner and 16 mm onto the
-    flat walls, and the camera housing through it. Bolted with 6x M3 (nut and washer inside)."""
-    o = corner_origin(side)
-    yaw = side * CORNER_YAW
-    flange = body_band(BR, BR + WALL, *FLANGE_Z) & _flange_region(side)
-    flange -= place_cam(_pocket_local(), o, yaw, CORNER_TILT)
-    pod = flange + place_cam(_housing_local(), o, yaw, CORNER_TILT)
-    pod -= place_cam(depth_view_local(), o, yaw, CORNER_TILT)
-    # keep the visor ends 1 mm behind the bumper line (and as far out at the side)
-    lim = BUMPER_X - 1 - FRONT_X
-    pod &= box(-BL, FRONT_X + lim, -BW / 2 - lim, BW / 2 + lim, 0, 1000)
-    for p, n in corner_bolts(side):
-        pod -= Solid.make_cylinder(1.7, 10, plane=Plane(origin=p - n * 2, z_dir=n))
-    return pod
-
-
-def _flange_region(side):
-    """The corner the flange (outside the skin) and the pad (inside it) cover: the arc and FLANGE_END onto each wall."""
-    y0, y1 = (0, BW / 2 + 10) if side > 0 else (-BW / 2 - 10, 0)
-    return box(CX - FLANGE_END, FRONT_X + 10, y0, y1, FLANGE_Z[0] - 1, FLANGE_Z[1] + 1) & _quadrant(side)
-
-
-def hood_corner_pad(side=1):
-    """What goes onto hood_FL / hood_FR before the corner cut: PAD mm inside the skin, under the whole flange. It
-    overlaps the skin by 0.6 mm so the union is one solid."""
-    return body_band(BR - SKIN - PAD, BR - SKIN + 0.6, *FLANGE_Z) & _flange_region(side)
-
-
-def _quadrant(side):
-    """Keep the flange off the straight walls beyond FLANGE_END (x >= CX - FLANGE_END and |y| >= CY - FLANGE_END)."""
-    y0, y1 = (CY - FLANGE_END, BW) if side > 0 else (-BW, -(CY - FLANGE_END))
-    return box(CX - FLANGE_END, BL, y0, y1, 0, 1000)
-
-
-def hood_corner_cut(side=1):
-    """What comes out of hood_FL / hood_FR: room for the housing (1 mm clear all round), the camera's view, and
-    the six M3 holes."""
-    o = corner_origin(side)
-    yaw = side * CORNER_YAW
-    cut = place_cam(_housing_box(1.0), o, yaw, CORNER_TILT)
-    cut += place_cam(depth_view_local(), o, yaw, CORNER_TILT)
-    for p, n in corner_bolts(side):
-        cut += Solid.make_cylinder(1.7, 12, plane=Plane(origin=p - n * 8, z_dir=n))
-    return cut
-
-
-# ---------------------------------------------------------------- end pods (hood front middle and rear wall middle)
-END_FACE_IN = 6.0                     # camera face this far inside the skin, as in the corners (CORNER_FACE_R)
+# ---------------------------------------------------------------- camera pods (all four: one design)
+# A pod is the camera housing and a small flange round it where it passes through the hood skin: 3 mm thick,
+# following the skin, POD_RIM above and below the housing and POD_END past its ends. 4x M3 above and below the
+# housing, square to the skin, with the nuts inside on a 3 mm pad. v6.1's first pods were larger only because of what
+# they covered: the corner flanges wrapped the whole corner over v5.1's webcam opening, and the front pod reused the
+# v4 stereo bar's 210 mm flange and back plate. The reprinted hood front sections fill both openings instead.
+POD_RIM = 14.5                        # flange above and below the housing: room for the bolts and their washers
+POD_END = 4.0                         # flange past the housing's end walls
+POD_BOLT_Z = 9.0                      # bolt axes this far above and below the housing's walls: a nut driver inside
+                                      # clears the housing, which rises toward its back (8 deg tilt)
+POD_BOLT_IN = 10.0                    # and this far in from the housing's ends
+POD_BOLT_D = 3.4                      # M3 clearance
+PAD = 3.0                             # pad inside the skin under each flange: the skin alone (1.2 mm) is too thin to
+                                      # clamp. The nuts sit on 4.2 mm with a flat inner face
+END_FACE_IN = 6.0                     # end cameras' face this far inside the skin, as in the corners (CORNER_FACE_R)
 END_TILT = 8.0                        # look 8 deg down, as the corners
 REAR_SKIN_IN = -FRONT_X + SKIN        # inner face of the hood's rear wall (hood_RL probe: skin x -345.0..-343.8)
 REAR_RIB_TO = -329.0                  # the middle rib reaches x -329.8 (probe), notched to here
-REAR_NOTCH = (-32.5, 32.5)            # z of the notch about CAM_Z: the back plate's height (418..482) and 0.5 more
 
 
 def end_origin(end=1):
@@ -313,34 +259,181 @@ def end_camera(end=1):
     return place_cam(depth_body(), end_origin(end), end_yaw(end), END_TILT)
 
 
+def pod_poses():
+    """name -> (camera face centre, yaw, tilt) for the four pods."""
+    return {"front": (end_origin(1), 0.0, END_TILT), "left": (corner_origin(1), CORNER_YAW, CORNER_TILT),
+            "right": (corner_origin(-1), -CORNER_YAW, CORNER_TILT), "rear": (end_origin(-1), 180.0, END_TILT)}
+
+
+def cam_vec(v, yaw, tilt):
+    """A vector in a camera's frame, in the world (as place_cam turns shapes)."""
+    return Vector(*v).rotate(Axis.Y, tilt).rotate(Axis.Z, yaw)
+
+
+def outline_sdf(x, y):
+    """Signed distance in plan from the body outline (690 x 490, corner R110), + outside: the skin's outer face."""
+    qx, qy = abs(x) - (BL / 2 - BR), abs(y) - (BW / 2 - BR)
+    return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - BR
+
+
+def outline_normal(x, y):
+    """Outward normal of the body outline nearest (x, y): radial on the corner arcs, square on the flat walls."""
+    qx, qy = abs(x) - (BL / 2 - BR), abs(y) - (BW / 2 - BR)
+    if qx > 0 and qy > 0:
+        r = math.hypot(qx, qy)
+        return Vector(math.copysign(qx / r, x), math.copysign(qy / r, y), 0)
+    return Vector(math.copysign(1, x), 0, 0) if qx > qy else Vector(0, math.copysign(1, y), 0)
+
+
+def to_skin(p, d):
+    """Where the line p + t d (d pointing out of the hood) crosses the skin's outer face."""
+    lo, hi = -100.0, 100.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        q = p + d * mid
+        lo, hi = (lo, mid) if outline_sdf(q.X, q.Y) > 0 else (mid, hi)
+    return p + d * ((lo + hi) / 2)
+
+
+def _pod_extent():
+    """Camera-frame y range and half height of a housing's outside."""
+    y0, y1 = _pocket_span()
+    return y0 - WALL, y1 + WALL, DEPTH[1] / 2 + WALL
+
+
+def _flange_region(o, yaw, tilt):
+    """The prism, along the camera's axis, that a pod's flange (outside the skin) and pad (inside it) fill."""
+    y0, y1, hh = _pod_extent()
+    return place_cam(box(-70, 40, y0 - POD_END, y1 + POD_END, -hh - POD_RIM, hh + POD_RIM), o, yaw, tilt)
+
+
+def _skin_patch(r_in, r_out, o, yaw, tilt):
+    """The band round the body outline from r_in to r_out (radius at the corners) inside a pod's flange region."""
+    reg = _flange_region(o, yaw, tilt)
+    bb = reg.bounding_box()
+    return body_band(r_in, r_out, bb.min.Z - 1, bb.max.Z + 1) & reg
+
+
+def pod_bolts(o, yaw, tilt):
+    """4x M3 through a pod's flange, the skin and the pad (or the rear back plate): (point on the skin's outer face,
+    outward normal). Above and below the housing, POD_BOLT_IN from its ends, each square to the skin where it passes."""
+    y0, y1, hh = _pod_extent()
+    ax = cam_vec((1, 0, 0), yaw, tilt)
+    out = []
+    for y in (y0 + POD_BOLT_IN, y1 - POD_BOLT_IN):
+        for z in (-hh - POD_BOLT_Z, hh + POD_BOLT_Z):
+            p = to_skin(o + cam_vec((0, y, z), yaw, tilt), ax)
+            out.append((p, outline_normal(p.X, p.Y)))
+    return out
+
+
+def pod(o, yaw, tilt):
+    """One printed part per camera: the housing, and a 3 mm flange on the outside of the skin round it."""
+    flange = _skin_patch(BR, BR + WALL, o, yaw, tilt) - place_cam(_pocket_local(), o, yaw, tilt)
+    s = flange + place_cam(_housing_local(), o, yaw, tilt)
+    s -= place_cam(depth_view_local(), o, yaw, tilt)
+    lim = BUMPER_X - 1 - FRONT_X                # keep it 1 mm behind the bumper line (and as far out at the side)
+    s &= box(-BL, FRONT_X + lim, -BW / 2 - lim, BW / 2 + lim, 0, 1000)
+    # nothing in front of the visor's front edge (the 8 deg tilt brings a corner of the flange 1.2 mm past it), so
+    # the pod prints face down, on the visor (make_files_v6.py)
+    s &= place_cam(box(-200, VISOR, -200, 200, -200, 200), o, yaw, tilt)
+    for p, n in pod_bolts(o, yaw, tilt):
+        s -= Solid.make_cylinder(POD_BOLT_D / 2, 10, plane=Plane(origin=p - n * 2, z_dir=n))
+    return s
+
+
+def pod_pad(o, yaw, tilt):
+    """PAD mm inside the skin under a pod's flange. It overlaps the skin by 0.6 mm, so the union is one solid."""
+    return _skin_patch(BR - SKIN - PAD, BR - SKIN + 0.6, o, yaw, tilt)
+
+
+def pod_cut(o, yaw, tilt):
+    """What comes out of the hood for a pod: room for the housing (1 mm clear all round), the camera's view, and the
+    four M3 holes."""
+    cut = place_cam(_housing_box(1.0), o, yaw, tilt) + place_cam(depth_view_local(), o, yaw, tilt)
+    for p, n in pod_bolts(o, yaw, tilt):
+        cut += Solid.make_cylinder(POD_BOLT_D / 2, 12, plane=Plane(origin=p - n * 8, z_dir=n))
+    return cut
+
+
+def pod_pose_of(part):
+    """The pose of the pod a part name belongs to (end_pod_front, corner_pod_left, ...), or None."""
+    for key, pre in (("front", "end_pod_front"), ("rear", "end_pod_rear"), ("left", "corner_pod_left"),
+                     ("right", "corner_pod_right")):
+        if part.startswith(pre):
+            return pod_poses()[key]
+    return None
+
+
+def corner_pod(side=1):
+    return pod(*pod_poses()["left" if side > 0 else "right"])
+
+
 def end_pod(end=1):
-    """One printed part at each end of the hood: the v4 stereo bar's flange (3 mm, on the outside of the skin, the
-    same 4x M4 bolts) and the corner pods' camera housing through it. At the front it bolts into the existing
-    opening with the existing back plate (hood_stereo_back_plate); at the rear into the same opening cut in the rear
-    wall, with a second back plate (hood_rear_back_plate)."""
-    hw, zb, zt = S_FLANGE
-    o, yaw = end_origin(end), end_yaw(end)
-    x0, x1 = sorted((end * FRONT_X, end * (FRONT_X + WALL)))
-    flange = box(x0, x1, -hw, hw, CAM_Z + zb, CAM_Z + zt)
-    flange -= place_cam(_pocket_local(), o, yaw, END_TILT)
-    pod = flange + place_cam(_housing_local(), o, yaw, END_TILT)
-    pod -= place_cam(depth_view_local(), o, yaw, END_TILT)
-    for y, z in S_BOLTS:
-        pod -= cyl_x(x0 - 1, x1 + 1, y, CAM_Z + z, 2.2)
-    return pod
+    return pod(*pod_poses()["front" if end > 0 else "rear"])
+
+
+def usb_plug(name):
+    """The right-angle USB-C plug in a pod (name: front, left, right, rear), in the world."""
+    return place_cam(depth_plug(), *pod_poses()[name])
+
+
+def _wedge(side, a0, a1, z0, z1):
+    """The part of a front corner between angles a0 and a1 (deg, from straight ahead round to the side)."""
+    pts = [Vector(CX, side * CY, z0)] + [Vector(CX + 400 * math.cos(math.radians(a)),
+                                                side * (CY + 400 * math.sin(math.radians(a))), z0) for a in (a0, a1)]
+    return extrude(Face(Wire.make_polygon(pts, close=True)), amount=z1 - z0, dir=(0, 0, 1))
+
+
+def hood_front_fill(side=1):
+    """The v5.1 openings that hood_FL / hood_FR no longer use, filled in the reprint (hood_FL probe):
+    - the webcam opening in the corner (23..67 deg round it, z 422..478), its 2.8 mm pad (r 106..110, 20..70 deg,
+      z 418..487) and three small holes beside it (at 18, 45 and 72 deg);
+    - this half of the v4 stereo bar's opening in the hood front (y 0..97.5, z 424..476.5) and its two M4 holes
+      (y 101, z 435 and 465), in a 4 mm frame."""
+    fill = body_band(BR - SKIN, BR, 416, 490) & _wedge(side, 12, 78, 416, 490)
+    fill += body_band(BR - SKIN - 2.8, BR, 418, 487) & _wedge(side, 20, 70, 418, 487)
+    y0, y1 = sorted((0.0, side * 99.5))
+    fill += box(FRONT_X - SKIN, FRONT_X, y0, y1, 421, 479.5)
+    for dz in (-15.0, 15.0):
+        fill += cyl_x(FRONT_X - 4.2, FRONT_X, side * 101.0, CAM_Z + dz, 2.6)
+    return fill
+
+
+def _half(side):
+    y0, y1 = (0, BW) if side > 0 else (-BW, 0)
+    return box(-BL, BL, y0, y1, 0, 1000)
+
+
+def hood_front_add(side=1):
+    """What goes onto hood_FL / hood_FR before the cuts: the old openings filled, the corner pod's pad and this half of
+    the front pod's pad."""
+    poses = pod_poses()
+    return hood_front_fill(side) + pod_pad(*poses["left" if side > 0 else "right"]) + \
+        (pod_pad(*poses["front"]) & _half(side))
+
+
+def hood_front_cut(side=1):
+    """What comes out of hood_FL / hood_FR: the corner pod's opening and holes, and the front pod's."""
+    poses = pod_poses()
+    return pod_cut(*poses["left" if side > 0 else "right"]) + pod_cut(*poses["front"])
+
+
+def rear_back_plate():
+    """hood_rear_back_plate: a 3 mm printed frame inside the rear wall, the flange's outline (the wall is the bare
+    1.2 mm skin, and the rear sections can be cut from v5.1 prints, so the pad is a separate part). It takes the four
+    M3 nuts, is the template for cutting the opening, and spans the seam, so its bolts tie hood_RL and hood_RR together
+    where their rib is notched."""
+    o, yaw, tilt = pod_poses()["rear"]
+    return _skin_patch(BR - SKIN - PAD, BR - SKIN, o, yaw, tilt) - pod_cut(o, yaw, tilt)
 
 
 def hood_rear_cut():
-    """What comes out of hood_RL / hood_RR: the v4 stereo opening and its 4x M4 holes, mirrored to the rear wall,
-    and a notch in the rib that joins the two halves down the middle (y 0..+-3, 13 mm deep) where the camera and the
-    back plate sit. The back plate's four bolts then tie the halves together there."""
-    hw, zb, zt = S_OPEN
-    x0, x1 = -FRONT_X - 2, REAR_SKIN_IN + 1
-    cut = box(x0, x1, -hw, hw, CAM_Z + zb, CAM_Z + zt)
-    for y, z in S_BOLTS:
-        cut += cyl_x(x0, x1, y, CAM_Z + z, 2.2)
-    cut += box(REAR_SKIN_IN, REAR_RIB_TO, -3.5, 3.5, CAM_Z + REAR_NOTCH[0], CAM_Z + REAR_NOTCH[1])
-    return cut
+    """What comes out of hood_RL / hood_RR: the rear pod's opening and holes, and a notch in the rib that joins the two
+    halves down the middle (y 0..+-3, 15 mm deep) as tall as the back plate."""
+    o, yaw, tilt = pod_poses()["rear"]
+    bb = rear_back_plate().bounding_box()
+    return pod_cut(o, yaw, tilt) + box(REAR_SKIN_IN, REAR_RIB_TO, -3.5, 3.5, bb.min.Z - 0.5, bb.max.Z + 0.5)
 
 
 # ---------------------------------------------------------------- Jetson Orin Nano developer kit
@@ -690,7 +783,9 @@ def micro_switch(bb):
 
 if __name__ == "__main__":
     for nm, s in (("end_pod_front", end_pod(1)), ("end_pod_rear", end_pod(-1)), ("corner_pod_left", corner_pod(1)),
-                  ("hood cut L", hood_corner_cut(1)), ("hood rear cut", hood_rear_cut()),
+                  ("corner_pod_right", corner_pod(-1)), ("hood front add L", hood_front_add(1)),
+                  ("hood front cut L", hood_front_cut(1)), ("hood rear cut", hood_rear_cut()),
+                  ("rear back plate", rear_back_plate()), ("usb plug left", usb_plug("left")),
                   ("depth_cam_front", end_camera(1)), ("depth_cam_rear", end_camera(-1)),
                   ("jetson", jetson_orin_nano()), ("gobilda_5203_left", gobilda_5203(1)),
                   ("gobilda_5203_right", gobilda_5203(-1)), ("motor_mount_left", motor_mount(1)),
@@ -699,4 +794,6 @@ if __name__ == "__main__":
         bb = s.bounding_box()
         print(f"{nm:20s} vol {s.volume / 1000:7.1f} cm3  x {bb.min.X:7.1f}..{bb.max.X:7.1f}  y {bb.min.Y:7.1f}..{bb.max.Y:7.1f}"
               f"  z {bb.min.Z:6.1f}..{bb.max.Z:6.1f}  solids {len(s.solids())}")
-    print("housing z", corner_pod_bounds(1), "face", corner_origin(1))
+    for nm, (o, yaw, tilt) in pod_poses().items():
+        print(nm, [(round(p.X, 1), round(p.Y, 1), round(p.Z, 1), round(n.X, 2), round(n.Y, 2))
+                   for p, n in pod_bolts(o, yaw, tilt)])

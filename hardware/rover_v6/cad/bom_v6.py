@@ -17,6 +17,8 @@ SOURCES = ("have", "buy", "print", "rover")
 RULES = [
     (r"jetson_orin_nano$", "jetson", "Jetson Orin Nano developer kit", "have", ""),
     (r"depth_cam_", "d435i", "Intel RealSense D435i", "have", "front, both front corners, rear"),
+    (r"usb_c_plug_", "usb_cable", "USB 3 cable, right-angle USB-C to USB-A, 2 m", "buy",
+     "about $8 each. The camera end must be a 90 deg plug with the cable going back; drawn as its head"),
     (r"gobilda_5203_", "motor", "goBILDA 5203-2402-0100 motor, 60 rpm", "have", "one per rear wheel"),
     (r"roboclaw_2x15a$", "roboclaw", "RoboClaw 2x15A motor controller", "buy",
      "$99.95, on backorder at Pololu: order it first"),
@@ -72,7 +74,7 @@ LABELS = {  # labels for the rows of parts kept from v5.1; anything else is name
     "bumper_block": "Bumper block", "charge_socket_plate": "Charge socket plate", "fan_plate": "Fan plate",
     "fender": "Rear fender", "floor": "Floor panel", "hinge_tub": "Lid hinge, tub half", "hood": "Hood middle section",
     "hood_estop_backer": "E-stop backer", "hood_hinge": "Lid hinge, hood half",
-    "hood_stereo_back_plate": "Front pod back plate", "inlet_flap": "Inlet flap", "inlet_rain_hood": "Inlet rain hood",
+    "inlet_flap": "Inlet flap", "inlet_rain_hood": "Inlet rain hood",
     "keeper": "Latch keeper", "latch_body": "Latch", "tote_guide": "Tote guide", "tub": "Tub wall section",
     "tub_exhaust_grille": "Exhaust grille", "tub_intake_grille": "Intake grille",
 }
@@ -80,7 +82,6 @@ LABELS = {  # labels for the rows of parts kept from v5.1; anything else is name
 # Bought in section 1b but not drawn in the model. (qty, label, note)
 NOT_MODELLED = [
     (1, "SSD for the Jetson", "M.2 2280 NVMe, 256 GB or more, about $40, unless yours already has one"),
-    (4, "USB 3 cable, USB-C to A, 2 m", "right-angle plug at the camera end; about $8 each"),
     (2, "goBILDA encoder breakout cable 3801-0919-0300", "$3.99 each; JST XH to jumper sockets"),
     (4, "3.5 mm bullet connector", "to the 5203's power leads; about $8 a pack"),
     (1, "6.8 Ω 50 W brake resistor", "for the VClamp; Ohmite HS50-6R8-J or TE THS506R8J, about $7"),

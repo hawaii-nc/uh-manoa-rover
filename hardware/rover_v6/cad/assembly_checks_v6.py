@@ -82,65 +82,74 @@ def main():
     lid = {n: s for n, s in p.items() if n in A.LID}
     res = {}
 
-    # --- corner pods: what each M3 clamps, and room for a nut driver inside
+    # --- pod bolts (all four pods): what each M3 clamps, a hex key from outside, a nut driver inside
+    pods = {"front": "end_pod_front", "left": "corner_pod_left", "right": "corner_pod_right", "rear": "end_pod_rear"}
     bolts = []
-    for side, pod, hood in ((1, "corner_pod_left", "hood_FL"), (-1, "corner_pod_right", "hood_FR")):
-        for i, (pt, n) in enumerate(D.corner_bolts(side)):
-            outside = pt + n * 10 + Vector(0, 0, 3.2)        # beside the hole, under the washer
-            flange = material_along(outside, -n, 30, p[pod])
-            skin = material_along(outside, -n, 30, p[hood])
-            inner = pt - n * (skin + 0.2)
-            blocked = hits(rod(inner, -n, 20, NUT_DRIVER_R), lid, skip=(pod,))
-            bolts.append({"pod": pod, "bolt": i, "flange_mm": flange, "hood_mm": skin,
-                          "screw_mm": round(flange + skin + 2.4 + 0.5 + 3, 1), "nut_driver_blocked_by": blocked})
-    res["corner_pod_bolts"] = bolts
+    for nm, (o, yaw, tilt) in D.pod_poses().items():
+        pod = pods[nm]
+        for i, (pt, n) in enumerate(D.pod_bolts(o, yaw, tilt)):
+            beside = pt + n * 10 + cam_dir(yaw, tilt, (0, 0, 3.2))      # beside the hole, under the washer
+            stack = {}
+            for k, s in lid.items():
+                if k.startswith(("depth_cam_", "usb_c_plug_")):
+                    continue
+                mm = material_along(beside, -n, 30, s)
+                if mm > 0.2:
+                    stack[k] = mm
+            flange = stack.get(pod, 0.0)
+            inside = round(sum(v for k, v in stack.items() if k != pod), 1)
+            inner = pt - n * (inside + 0.2)
+            head = pt + n * (flange + 3.0)                              # a socket head is 3 mm tall
+            bolts.append({"pod": pod, "bolt": i, "at": [round(pt.X, 1), round(pt.Y, 1), round(pt.Z, 1)],
+                          "stack_mm": stack, "flange_mm": flange, "inside_mm": inside,
+                          "screw_mm": round(flange + inside + 0.5 + 2.4 + 1.5, 1),
+                          "hex_key_blocked_by": hits(rod(head, n, 40, KEY_R), p),
+                          "nut_driver_blocked_by": hits(rod(inner, -n, 20, NUT_DRIVER_R), lid)})
+    res["pod_bolts"] = bolts
 
-    # --- depth cameras: slide in from behind, and the 1/4-20 from below
+    # --- depth cameras: slide in from behind, the 1/4-20 from below, and the right-angle USB-C plug
     cams = []
     tote = p["tote_544x376x226 (buy, placeholder)"]
     for nm, o, yaw, tilt in A.camera_poses():
-        pod = {"depth_cam_front": "end_pod_front", "depth_cam_rear": "end_pod_rear",
-               "depth_cam_left": "corner_pod_left", "depth_cam_right": "corner_pod_right"}[nm]
+        key_ = nm.replace("depth_cam_", "")
+        pod, plug_part = pods[key_], f"usb_c_plug_{key_}"
         back = cam_dir(yaw, tilt, (-1, 0, 0))
         free = None
         for mm in range(5, 125, 5):
-            h = hits(p[nm].translate(back * mm), lid, skip=(nm,))
+            h = hits(p[nm].translate(back * mm), lid, skip=(nm, plug_part))
             if h:
                 free = {"blocked_after_mm": mm, "by": h}
                 break
         L, H, Dd = D.DEPTH
         hole = o + cam_dir(yaw, tilt, (-D.DEPTH_TRIPOD, 0, -H / 2 - D.WALL - 0.5))
         down = cam_dir(yaw, tilt, (0, 0, -1))
-        key = hits(rod(hole, down, 80, KEY_R), lid, skip=(nm,))
-        plug = D.place_cam(D.depth_plug(), o, yaw, tilt)
+        key = hits(rod(hole, down, 80, KEY_R), lid, skip=(nm, plug_part))
+        plug = p[plug_part]
         cams.append({"camera": nm, "slides_out_backward": free or "free for 120 mm",
                      "tripod_screw_tool_blocked_by": key,
-                     "right_angle_usb_c_plug_blocked_by": hits(plug, p, skip=(nm,)),
+                     "right_angle_usb_c_plug_blocked_by": hits(plug, p, skip=(nm, plug_part)),
+                     "usb_c_plug_gap_to_pod_mm": min_gap(plug, p[pod]),
+                     "usb_c_plug_gap_to_tote_mm": min_gap(plug, tote),
                      "gap_to_tote_mm": min_gap(p[nm], tote), "pod_gap_to_tote_mm": min_gap(p[pod], tote)})
     res["depth_cameras"] = cams
+    res["usb_c_plug"] = {"room_past_camera_end_mm": D.PLUG, "head_checked_mm": list(D.PLUG_HEAD[:2]),
+                         "note": "a right-angle plug, cable going back toward the camera's rear; the head is "
+                                 "checked as a 15 mm x 15 mm block standing out of the port (the makers' heads are "
+                                 "7 to 15 mm). A straight plug (35 mm) does not fit"}
 
-    # --- front and rear pods: push in from outside; M4 grip and nut room behind the back plates
+    # --- the pods push in from outside the hood (the camera already in place)
     ends = {}
-    for end, pod, plate in ((1, "end_pod_front", "hood_stereo_back_plate"), (-1, "end_pod_rear", "hood_rear_back_plate")):
+    for nm, pod in pods.items():
+        o, yaw, tilt = D.pod_poses()[nm]
+        out = cam_dir(yaw, tilt, (1, 0, 0))
         push = None
         for mm in range(40, 0, -5):
-            h = hits(p[pod].translate((end * mm, 0, 0)), lid, skip=(pod, "depth_cam_front" if end > 0 else
-                                                                         "depth_cam_rear"))
+            h = hits(p[pod].translate(out * mm), lid, skip=(pod, f"depth_cam_{nm}", f"usb_c_plug_{nm}"))
             if h:
                 push = {"pushed_in_to_mm": mm, "blocked_by": h}
                 break
-        m4 = []
-        for y, z in D.S_BOLTS:
-            start = Vector(end * (D.FRONT_X + 10), y, D.CAM_Z + z + 3.6)    # beside the hole, under the washer
-            hood = ("hood_FL" if y > 0 else "hood_FR") if end > 0 else ("hood_RL" if y > 0 else "hood_RR")
-            stack = {n: material_along(start, Vector(-end, 0, 0), 40, p[n]) for n in (pod, hood, plate)}
-            pb = p[plate].bounding_box()
-            inner = Vector(pb.min.X - 0.2 if end > 0 else pb.max.X + 0.2, y, D.CAM_Z + z)
-            m4.append({"at_yz": [y, z], "stack_mm": stack, "screw_mm": round(sum(stack.values()) + 2.4 + 0.8 + 3, 1),
-                       "nut_driver_blocked_by": hits(rod(inner, Vector(-end, 0, 0), 20, NUT_DRIVER_R), lid,
-                                                     skip=(plate,))})
-        ends[pod] = {"push_in": push or "free", "m4_bolts": m4}
-    res["end_pods"] = ends
+        ends[pod] = {"push_in": push or "free"}
+    res["pods_push_in"] = ends
 
     # --- 5203 drive (left; the right mirrors): the 5 M3 into the motor mount from the arm's outboard face, the
     # hubs' clamp screws from below with the wheel on
@@ -182,7 +191,7 @@ def main():
     hx, hz = A.LID_HINGE
     jet = Vector((jb.min.X + jb.max.X) / 2, jb.max.Y, jb.min.Z + 10)
     runs = {}
-    plug = (-D.DEPTH[2], -D.DEPTH[0] / 2 - 8, 0)          # the USB-C plug's cable, at the camera's right end
+    plug = D.plug_cable_start()                           # where the cable leaves the right-angle plug
     for name, o, yaw, tilt in A.camera_poses():
         start = o + cam_dir(yaw, tilt, plug)
         top = 500.0                                       # under the hood roof, over the tote

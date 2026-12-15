@@ -4,7 +4,7 @@ v6.1 keeps the v5.1 frame, body, steering, 48 V battery, bay grid and tote. Thre
 
 - **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It does perception and navigation.
 - **Cameras:** four Intel RealSense D435i replace the four webcams, their pods and the USB hub:
-  - one in the middle of the hood front, in the old stereo-bar opening;
+  - one in the middle of the hood front;
   - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
 - **Rear drive:** two goBILDA 5203 Yellow Jacket gear motors (5203-2402-0100: 12 V, 60 rpm) replace the RobStride RS00s. A RoboClaw 2x15A runs them from the Jetson's serial port, and a Mean Well DDR-120C-12 makes their 12 V from the switched 48 V.
@@ -27,8 +27,8 @@ The bought parts in the model are drawn from their makers' published sizes, not 
 | Top speed | – | **0.47 m/s** on the flat, 0.44 m/s up the steepest slope the site allows (8.3 %). The site plans with 1.2 m/s (section 5) |
 | Compute power | 5 V regulator (D42V55F5) into the Pi's GPIO pins | 12 V regulator (D42V55F12, same footprint and place) into the Jetson's DC jack |
 | E-stop and bumper inputs | Pi GPIO with pull-ups in software | Jetson header pins 11, 13, 15 with 10 kΩ pull-ups on the wires (the Jetson has no software pull-ups) |
-| Printed parts new or changed | – | 18 parts (section 1c). About 2.35 kg of PETG with support, 168 h of printing. 128 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
-| Size | 756 x 714 x 570 mm | the same. The corner pods stand 23 mm (left) and 17 mm (right) out of the hood at the front and 3 mm at the side; the front and rear pods 8 mm. All stay behind the bumper line and inside the wheel track |
+| Printed parts new or changed | – | 18 parts (section 1c). About 2.12 kg of PETG with support, 154 h of printing. 125 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
+| Size | 756 x 714 x 570 mm | the same. The corner pods stand 18 mm (left) and 24 mm (right) out of the side walls and stay behind the hood front; the front and rear pods stand 8 mm out. All stay behind the bumper line and inside the wheel track |
 
 ---
 
@@ -44,18 +44,17 @@ From a v5.1 rover:
 |---|---|
 | Raspberry Pi 5 and its two slot strips | the Jetson replaces it |
 | 4 webcams: the front stereo pair and the two corner cameras | replaced by the four D435i |
-| Stereo pod and its back cap, both corner pods and their caps | replaced by the front pod and the two new corner pods |
+| Stereo pod, its back cap and its back plate inside the hood front; both corner pods and their caps | replaced by the four camera pods. The front pod has its own four M3 and a pad in the reprinted hood front |
 | USB hub and its bracket | the Jetson has four USB 3 ports, one per camera |
 | Pololu D42V55F5 (5 V) | replaced by the D42V55F12 (12 V) in the same place |
 | The two RS00 motors, their skids, the hex adapters on their outputs and the inner shaft collars | replaced by the 5203s, their printed mounts and the two goBILDA hubs on each side |
 | The CANable, the CAN cable and its 120 Ω terminator | the RoboClaw talks to the Jetson over its serial port |
-| The two hood front sections (`hood_FL`, `hood_FR`) | reprinted with the new corner openings and a 3 mm pad inside each corner for the pod's nuts |
+| The two hood front sections (`hood_FL`, `hood_FR`) | reprinted: the old webcam and stereo-bar openings filled, the new corner and front camera openings cut, and a 3 mm pad inside under each pod for its nuts |
 | The two hood rear sections (`hood_RL`, `hood_RR`) | cut (or reprinted) for the rear camera's opening |
 
-From a v6.0 rover (T265 + RS00) take out the T265 and its pod, the CANable and the CAN wiring, and the RS00 drive as above. The corner pods, the hood front sections, the Jetson and its strips stay.
+From a v6.0 rover (T265 + RS00) take out the T265 and its pod, the CANable and the CAN wiring, and the RS00 drive as above. The Jetson and its strips stay. The corner pods and the hood front sections are replaced by this version's: the pods are smaller now.
 
 **Keep:**
-- The stereo back plate inside the hood front: the front pod bolts through it.
 - Both 1/2 in hex wheel shafts, the drive arms, bearings and hex spacers. Each shaft is **shortened by 15 mm** at its inner end (section 2, step 7).
 - The 3 A 58 V fuse: it now feeds the Jetson's regulator.
 - Everything else, including the E-stop, BNO085, PCA9685, 74AHCT125, the motor floor glands and the bay fan.
@@ -75,13 +74,11 @@ You have the Jetson Orin Nano developer kit, the four D435i and the two 5203-240
 | 1 | Voltage clamp + brake resistor | clamps the 12 V bus when the motors brake | [Basicmicro VClamp](https://www.pololu.com/product/3597) + a 6.8 Ω 50 W resistor in an aluminium housing (Ohmite HS50-6R8-J or TE THS506R8J) | $19.95 + ~$7 |
 | 1 | 48 V → 12 V converter for the motors | 33.6–67.2 V in, 12 V, ≥ 9 A | [Mean Well DDR-120C-12](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF), 12 V 10 A, DIN rail | ~$69 (US distributors) |
 | 1 | 5 A 58 V MINI blade fuse + inline holder | converter input, from W2 | Littelfuse 0997 series, as the other fuses | – |
-| 4 | USB 3 cable, USB-C to A, 2 m | **right-angle plug at the camera end, cable leaving toward the back of the camera.** The pods leave 14 mm beside the port (the model's plug head stands 12 mm out), so a straight plug (35 mm) doesn't fit. Routed over the hinge the runs are 1.0 m (rear) to 1.9 m (right corner), so the cameras' own 1 m cables are too short | – | ~$8 each |
+| 4 | USB 3 cable, USB-C to A, 2 m | **a 90° (right-angle) plug at the camera end, the cable leaving toward the back of the camera.** Each pod leaves 18 mm past the camera's end for the plug's head; heads are 7 to 15 mm. A straight plug is about 35 mm, so it doesn't fit (section 5). The bend must cross the plug's flat face (sellers call it "up/down angle" for a port lying flat); the D435i's port stands on its edge, so the cable then leaves forward or back: turn the plug over for back. USB 3 (5 Gbit/s or more): many right-angle cables are USB 2.0 only. Routed over the hinge the runs are 1.1 m (rear) to 1.8 m (right corner), so the cameras' own 1 m cables are too short | – | ~$8 each |
 | 2 | Encoder breakout cable | the 5203's encoder plug is a 4-pin JST XH; the RoboClaw's encoder inputs are 0.1 in header pins. The motor's own 470 mm lead plus this 300 mm cable reaches the RoboClaw | [goBILDA 3801-0919-0300](https://www.gobilda.com/encoder-breakout-cable-4-pos-jst-xh-mh-fc-to-4-x-1-pos-tjc8-mh-fc-300mm-length/) (JST XH to 4 female jumper sockets) | $3.99 each |
 | 4 | 3.5 mm bullet connector, to mate the motor leads | the 5203's power leads end in 3.5 mm bullets and the RoboClaw has screw terminals: crimp or solder these to short 16 AWG leads | – | ~$8 a pack |
 | 4 | 1/4-20 x 5/16 in screw (about 8 mm) | 3 mm pod floor + 5 mm into the camera. Never longer than the camera's thread is deep | – | – |
-| 12 | M3 x 12 + 2 washers + nut | corner pods to the hood, 6 per pod, nuts inside. They clamp the 3 mm flange and 4.2 mm of hood (skin + pad) | – | – |
-| 4 | M4 x 20 + washer + nyloc | front pod through the hood front and the back plate (the stereo pod's old holes). The stack is 11 mm | – | – |
-| 4 | M4 x 16 + washer + nyloc | rear pod through the rear wall and its back plate. The stack is 8.2 mm: the rear wall is 1.2 mm, the front 4 mm | – | – |
+| 16 | M3 x 12 socket head + 2 washers + nut | the four camera pods to the hood, 4 per pod, above and below the camera, nuts inside. Each clamps the 3 mm flange and 4.2 mm of hood: the 1.2 mm skin and a 3 mm pad (front and corners) or the printed back plate (rear) | – | – |
 | 8 | M4 x 10 socket head | 5203 face to the motor mount, 4 per motor (heads sunk in the mount) | – | – |
 | 8 | M4 x 16 socket head | Sonic Hub to Hyper Hub, 4 per side (8 mm into the Hyper Hub's thread) | – | – |
 | 10 | M3 x 18 + nut | motor mount to the drive arm's motor plate, 5 per side, in the holes the RS00 used | – | – |
@@ -104,23 +101,23 @@ Filament and time are from PrusaSlicer (`cad/slice_v6.py`, results in `print/sli
 
 | File | Qty | Size (mm) | Filament (of it support) | Time | Settings and notes |
 |---|---|---|---|---|---|
-| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 144 x 94 x 133 / 148 x 94 x 145 | 112 g (20 g) / 116 g (21 g) | 7.4 h / 7.7 h | PETG or ASA, 4 walls. Lies on the outer face of the flange's side strip, the housing standing up; tree supports under the housing. **Not mirror images:** the room for the USB plug is at the camera's USB end, toward the front on the left pod and toward the back on the right |
-| `end_pod_front` / `end_pod_rear` | 1 + 1 | 41 x 210 x 60 | 90 g (21 g) each | 6.4 h each | PETG or ASA, 4 walls. The same shape turned 180°: print two of either file. Prints as it sits on the rover, supports under the housing |
-| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 459 g (95 g) / 475 g (110 g) | 33 h / 34 h | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). Each has a 3 mm pad inside the skin round the corner opening, for the pod's nuts |
-| `hood_RL` / `hood_RR` | 1 + 1 | 230 x 245 x 201 | 410 g (90 g) / 412 g (94 g) | 30 h each | **Or cut your printed v5.1 sections** (below). Each has half the rear opening, two of the M4 holes and half the notch in the middle rib |
-| `hood_rear_back_plate` | 1 | 64 x 210 x 4 | 14 g | 0.8 h | Flat. The front back plate mirrored: it takes the rear pod's nuts and ties the two rear sections together across the rib notch |
+| `corner_pod_left` / `corner_pod_right` | 1 + 1 | 60 x 123 x 37 | 64 g (11 g) / 66 g (14 g) | 4.7 h / 4.9 h | PETG or ASA, 4 walls. Prints face down: the visor's front edge on the bed, the open back up, support under the flange. **Not mirror images:** the room for the USB plug is at the camera's USB end, toward the front on the left pod and toward the back on the right |
+| `end_pod_front` / `end_pod_rear` | 1 + 1 | 60 x 123 x 37 | 57 g (8 g) each | 3.8 h each | PETG or ASA, 4 walls. The same shape turned 180°: print two of either file. Face down, as the corner pods |
+| `hood_FL` / `hood_FR` | 1 + 1 | 230 x 245 x 201 | 436 g (93 g) / 448 g (100 g) | 32 h / 33 h | Same settings as the other hood sections. **Needs a 256 mm bed** (as the v4.5.1 body pieces already did). The old webcam and stereo-bar openings are filled; a 3 mm pad inside the skin under each pod's flange takes its nuts |
+| `hood_RL` / `hood_RR` | 1 + 1 | 230 x 245 x 201 | 403 g (79 g) / 407 g (84 g) | 30 h each | **Or cut your printed v5.1 sections** (below). Each has part of the rear opening, two of the M3 holes and half the notch in the middle rib |
+| `hood_rear_back_plate` | 1 | 61 x 123 x 3 | 11 g | 0.7 h | Flat. A 3 mm frame the shape of the rear pod's flange: it takes the pod's nuts, ties the two rear sections together across the rib notch, and is the template for cutting the opening |
 | `motor_mount_left` / `motor_mount_right` | 1 + 1 | 62 x 62 x 111 | 43 g (7 g) / 44 g (8 g) | 3 h each | PETG or ASA, **5 walls, 40 % infill**: it carries the motor's torque into the arm. Counterbored face down, the cradle standing up |
 | `ddr_tray` | 1 | 149 x 112 x 13 | 49 g | 2.6 h | Flat, no support |
 | `strip_jetson_a` / `_b` | 1 + 1 | 106 x 20 x 5 | 8 g each | 0.5 h each | PETG or PLA, flat. M3 nuts slide into the channel underneath |
 | `strip_roboclaw_a` / `_b`, `strip_vclamp_a` / `_b` | 4 | 20 x 73 x 5 / 20 x 68 x 5 | 6 / 5 g each | 0.4 h each | As the Jetson strips |
-| **One set** | | | **2.35 kg (0.49 kg)** | **168 h** | |
+| **One set** | | | **2.12 kg (0.41 kg)** | **154 h** | |
 
 **Already have v5.1 hood sections printed?**
 - `hood_RL` and `hood_RR` only lose material in v6.1, so cut the ones you have instead of reprinting them (60 h saved). Print `hood_rear_back_plate` first and use it as the template:
-  1. Hold it inside the rear wall, centred on the seam between the two sections, its bottom edge 67 mm above the bottom edge of the hood sections.
-  2. Mark its opening (195 x 52.5 mm) and its four holes on the wall. Drill the holes 4.4 mm and cut the opening.
-  3. The two sections join along a rib down the middle, inside the wall. Cut the rib away over the plate's height (65 mm) so the plate and the camera sit flat.
-- `hood_FL` and `hood_FR` gain a 3 mm pad inside the corner, so they can't be cut from v5.1 sections: the 1.2 mm skin alone is too thin to clamp (`REVIEW.md`, 1.2). Reprint them.
+  1. Hold it inside the rear wall with its bottom edge 68 mm above the bottom edge of the hood sections. It is not centred on the seam between the two sections: its longer end (70 mm from the seam) goes on `hood_RL`, the left side of the rover, the shorter one (53 mm) on `hood_RR`.
+  2. Mark its opening (117 x 33.5 mm) and its four holes on the wall. Drill the holes 3.4 mm and cut the opening.
+  3. The two sections join along a rib down the middle, inside the wall. Cut the rib away over the frame's height (62 mm) so the frame and the camera sit flat.
+- `hood_FL` and `hood_FR` change more: the old webcam and stereo-bar openings are filled and each has 3 mm pads inside, so they can't be cut from v5.1 sections (the 1.2 mm skin alone is too thin to clamp, `REVIEW.md` 1.2). Reprint them.
 
 The hood front sections have a closed 10 x 34 x 10 mm pocket behind the latch keeper in the model (it was in v5.1 too). The print files fill it.
 
@@ -137,11 +134,15 @@ Swap the two front sections of the hood for the reprinted `hood_FL` and `hood_FR
 ### Step 3. Corner pods and their cameras
 ![corner pod](images/v6_corner_pod.png)
 
+All four pods are the same design: the camera housing and a 3 mm flange just round it, held by 4x M3. The corner pods differ only in how they sit on the corner.
+
 1. **Fit the pod.**
    - From outside, push the pod's camera housing into the corner opening until the flange lies on the hood.
-   - Fit 6x M3 x 12 from outside, with washers and nuts inside: two on the front wall, two on the side wall, two on the corner.
+   - Fit 4x M3 x 12 from outside, two above the housing and two below: a washer under each head, a washer and a nut inside.
    - The nuts sit on the 3 mm pad inside the hood. Tighten them snug.
-2. **Plug the USB cable into the camera first.** The D435i's USB-C port is in the end away from its colour lens. The right-angle plug goes in the room at that end of the housing (toward the front on the left pod, toward the back on the right), with the cable leaving backward.
+2. **Plug the USB cable into the camera first.**
+   - The D435i's USB-C port is in the end away from its colour lens.
+   - The right-angle plug goes in the 18 mm room at that end of the housing (toward the front on the left pod, toward the back on the right), with the cable leaving backward, into the hood.
 3. **Fit the camera.**
    - Open the lid. Slide the camera into the housing from behind until its face rests on the front lips.
    - The end stops keep it from sliding sideways.
@@ -152,10 +153,10 @@ Swap the two front sections of the hood for the reprinted `hood_FL` and `hood_FR
 The camera looks 70° out from straight ahead, at the side, and 8° down. The visor in front of its face keeps rain off and stays clear of the lenses' view (checked, section 5).
 
 ### Step 4. Front pod
-The front pod is the corner pods' camera housing on the old stereo bar's flange.
-1. From outside, push the housing through the old stereo opening in the hood front until the flange lies on the skin.
-2. Fit 4x M4 x 20 through the flange, the hood front and the stereo back plate, with washers and nylocs inside. These are the stereo pod's old holes.
-3. Plug the right-angle USB cable into the camera, slide the camera in from behind and fit its 1/4-20 screw, as in step 3.
+The front pod is the same part as the rear one.
+1. From outside, push the housing through the opening in the middle of the hood front until the flange lies on the skin.
+2. Fit 4x M3 x 12 through the flange and the hood front, two above the housing and two below, with washers and nuts inside on the 3 mm pad. The pod spans the seam between the two front sections, so these bolts also tie them together.
+3. Plug the right-angle USB cable into the camera, slide the camera in from behind and fit its 1/4-20 screw, as in step 3. The USB end is on the right (seen from behind the rover).
 
 The camera looks straight ahead and 8° down. Its face is 6 mm behind the hood's outer face, as in the corners.
 
@@ -163,16 +164,16 @@ The camera looks straight ahead and 8° down. Its face is 6 mm behind the hood's
 ![rear pod](images/v6_rear_pod.png)
 
 The rear pod is the same part as the front one, turned round.
-1. Hold `hood_rear_back_plate` inside the rear wall over the new opening.
-2. From outside, push the pod's housing through the opening and the back plate until the flange lies on the wall.
-3. Fit 4x M4 x 16 through the flange, the wall and the back plate, with washers and nylocs inside. The back plate spans both rear sections, so these four bolts also tie them together where the rib is cut away.
+1. Hold `hood_rear_back_plate` inside the rear wall over the new opening. It is a 3 mm frame the shape of the flange: the rear wall is the bare 1.2 mm skin, and the frame gives the nuts the same 4.2 mm as the pads elsewhere.
+2. From outside, push the pod's housing through the opening and the frame until the flange lies on the wall.
+3. Fit 4x M3 x 12 through the flange, the wall and the frame, with washers and nuts inside. The frame spans both rear sections, so these four bolts also tie them together where the rib is cut away.
 4. Fit the camera as in step 3.
 
 ![rear pod from inside](images/v6_rear_pod_inside.png)
 
 ### Step 6. USB cables over the hinge
 All four cameras ride on the lid, so their cables cross the hinge.
-1. Run the four cables along the inside of the hood to the hinge.
+1. Each cable leaves its plug going back into the hood. Take it up to the hood roof first, then along the inside of the hood to the hinge.
 2. Leave a loop at the hinge, then take them down into the bay to the Jetson.
 3. Open the lid all the way (it was checked to 110°) and make sure no plug pulls.
 4. Tie the cables down on both sides of the loop.
@@ -341,23 +342,23 @@ What it assumes (`ASSUMED` in the script): the rover weighs 25 kg with a load, 5
 
 `cad/assemble_v6.py`, results in `checks.json`:
 
-- **No overlaps:** every v6 part, the four re-cut hood sections, both shortened shafts and the bought parts drawn to their real shape (5203s, hubs and screws, RoboClaw, VClamp, converter, glands, bumper switches) against every part of the rover: 124 pairs, 0 overlaps over 1 mm³. One overlap remains, and it is in v5.1's drawing, not on the rover: v5.1 draws the left shaft turned 15° from its two bearings' hex bores, so the hex corners cross the bores (72 mm³ each). On the rover the bearings' inner races turn to meet the shaft.
-- **Lid swing:** the lid opened from 5° to 110° in 5° steps with all four pods, their cameras and the rear back plate on it: 0 hits.
+- **No overlaps:** every v6 part, the four re-cut hood sections, both shortened shafts and the bought parts drawn to their real shape (5203s, hubs and screws, RoboClaw, VClamp, converter, glands, bumper switches, and a right-angle USB-C plug in each camera) against every part of the rover: 128 pairs, 0 overlaps over 1 mm³. One overlap remains, and it is in v5.1's drawing, not on the rover: v5.1 draws the left shaft turned 15° from its two bearings' hex bores, so the hex corners cross the bores (72 mm³ each). On the rover the bearings' inner races turn to meet the shaft.
+- **Lid swing:** the lid opened from 5° to 110° in 5° steps with all four pods, their cameras and plugs and the rear back plate on it: 0 hits.
 - **Wheel travel:** each motor, its mount, hubs and hub screws turned with the arm through the whole travel (−4 to +20 mm, as v5.1): 0 hits. The lowest point is 41 mm above the ground.
 - **Camera views:** rays cast from each lens over its field of view, against the whole rover: 0 % blocked for all four. Each sees the ground from 0.56 m out from the body.
 - **Coupling:** 8 mm of the REX shaft in the Sonic Hub, 19 mm of hex in the Hyper Hub, 0.5 mm between the two shafts' ends. The two motors are 65 mm apart in the middle.
-- **Size:** the corner pods stand 23.2 mm (left) and 16.7 mm (right) out from the hood at the front and 3 mm at the side; the front and rear pods 8 mm. The overall size is unchanged.
+- **Size:** the corner pods stand 17.7 mm (left) and 23.5 mm (right) out of the side walls and nothing at the front; the front and rear pods 8 mm. The overall size is unchanged.
 - **Print size:** every part fits a 220 mm bed except the four hood sections, which need 256 mm (230 x 245 x 201).
-- **Round trip:** the model rebuilt from the committed FreeCAD file gives the same 245 parts.
+- **Round trip:** the model rebuilt from the committed FreeCAD file gives the same 248 parts.
 
 Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.json`), with a 10 mm cylinder for a nut driver and an 8 mm one for a key:
 
-- **Cameras:** each of the four slides out backward 120 mm with nothing in the way, its 1/4-20 screw is reachable from below, and the right-angle USB-C plug fits in its room. The corner cameras are 22.6 mm from the tote, the front and rear ones 41 mm.
-- **Front and rear pods:** each pushes in from outside, and all four M4 nuts behind each back plate are reachable.
-- **Corner pod bolts:** all six nuts on each pod are reachable. Each bolt clamps the 3 mm flange and 4.2 mm of hood (1.2 mm skin + 3 mm pad).
+- **Cameras:** each of the four slides out backward 120 mm with nothing in the way, and its 1/4-20 screw is reachable from below. The corner cameras are 22.6 mm from the tote, the front and rear ones 41 mm.
+- **USB-C plugs:** a right-angle plug, drawn as a 15 x 15 mm head standing out of the port with its cable going back, fits in all four pods: 1 mm from the end stop under the camera at its tightest, 3 mm from the end wall. The cable leaves it 17.6 mm or more from the tote.
+- **Pods:** each of the four pushes in from outside. All 16 M3 clamp the 3 mm flange and 4.2 mm of hood (1.2 mm skin + 3 mm pad, or + the 3 mm back plate at the rear), so an M3 x 12 with a washer and a nut ends about 2 mm past the nut; every head is reachable with a key from outside and every nut with a nut driver inside.
 - **Drive:** the five M3 screws on each mount are reachable with a key from the arm's outer face; the hubs' clamp screws are reachable from below.
 - **Jetson:** its plugs have 45 mm of room, it lifts straight out once the tote is out, and it has 72 mm clear above it to the tote.
-- **USB cable runs:** front 1.75 m, left 1.65 m, right 1.80 m, rear 1.04 m, hinge loop included. Add 10 % for ties and bends: route the right corner's cable short, or give it a 3 m cable.
+- **USB cable runs:** front 1.72 m, left 1.63 m, right 1.77 m, rear 1.06 m, hinge loop included. Add 10 % for ties and bends: route the right corner's cable short, or give it a 3 m cable.
 
 ### What the cameras cover
 
@@ -400,6 +401,7 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **VClamp:** 1.885 x 1.455 x 0.62 in, an external brake resistor, clamp voltage set in Motion Studio ([Pololu #3597](https://www.pololu.com/product/3597)).
 - **Mean Well DDR-120C-12:** 33.6–67.2 V in, 12 V 10 A out (15 A for 3 s), output adjustable 9–14 V, over-voltage shutdown at 14.4–16.8 V that stays off until the input is cut, 32 x 125.2 x 102 mm, DIN rail ([Mean Well data sheet](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF)).
 - **RealSense D435i:** the D435's body (90 x 25 x 25 mm) with an IMU inside. The rounded ends, the lenses' places along the face, the depth origin 4.3 mm behind the face, the 1/4-20 thread 14.9 mm behind the face, 2x M3 on the back 45 mm apart and the USB-C port in the end away from the colour lens: measured from RealSense's own camera description for ROS ([`realsense2_description`](https://github.com/IntelRealSense/realsense-ros/tree/ros2-master/realsense2_description), Apache-2.0; its files are not copied here) and checked against Intel's D400 datasheet sizes. Depth field 87 x 58° (Intel). Nearest depth from Intel's tuning guide: MinZ = focal length (px) x 50 mm baseline / 126, about 0.18 m at 848 x 480.
+- **Right-angle USB-C plugs:** Lindy's 90° USB-C cables give their heads as 6.5 x 23.7 x 10.9 mm and 7 x 24 x 6.8 mm; Delock's 90° USB-C adapter 65914 (10 Gbit/s) is 26.3 x 14.15 x 14.78 mm (the makers' listings). The pods are checked with a 15 x 15 mm head standing out of the port, larger than all three. A straight USB-C plug is about 35 mm (RealSense's own plug model).
 - **Jetson Orin Nano developer kit:** 100 x 79 x 21 mm (NVIDIA). The module is a 69.6 x 45 mm SO-DIMM card under a heatsink and fan. DC jack 9–20 V (NVIDIA's carrier board specification, as quoted on NVIDIA's forum). The 40-pin header follows NVIDIA's pinout: I2C on pins 3/5 is bus 7, the UART on pins 8/10. The four USB-A ports share one hub ([NVIDIA's hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)).
 - **PG13.5 cable gland:** 21 mm panel hole, 6–12 mm cable, 27 mm above the panel, 9 mm thread (Hammond 1427NCG series data sheet).
 - **Bumper switch:** a subminiature hinge-roller lever switch, 19.8 x 10.2 x 6.4 mm body with 2x Ø2.35 holes 9.5 mm apart (Omron SS series data sheet; v5.1's block had the same size).

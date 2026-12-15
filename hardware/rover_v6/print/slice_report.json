@@ -5,19 +5,19 @@
  "parts": [
   {
    "part": "corner_pod_left",
-   "filament_g": 112.19,
-   "support_g": 19.6,
-   "part_g": 92.6,
-   "time": "7h 24m 22s",
-   "hours": 7.4
+   "filament_g": 63.52,
+   "support_g": 11.3,
+   "part_g": 52.2,
+   "time": "4h 39m 36s",
+   "hours": 4.7
   },
   {
    "part": "corner_pod_right",
-   "filament_g": 115.5,
-   "support_g": 21.4,
-   "part_g": 94.1,
-   "time": "7h 40m 52s",
-   "hours": 7.7
+   "filament_g": 65.5,
+   "support_g": 13.8,
+   "part_g": 51.7,
+   "time": "4h 54m 8s",
+   "hours": 4.9
   },
   {
    "part": "ddr_tray",
@@ -29,59 +29,59 @@
   },
   {
    "part": "end_pod_front",
-   "filament_g": 89.51,
-   "support_g": 21.1,
-   "part_g": 68.4,
-   "time": "6h 25m 34s",
-   "hours": 6.4
+   "filament_g": 57.44,
+   "support_g": 8.0,
+   "part_g": 49.4,
+   "time": "3h 49m 13s",
+   "hours": 3.8
   },
   {
    "part": "end_pod_rear",
-   "filament_g": 89.46,
-   "support_g": 21.0,
-   "part_g": 68.4,
-   "time": "6h 26m 54s",
-   "hours": 6.4
+   "filament_g": 57.39,
+   "support_g": 8.0,
+   "part_g": 49.4,
+   "time": "3h 49m 15s",
+   "hours": 3.8
   },
   {
    "part": "hood_FL",
-   "filament_g": 459.07,
-   "support_g": 95.4,
-   "part_g": 363.7,
-   "time": "1d 9h 15m 34s",
-   "hours": 33.3
+   "filament_g": 435.61,
+   "support_g": 92.6,
+   "part_g": 343.0,
+   "time": "1d 8h 6m 51s",
+   "hours": 32.1
   },
   {
    "part": "hood_FR",
-   "filament_g": 474.74,
-   "support_g": 109.7,
-   "part_g": 365.0,
-   "time": "1d 9h 56m 33s",
-   "hours": 33.9
+   "filament_g": 447.54,
+   "support_g": 100.3,
+   "part_g": 347.2,
+   "time": "1d 8h 39m 15s",
+   "hours": 32.7
   },
   {
    "part": "hood_RL",
-   "filament_g": 409.66,
-   "support_g": 89.9,
-   "part_g": 319.8,
-   "time": "1d 6h 20m 49s",
-   "hours": 30.3
+   "filament_g": 403.35,
+   "support_g": 79.2,
+   "part_g": 324.1,
+   "time": "1d 6h 0m 6s",
+   "hours": 30.0
   },
   {
    "part": "hood_RR",
-   "filament_g": 412.15,
-   "support_g": 94.2,
-   "part_g": 317.9,
-   "time": "1d 6h 9m 30s",
-   "hours": 30.2
+   "filament_g": 407.33,
+   "support_g": 84.2,
+   "part_g": 323.1,
+   "time": "1d 5h 54m 1s",
+   "hours": 29.9
   },
   {
    "part": "hood_rear_back_plate",
-   "filament_g": 13.67,
+   "filament_g": 11.1,
    "support_g": 0,
-   "part_g": 13.7,
-   "time": "50m 2s",
-   "hours": 0.8
+   "part_g": 11.1,
+   "time": "41m 18s",
+   "hours": 0.7
   },
   {
    "part": "motor_mount_left",
@@ -149,9 +149,9 @@
   }
  ],
  "total": {
-  "filament_g": 2350.0,
-  "support_g": 487.8,
-  "part_g": 1862.2,
-  "hours": 167.9
+  "filament_g": 2122.8,
+  "support_g": 412.9,
+  "part_g": 1709.8,
+  "hours": 154.1
  }
 }
