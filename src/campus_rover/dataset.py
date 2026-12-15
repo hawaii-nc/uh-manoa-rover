@@ -493,9 +493,29 @@ def frame_ids(root: Path, split: str) -> list[str]:
     return json.loads((Path(root) / "splits.json").read_text())[split]
 
 
+def labelled_frames(root: Path, split: str) -> list[tuple[str, str]]:
+    """(root, frame id) for every frame of `split` in `metadata.jsonl` that has its label:
+    simulated (`build-dataset`) and real (`label-frames`) alike. A frame dropped from
+    `metadata.jsonl` after checking is gone from training too."""
+    root = Path(root)
+    meta = root / "metadata.jsonl"
+    if not meta.exists():
+        raise FileNotFoundError(f"{meta} is missing: is {root} a dataset folder "
+                                f"(build-dataset or label-frames)?")
+    out = []
+    for line in meta.read_text().splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("split") == split and (root / "frames" / f"{row['id']}_trav.png").exists():
+            out.append((str(root), str(row["id"])))
+    return out
+
+
 def load_frame(root: Path, frame_id: str) -> dict:
-    """One frame as arrays: `rgb` (H, W, 3 uint8), `sem` (H, W uint8 class ids), `trav` (H, W
-    uint8), `depth_m` (H, W float32 meters, NaN beyond 65 m) and `meta` (the metadata record)."""
+    """One frame as arrays: `rgb` (H, W, 3 uint8), `sem` (H, W uint8 class ids; None for a
+    real frame from `label-frames`), `trav` (H, W uint8), `depth_m` (H, W float32 meters, NaN
+    beyond 65 m or where the camera had none) and `meta` (the metadata record)."""
     from PIL import Image
 
     root = Path(root)
@@ -505,6 +525,7 @@ def load_frame(root: Path, frame_id: str) -> dict:
     meta = next(json.loads(line) for line in (root / "metadata.jsonl").read_text().splitlines()
                 if json.loads(line)["id"] == frame_id)
     return {"rgb": np.asarray(Image.open(frames / f"{frame_id}_rgb.jpg").convert("RGB")),
-            "sem": np.asarray(Image.open(frames / f"{frame_id}_sem.png")),
+            "sem": np.asarray(Image.open(frames / f"{frame_id}_sem.png"))
+            if (frames / f"{frame_id}_sem.png").exists() else None,
             "trav": np.asarray(Image.open(frames / f"{frame_id}_trav.png")),
             "depth_m": depth_m, "meta": meta}

@@ -497,24 +497,42 @@ class FrameRecorder:
     camera's colour image as JPEG and its depth as a 16-bit PNG in millimetres (0: no depth),
     and writes one line per image to `frames.jsonl`: the time, the camera, the odometry pose
     and where the rover thought it was on the map, so the frames can be labelled from the
-    map and from where the rover drove (docs/TRAINING.md).
+    map and from where the rover drove (docs/TRAINING.md). Between frames it writes the
+    odometry pose every `track_every_s` to `track.jsonl`: the path the rover's body swept,
+    which `autolabel.py` turns into traversable labels.
 
     The frames show people on campus. They stay on this machine: the default folder is under
     the site's `cache/`, which is not in git, and the training plan says what to do with them."""
 
     def __init__(self, out_dir: Path, every_s: float = 2.0, jpeg_quality: int = 90,
-                 run: str | None = None) -> None:
+                 run: str | None = None, track_every_s: float = 0.1) -> None:
         self.dir = Path(out_dir)
         self.every_s, self.jpeg_quality = every_s, jpeg_quality
+        self.track_every_s = track_every_s
         self.run = run or dt.datetime.now().strftime("%Y%m%d_%H%M%S")
         self.last_t = -math.inf
+        self.last_track_t = -math.inf
         self.saved = 0
         self._n = 0
         self._index = None
+        self._track = None
 
     def __call__(self, frame, pose: Pose2D | None = None) -> int:
         """Save `frame` (a `perception.RigFrame`) if `every_s` has passed; images written."""
-        if frame is None or not frame.views or frame.t - self.last_t < self.every_s:
+        if frame is None:
+            return 0
+        # 3/4 of the interval: a 10 Hz loop's ticks come about 0.1 s apart, some a little
+        # under, and a strict test would drop every other one
+        if frame.t - self.last_track_t >= 0.75 * self.track_every_s:
+            self.dir.mkdir(parents=True, exist_ok=True)
+            if self._track is None:
+                self._track = (self.dir / "track.jsonl").open("a")
+            self.last_track_t = frame.t
+            self._track.write(json.dumps({
+                "run": self.run, "t": round(frame.t, 3),
+                "odom": [round(frame.odom.x, 3), round(frame.odom.y, 3),
+                         round(frame.odom.yaw, 4)]}) + "\n")
+        if not frame.views or frame.t - self.last_t < self.every_s:
             return 0
         from PIL import Image
 
@@ -534,7 +552,8 @@ class FrameRecorder:
                 Image.fromarray(np.clip(np.round(mm), 0, 65535).astype(np.uint16)).save(
                     self.dir / f"{fid}_depth.png")
                 depth = f"{fid}_depth.png"
-            row = {"id": fid, "t": round(frame.t, 3), "time": wall, "camera": name,
+            row = {"id": fid, "run": self.run, "t": round(frame.t, 3), "time": wall,
+                   "camera": name,
                    "rgb": f"{fid}_rgb.jpg", "depth": depth,
                    "odom": [round(frame.odom.x, 3), round(frame.odom.y, 3),
                             round(frame.odom.yaw, 4)],
@@ -543,12 +562,15 @@ class FrameRecorder:
             self._index.write(json.dumps(row) + "\n")
             self.saved += 1
         self._index.flush()
+        if self._track is not None:
+            self._track.flush()
         return len(frame.views)
 
     def close(self) -> None:
-        if self._index is not None:
-            self._index.close()
-            self._index = None
+        for f in (self._index, self._track):
+            if f is not None:
+                f.close()
+        self._index = self._track = None
 
 
 def tick_logger(path: Path | None, every: int = 1, echo: Callable[[str], None] | None = None,

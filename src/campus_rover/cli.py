@@ -1034,6 +1034,10 @@ def cmd_drive(args) -> int:
         print("--record keeps real camera frames; the simulator has none (build-dataset makes "
               "simulated training images)", file=sys.stderr)
         return 1
+    if args.sim and args.seg:
+        print("--seg runs a trained ground model on real camera frames; the simulator draws "
+              "no images (drive without --sim, or eval-seg to score it)", file=sys.stderr)
+        return 1
 
     site = load_site(args.site, args.sites_dir)
     depart = WeekTime.parse(args.time) if args.time else week_time_now(site)
@@ -1101,6 +1105,20 @@ def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - 
     except (FileNotFoundError, ValueError) as e:
         print(e, file=sys.stderr)
         return 1
+    segmenter = None
+    if args.seg:
+        from .rover.segment import Segmenter
+
+        try:
+            segmenter = Segmenter.load(Path(args.seg), engine_cache=_models_dir(args) / "trt")
+        except (FileNotFoundError, ValueError) as e:
+            print(e, file=sys.stderr)
+            return 1
+        vh, vw = segmenter.view_hw
+        if (vh, vw) != (camera.height, camera.width):
+            print(f"{args.seg} was trained on a {vw}x{vh} view; camera.yaml's is "
+                  f"{camera.width}x{camera.height}", file=sys.stderr)
+            return 1
     try:
         source = D435iRig(camera.rig(), profile)
     except ValueError as e:
@@ -1113,7 +1131,7 @@ def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - 
     else:
         setup.autopilot.params.require_status = False
     gnss = GnssReader(args.gnss, site.crs, baud=args.gnss_baud) if args.gnss else None
-    io = RoverIO(source, RigPerception(camera, detector), link, gnss)
+    io = RoverIO(source, RigPerception(camera, detector, segmenter=segmenter), link, gnss)
     record = None
     if args.record:
         from .rover.drive import FrameRecorder
@@ -1173,6 +1191,241 @@ def cmd_detect(args) -> int:
                           fill=(255, 255, 0))
             Path(args.out).mkdir(parents=True, exist_ok=True)
             out.save(Path(args.out) / (Path(path).stem + "_detect.jpg"))
+    return 0
+
+
+def _frames_dir(site, value: str) -> Path:
+    """`cache` is the site's own recording folder (`drive --record cache`)."""
+    return site.root / "cache" / "frames" if value == "cache" else Path(value)
+
+
+def _site_camera(site):
+    from .dataset import CameraSpec
+
+    path = site.root / "camera.yaml"
+    return CameraSpec.load(path if path.exists() else None)
+
+
+def _teacher(args, models_dir: Path, threshold: float):
+    """The detector for labelling on the PC: the one named, else D-FINE-X when it has been
+    fetched (the larger teacher), else the rover's own D-FINE-S."""
+    from .rover.detect import Detector
+
+    key = args.detector or ("dfine_x" if (models_dir / "dfine_x.onnx").exists() else "dfine_s")
+    return Detector.load(key, models_dir, score_threshold=threshold)
+
+
+def cmd_label_frames(args) -> int:
+    """Label recorded frames from depth, where the rover drove, the map and the detector."""
+    from .autolabel import (
+        LabelParams,
+        MapLevels,
+        Recording,
+        Sam2Masker,
+        label_recording,
+        pose_bbox,
+    )
+
+    site = load_site(args.site, args.sites_dir)
+    camera = _site_camera(site)
+    frames = _frames_dir(site, args.frames)
+    try:
+        rec = Recording.load(frames)
+    except FileNotFoundError as e:
+        print(e, file=sys.stderr)
+        return 1
+    params = LabelParams(pose_err_m=args.pose_err)
+    map_levels = None
+    grid = site.root / "cache" / "traversability.npz"
+    bbox = pose_bbox(rec.rows)
+    if args.no_map:
+        pass
+    elif not grid.exists():
+        print(f"no {grid} (run `campus-rover build-traversal --site {site.name}`): the map is "
+              f"not used, only depth and where the rover drove")
+    elif bbox is None:
+        print("no site poses in the recording: the map is not used")
+    else:
+        try:
+            map_levels = MapLevels.load(grid, bbox)
+        except ValueError as e:
+            print(f"map not used: {e}")
+    detector = None
+    if not args.no_detector:
+        try:
+            detector = _teacher(args, _models_dir(args), params.det_threshold)
+        except (FileNotFoundError, ValueError) as e:
+            print(f"{e}\n(or --no-detector: people are then labelled blocked, not dynamic)",
+                  file=sys.stderr)
+            return 1
+    masker = Sam2Masker(args.sam2) if args.sam2 else None  # pragma: no cover - needs SAM 2
+    if camera.placeholder:
+        print("note: camera.yaml is still a placeholder; the labels use those mounts")
+    summary = label_recording(frames, camera, Path(args.out), params, detector, map_levels,
+                              masker, check=args.check, limit=args.limit, progress=print)
+    sh = summary["mean_shares"]
+    print(f"{summary['frames']} frames ({summary['moving_frames']} moving) -> {args.out}: "
+          f"{sh['traversable']:.0%} traversable, {sh['conditional']:.0%} conditional, "
+          f"{sh['blocked']:.0%} blocked, {sh['dynamic']:.0%} people and vehicles, "
+          f"{sh['unknown']:.0%} unknown; splits {summary['split_counts']}")
+    print(f"  look through {Path(args.out) / 'check'} before training (README.md says how)")
+    return 0
+
+
+TORCH_HINT = ("install PyTorch with CUDA for your card first (the selector on pytorch.org; on "
+              "Windows PyPI's plain `torch` has no CUDA), then `pip install -e \".[train]\"`")
+
+
+def cmd_train_seg(args) -> int:
+    """Train the walkway segmentation and export it for the rover."""
+    try:
+        from .segtrain import TrainConfig, train
+    except ImportError as e:
+        print(f"{e}: {TORCH_HINT}", file=sys.stderr)
+        return 1
+    cfg = TrainConfig(data=args.data or [], real=args.real or [], out=args.out, arch=args.arch,
+                      pretrained=not args.no_pretrained, init=args.init, resume=args.resume,
+                      real_share=args.real_share, epochs=args.epochs,
+                      max_minutes=args.max_minutes, patience=args.patience, batch=args.batch,
+                      effective_batch=args.effective_batch, lr=args.lr, workers=args.workers,
+                      seed=args.seed, device=args.device, pidnet_repo=args.pidnet_repo,
+                      pidnet_weights=args.pidnet_weights, limit=args.limit)
+    try:
+        info = train(cfg)
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    val, test = info["val"], info["test"]
+    print(f"best epoch {info['best_epoch']}: val mIoU {val['miou']}, blocked called "
+          f"traversable {val['blocked_as_traversable']}")
+    if test:
+        print(f"real test frames: mIoU {test['miou']}, blocked called traversable "
+              f"{test['blocked_as_traversable']}")
+    print(f"  {Path(args.out) / 'model.onnx'} (+ model.json): copy both to the rover and drive "
+          f"with --seg")
+    return 0
+
+
+def cmd_eval_seg(args) -> int:
+    """Score an exported segmentation model on a split (ONNX Runtime; no PyTorch needed)."""
+    from .rover.segment import evaluate_model
+
+    try:
+        s = evaluate_model(Path(args.model), args.data, args.split, args.limit)
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(f"{s['frames']} {args.split} frames: mIoU {s['miou']}, pixel accuracy "
+          f"{s['pixel_acc']}, blocked called traversable {s['blocked_as_traversable']}, "
+          f"people called traversable {s['dynamic_as_traversable']}")
+    for name, v in s["iou"].items():
+        print(f"  {name:<12} IoU {'-' if v is None else f'{v:.3f}'}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(s, indent=1))
+    return 0
+
+
+def cmd_prelabel(args) -> int:
+    """Boxes from a teacher detector over recorded frames, for a person to correct."""
+    from .autolabel import Recording
+    from .detlabel import prelabel
+
+    site = load_site(args.site, args.sites_dir)
+    frames = _frames_dir(site, args.frames)
+    try:
+        Recording.load(frames)
+        teacher = _teacher(args, _models_dir(args), args.threshold)
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    if teacher.model.key != "dfine_x":
+        print(f"teaching with {teacher.model.key}; `campus-rover fetch-models dfine_x` gets "
+              "the larger teacher (fewer boxes to fix)")
+    s = prelabel(frames, _site_camera(site), Path(args.out), teacher, every=args.every,
+                 limit=args.limit, progress=print)
+    print(f"{s['images']} images, {s['boxes']} boxes {s['by_class']} -> {args.out}; splits "
+          f"{s['split_counts']}")
+    print(f"  correct them in CVAT or Label Studio on this machine ({Path(args.out)}/README.md)")
+    return 0
+
+
+def cmd_box_dataset(args) -> int:
+    """The corrected boxes -> train/valid/test for RF-DETR or D-FINE."""
+    from .detlabel import box_dataset
+
+    try:
+        s = box_dataset(Path(args.prelabel), Path(args.out),
+                        Path(args.corrected) if args.corrected else None, link=args.link)
+    except (FileNotFoundError, ValueError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    if not s["corrected"]:
+        print("no --corrected file: these are the teacher's boxes, uncorrected")
+    print(f"images {s['images']} -> {args.out}")
+    for split, c in s["boxes"].items():
+        print(f"  {split:<6} " + ", ".join(f"{k} {v}" for k, v in c.items()))
+    empty = [k for k, v in s["images"].items() if not v]
+    if empty:
+        print(f"  no images in {empty}: record more places before training", file=sys.stderr)
+        return 2
+    return 0
+
+
+def cmd_eval_boxes(args) -> int:
+    """Score a detector on a split of corrected boxes: what it finds and what it makes up."""
+    from .detlabel import evaluate_boxes
+    from .rover.detect import Detector
+
+    out = []
+    for key in args.models or ["dfine_s"]:
+        try:
+            det = Detector.load(key, _models_dir(args), score_threshold=args.threshold)
+            s = evaluate_boxes(det, Path(args.data), args.split, args.iou, args.limit)
+        except (FileNotFoundError, ValueError) as e:
+            print(e, file=sys.stderr)
+            return 1
+        out.append(s)
+        print(f"{key}: {s['images']} {args.split} images, score >= {args.threshold}, IoU >= "
+              f"{args.iou}; {s['false_per_image']} false boxes per image")
+        for kind, v in s["classes"].items():
+            rec = "-" if v["recall"] is None else f"{v['recall']:.0%}"
+            print(f"  {kind:<9} found {v['found']:>4} of {v['truth']:<4} ({rec})  "
+                  f"false {v['false']}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(out, indent=1))
+    return 0
+
+
+def cmd_register_model(args) -> int:
+    """Add a detector trained here to the models folder, with its classes and licence."""
+    from .detlabel import CLASS_LIST
+    from .rover.models import export_info, register_local
+
+    names = [n.strip() for n in args.classes.split(",")] if args.classes else None
+    try:
+        if names is None and "class_names" not in export_info(Path(args.onnx)):
+            names = list(CLASS_LIST)
+            print(f"the export does not name its classes: taking {names} (box-dataset's "
+                  "category ids, as D-FINE trains with remap_mscoco_category: False)")
+        m = register_local(Path(args.onnx), args.key, args.base, names, _models_dir(args),
+                           input_hw=(args.input, args.input) if args.input else None,
+                           normalize=args.normalize, notes=args.notes or "")
+    except (FileNotFoundError, ValueError, RuntimeError) as e:   # ORT's errors are Runtime
+        print(e, file=sys.stderr)
+        return 1
+    print(f"{m.key}: {m.size / 1e6:.1f} MB, classes {list(m.class_names)}, input "
+          f"{m.input_hw[1]}x{m.input_hw[0]}, {m.licence} ({m.licence_source})")
+    try:
+        from .rover.detect import Detector
+
+        det = Detector.load(m.key, _models_dir(args))
+        print(f"  reads as a {det.format} export; try it: campus-rover detect --model {m.key} "
+              "<a test image>, then drive --model " + m.key)
+    except ImportError:  # pragma: no cover - onnxruntime is a dependency
+        pass
+    except ValueError as e:
+        print(f"  but it cannot be run: {e}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -1242,6 +1495,121 @@ def build_parser() -> argparse.ArgumentParser:
     dt.add_argument("--out", help="folder for copies with the boxes drawn")
     dt.set_defaults(func=cmd_detect)
 
+    lf = sub.add_parser("label-frames", help="label recorded frames for segmentation training "
+                        "from depth, where the rover drove, the map and the detector")
+    lf.add_argument("--site", required=True)
+    lf.add_argument("--frames", default="cache",
+                    help="the recording (default 'cache': sites/<site>/cache/frames)")
+    lf.add_argument("--out", required=True, help="output folder (keep it out of git: people "
+                    "are in the frames)")
+    lf.add_argument("--detector", help="detector for people and vehicles (default dfine_x if "
+                    "fetched, else dfine_s)")
+    lf.add_argument("--no-detector", action="store_true")
+    lf.add_argument("--dir", help=MODELS_DIR_HELP)
+    lf.add_argument("--no-map", action="store_true",
+                    help="do not use sites/<site>/cache/traversability.npz")
+    lf.add_argument("--pose-err", type=float, default=1.5,
+                    help="metres the recorded site pose may be off (default 1.5)")
+    lf.add_argument("--sam2", nargs="?", const="facebook/sam2.1-hiera-small",
+                    help="grow the labels to each surface's edges with SAM 2 (needs PyTorch "
+                    "and `pip install sam2`; default model facebook/sam2.1-hiera-small)")
+    lf.add_argument("--check", type=int, default=40,
+                    help="overlays to write besides every test frame (default 40)")
+    lf.add_argument("--limit", type=int, help="label only the first N frames")
+    lf.set_defaults(func=cmd_label_frames)
+
+    ts = sub.add_parser("train-seg", help="train the walkway segmentation on this PC's GPU and "
+                        "export it for the rover (needs PyTorch: docs/TRAINING.md)")
+    ts.add_argument("--data", action="append", help="simulated dataset folder (build-dataset); "
+                    "repeat for several")
+    ts.add_argument("--real", action="append", help="real labelled folder (label-frames)")
+    ts.add_argument("--out", required=True)
+    ts.add_argument("--arch", default="lraspp", choices=["lraspp", "pidnet_s"])
+    ts.add_argument("--init", help="start from this checkpoint (e.g. the simulated run's best.pt)")
+    ts.add_argument("--resume", action="store_true", help="carry on from --out/last.pt")
+    ts.add_argument("--real-share", type=float, default=0.5,
+                    help="with both kinds: share of each epoch drawn from real frames")
+    ts.add_argument("--epochs", type=int, default=40)
+    ts.add_argument("--max-minutes", type=float, help="stop after this long")
+    ts.add_argument("--patience", type=int, default=6,
+                    help="stop after this many epochs without a better validation score")
+    ts.add_argument("--batch", type=int, help="images per step (default: the largest that "
+                    "fits the GPU)")
+    ts.add_argument("--effective-batch", type=int, default=16,
+                    help="gradient accumulation makes the batch up to this")
+    ts.add_argument("--lr", type=float, default=5e-4)
+    ts.add_argument("--workers", type=int, help="data loading processes (default up to 4)")
+    ts.add_argument("--seed", type=int, default=0)
+    ts.add_argument("--device", help="cuda or cpu (default: cuda if there is one)")
+    ts.add_argument("--no-pretrained", action="store_true",
+                    help="no ImageNet backbone (only for tests: it trains far worse)")
+    ts.add_argument("--pidnet-repo", help="a checkout of github.com/XuJiacong/PIDNet")
+    ts.add_argument("--pidnet-weights", help="PIDNet-S ImageNet weights (from its README)")
+    ts.add_argument("--limit", type=int, help="only this many frames per split (a quick try)")
+    ts.set_defaults(func=cmd_train_seg)
+
+    es = sub.add_parser("eval-seg", help="score an exported segmentation model on a dataset "
+                        "split (no PyTorch needed)")
+    es.add_argument("--model", required=True, help="model.onnx (with model.json beside it)")
+    es.add_argument("--data", action="append", required=True, help="dataset folder; repeat")
+    es.add_argument("--split", default="test", choices=["train", "val", "test"])
+    es.add_argument("--limit", type=int)
+    es.add_argument("--json", help="also write the scores here")
+    es.set_defaults(func=cmd_eval_seg)
+
+    pl = sub.add_parser("prelabel", help="boxes from a big detector over recorded frames, for "
+                        "a person to correct (training the rover's five-class detector)")
+    pl.add_argument("--site", required=True)
+    pl.add_argument("--frames", default="cache",
+                    help="the recording (default 'cache': sites/<site>/cache/frames)")
+    pl.add_argument("--out", required=True, help="output folder (keep it out of git)")
+    pl.add_argument("--detector", help="teacher model key (default dfine_x if fetched, else "
+                    "dfine_s)")
+    pl.add_argument("--dir", help=MODELS_DIR_HELP)
+    pl.add_argument("--threshold", type=float, default=0.3, help="teacher score threshold "
+                    "(lower: more boxes to delete, fewer to draw)")
+    pl.add_argument("--every", type=int, default=1, help="keep every n-th frame")
+    pl.add_argument("--limit", type=int)
+    pl.set_defaults(func=cmd_prelabel)
+
+    bd = sub.add_parser("box-dataset", help="corrected boxes -> train/valid/test for RF-DETR "
+                        "or D-FINE, split by place")
+    bd.add_argument("--prelabel", required=True, help="the folder prelabel wrote")
+    bd.add_argument("--corrected", help="the COCO file the labelling tool exported (default: "
+                    "the teacher's own boxes, uncorrected)")
+    bd.add_argument("--out", required=True)
+    bd.add_argument("--link", action="store_true", help="hard-link the images, not copy")
+    bd.set_defaults(func=cmd_box_dataset)
+
+    eb = sub.add_parser("eval-boxes", help="score detectors on corrected boxes (box-dataset): "
+                        "how many of each class they find, and their false boxes")
+    eb.add_argument("models", nargs="*", help="model keys (default dfine_s); several to compare")
+    eb.add_argument("--data", required=True, help="the folder box-dataset wrote")
+    eb.add_argument("--split", default="test", choices=["train", "valid", "test"])
+    eb.add_argument("--threshold", type=float, default=0.4, help="as the rover runs it")
+    eb.add_argument("--iou", type=float, default=0.5)
+    eb.add_argument("--limit", type=int)
+    eb.add_argument("--dir", help=MODELS_DIR_HELP)
+    eb.add_argument("--json", help="also write the scores here")
+    eb.set_defaults(func=cmd_eval_boxes)
+
+    rm = sub.add_parser("register-model", help="add a detector trained here (ONNX) to the "
+                        "models folder, so drive --model and detect --model take it")
+    rm.add_argument("onnx")
+    rm.add_argument("--key", required=True, help="the name to load it by, e.g. rover5_rfdetr")
+    rm.add_argument("--base", required=True, help="the pinned model it was fine-tuned from "
+                    "(its licence applies), e.g. rfdetr_nano or dfine_s")
+    rm.add_argument("--classes", help="the network's class list by output index, comma "
+                    "separated, empty for none (default: the names an RF-DETR export carries, "
+                    "else box-dataset's category ids: ',person,wheeled,vehicle,animal,"
+                    "obstacle')")
+    rm.add_argument("--input", type=int, help="input size in pixels (default: the base's)")
+    rm.add_argument("--normalize", action=argparse.BooleanOptionalAction, default=None,
+                    help="ImageNet mean/std on the input (default: as the base)")
+    rm.add_argument("--notes")
+    rm.add_argument("--dir", help=MODELS_DIR_HELP)
+    rm.set_defaults(func=cmd_register_model)
+
     dr = sub.add_parser("drive", help="drive a route: --sim (simulator), --dry-run (bench, "
                         "no Pi), or on the rover")
     dr.add_argument("--site", required=True)
@@ -1279,6 +1647,9 @@ def build_parser() -> argparse.ArgumentParser:
                     "every --record-every seconds for training; 'cache' means "
                     "sites/<site>/cache/frames (docs/TRAINING.md)")
     dr.add_argument("--record-every", type=float, default=2.0)
+    dr.add_argument("--seg", metavar="MODEL.onnx", help="on the rover: a ground model from "
+                    "train-seg (model.onnx with its model.json beside it) marks blocked and "
+                    "conditional ground in the front camera, as well as the depth")
     dr.add_argument("--max-s", type=float, help="stop after this many seconds")
     dr.add_argument("--echo-s", type=float, default=30.0, help="seconds between progress lines")
     dr.set_defaults(func=cmd_drive)

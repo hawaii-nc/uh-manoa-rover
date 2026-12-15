@@ -289,6 +289,12 @@ def test_the_simulator_has_no_camera_frames_to_record(sites_dir, tmp_path, capsy
     assert not (tmp_path / "frames").exists()
 
 
+def test_the_ground_model_needs_real_frames_too(sites_dir, tmp_path, capsys):
+    code = main(["--sites-dir", str(sites_dir), "drive", "--site", "demo_campus", "--route",
+                 "B", "--sim", "--seg", str(tmp_path / "model.onnx")])
+    assert code == 1 and "simulator draws no images" in capsys.readouterr().err
+
+
 # ---- the link to the Pi -------------------------------------------------------------------------
 
 

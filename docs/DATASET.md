@@ -83,3 +83,13 @@ for fid in frame_ids("out/dataset", "train"):
 
 `depth_m` is in meters with NaN beyond 65 m. Wrap this in a PyTorch or TensorFlow dataset as you like; the
 files are plain PNG and JPEG.
+
+## Real frames in the same layout
+
+`campus-rover label-frames` (`autolabel.py`) writes the rover's own recorded frames in this layout:
+`frames/<id>_rgb.jpg`, `_trav.png` and `_depth.png` (65535 where the camera had no depth), with
+`metadata.jsonl` (`"source": "real"`, the place and split of each frame) and `splits.json`. They have no
+`_sem.png`: `load_frame` gives `sem` as None. Their labels are made from depth, where the rover drove and
+the map, not drawn, and 255 marks pixels nobody knows (`docs/TRAINING.md`, step 3b).
+`dataset.labelled_frames(root, split)` lists the frames of a split that have a `_trav.png`, from either
+kind of folder; `train-seg` and `eval-seg` read both through it.

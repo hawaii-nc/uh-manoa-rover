@@ -318,15 +318,23 @@ class Rectifier:
         is wider than the lens (black edges the models never saw in training)."""
         return float(self.valid.mean())
 
-    def apply(self, img: np.ndarray) -> np.ndarray:
+    def apply(self, img: np.ndarray, nearest: bool = False) -> np.ndarray:
+        """`nearest` for depth and labels: blending two depths across an edge invents a
+        surface between them, and blending two class codes invents a third class."""
         img = np.asarray(img)
         try:
             import cv2
 
-            out = cv2.remap(img, self.map_x, self.map_y, cv2.INTER_LINEAR,
+            out = cv2.remap(img, self.map_x, self.map_y,
+                            cv2.INTER_NEAREST if nearest else cv2.INTER_LINEAR,
                             borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         except ImportError:  # pragma: no cover - numpy path for machines without OpenCV
-            out = _bilinear(img, self.map_x, self.map_y)
+            if nearest:
+                h, w = img.shape[:2]
+                out = img[np.clip(np.rint(self.map_y).astype(int), 0, h - 1),
+                          np.clip(np.rint(self.map_x).astype(int), 0, w - 1)].copy()
+            else:
+                out = _bilinear(img, self.map_x, self.map_y)
         out[~self.valid] = 0
         return out
 

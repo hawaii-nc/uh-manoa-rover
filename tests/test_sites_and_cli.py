@@ -165,8 +165,12 @@ def test_every_third_party_import_is_a_declared_dependency():
     # twin's Blender stages ask the user to install themselves (see CLAUDE.md); numpy
     # comes with every extra that needs it. `pyrealsense2` for the D435i cameras is built
     # from librealsense with CUDA on the Jetson (docs/AUTONOMY.md), not installed from PyPI,
-    # so no extra can name it.
-    exempt = {"campus_rover", "bpy", "bmesh", "mathutils", "numpy", "pyrealsense2"}
+    # so no extra can name it. `sam2` (`label-frames --sam2`) is installed from Meta's
+    # repository, because the `sam2` on PyPI is someone else's upload, and `models` is
+    # PIDNet's own package, imported from a checkout of its repository (`--pidnet-repo`);
+    # docs/TRAINING.md says how to get both.
+    exempt = {"campus_rover", "bpy", "bmesh", "mathutils", "numpy", "pyrealsense2", "sam2",
+              "models"}
 
     src = root / "src" / "campus_rover"
     missing = {}

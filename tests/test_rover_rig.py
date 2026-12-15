@@ -125,6 +125,42 @@ def test_without_depth_the_feet_are_cast_onto_flat_ground():
     assert len(got.points) == 0                            # no depth in range, no points
 
 
+class _Seg:
+    """A segmenter that calls the lower half of the view blocked, sure of it."""
+
+    def __init__(self):
+        self.shapes: list[tuple] = []
+
+    def __call__(self, img):
+        self.shapes.append(img.shape)
+        h, w = img.shape[:2]
+        labels = np.full((h, w), 2, np.uint8)
+        labels[h // 2:] = 0
+        return labels, np.ones((h, w), np.float32)
+
+
+def test_the_segmenter_marks_ground_from_the_front_camera_every_other_cycle():
+    cam = _d435i_front()
+    seg = _Seg()
+    per = RigPerception(cam, _Det(), segmenter=seg, seg_every=2)
+    color = np.zeros((480, 848, 3), np.uint8)
+    none = np.zeros((480, 848), np.float32)
+    got = [per(RigFrame(k * 0.1, Pose2D(), {"front": View(color, none)})) for k in range(4)]
+    assert [g.ground is not None for g in got] == [True, False, True, False]
+    assert seg.shapes == [(360, 640, 3)] * 2               # the rectified view, not the raw frame
+    xy, level = got[0].ground
+    assert len(xy) > 50 and set(level.tolist()) == {0}
+    assert "segment" in got[0].timings and "segment" not in got[1].timings
+    # without depth every blocked pixel is cast onto flat ground ahead of the camera
+    assert (xy[:, 0] > 0.5).all() and np.hypot(xy[:, 0] - 0.5, xy[:, 1]).max() <= 8.0 + 1e-6
+    # a wall 3 m ahead: pixels whose flat ground would lie beyond it see the wall, not ground
+    wall = np.full((480, 848), 3.0, np.float32)
+    per = RigPerception(cam, _Det(), segmenter=_Seg())
+    near, _ = per(RigFrame(0.0, Pose2D(), {"front": View(color, wall)})).ground
+    assert 0 < len(near) < len(xy)
+    assert near[:, 0].max() <= 0.5 + 3.0 / 0.85 + 0.05
+
+
 def _four(hfov=90):
     return CameraSpec(hfov_deg=hfov, width=640, height=480, height_m=0.7, cameras=[
         {"name": "front", "mount_x_m": 0.5}, {"name": "back", "yaw_deg": 180},
@@ -307,3 +343,22 @@ def test_recorded_frames_keep_colour_depth_and_where_the_rover_was(tmp_path):
     rgb = np.asarray(Image.open(tmp_path / "frames" / rows[0]["rgb"]))
     assert rgb.shape == (48, 64, 3) and abs(int(rgb[5, 5, 0]) - 200) < 4
     assert rec.saved == 3
+    assert {r["run"] for r in rows} == {"r1"}
+    # between frames, the odometry track for the footprint labels (autolabel.py)
+    track = [json.loads(line) for line in (tmp_path / "frames" / "track.jsonl").open()]
+    assert [t["t"] for t in track] == [10.0, 11.0, 12.5]
+    assert track[0] == {"run": "r1", "t": 10.0, "odom": [1.0, 2.0, 0.5]}
+
+
+def test_the_track_is_kept_even_on_cycles_without_a_frame(tmp_path):
+    import json
+
+    from campus_rover.rover.drive import FrameRecorder
+
+    rec = FrameRecorder(tmp_path, every_s=2.0, run="r2", track_every_s=0.1)
+    for k in range(25):                                    # 10 Hz for 2.4 s, no images
+        rec(RigFrame(k * 0.1, Pose2D(k * 0.1, 0.0, 0.0), {}))
+    rec.close()
+    track = [json.loads(line) for line in (tmp_path / "track.jsonl").open()]
+    assert len(track) >= 20 and track[-1]["odom"][0] == pytest.approx(2.4)
+    assert not (tmp_path / "frames.jsonl").exists()

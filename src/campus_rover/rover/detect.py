@@ -15,6 +15,12 @@ The detector knows the 80 COCO classes. The rover needs five, `ROVER_CLASSES`:
 
 Not in COCO and so not found until the model is fine-tuned: e-scooters, golf carts as such,
 construction barriers and cones, curbs and stairs (those come from segmentation and depth).
+
+A detector fine-tuned here (docs/TRAINING.md) names the five classes itself (`ROVER5`; its
+class list is in `local.json`, `models.register_local`). Three ONNX layouts are read, told
+apart by their output names: Hugging Face's (`logits`, `pred_boxes`), RF-DETR's own export
+(`dets`, `labels`: the same two, renamed) and the D-FINE / RT-DETR deploy export (`labels`,
+`boxes`, `scores`, already decoded, with an `orig_target_sizes` input).
 """
 
 from __future__ import annotations
@@ -26,6 +32,8 @@ from pathlib import Path
 import numpy as np
 
 from .models import DEFAULT_MODELS_DIR, ModelFile, get_model, model_path
+
+ROVER5 = ("person", "wheeled", "vehicle", "animal", "obstacle")
 
 COCO80 = (
     "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
@@ -54,6 +62,18 @@ ROVER_CLASSES: dict[str, str] = {
         "bench", "chair", "couch", "potted plant", "dining table", "fire hydrant", "stop sign",
         "parking meter", "suitcase", "backpack", "handbag", "umbrella")},
 }
+# Every name a detector may give -> the rover's class: COCO's, the five themselves (a model
+# trained here), and finer names a labeller may have used.
+KIND_OF: dict[str, str] = {
+    **ROVER_CLASSES, **{k: k for k in ROVER5},
+    "scooter": "wheeled", "e-scooter": "wheeled", "wheelchair": "wheeled",
+    "golf cart": "vehicle", "cart": "vehicle",
+    "chicken": "animal", "mongoose": "animal",
+    "cone": "obstacle", "barrier": "obstacle", "sign": "obstacle",
+}
+# Output names: (logits, boxes) for the two DETR layouts, and the decoded deploy layout.
+FORMATS = {"hf": ("logits", "pred_boxes"), "rfdetr": ("labels", "dets"),
+           "deploy": ("labels", "boxes", "scores")}
 
 
 @dataclass(frozen=True)
@@ -84,18 +104,35 @@ def iou(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return np.where(union > 0, inter / np.where(union > 0, union, 1), 0.0)
 
 
-def decode(logits: np.ndarray, boxes: np.ndarray, width: int, height: int, labels: str,
+def class_name(index: int, labels) -> str | None:
+    """The detector's name for output class `index`: `labels` is "coco80", "coco91" or a
+    list of names (a model trained here; "" where an index names nothing)."""
+    if labels == "coco80":
+        return COCO80[index] if 0 <= index < 80 else None
+    if labels == "coco91":
+        return COCO91.get(index)
+    if isinstance(labels, str):
+        raise ValueError(f"unknown label table {labels!r}")
+    return (labels[index] or None) if 0 <= index < len(labels) else None
+
+
+def _clip(box, width, height):
+    x1, y1, x2, y2 = (float(v) for v in box)
+    return (max(0.0, x1), max(0.0, y1), min(float(width), x2), min(float(height), y2))
+
+
+def decode(logits: np.ndarray, boxes: np.ndarray, width: int, height: int, labels,
            score_threshold: float = 0.4, keep: dict[str, str] | None = None,
            same_kind_iou: float = 0.7) -> list[Detection]:
     """DETR outputs for one image -> detections in pixels.
 
     `logits` (Q, C) are per-class sigmoid scores, `boxes` (Q, 4) centre x, centre y, width,
-    height as fractions of the image. As in the reference post-processing, the best Q
-    (query, class) pairs are kept, so one query can name two classes (a bag that is both
-    "backpack" and "handbag"); boxes of the same rover class that overlap more than
-    `same_kind_iou` are merged into the strongest.
+    height as fractions of the image; `labels` names the classes (`class_name`). As in the
+    reference post-processing, the best Q (query, class) pairs are kept, so one query can name
+    two classes (a bag that is both "backpack" and "handbag"); boxes of the same rover class
+    that overlap more than `same_kind_iou` are merged into the strongest.
     """
-    keep = ROVER_CLASSES if keep is None else keep
+    keep = KIND_OF if keep is None else keep
     q, c = logits.shape
     probs = 1.0 / (1.0 + np.exp(-logits.astype(np.float64)))
     flat = probs.ravel()
@@ -106,15 +143,38 @@ def decode(logits: np.ndarray, boxes: np.ndarray, width: int, height: int, label
         if score < score_threshold:
             break
         query, label = divmod(int(idx), c)
-        name = COCO80[label] if labels == "coco80" and label < 80 else COCO91.get(label)
+        name = class_name(label, labels)
         if name is None or name not in keep:
             continue
         cx, cy, w, h = (float(v) for v in boxes[query])
-        box = ((cx - w / 2) * width, (cy - h / 2) * height,
-               (cx + w / 2) * width, (cy + h / 2) * height)
-        box = (max(0.0, box[0]), max(0.0, box[1]), min(float(width), box[2]),
-               min(float(height), box[3]))
+        box = _clip(((cx - w / 2) * width, (cy - h / 2) * height,
+                     (cx + w / 2) * width, (cy + h / 2) * height), width, height)
         found.append(Detection(box, score, name, keep[name]))
+    return _finish(found, same_kind_iou)
+
+
+def decode_deploy(labels_out: np.ndarray, boxes: np.ndarray, scores: np.ndarray, width: int,
+                  height: int, labels, score_threshold: float = 0.4,
+                  keep: dict[str, str] | None = None,
+                  same_kind_iou: float = 0.7) -> list[Detection]:
+    """The D-FINE / RT-DETR deploy export's outputs for one image (already the top
+    (query, class) pairs: class index, x1 y1 x2 y2 in the pixels of `orig_target_sizes`,
+    score) -> detections."""
+    keep = KIND_OF if keep is None else keep
+    found = []
+    for k in np.argsort(-np.asarray(scores, float)):
+        score = float(scores[k])
+        if score < score_threshold:
+            break
+        name = class_name(int(labels_out[k]), labels)
+        if name is None or name not in keep:
+            continue
+        found.append(Detection(_clip(boxes[k], width, height), score, name, keep[name]))
+    return _finish(found, same_kind_iou)
+
+
+def _finish(found: list[Detection], same_kind_iou: float) -> list[Detection]:
+    """Strongest first: merge boxes of one rover class, drop bags being carried."""
     out: list[Detection] = []
     for det in found:                         # strongest first: keep it, drop its echoes
         same = [o for o in out if o.kind == det.kind]
@@ -173,6 +233,16 @@ def providers(engine_cache: Path | None = None) -> list:
     return out
 
 
+def output_format(names) -> str:
+    """Which ONNX layout a detector has, from its output names (`FORMATS`)."""
+    have = set(names)
+    for fmt in ("hf", "deploy", "rfdetr"):
+        if set(FORMATS[fmt]) <= have:
+            return fmt
+    raise ValueError(f"outputs {sorted(have)} are none of the detector layouts read here: "
+                     + "; ".join(f"{k}: {', '.join(v)}" for k, v in FORMATS.items()))
+
+
 class Detector:
     """`Detector.load("dfine_s")(frame)` -> list of Detection."""
 
@@ -182,29 +252,51 @@ class Detector:
 
         self.model = model
         self.score_threshold = score_threshold
-        self.keep = ROVER_CLASSES if keep is None else keep
+        self.keep = KIND_OF if keep is None else keep
         self.session = ort.InferenceSession(str(path), providers=providers(engine_cache))
         self.outputs = [o.name for o in self.session.get_outputs()]
-        self.input = self.session.get_inputs()[0].name
+        if model.outputs and set(model.outputs) <= set(self.outputs):
+            self.format, self.detr_names = "named", tuple(model.outputs)
+        else:
+            self.format = output_format(self.outputs)
+            self.detr_names = FORMATS[self.format][:2]
+        ins = self.session.get_inputs()
+        self.input = ins[0].name
+        self.sizes_input = next((i.name for i in ins[1:] if "size" in i.name), None)
+        if self.format == "deploy" and self.sizes_input is None:
+            raise ValueError(f"{path}: a deploy export needs its orig_target_sizes input")
+        self.labels = model.class_names if model.labels == "list" else model.labels
 
     @classmethod
     def load(cls, key: str = "dfine_s", models_dir: Path = DEFAULT_MODELS_DIR,
              **kw) -> Detector:
-        model = get_model(key)
+        model = get_model(key, models_dir)
         if model.task != "detect":
             raise ValueError(f"{key} is a {model.task} model, not a detector")
         cache = Path(models_dir) / "trt"
         return cls(model, model_path(key, models_dir), engine_cache=cache, **kw)
 
-    def raw(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        res = dict(zip(self.outputs, self.session.run(None, {self.input: x}), strict=True))
-        return res["logits"][0], res["pred_boxes"][0]
+    def raw(self, x: np.ndarray, sizes: list[tuple[int, int]] | None = None) -> dict:
+        """The network's outputs by name for a batch `x`; `sizes` (width, height) of each
+        image are what a deploy export scales its boxes to."""
+        feed = {self.input: x}
+        if self.sizes_input is not None:
+            h, w = self.model.input_hw
+            feed[self.sizes_input] = np.array(sizes or [(w, h)] * len(x), np.int64)
+        return dict(zip(self.outputs, self.session.run(None, feed), strict=True))
+
+    def _decode(self, res: dict, k: int, width: int, height: int) -> list[Detection]:
+        if self.format == "deploy":
+            return decode_deploy(res["labels"][k], res["boxes"][k], res["scores"][k], width,
+                                 height, self.labels, self.score_threshold, self.keep)
+        logits, boxes = (res[n] for n in self.detr_names)
+        return decode(logits[k], boxes[k], width, height, self.labels, self.score_threshold,
+                      self.keep)
 
     def __call__(self, img: np.ndarray) -> list[Detection]:
         arr = np.asarray(img)
-        logits, boxes = self.raw(preprocess(arr, self.model))
-        return decode(logits, boxes, arr.shape[1], arr.shape[0], self.model.labels,
-                      self.score_threshold, self.keep)
+        h, w = arr.shape[:2]
+        return self._decode(self.raw(preprocess(arr, self.model), [(w, h)]), 0, w, h)
 
     def batch(self, imgs: list) -> list[list[Detection]]:
         """Several images (the cameras due in one cycle) in one call to the network: one
@@ -214,10 +306,8 @@ class Detector:
         if len(arrs) <= 1 or isinstance(self.session.get_inputs()[0].shape[0], int):
             return [self(a) for a in arrs]
         x = np.concatenate([preprocess(a, self.model) for a in arrs])
-        res = dict(zip(self.outputs, self.session.run(None, {self.input: x}), strict=True))
-        return [decode(res["logits"][k], res["pred_boxes"][k], a.shape[1], a.shape[0],
-                       self.model.labels, self.score_threshold, self.keep)
-                for k, a in enumerate(arrs)]
+        res = self.raw(x, [(a.shape[1], a.shape[0]) for a in arrs])
+        return [self._decode(res, k, a.shape[1], a.shape[0]) for k, a in enumerate(arrs)]
 
     def benchmark(self, runs: int = 50, warmup: int = 10) -> dict:  # pragma: no cover - timing
         """Network time per frame in ms (preprocessing excluded), as the rover will see it."""

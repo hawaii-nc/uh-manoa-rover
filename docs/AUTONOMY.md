@@ -134,10 +134,17 @@ cameras:               # the rig: one entry per camera; what an entry leaves out
 |---|---|---|---|---|---|
 | `dfine_s` | D-FINE-S (COCO) | Apache-2.0 | 41.5 MB | 640×640 | **the detector** |
 | `rfdetr_nano` | RF-DETR Nano (COCO) | Apache-2.0 | 108 MB | 384×384 | alternative detector, to compare on the Jetson |
+| `dfine_x` | D-FINE-X (COCO) | Apache-2.0 | 251 MB | 640×640 | not for the rover: the teacher that pre-labels boxes on the PC (`prelabel`) |
 | `depth_anything_v2_small` | Depth Anything V2 Small | Apache-2.0 | 99 MB | 518×518 | optional monocular depth past the cameras' depth range; only the Small model is Apache (Base/Large are non-commercial) |
 
 The sizes are FP32 ONNX. As a TensorRT FP16 engine, D-FINE-S (about 10 M parameters) is about
 20 MB. Ultralytics' YOLO models are AGPL-3.0 and so ruled out.
+
+A detector fine-tuned on the rover's own five classes (`docs/TRAINING.md`, step 4) is added with
+`campus-rover register-model`. It goes in the same folder, listed in `local.json` with its
+checksum, class list and the pinned model it came from, whose licence must be on the list.
+`drive --model <key>` then loads it like the others. `detect.py` reads three ONNX layouts by
+their output names: Hugging Face's, RF-DETR's own export and D-FINE's deploy export.
 
 D-FINE-N (smaller) was tried and **rejected**: the published ONNX export scored people at most
 0.36 on a clear photo, so it looks broken.
@@ -216,7 +223,10 @@ campus-rover bench-models dfine_s rfdetr_nano
 **Ground and obstacles** (`local_plan.LocalGrid`).
 - Depth points from all four cameras mark a cell blocked where they stand more than 10 cm above the lowest ground within 20 cm. That catches a 15 cm curb but not a 1:12 ramp.
 - Overhangs above 1.8 m and points past 4 m are ignored.
-- Traversability labels (blocked / conditional / traversable, the same classes as `traversal.py`) mark cells blocked or costly. **No segmentation model exists yet**: it is to be trained on `build-dataset` output (section 9).
+- Traversability labels (blocked / conditional / traversable, the same classes as `traversal.py`) mark cells blocked or costly (`mark_ground`). They come from a segmentation model trained with `train-seg` (`docs/TRAINING.md`), given to `drive --seg model.onnx`. **No model is trained yet.**
+  - It runs on the front camera every other cycle (`RigPerception(segmenter=..., seg_every=2)`).
+  - Confident blocked and conditional pixels (`segment.ground_points`) are cast onto flat ground through the camera's mount. A pixel whose depth is well short of where its ray meets flat ground sees something standing, and is left to the depth.
+  - The labels only add to the grid, never clear a cell the depth marked.
 
 ## 5. Choosing the route that arrives on time
 
@@ -410,8 +420,8 @@ from the wheels and the gyro, and GNSS keeps it on the map.
   - The BUILD_GUIDE has the wiring for the Jetson, the four D435i, the GNSS and the 12 V regulator, but the CAD does not have them yet: brackets for the cameras and a place on the grid for the Jetson.
 - **Untried on the hardware.** `D435iRig`, `GnssReader` and `RoverIO` are written against librealsense's and pyserial's interfaces but have not run on the hardware. Four cameras on the Jetson's USB in particular need checking for dropped frames.
 - **Map matching and visual odometry** (section 8).
-- **Segmentation for traversability.** The plan is in `docs/TRAINING.md`: PIDNet-S from ImageNet weights, trained on `build-dataset` frames, then fine-tuned on real frames (`drive --record`). The real frames are labelled from where the rover drove, its depth, the surveyed walkways and SAM 2. That labelling code is not written yet, nor the step that feeds the labels into the grid (`Percept.ground`).
-- **Fine-tuning the detector**, only if it measures short on the rover's own frames (`docs/TRAINING.md`, step 2).
+- **A trained segmentation model.** The code is written: `label-frames` labels real frames from where the rover drove, its depth, the map and SAM 2; `train-seg` trains on them and on `build-dataset` frames; `drive --seg` feeds the labels into the grid. No frames have been recorded and nothing has been trained (`docs/TRAINING.md`).
+- **Fine-tuning the detector**, only if `eval-boxes` measures it short on the rover's own frames (`docs/TRAINING.md`, step 2).
 - **Calibration.** The four mounts and serial numbers, each unit's own lens numbers, the reaction time in `SafetyLimits`, the odometry and localizer's drift numbers and the friction values in `physics.py` are all placeholders.
 - **Tuning.** The planner weights should be tuned in Isaac Sim with the `class_change` crowd, which has walkway edges, slopes and real camera frames.
 

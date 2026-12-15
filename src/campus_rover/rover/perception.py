@@ -60,11 +60,13 @@ class RigPerception:
     def __init__(self, camera, detector, *, side_every: int = 3,
                  every: dict[str, int] | None = None, point_step: int = 6,
                  mask_pad: float = 0.1, foot_window_px: int = 3, handoff_m: float = 1.0,
-                 handoff_s: float = 2.0) -> None:
+                 handoff_s: float = 2.0, segmenter=None, seg_every: int = 2) -> None:
         """`camera` is the site's `dataset.CameraSpec` (camera.yaml); `detector` a callable
         image -> list of `detect.Detection` in that image's pixels, with an optional
         `batch(images)`. The first camera of the rig is detected every cycle, the others
-        every `side_every` cycles, staggered (`every` overrides by name)."""
+        every `side_every` cycles, staggered (`every` overrides by name). `segmenter`
+        (`segment.Segmenter`, optional) runs on the first camera every `seg_every` cycles
+        (5 Hz in a 10 Hz loop) and gives the percept its ground labels."""
         self.camera = camera
         self.view = camera.view()
         prof = camera.camera_profile()
@@ -96,6 +98,7 @@ class RigPerception:
         self._vu = np.clip(vuv[:, 0], 0, self.view.width - 1).astype(int)
         self._vv = np.clip(vuv[:, 1], 0, self.view.height - 1).astype(int)
         self.frames = 0
+        self.segmenter, self.seg_every, self._seg_n = segmenter, max(1, int(seg_every)), 0
         self._ids: dict[tuple[str, int], int] = {}          # (camera, track id) -> id
         self._last: dict[int, tuple] = {}                   # id -> (camera, t, xy, v, kind)
         self._next = itertools.count(1)
@@ -248,5 +251,39 @@ class RigPerception:
         pts = [self.points(by_name[n], frame.views[n].depth, self.mask(dets[n]))
                for n in due if frame.views[n].depth is not None]
         timings["depth"] = time.perf_counter() - t0
+
+        ground = None
+        first = self.cams[0].name
+        if self.segmenter is not None and first in due:
+            self._seg_n += 1
+            if (self._seg_n - 1) % self.seg_every == 0:
+                from .segment import ground_points
+
+                t0 = time.perf_counter()
+                labels, conf = self.segmenter(imgs[due.index(first)])
+                depth = frame.views[first].depth
+                ground = ground_points(labels, conf, self.view, by_name[first].mount,
+                                       None if depth is None else self.view_depth(depth))
+                timings["segment"] = time.perf_counter() - t0
         return Percept(frame.t, frame.odom, np.concatenate(pts) if pts else np.zeros((0, 3)),
-                       list(people.values()), None, timings)
+                       list(people.values()), ground, timings)
+
+    def view_depth(self, depth: np.ndarray):
+        """A lookup (u, v) of view pixels -> the camera's depth there (NaN where none or out
+        of the depth's range), through the re-projection to the view."""
+        lo, hi = self.depth_range
+
+        def at(u, v):
+            u, v = np.asarray(u, int), np.asarray(v, int)
+            if self.rect is not None:
+                su = np.rint(self.rect.map_x[v, u]).astype(int)
+                sv = np.rint(self.rect.map_y[v, u]).astype(int)
+                ok = self.rect.valid[v, u]
+            else:
+                su, sv, ok = u, v, np.ones(len(u), bool)
+            h, w = depth.shape[:2]
+            ok &= (su >= 0) & (su < w) & (sv >= 0) & (sv < h)
+            z = np.full(len(u), np.nan)
+            z[ok] = depth[sv[ok], su[ok]]
+            return np.where((z >= lo) & (z <= hi), z, np.nan)
+        return at
