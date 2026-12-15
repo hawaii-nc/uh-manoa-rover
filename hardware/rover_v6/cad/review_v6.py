@@ -3,6 +3,7 @@
     python cad/review_v6.py            # writes $ROVER_V6_WORK/out/review/
     cd ~/rover_v6_work/out/review && python -m http.server 8000     # then open http://localhost:8000
     python cad/review_v6.py --embed    # the model as .gltf.json instead, for hosts that do not serve .glb
+    python cad/turntable_v6.py         # then the turntable frames (spin/*.jpg), for viewers without WebGL
 
 The GLB keeps the model's frame (mm, z up); every node is named after its part and carries its group, whether it is
 printed, and whether it is new in v6. The page's parts list (bom_v6.py) says where each part comes from, and the
@@ -145,19 +146,25 @@ def main():
     if a.embed:
         glb_to_gltf_json(glb, os.path.join(a.dest, "campus_rover_v6.gltf.json"))
         os.remove(glb)
-    for f in ("three.module.min.js", "GLTFLoader.js", "OrbitControls.js", "BufferGeometryUtils.js", "THREE_LICENSE"):
-        shutil.copy(os.path.join(REPO, "src", "campus_rover", "viewer", "vendor", f), os.path.join(a.dest, "vendor"))
+    vendor = os.path.join(REPO, "src", "campus_rover", "viewer", "vendor")
+    shutil.copy(os.path.join(vendor, "three.module.min.js"), os.path.join(a.dest, "vendor"))
+    shutil.copy(os.path.join(vendor, "THREE_LICENSE"), os.path.join(a.dest, "vendor", "THREE_LICENSE.txt"))
+    for f in ("GLTFLoader.js", "OrbitControls.js", "BufferGeometryUtils.js"):
+        # import three by its path: the page has no import map, which older browsers cannot read
+        js = open(os.path.join(vendor, f)).read().replace("from 'three';", "from './three.module.min.js';")
+        open(os.path.join(a.dest, "vendor", f), "w").write(js)
     os.makedirs(os.path.join(a.dest, "images"), exist_ok=True)
     for f, _ in IMAGES:
         shutil.copy(os.path.join(HERE, "..", "images", f), os.path.join(a.dest, "images", f))
     checks = json.load(open(os.path.join(a.src, "checks.json")))
     import bom_v6
+    import turntable_v6
     info = {"model": "campus_rover_v6.gltf.json" if a.embed else "campus_rover_v6.glb", "lid": [x for x in A.LID if x in meta], "hinge": list(A.LID_HINGE), "cameras": cameras(),
             "checks": {k: checks.get(k) for k in ("interference", "lid_swing", "suspension_sweep", "camera_views",
                                                    "overall_mm", "corner_pod_stands_out_mm", "end_pod_stands_out_mm",
                                                    "drive")},
             "n_parts": n, "bom": bom_v6.bom(list(meta.values())), "extra": bom_v6.NOT_MODELLED,
-            "images": [["images/" + f, c] for f, c in IMAGES]}
+            "images": [["images/" + f, c] for f, c in IMAGES], "spin": turntable_v6.SPIN}
     html = open(os.path.join(HERE, "review", "index.html")).read()
     html = html.replace("/*INFO*/null", json.dumps(info, separators=(",", ":")))
     open(os.path.join(a.dest, "index.html"), "w").write(html)

@@ -38,6 +38,7 @@ Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit
 | `cad/assembly_checks_v6.py` | The assembly checks (`assembly_checks.json`) |
 | `cad/slice_v6.py`, `cad/slice_petg.ini` | Slices the print files with PrusaSlicer's command line (`print/slice_report.json`) |
 | `cad/review_v6.py`, `cad/review/index.html` | The design-review page: the whole model in the browser, with a guided tour, the lid, pull-apart, a section cut, measuring, camera views and the checks |
+| `cad/turntable_v6.py` | The review page's turntable frames, drawn by the page itself in headless Chromium, for viewers where 3D does not start |
 | `cad/bom_v6.py` | The review page's parts list: every part in one row, marked have, buy, print or already on the v5.1 rover, and what is bought but not drawn |
 | `cad/renders_v6.py`, `cad/coverage_v6.py`, `cad/wiring_v6.py` | Renders, camera coverage plot, wiring diagram |
 | `cad/fcstd.py`, `cad/step_names.py` | Read a FreeCAD file or a named STEP without FreeCAD |
@@ -118,10 +119,14 @@ You need Python 3.10 or newer, and FreeCAD for step 3. Run the commands from `ha
    python cad/slice_v6.py
    ```
 
-5. The review page (then open `http://localhost:8000`):
+5. The review page (then open `http://localhost:8000`), and its turntable: the model drawn from 180 angles, which the page shows where a browser cannot start 3D (needs Playwright's Chromium):
 
    ```bash
    python cad/review_v6.py
+   ```
+
+   ```bash
+   python cad/turntable_v6.py
    ```
 
    ```bash

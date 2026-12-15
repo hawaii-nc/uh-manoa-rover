@@ -4,31 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Campus Rover v6.1 review</title>
-<meta name="claude:search" content="A full 3D model of a small four-wheeled campus rover to turn, take apart and go over part by part. A guided tour walks through the cameras, the bay, the drive and the steering; a parts list colours every part by whether it is owned, to buy, to print or already on the rover. It can open the lid, pull the parts apart, cut through the body and measure between two points, like a CAD viewer.">
+<meta name="claude:search" content="A full 3D model of a small four-wheeled campus rover to turn, take apart and go over part by part. A guided tour walks through the cameras, the bay, the drive and the steering; a parts list colours every part by whether it is owned, to buy, to print or already on the rover. It can open the lid, pull the parts apart, cut through the body and measure between two points, like a CAD viewer, and has a drag-to-turn turntable that works without 3D graphics.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#14120f,#efebe6);--ink2:light-dark(#5d5853,#a8a199);--rule:light-dark(#d4cfc8,#3a352f);--acc:#c8371e;--v6:#e8833a}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#e7e4df;--panel:#fff;--ink:#14120f;--ink2:#5d5853;--rule:#d4cfc8;--soft:#f6f5f3;--on:#fbe9e4;--ok:#1d6b35;--acc:#c8371e;--stage:#ebe9e5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#171513;--panel:#211e1b;--ink:#efebe6;--ink2:#a8a199;--rule:#3a352f;--soft:#181614;--on:#3a1f18;--ok:#6fcf8a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#171513;--panel:#211e1b;--ink:#efebe6;--ink2:#a8a199;--rule:#3a352f;--soft:#181614;--on:#3a1f18;--ok:#6fcf8a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+body{display:flex;flex-direction:column;margin:0;background:#e7e4df;background:var(--bg);color:#14120f;color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;padding:12px max(16px,2vw) 10px;border-bottom:1px solid var(--rule)}
 h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:700}
 header p{margin:0;color:var(--ink2);font-size:15px;max-width:75ch}
-main{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:560px}
-#stage{position:relative;background:light-dark(#f6f5f3,#0f0e0c);overflow:hidden}
+main{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:440px}
+#stage{position:relative;background:#ebe9e5;overflow:hidden;color:#14120f}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px;padding:16px;text-align:center}
-#views{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
-#views button{pointer-events:auto}
-#pick{position:absolute;left:12px;bottom:12px;right:12px;max-width:460px;background:var(--panel);border:1px solid var(--rule);padding:10px 44px 10px 14px;font-size:14px;display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#5d5853;font-size:15px;padding:16px;text-align:center}
+.bar{position:absolute;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.bar>*{pointer-events:auto}
+#views{top:12px}
+#stage button{background:#fff;color:#14120f;border-color:#cfcac3}
+#stage button[aria-pressed=true]{background:#14120f;color:#fff;border-color:#14120f}
+#modes{margin-left:auto;display:flex;gap:0}#modes button{margin-left:-1px}
+#pick{position:absolute;left:12px;bottom:12px;right:12px;max-width:460px;background:#fff;border:1px solid #cfcac3;padding:10px 44px 10px 14px;font-size:14px;display:none}
 #pick b{font-size:16px}#pick .x{position:absolute;right:4px;top:4px;border:0;min-height:36px;padding:0 10px;font-size:20px;line-height:1}
-#nogl{display:none;position:absolute;inset:0;overflow-y:auto;padding:16px}
-#nogl p{max-width:70ch;margin:0 0 12px}
-.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
-.gal figure{flex:none;width:min(560px,86%);margin:0;scroll-snap-align:start;background:#fff;border:1px solid var(--rule)}
-.gal img{display:block;width:100%;height:auto}.gal figcaption{padding:6px 10px;font-size:14px;color:#3c3833;background:#fff}
+#spinbox{display:none;position:absolute;inset:0}
+#spin{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab;user-select:none;-webkit-user-drag:none}
+#why{position:absolute;left:12px;right:12px;top:64px;max-width:620px;background:#fff8e1;border:1px solid #e6cf7a;padding:8px 44px 8px 12px;font-size:14px;display:none}
+#why button{position:absolute;right:2px;top:2px;border:0;background:none;min-height:36px;padding:0 10px;font-size:20px;line-height:1}
+#spinbar{bottom:12px;align-items:center}[hidden]{display:none!important}
+#spinbar span{background:#fff;border:1px solid #cfcac3;padding:6px 10px;font-size:14px;color:#3c3833}
 aside{background:var(--panel);border-left:1px solid var(--rule);overflow-y:auto;padding:14px 16px 28px}
 h2{font-size:14px;color:var(--ink2);font-weight:600;margin:22px 0 8px}
 h2:first-child{margin-top:0}
@@ -36,7 +42,7 @@ button,select{font:inherit;font-size:15px;min-height:40px;padding:4px 12px;borde
 button:hover{border-color:var(--ink2)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:6px}
-#tour{border:1px solid var(--rule);padding:12px 14px;background:light-dark(#f6f5f3,#181614)}
+#tour{border:1px solid var(--rule);padding:12px 14px;background:var(--soft)}
 #tour h3{margin:0 0 4px;font-size:19px;line-height:1.2}
 #tour p{margin:0 0 10px;font-size:15px}
 #tour .nav{display:flex;align-items:center;gap:8px}#tour .nav span{flex:1;color:var(--ink2);font-size:14px}
@@ -50,28 +56,31 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 #psearch{width:100%;font:inherit;font-size:16px;min-height:42px;padding:6px 10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink)}
 #chips{margin:8px 0}
 #chips button{font-size:14px;min-height:36px;padding:2px 10px}
-#chips i,.prow i,.legend i{display:inline-block;width:12px;height:12px;border:1px solid rgba(0,0,0,.25);margin-right:6px;vertical-align:-1px}
+#chips i,.prow i{display:inline-block;width:12px;height:12px;border:1px solid rgba(0,0,0,.25);margin-right:6px;vertical-align:-1px}
 ul{list-style:none;margin:0;padding:0}
 .prow{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:6px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);padding:8px 2px;min-height:44px;align-items:start}
 .prow i{margin-top:5px}.prow b{font-weight:600;display:block;line-height:1.3}.prow small{display:block;color:var(--ink2);font-size:13px;line-height:1.35}
 .prow em{font-style:normal;color:var(--ink2);font-variant-numeric:tabular-nums}
-.prow.on{background:light-dark(#fbe9e4,#3a1f18)}
+.prow.on{background:var(--on)}
 .empty{color:var(--ink2);padding:8px 0}
 #extra li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
 #extra small{display:block;color:var(--ink2);font-size:13px}
+details summary{cursor:pointer;font-size:14px;color:var(--ink2);font-weight:600;margin:22px 0 8px;min-height:32px}
+.gal{display:grid;gap:10px}
+.gal figure{margin:0;background:#fff;border:1px solid var(--rule)}
+.gal img{display:block;width:100%;height:auto}.gal figcaption{padding:5px 10px;font-size:13px;color:#3c3833;background:#fff}
 label.g{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px;cursor:pointer;min-height:40px}
 label.g input{width:18px;height:18px;accent-color:var(--acc)}
 label.g i{width:12px;height:12px;flex:none;border:1px solid var(--rule)}
 label.g span{flex:1}label.g small{color:var(--ink2)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:10px}
-.ok{color:light-dark(#1d6b35,#6fcf8a);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
 .note{color:var(--ink2);font-size:13px;margin:8px 0 0}
-.key{display:inline-block;width:10px;height:10px;background:var(--v6);margin-right:6px}
-@media(max-width:860px){body{height:auto}main{flex:none;grid-template-columns:1fr;min-height:0}#stage{height:64dvh;min-height:380px}aside{border-left:0;border-top:1px solid var(--rule)}#views button{min-height:36px;font-size:14px;padding:2px 9px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.no3d #tourbox,.no3d #controls,.no3d #groupbox,.no3d #views,.no3d #m3d{display:none}
+.spinning #views button[data-v],.spinning #pick{display:none}
+@media(max-width:860px){body{height:auto}main{flex:none;grid-template-columns:1fr;min-height:0}#stage{height:64dvh;min-height:380px}aside{border-left:0;border-top:1px solid var(--rule)}.bar button{min-height:36px;font-size:14px;padding:2px 9px}#why{top:104px}}
 </style>
-<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
 <header>
@@ -81,20 +90,25 @@ td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-
 <main>
 <div id="stage">
 <canvas id="c" aria-label="3D model of the rover"></canvas>
-<div id="load">Loading the model…</div>
-<div id="views" class="row">
+<div id="load">Starting the 3D view…</div>
+<div id="spinbox"><img id="spin" alt="The rover, turned by dragging" draggable="false"></div>
+<div id="views" class="bar">
 <button data-v="iso">3/4 view</button><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="back">Back</button><button data-v="under">Under</button>
+<span id="modes"><button id="m3d" aria-pressed="true">3D</button><button id="mspin" aria-pressed="false">Turntable</button></span>
+</div>
+<div id="why" role="status"></div>
+<div id="spinbar" class="bar" hidden>
+<button id="s_left" aria-label="Turn left">◀</button><button id="s_right" aria-label="Turn right">▶</button>
+<button id="s_up">Higher</button><button id="s_down">Lower</button>
+<button id="s_lid" aria-pressed="false">Lid open</button>
+<span id="s_info">Drag to turn</span>
 </div>
 <div id="pick" role="status"></div>
-<div id="nogl">
-<p><b>This browser could not start 3D graphics (WebGL), so the model can't turn here.</b> Open this page in Chrome, Edge, Safari or Firefox with hardware acceleration on, or open <code>hardware/rover_v6/model/campus_rover_v6.FCStd</code> in FreeCAD 1.0. The parts list beside this still works. These are the rendered views of the same model:</p>
-<div class="gal" id="gal"></div>
-</div>
 </div>
 <aside>
 <div id="tourbox">
 <h2>Go over it, step by step</h2>
-<div id="tour" aria-live="polite"><h3 id="tt"></h3><p id="tx"></p>
+<div id="tour" aria-live="polite"><h3 id="tt">The whole rover</h3><p id="tx"></p>
 <div class="nav"><button id="prev">Back</button><span id="tn"></span><button id="next">Next</button></div></div>
 </div>
 <div id="controls">
@@ -123,78 +137,158 @@ td{padding:5px 0;border-bottom:1px solid var(--rule);vertical-align:top}td:last-
 <ul id="plist"></ul>
 <h2>To buy, not drawn in the model</h2>
 <ul id="extra"></ul>
+<details id="closeups"><summary>Close-up pictures with labels</summary><div class="gal" id="gal"></div></details>
 <div id="groupbox">
 <h2>Part groups: hide or show</h2>
 <div id="groups"></div>
 </div>
 <h2>Checks (from assemble_v6.py)</h2>
 <table id="checks"></table>
-<p class="note">Drag to turn, scroll or pinch to zoom, right-drag or two-finger drag to pan. Click a part to see what it is and every other part of the same kind; Esc or the × clears it. Sizes are in mm.</p>
+<p class="note">3D: drag to turn, scroll or pinch to zoom, right-drag or two-finger drag to pan; click a part to see what it is and every other part of the same kind (Esc or × clears it). Turntable: drag sideways to turn, up and down to look higher or lower. Sizes are in mm.</p>
 </aside>
 </main>
+<script>var INFO = /*INFO*/null;</script>
+<script>
+// Parts list, checks, close-ups and the turntable: plain script, so they work even where the 3D viewer cannot start.
+(function () {
+var $ = function (s) { return document.querySelector(s); };
+var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var SRC = {have: {name: 'You have', color: '#2f6fdb'}, buy: {name: 'To buy', color: '#e8590c'},
+  print: {name: 'To print', color: '#e3b008'}, rover: {name: 'On the v5.1 rover', color: '#cdc8c0'}};
+var rowOf = new Map();
+INFO.bom.forEach(function (r, i) { r.i = i; r.parts.forEach(function (n) { rowOf.set(n, r); }); });
+var ui = window.ui = {SRC: SRC, rowOf: rowOf, esc: esc, selRow: null, onRow: function () {}, mode: '3d', ok3d: true};
+var filt = 'all', query = '';
+function chips() {
+  var n = function (s) { return INFO.bom.filter(function (r) { return s === 'all' || r.src === s; }).length; };
+  $('#chips').innerHTML = [['all', 'All', null]].concat(Object.keys(SRC).map(function (k) { return [k, SRC[k].name, SRC[k].color]; }))
+    .map(function (x) { return '<button data-f="' + x[0] + '" aria-pressed="' + (filt === x[0]) + '">' + (x[2] ? '<i style="background:' + x[2] + '"></i>' : '') + esc(x[1]) + ' ' + n(x[0]) + '</button>'; }).join('');
+}
+ui.listParts = function () {
+  var q = query.trim().toLowerCase();
+  var rows = INFO.bom.filter(function (r) { return (filt === 'all' || r.src === filt) &&
+    (!q || (r.label + ' ' + r.note + ' ' + r.group + ' ' + r.parts.join(' ')).toLowerCase().indexOf(q) >= 0); });
+  $('#plist').innerHTML = rows.map(function (r) {
+    return '<li><button class="prow' + (ui.selRow === r ? ' on' : '') + '" data-r="' + r.i + '"><i style="background:' + SRC[r.src].color + '"></i><span><b>' + esc(r.label) + '</b>'
+      + (r.note ? '<small>' + esc(r.note) + '</small>' : '') + '<small>' + esc(SRC[r.src].name) + ' · ' + esc(r.group) + '</small></span><em>×' + r.parts.length + '</em></button></li>';
+  }).join('') || '<li class="empty">No part matches.</li>';
+};
+$('#chips').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { filt = b.dataset.f; chips(); ui.listParts(); } });
+$('#psearch').addEventListener('input', function (e) { query = e.target.value; ui.listParts(); });
+$('#plist').addEventListener('click', function (e) { var b = e.target.closest('.prow'); if (b) ui.onRow(INFO.bom[+b.dataset.r]); });
+$('#extra').innerHTML = INFO.extra.map(function (x) { return '<li><b>' + esc(x[0]) + '×</b><span>' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span></li>'; }).join('');
+chips(); ui.listParts();
+$('#closeups').addEventListener('toggle', function () {
+  if ($('#gal').innerHTML) return;
+  $('#gal').innerHTML = INFO.images.map(function (x) { return '<figure><img src="' + esc(x[0]) + '" alt="' + esc(x[1]) + '" loading="lazy"><figcaption>' + esc(x[1]) + '</figcaption></figure>'; }).join('');
+});
+
+(function checks() {
+  var c = INFO.checks, rows = [], s;
+  if (c.interference) rows.push(['Parts that overlap (v6 parts vs all)', c.interference.hits_over_1mm3.length ? c.interference.hits_over_1mm3.length + ' hits' : 'none', !c.interference.hits_over_1mm3.length]);
+  if (c.interference && c.interference.v5_1_drawing) rows.push(['v5.1 drawing, not a clash: left hex shaft turned 15° in its bearings', c.interference.v5_1_drawing.pairs.length + ' pairs', null]);
+  if (c.lid_swing) rows.push(['Lid opened 5–110°: hits', c.lid_swing.hits_over_1mm3.length ? '' + c.lid_swing.hits_over_1mm3.length : 'none', !c.lid_swing.hits_over_1mm3.length]);
+  if (c.suspension_sweep) rows.push(['Motor, mount and hubs through the wheel travel (−4…+20 mm): hits', c.suspension_sweep.hits.length ? '' + c.suspension_sweep.hits.length : 'none', !c.suspension_sweep.hits.length]);
+  if (c.drive) { s = c.drive; rows.push(['Lowest drive part above the ground', s.lowest_drive_part_z + ' mm', null]); rows.push(['1/2 in hex in the Hyper Hub / 8 mm REX in the Sonic Hub', s.hex_engagement_in_hyper_hub_mm + ' / ' + s.rex_engagement_in_sonic_hub_mm + ' mm', null]); rows.push(['Gap between the two motors', s.gap_between_the_motors_mm + ' mm', null]); }
+  (c.camera_views || []).forEach(function (v) { rows.push([v.camera + ': view blocked by the rover', v.blocked_pct + ' %', v.blocked_pct < 1]); });
+  (c.camera_views || []).forEach(function (v) { rows.push([v.camera + ': sees the ground from', (v.nearest_ground_seen_from_body_mm / 1000).toFixed(2) + ' m out', null]); });
+  if (c.corner_pod_stands_out_mm) { s = c.corner_pod_stands_out_mm; rows.push(['Corner pods stand out of the body (front, left / right)', s.front_left + ' / ' + s.front_right + ' mm', null]); rows.push(['Corner pods stand out of the side walls (left / right)', s.side_left + ' / ' + s.side_right + ' mm', null]); }
+  if (c.end_pod_stands_out_mm) { s = c.end_pod_stands_out_mm; rows.push(['Front / rear pods stand out of the hood', s.front + ' / ' + s.rear + ' mm', null]); }
+  if (c.overall_mm) { s = c.overall_mm; rows.push(['Overall L × W × H', Math.round(s.x[1] - s.x[0]) + ' × ' + Math.round(s.y[1] - s.y[0]) + ' × ' + Math.round(s.z[1] - s.z[0]) + ' mm', null]); }
+  $('#checks').innerHTML = rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="' + (r[2] ? 'ok' : '') + '">' + esc(r[1]) + '</td></tr>'; }).join('');
+})();
+
+// the turntable: frames of the same model, drawn from every side
+var T = INFO.spin, set = 'closed', ai = T.start[0], ei = T.start[1], cache = {};
+function file(s, e, a) { return 'spin/' + s + '_' + e + '_' + (a < 10 ? '0' : '') + a + '.jpg'; }
+function els() { return T.sets[set].els; }
+function show() {
+  ei = Math.max(0, Math.min(els().length - 1, ei)); ai = ((ai % T.n) + T.n) % T.n;
+  $('#spin').src = file(set, ei, ai);
+  $('#s_lid').setAttribute('aria-pressed', set === 'open');
+  $('#s_up').disabled = ei === els().length - 1; $('#s_down').disabled = ei === 0;
+}
+function preload() {
+  var all = [], got = 0;
+  [set].concat(Object.keys(T.sets).filter(function (k) { return k !== set; })).forEach(function (s) {
+    T.sets[s].els.forEach(function (_, e) { for (var a = 0; a < T.n; a++) all.push(file(s, e, a)); });
+  });
+  var left = all.filter(function (f) { return !cache[f]; });
+  var next = function () {
+    var f = left.shift(); if (!f) { $('#s_info').textContent = 'Drag to turn'; return; }
+    var im = new Image(); cache[f] = im;
+    im.onload = im.onerror = function () { got++; if (got % 6 === 0) $('#s_info').textContent = 'Drag to turn · ' + (all.length - left.length) + ' of ' + all.length + ' views loaded'; next(); };
+    im.src = f;
+  };
+  for (var k = 0; k < 4; k++) next();
+}
+var drag = null;
+$('#spin').addEventListener('pointerdown', function (e) { drag = [e.clientX, e.clientY, ai, ei]; e.target.setPointerCapture(e.pointerId); e.preventDefault(); });
+$('#spin').addEventListener('pointermove', function (e) {
+  if (!drag) return;
+  ai = drag[2] - Math.round((e.clientX - drag[0]) / 9);
+  ei = drag[3] + Math.round((e.clientY - drag[1]) / 60);
+  show();
+});
+['pointerup', 'pointercancel'].forEach(function (t) { $('#spin').addEventListener(t, function () { drag = null; }); });
+$('#s_left').addEventListener('click', function () { ai += 1; show(); });
+$('#s_right').addEventListener('click', function () { ai -= 1; show(); });
+$('#s_up').addEventListener('click', function () { ei += 1; show(); });
+$('#s_down').addEventListener('click', function () { ei -= 1; show(); });
+$('#s_lid').addEventListener('click', function () { set = set === 'open' ? 'closed' : 'open'; ei = Math.min(ei, els().length - 1); show(); });
+addEventListener('keydown', function (e) {
+  if (ui.mode !== 'spin' || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft') { ai += 1; show(); } else if (e.key === 'ArrowRight') { ai -= 1; show(); }
+  else if (e.key === 'ArrowUp') { ei += 1; show(); } else if (e.key === 'ArrowDown') { ei -= 1; show(); } else return;
+  e.preventDefault();
+});
+ui.spin = function (why) {
+  ui.mode = 'spin';
+  if (why) { ui.ok3d = false; document.body.classList.add('no3d'); $('#why').innerHTML = esc(why) + '<button aria-label="Close this note">×</button>'; $('#why').style.display = 'block'; }
+  document.body.classList.add('spinning');
+  $('#spinbox').style.display = 'block'; $('#spinbar').hidden = false;
+  $('#c').style.visibility = 'hidden'; if ($('#load')) $('#load').style.display = 'none';
+  $('#m3d').setAttribute('aria-pressed', 'false'); $('#mspin').setAttribute('aria-pressed', 'true');
+  show(); preload();
+};
+ui.three = function () {
+  if (!ui.ok3d) return;
+  ui.mode = '3d'; document.body.classList.remove('spinning');
+  $('#spinbox').style.display = 'none'; $('#spinbar').hidden = true; $('#c').style.visibility = 'visible';
+  if ($('#load')) $('#load').style.display = '';
+  $('#m3d').setAttribute('aria-pressed', 'true'); $('#mspin').setAttribute('aria-pressed', 'false');
+};
+$('#mspin').addEventListener('click', function () { ui.spin(); });
+$('#why').addEventListener('click', function (e) { if (e.target.closest('button')) $('#why').style.display = 'none'; });
+$('#m3d').addEventListener('click', function () { ui.three(); });
+// If the 3D viewer has not started in 15 s (an old browser, or its script could not load), switch to the turntable.
+setTimeout(function () {
+  if (!window.__3d && location.hash !== '#capture') ui.spin('The 3D viewer did not start in this browser, so this is the turntable: the same model drawn from every side. Drag it to turn it.');
+}, 15000);
+})();
+</script>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.min.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 {
-const INFO = /*INFO*/null;
+window.__3d = true;
+const ui = window.ui, esc = ui.esc, SRC = ui.SRC, rowOf = ui.rowOf;
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const SRC = {have: {name: 'You have', color: '#2f6fdb'}, buy: {name: 'To buy', color: '#e8590c'},
-  print: {name: 'To print', color: '#e3b008'}, rover: {name: 'On the v5.1 rover', color: '#cdc8c0'}};
-const rowOf = new Map();
-INFO.bom.forEach((r, i) => { r.i = i; r.parts.forEach(n => rowOf.set(n, r)); });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// ---------- parts list, checks: these work without 3D ----------
-let filt = 'all', query = '', selRow = null, onRow = () => {};
-function chips() {
-  const n = s => INFO.bom.filter(r => s === 'all' || r.src === s).length;
-  $('#chips').innerHTML = [['all', 'All', null], ...Object.entries(SRC).map(([k, v]) => [k, v.name, v.color])]
-    .map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filt === k}">${c ? `<i style="background:${c}"></i>` : ''}${esc(t)} ${n(k)}</button>`).join('');
-}
-function listParts() {
-  const q = query.trim().toLowerCase();
-  const rows = INFO.bom.filter(r => (filt === 'all' || r.src === filt) &&
-    (!q || `${r.label} ${r.note} ${r.group} ${r.parts.join(' ')}`.toLowerCase().includes(q)));
-  $('#plist').innerHTML = rows.map(r => `<li><button class="prow${selRow === r ? ' on' : ''}" data-r="${r.i}" title="${esc(SRC[r.src].name)}"><i style="background:${SRC[r.src].color}"></i><span><b>${esc(r.label)}</b>${r.note ? `<small>${esc(r.note)}</small>` : ''}<small>${esc(SRC[r.src].name)} · ${esc(r.group)}</small></span><em>×${r.parts.length}</em></button></li>`).join('')
-    || '<li class="empty">No part matches.</li>';
-}
-$('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filt = b.dataset.f; chips(); listParts(); } });
-$('#psearch').addEventListener('input', e => { query = e.target.value; listParts(); });
-$('#plist').addEventListener('click', e => { const b = e.target.closest('.prow'); if (b) onRow(INFO.bom[+b.dataset.r]); });
-$('#extra').innerHTML = INFO.extra.map(([q, t, n]) => `<li><b>${esc(q)}×</b><span>${esc(t)}<small>${esc(n)}</small></span></li>`).join('');
-chips(); listParts();
-
-function buildChecks() {
-  const c = INFO.checks, rows = [];
-  if (c.interference) rows.push(['Parts that overlap (v6 parts vs all)', c.interference.hits_over_1mm3.length ? `${c.interference.hits_over_1mm3.length} hits` : 'none', !c.interference.hits_over_1mm3.length]);
-  if (c.interference && c.interference.v5_1_drawing) rows.push(['v5.1 drawing, not a clash: left hex shaft turned 15° in its bearings', `${c.interference.v5_1_drawing.pairs.length} pairs`, null]);
-  if (c.lid_swing) rows.push(['Lid opened 5–110°: hits', c.lid_swing.hits_over_1mm3.length ? `${c.lid_swing.hits_over_1mm3.length}` : 'none', !c.lid_swing.hits_over_1mm3.length]);
-  if (c.suspension_sweep) rows.push(['Motor, mount and hubs through the wheel travel (−4…+20 mm): hits', c.suspension_sweep.hits.length ? `${c.suspension_sweep.hits.length}` : 'none', !c.suspension_sweep.hits.length]);
-  if (c.drive) { const d = c.drive; rows.push(['Lowest drive part above the ground', `${d.lowest_drive_part_z} mm`, null]); rows.push(['1/2 in hex in the Hyper Hub / 8 mm REX in the Sonic Hub', `${d.hex_engagement_in_hyper_hub_mm} / ${d.rex_engagement_in_sonic_hub_mm} mm`, null]); rows.push(['Gap between the two motors', `${d.gap_between_the_motors_mm} mm`, null]); }
-  for (const v of c.camera_views || []) rows.push([`${v.camera}: view blocked by the rover`, `${v.blocked_pct} %`, v.blocked_pct < 1]);
-  for (const v of c.camera_views || []) rows.push([`${v.camera}: sees the ground from`, `${(v.nearest_ground_seen_from_body_mm / 1000).toFixed(2)} m out`, null]);
-  if (c.corner_pod_stands_out_mm) { const s = c.corner_pod_stands_out_mm; rows.push(['Corner pods stand out of the body (front, left / right)', `${s.front_left} / ${s.front_right} mm`, null]); rows.push(['Corner pods stand out of the side walls (left / right)', `${s.side_left} / ${s.side_right} mm`, null]); }
-  if (c.end_pod_stands_out_mm) { const s = c.end_pod_stands_out_mm; rows.push(['Front / rear pods stand out of the hood', `${s.front} / ${s.rear} mm`, null]); }
-  if (c.overall_mm) { const o = c.overall_mm; rows.push(['Overall L × W × H', `${Math.round(o.x[1]-o.x[0])} × ${Math.round(o.y[1]-o.y[0])} × ${Math.round(o.z[1]-o.z[0])} mm`, null]); }
-  $('#checks').innerHTML = rows.map(([a, b, ok]) => `<tr><td>${esc(a)}</td><td class="${ok ? 'ok' : ''}">${esc(b)}</td></tr>`).join('');
-}
-buildChecks();
-
-// ---------- 3D ----------
+const capture = location.hash === '#capture';
+const NO3D = 'did not start in this viewer, so this is the turntable instead: the same model drawn from every side. Drag it to turn it.';
 const canvas = $('#c'), stage = $('#stage');
-let R = null;
-try { R = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true}); } catch (e) { R = null; }
-if (!R) {
-  $('#load').remove(); $('#views').remove(); canvas.remove();
-  ['#tourbox', '#controls', '#groupbox'].forEach(s => $(s).remove());
-  $('#gal').innerHTML = INFO.images.map(([f, cap]) => `<figure><img src="${esc(f)}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('');
-  $('#nogl').style.display = 'block';
-} else {
-R.setClearColor(0x000000, 0);
+let R = null, why = '';
+try { R = new THREE.WebGLRenderer({canvas, antialias: true}); if (R.getContext().isContextLost()) { why = 'lost'; R = null; } }
+catch (e) { R = null; why = e.message; }
+if (!R) ui.spin(`3D graphics (WebGL) ${NO3D}`);
+else {
+const BG = 0xebe9e5;
+R.setClearColor(BG, 1);
 R.setPixelRatio(Math.min(devicePixelRatio, 2));
 R.localClippingEnabled = true;
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ui.spin(`3D graphics stopped (the browser took the graphics context back), so this is the turntable instead. Reload the page to try 3D again.`); });
 const V3 = THREE.Vector3;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(32, 1, 5, 20000);
@@ -221,6 +315,7 @@ function fly(t, p) {
   anim = {t0: performance.now(), a: [ctl.target.clone(), cam.position.clone()], b: [t, p]};
 }
 function view(n) {
+  if (ui.mode !== '3d') ui.three();
   const v = VIEWS[n], t = new V3(...v.t), d = new V3(...v.d).normalize();
   const dist = 2300 * v.k * (stage.clientWidth < 600 ? 1.35 : 1);
   fly(t, t.clone().add(d.multiplyScalar(dist)));
@@ -233,6 +328,7 @@ function frame(box) {
 }
 function size() {
   const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h || capture) return;
   R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
 }
 const ro = new ResizeObserver(size); ro.observe(stage);
@@ -320,9 +416,9 @@ function endMeasure() { mPts.length = 0; mGroup.clear(); }
 // selection
 function boxOf(list) { const b = new THREE.Box3(); list.forEach(p => b.expandByObject(p.mesh)); return b; }
 function select(row, part, fit) {
-  sel.clear(); selRow = row || null;
+  sel.clear(); ui.selRow = row || null;
   if (row) parts.filter(p => rowOf.get(p.name) === row).forEach(p => sel.add(p));
-  restyle(); listParts();
+  restyle(); ui.listParts();
   const box = $('#pick');
   if (!row) { box.style.display = 'none'; return; }
   const s = part && part.info.size_mm;
@@ -330,11 +426,11 @@ function select(row, part, fit) {
     + (part ? `<br><small>This one: ${esc(part.name)}, ${s.map(x => x.toFixed(1)).join(' × ')} mm (box as placed), ${part.info.printed ? 'printed' : 'bought or cut'}</small>` : '')
     + '<button class="x" aria-label="Clear the selection">×</button>';
   box.style.display = 'block';
-  if (fit && sel.size) frame(boxOf([...sel]));
+  if (fit && sel.size) { if (ui.mode !== '3d') ui.three(); frame(boxOf([...sel])); }
   const li = document.querySelector(`.prow[data-r="${row.i}"]`);
   if (li && !fit) li.scrollIntoView({block: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
 }
-onRow = row => select(selRow === row ? null : row, null, selRow !== row);
+ui.onRow = row => select(ui.selRow === row ? null : row, null, ui.selRow !== row);
 $('#pick').addEventListener('click', e => { if (e.target.closest('.x')) { endMeasure(); select(null); } });
 addEventListener('keydown', e => { if (e.key === 'Escape') { endMeasure(); select(null); } });
 
@@ -361,16 +457,17 @@ function sync() {
   $('#cutv').textContent = S.axis === 'off' ? 'off' : S.cut + ' %';
 }
 function apply() { sync(); place(); cut(); restyle(); }
-document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.color = b.dataset.c; apply(); } });
+function to3d() { if (ui.mode !== '3d') ui.three(); }
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { to3d(); S.color = b.dataset.c; apply(); } });
 for (const k of ['xray', 'fov', 'edges', 'measure']) $('#' + k).addEventListener('click', () => {
-  S[k] = !S[k];
+  to3d(); S[k] = !S[k];
   if (k === 'measure') { endMeasure(); select(null); if (S.measure) { $('#pick').innerHTML = '<b>Measure</b><br>Click a first point on a part.'; $('#pick').style.display = 'block'; } }
   apply();
 });
-$('#lid').addEventListener('input', e => { S.lid = +e.target.value; apply(); });
-$('#explode').addEventListener('input', e => { S.explode = +e.target.value / 100; apply(); });
-$('#axis').addEventListener('change', e => { S.axis = e.target.value; apply(); });
-$('#cut').addEventListener('input', e => { S.cut = +e.target.value; apply(); });
+$('#lid').addEventListener('input', e => { to3d(); S.lid = +e.target.value; apply(); });
+$('#explode').addEventListener('input', e => { to3d(); S.explode = +e.target.value / 100; apply(); });
+$('#axis').addEventListener('change', e => { to3d(); S.axis = e.target.value; apply(); });
+$('#cut').addEventListener('input', e => { to3d(); S.cut = +e.target.value; apply(); });
 $('#views').addEventListener('click', e => { const v = e.target.dataset.v; if (v) view(v); });
 
 function buildGroups() {
@@ -404,25 +501,41 @@ function showStep(i) {
   Object.assign(S, {color: s.color || 'model', xray: !!s.xray, fov: !!s.fov, measure: false, lid: s.lid || 0, explode: s.explode || 0, axis: 'off'});
   endMeasure(); apply();
   $('#tt').textContent = s.t; $('#tx').textContent = s.x; $('#tn').textContent = `${step + 1} of ${STEPS.length}`;
-  sel.clear(); selRow = null; $('#pick').style.display = 'none';
+  sel.clear(); ui.selRow = null; $('#pick').style.display = 'none';
   if (s.sel) rows(s.sel).forEach(r => parts.filter(p => rowOf.get(p.name) === r).forEach(p => sel.add(p)));
-  restyle(); listParts(); view(s.v);
+  restyle(); ui.listParts(); view(s.v);
 }
 $('#prev').addEventListener('click', () => showStep(step - 1));
 $('#next').addEventListener('click', () => showStep(step + 1));
-$('#tt').textContent = STEPS[0].t; $('#tx').textContent = STEPS[0].x; $('#tn').textContent = `1 of ${STEPS.length}`;
+$('#tx').textContent = STEPS[0].x; $('#tn').textContent = `1 of ${STEPS.length}`;
+
+// did the first frames draw anything? Some viewers give a 3D context that draws nothing.
+let checkIn = -1;
+function drewSomething() {
+  const gl = R.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  if (!w || !h) return true;
+  const px = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  let n = 0;
+  for (let i = 0; i < px.length; i += 4 * 97) if (Math.abs(px[i] - 0xeb) + Math.abs(px[i + 1] - 0xe9) + Math.abs(px[i + 2] - 0xe5) > 40) n++;
+  return n > 20;
+}
 
 async function load() {
   const res = await fetch(INFO.model);
   if (!res.ok) throw new Error(`the model file answered ${res.status}`);
-  const total = +res.headers.get('Content-Length') || 0, reader = res.body.getReader(), chunks = [];
+  const total = +res.headers.get('Content-Length') || 0, chunks = [];
   let got = 0;
-  for (;;) {
-    const {done, value} = await reader.read(); if (done) break;
-    chunks.push(value); got += value.length;
-    $('#load').textContent = `Loading the model… ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`;
-  }
+  if (res.body && res.body.getReader) {
+    const reader = res.body.getReader();
+    for (;;) {
+      const {done, value} = await reader.read(); if (done) break;
+      chunks.push(value); got += value.length;
+      $('#load').textContent = `Loading the model… ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`;
+    }
+  } else { const b = new Uint8Array(await res.arrayBuffer()); chunks.push(b); got = b.length; }
   const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+  $('#load').textContent = 'Building the model…';
   const gltf = await new GLTFLoader().parseAsync(buf.buffer, './');
   const all = new THREE.Box3().setFromObject(gltf.scene), mid = all.getCenter(new V3());
   gltf.scene.traverse(n => {
@@ -445,19 +558,46 @@ async function load() {
     g.n++; groups.set(info.group, g);
   });
   scene.add(gltf.scene);
-  buildGroups(); apply(); showStep(0);
+  buildGroups(); apply();
+  if (capture) { startCapture(); return; }
+  showStep(0);
   $('#load').remove();
+  checkIn = 3;
 }
+
+// the turntable's frames are drawn by turntable_v6.py through this (index.html#capture)
+function startCapture() {
+  R.setAnimationLoop(null); R.setPixelRatio(1);
+  window.__cap = o => {
+    Object.assign(S, {color: 'model', xray: false, fov: false, measure: false, lid: o.lid, explode: 0, axis: 'off'}); sel.clear(); apply();
+    R.setSize(o.w, o.h, false); cam.aspect = o.w / o.h; cam.updateProjectionMatrix();
+    const t = new V3(...o.t), a = o.az * Math.PI / 180, e = o.el * Math.PI / 180;
+    cam.position.set(t.x + o.dist * Math.cos(e) * Math.cos(a), t.y + o.dist * Math.cos(e) * Math.sin(a), t.z + o.dist * Math.sin(e));
+    cam.lookAt(t); R.render(scene, cam);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  };
+}
+
 size(); view('iso');
+let failed = false;
 R.setAnimationLoop(now => {
-  if (anim) {
-    const k = Math.min((now - anim.t0) / 600, 1), e = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
-    ctl.target.lerpVectors(anim.a[0], anim.b[0], e); cam.position.lerpVectors(anim.a[1], anim.b[1], e);
-    if (k === 1) anim = null;
+  if (failed || ui.mode !== '3d') return;
+  try {
+    if (anim) {
+      const k = Math.min((now - anim.t0) / 600, 1), e = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2;
+      ctl.target.lerpVectors(anim.a[0], anim.b[0], e); cam.position.lerpVectors(anim.a[1], anim.b[1], e);
+      if (k === 1) anim = null;
+    }
+    ctl.update(); R.render(scene, cam);
+    if (checkIn > 0 && --checkIn === 0 && !anim && !drewSomething()) {
+      failed = true; ui.spin(`3D started but drew nothing in this viewer, so this is the turntable instead: the same model drawn from every side. Drag it to turn it.`);
+    }
+    if (checkIn === 0 && anim) checkIn = 2;
+  } catch (err) {
+    failed = true; ui.spin(`3D stopped with an error (${err.message}), so this is the turntable instead. Drag it to turn it.`);
   }
-  ctl.update(); R.render(scene, cam);
 });
-load().catch(err => { $('#load').textContent = 'The model did not load: ' + err.message; });
+load().catch(err => { failed = true; ui.spin(`The 3D model did not load (${err.message}), so this is the turntable instead. Drag it to turn it.`); });
 }
 }
 </script>

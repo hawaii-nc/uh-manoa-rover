@@ -253,3 +253,15 @@ def test_review_parts_list_puts_every_part_in_one_row_with_its_source(parts):
     assert len({(r["src"], r["key"]) for r in rows}) == len(rows)
     assert all(len(row) == 3 and row[0] >= 1 for row in bom.NOT_MODELLED)
     assert bom.base_name("strap_loop_0L") == "strap_loop" and bom.base_name("hood_ML") == "hood"
+
+
+def test_turntable_has_a_frame_for_every_angle_of_every_set():
+    tt = _load("turntable_v6")
+    fs = tt.frames()
+    spin = tt.SPIN
+    assert len(fs) == spin["n"] * sum(len(s["els"]) for s in spin["sets"].values())
+    assert len({f for f, _ in fs}) == len(fs)
+    assert spin["n"] * spin["step"] == 360
+    ai, ei = spin["start"]
+    assert 0 <= ai < spin["n"] and all(0 <= ei < len(s["els"]) for s in spin["sets"].values())
+    assert {o["lid"] for _, o in fs} == {0, 100}
