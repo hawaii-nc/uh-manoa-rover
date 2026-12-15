@@ -62,12 +62,11 @@ From a v6.0 rover (T265 + RS00) take out the T265 and its pod, the CANable and t
 
 ### 1b. Buy
 
-You have the four D435i and the two 5203-2402-0100 motors.
+You have the Jetson Orin Nano developer kit, the four D435i and the two 5203-2402-0100 motors.
 
 | Qty | Part | What must match | Example | About |
 |---|---|---|---|---|
-| 1 | Jetson Orin Nano developer kit | 8 GB, with its heatsink and fan | NVIDIA Jetson Orin Nano Super Developer Kit | $249 (NVIDIA list price) |
-| 1 | SSD for the Jetson | M.2 2280 NVMe, PCIe Gen 3 or 4, 256 GB or more. **The kit comes without storage**: JetPack goes on this (or on a microSD card) | – | ~$40 |
+| 1 | SSD for the Jetson, unless yours already has one | M.2 2280 NVMe, PCIe Gen 3 or 4, 256 GB or more. **The kit comes without storage**: JetPack goes on this (or on a microSD card) | – | ~$40 |
 | 1 | 12 V regulator for the Jetson | input ≥ 60 V, 12 V, ≥ 3.5 A | [Pololu D42V55F12 (#5577)](https://www.pololu.com/product/5577), 12 V 4.5 A, 12–60 V in | $47.95 |
 | 1 | DC barrel plug pigtail | 5.5 x 2.5 mm, center positive, 18 AWG | – | ~$3 |
 | 2 | goBILDA Thru-Hole Sonic Hub, 8 mm REX bore | onto the 5203's 8 mm REX shaft | [goBILDA 1311-0016-4008](https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/) | $7.99 each |
