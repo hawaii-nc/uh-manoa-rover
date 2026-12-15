@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 
 from campus_rover.cli import main
-from campus_rover.dataset import CameraSpec
 from campus_rover.reliability import CrowdCounts, PassCounter
 from campus_rover.rover.autopilot import (
     ARRIVED,
@@ -21,7 +20,6 @@ from campus_rover.rover.autopilot import (
     AutopilotParams,
     Percept,
 )
-from campus_rover.rover.detect import Detection
 from campus_rover.rover.drive import (
     SimIO,
     UdpLink,
@@ -32,18 +30,12 @@ from campus_rover.rover.drive import (
     week_time_now,
 )
 from campus_rover.rover.link import BUMPER_R, ESTOP, MOTORS_ON, STOP, Command, Status
-from campus_rover.rover.localize import (
-    Localizer,
-    Pose2D,
-    parse_gga,
-    t265_rover_pose,
-)
-from campus_rover.rover.perception import CameraPerception, Frame
+from campus_rover.rover.localize import Localizer, Pose2D, parse_gga
 from campus_rover.rover.route import RouteFollower
 from campus_rover.rover.sim import Box, SimWorld, Walker
 from campus_rover.schedule import WeekTime
 
-# ---- poses and the T265 -------------------------------------------------------------------------
+# ---- poses -------------------------------------------------------------------------------------
 
 
 def test_pose_algebra():
@@ -54,21 +46,6 @@ def test_pose_algebra():
     assert a.to_local(a.apply(p)) == pytest.approx(p)
     assert a.compose(b).apply(p) == pytest.approx(a.apply(b.apply(p)))
     assert Pose2D(0, 0, math.pi / 2).rotate([1.0, 0.0]) == pytest.approx([0.0, 1.0])
-
-
-def test_t265_pose_on_the_ground():
-    assert t265_rover_pose((0, 0, 0), (1, 0, 0, 0)) == Pose2D(0.0, 0.0, 0.0)
-    moved = t265_rover_pose((0.0, 0.3, -2.0), (1, 0, 0, 0))       # 2 m forward (-z)
-    assert (moved.x, moved.y) == pytest.approx((2.0, 0.0))
-    c = math.cos(math.pi / 4)
-    left = t265_rover_pose((0, 0, 0), (c, 0.0, c, 0.0))              # +90 deg about up (+y)
-    assert left.yaw == pytest.approx(math.pi / 2)
-    # the camera is 0.5 m ahead of the rear axle: the rover is 0.5 m behind it
-    mounted = t265_rover_pose((0, 0, 0), (1, 0, 0, 0), mount_x=0.5)
-    assert (mounted.x, mounted.y) == pytest.approx((-0.5, 0.0))
-
-
-# ---- GNSS and the localizer ---------------------------------------------------------------------
 
 
 def _nmea(body: str) -> str:
@@ -305,7 +282,7 @@ def test_cli_drive_in_the_simulator(sites_dir, tmp_path, capsys):
     assert (tmp_path / "run.jsonl").read_text().count("\n") >= 40
 
 
-# ---- the link and the cameras -------------------------------------------------------------------
+# ---- the link to the Pi -------------------------------------------------------------------------
 
 
 def test_udp_link_gets_the_newest_good_status():
@@ -328,45 +305,16 @@ def test_udp_link_gets_the_newest_good_status():
             time.sleep(0.005)
         assert got.seq == 6 and got.speed == pytest.approx(0.6)
         assert link.status() is None
+        # the odometry takes every packet, oldest first
+        pi.sendto(Status(7, 300, 0.7, 0.7, 50.0, 0, 0, 0, MOTORS_ON).pack(), to)
+        pi.sendto(Status(8, 400, 0.8, 0.8, 50.0, 0, 0, 0, MOTORS_ON).pack(), to)
+        seqs = []
+        for _ in range(100):
+            seqs += [st.seq for st in link.drain()]
+            if len(seqs) >= 2:
+                break
+            time.sleep(0.005)
+        assert seqs == [7, 8]
     finally:
         link.close()
         pi.close()
-
-
-class _FakeDetector:
-    def __init__(self, boxes):
-        self.boxes = boxes
-
-    def __call__(self, img):
-        return [Detection(b, 0.9, "person", "person") for b in self.boxes]
-
-
-def test_camera_perception_puts_people_on_the_ground_in_the_odom_frame():
-    cam = CameraSpec(height_m=0.7, hfov_deg=90, width=640, height=480, mount_x_m=0.5)
-    box = (300.0, 200.0, 340.0, 300.0)                    # feet at (320, 300)
-    per = CameraPerception(cam, _FakeDetector([box]))
-    odom = Pose2D(10.0, 5.0, math.pi / 2)
-    img = np.zeros((480, 640), np.uint8)
-    per(Frame(0.0, img, None, odom))
-    got = per(Frame(0.1, img, None, odom))
-    rays = cam.view().unproject(np.array([[320.0, 300.0]]))
-    xy, ok = cam.mount().rays_to_ground(rays)
-    assert ok[0] and len(got.people) == 1
-    assert got.people[0].xy == pytest.approx(tuple(odom.apply(xy[0])), abs=0.05)
-    assert got.points.shape == (0, 3) and "detect" in got.timings
-
-
-def test_stereo_points_skip_moving_things_and_land_in_the_rover_frame():
-    cam = CameraSpec(profile="t265", hfov_deg=100, width=640, height=480, height_m=0.7,
-                     mount_x_m=0.5)
-    per = CameraPerception(cam, _FakeDetector([]), point_step=8)
-    z = 3.0
-    disp = np.full((480, 640), per.view.fx * per.pair.baseline_m / z, np.float32)
-    pts = per.points(disp, np.zeros((480, 640), bool))
-    assert pts[:, 0] == pytest.approx(0.5 + z, abs=0.01)          # a wall 3 m ahead
-    assert pts[:, 2].min() < 0 < pts[:, 2].max()
-    person = Detection((200.0, 100.0, 440.0, 470.0), 0.9, "person", "person")
-    bench = Detection((0.0, 0.0, 100.0, 100.0), 0.9, "bench", "obstacle")
-    masked = per.points(disp, per.mask(disp.shape, [person, bench]))
-    assert 0 < len(masked) < len(pts) * 0.8
-    assert len(per.points(disp, per.mask(disp.shape, [bench]))) == len(pts)

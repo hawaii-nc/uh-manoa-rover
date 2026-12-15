@@ -78,16 +78,39 @@ def test_a_view_wider_than_the_lens_is_refused(tmp_path):
     assert CameraSpec.load(path).rectifier().coverage == pytest.approx(1.0)
 
 
-def test_the_uh_camera_is_the_t265_seen_through_a_100_degree_view(sites_dir):
+def test_the_uh_rover_has_four_d435i_in_colour_seen_through_a_16_9_view(sites_dir):
     cam = CameraSpec.load(sites_dir / "uh_manoa" / "camera.yaml")
-    assert cam.profile == "t265" and cam.is_mono() and cam.placeholder
+    assert cam.profile == "d435i" and not cam.is_mono() and cam.placeholder
     assert cam.rectifier().coverage >= 0.99
     k = cam.intrinsics()
-    assert k["camera"] == "t265" and k["mono"] is True
-    # swapping the camera is the one line; a 4:3 view must fit the D435's 42 deg height
-    assert CameraSpec(profile="d435_color", hfov_deg=60).rectifier().coverage < 0.99
-    other = CameraSpec(profile="d435_color", hfov_deg=50)
-    assert not other.is_mono() and other.rectifier().coverage == pytest.approx(1.0)
+    assert k["camera"] == "d435i" and k["mono"] is False
+    rig = cam.rig()
+    assert [c.name for c in rig] == ["front", "back", "left", "right"]
+    assert [c.mount.yaw_deg for c in rig] == [0.0, 180.0, 90.0, -90.0]
+    assert all(c.mount.z == cam.height_m and c.mount.tilt_deg == cam.tilt_deg for c in rig)
+    assert get_profile("d435i").depth and get_profile("d435i").depth_range_m[0] >= 0.28
+    # a 4:3 view is taller than the D435i's 42 deg colour image
+    assert CameraSpec(profile="d435i", hfov_deg=64).rectifier().coverage < 0.99
+    # the T265 stays in the library: swapping back is the one line
+    assert CameraSpec(profile="t265", hfov_deg=100).is_mono()
+
+
+def test_the_rig_entries_are_checked_and_take_what_they_leave_out_from_the_file(tmp_path):
+    path = tmp_path / "camera.yaml"
+    path.write_text("height_m: 0.6\ntilt_deg: -10\nmount_x_m: 0.4\ncameras:\n"
+                    "  - {name: front, serial: 123622270123}\n"
+                    "  - {name: back, mount_x_m: -0.1, yaw_deg: 180, height_m: 0.5}\n")
+    front, back = CameraSpec.load(path).rig()
+    assert front.serial == "123622270123" and back.serial is None
+    assert front.mount == Mount(0.4, 0.0, 0.6, 0.0, -10.0)
+    assert back.mount == Mount(-0.1, 0.0, 0.5, 180.0, -10.0)
+    assert [c.name for c in CameraSpec().rig()] == ["front"]          # no list: one camera
+    path.write_text("cameras:\n  - {name: front, yaw: 0}\n")
+    with pytest.raises(ValueError, match="unknown fields"):
+        CameraSpec.load(path)
+    path.write_text("cameras:\n  - {name: a}\n  - {name: a}\n")
+    with pytest.raises(ValueError, match="repeat"):
+        CameraSpec.load(path)
 
 
 def test_mono_frames_are_the_same_grey_in_every_channel():

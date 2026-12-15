@@ -7,6 +7,10 @@ ground projection) works on one *virtual pinhole view*, set in the same file by 
 `width` and `height`. The rover makes that view by re-projecting whatever its real lens sees
 (`Rectifier`), so a new camera changes the re-projection, not the models.
 
+The rover carries several cameras of the same profile (`cameras:` in camera.yaml, one
+`RigCamera` each: four D435i facing front, back, left and right). They share the lens and the
+view; each has its own mount and serial number.
+
 Frames:
 
 - camera: x right, y down, z forward (OpenCV)
@@ -14,7 +18,7 @@ Frames:
   (the point a car-steered rover turns about)
 
 Numbers marked `nominal` are typical values for that model of camera, not this unit's
-calibration. The T265 stores its own calibration; `rs-enumerate-devices -c` prints it.
+calibration. RealSense cameras store their own; `rs-enumerate-devices -c` prints it.
 """
 
 from __future__ import annotations
@@ -137,6 +141,7 @@ class CameraProfile:
     global_shutter: bool = False
     stereo_baseline_m: float | None = None   # a synced pair: distance between the two lenses
     depth: bool = False             # the camera itself outputs depth
+    depth_range_m: tuple[float, float] | None = None   # depth worth using: nearest, farthest
     imu: bool = False
     tracking: bool = False          # the camera itself outputs its pose (visual-inertial)
     driver: str = "v4l2"            # "realsense-t265", "realsense", "v4l2"
@@ -175,10 +180,27 @@ def _pinhole_profile(name, label, width, height, hfov_deg, **kw) -> CameraProfil
 
 
 PROFILES: dict[str, CameraProfile] = {
-    # The camera on the rover today. Intel discontinued it, and librealsense dropped it after
-    # v2.53.1: on JetPack 6 build librealsense 2.53.1 with -DBUILD_WITH_TM2=ON and
-    # -DFORCE_RSUSB_BACKEND=ON (docs/AUTONOMY.md). Lens numbers below are typical of published
-    # T265 calibrations; each unit carries its own.
+    # The rover's cameras: four of them, facing front, back, left and right (camera.yaml).
+    # The models see the colour camera re-projected to the view in camera.yaml. Depth comes from
+    # the camera's own chip, aligned to the colour image by librealsense (rs.align), so the
+    # Jetson computes no stereo. 848 x 480 at 15 fps keeps four cameras' colour (RGB8) and depth
+    # (Z16) to about 120 MB/s of USB.
+    "d435i": _pinhole_profile(
+        "d435i", "Intel RealSense D435i (colour camera, aligned depth)", 848, 480, 69.4,
+        fps=15, depth=True, depth_range_m=(0.3, 6.0), imu=True, driver="realsense",
+        sources=("Intel product specifications, RealSense Depth Camera D435i (ark 190004) and "
+                 "the Intel store page: depth 87 x 58 deg, global shutter, min-Z about 28 cm "
+                 "at full resolution, ideal range 0.3-3 m; RGB 69 x 42 deg (69.4 x 42.5, "
+                 "+/- 3 deg from unit to unit), rolling shutter, 1920 x 1080; BMI055 IMU",
+                 "librealsense rs.align: depth re-projected into the colour camera's pixels"),
+        notes="Colour, so the models see colour again. The depth error grows with distance "
+              "squared (50 mm baseline): with the 0.08 px subpixel figure Intel quotes as "
+              "typical, about 3 cm at 3 m and 13 cm at 6 m, where depth stops being used "
+              "(worse in direct sun). Nothing closer than about 0.3 m: the bumpers cover that. "
+              "The IMU is not used; the Pi's BNO085 gives the yaw rate."),
+    # The rover's first camera, kept for the record (and for a stereo pair of fisheyes). Intel
+    # discontinued it, and librealsense dropped it after v2.53.1. Lens numbers below are
+    # typical of published T265 calibrations; each unit carries its own.
     "t265": CameraProfile(
         name="t265", label="Intel RealSense T265 (left fisheye)", lens="kb4",
         width=848, height=800, fx=286.0, fy=286.0, cx=424.0, cy=400.0,
@@ -243,7 +265,7 @@ class Mount:
         """Where camera rays meet flat ground (z = 0) in the rover frame. Returns (N, 2) points
         and a mask: rays that point at or above the horizon, or land beyond `max_range_m`,
         do not meet it. Flat ground is an assumption: on a slope the point is off by about
-        range x slope; stereo depth is the cross-check near the rover."""
+        range x slope; the camera's depth replaces it where it reaches."""
         d = np.asarray(rays_cam, float) @ self.rotation().T
         down = -d[:, 2]
         ok = down > 1e-6
@@ -251,6 +273,16 @@ class Mount:
         xy = np.stack([self.x + t * d[:, 0], self.y + t * d[:, 1]], 1)
         ok &= np.hypot(xy[:, 0] - self.x, xy[:, 1] - self.y) <= max_range_m
         return xy, ok
+
+
+@dataclass(frozen=True)
+class RigCamera:
+    """One camera of the rover's rig: its name, where it sits, and the unit's serial number
+    (librealsense opens the device by it; `rs-enumerate-devices -s` lists them)."""
+
+    name: str
+    mount: Mount
+    serial: str | None = None
 
 
 # ---- re-projection to the virtual view ----------------------------------------------------------

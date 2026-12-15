@@ -12,7 +12,8 @@ Two layers:
 
 Ground position from one camera is rough: a 1.5 deg pitch error moves a point 5 m away by about
 a metre at 0.7 m camera height. The measurement noise grows with range squared for that reason
-(`GroundKalman.range_std`), and the T265's stereo depth and pitch are the cross-checks.
+(`GroundKalman.range_std`). Where the D435i's depth reaches the person's feet, the perception
+places them from the depth instead (`perception.RigPerception`).
 """
 
 from __future__ import annotations

@@ -6,12 +6,12 @@
 1. **Stop conditions from the Pi.** A bumper ends the run (the rover touched something it did
    not see: a person checks it before it drives again). The e-stop halts it; once released
    for `resume_after_s` it drives on.
-2. **Where am I.** The T265 pose of the percept, through `Localizer` (GNSS fixes correct it),
-   gives the site pose; the route says how far along it the rover is. Too far off the route
+2. **Where am I.** The odometry pose of the percept, through `Localizer` (GNSS fixes correct
+   it), gives the site pose; the route says how far along it the rover is. Too far off the route
    (`off_route_m`) means the position is wrong, not the route: stop and say so.
-3. **What is around.** A fresh local grid from this frame's stereo points (people already
+3. **What is around.** A fresh local grid from this frame's depth points (people already
    masked out, they are tracked instead), plus obstacles seen in the last `memory_s` that
-   have left the camera's view (kept in the odom frame, so they stay put as the rover
+   have left the cameras' view (kept in the odom frame, so they stay put as the rover
    turns). People come from the tracker, in the odom frame, and are moved into the rover
    frame with their velocities.
 4. **Arc and speed** (`local_plan.choose`) towards the lookahead point on the route.
@@ -61,8 +61,9 @@ class Seen:
 
 @dataclass
 class Percept:
-    """What one camera frame gave: when, where the T265 was, stereo points (rover frame at
-    `t`, moving things masked out), tracked people, and optional ground labels."""
+    """What one cycle's camera frames gave: when, where the odometry put the rover, depth
+    points (rover frame at `t`, moving things masked out), tracked people, and optional
+    ground labels."""
 
     t: float
     odom: Pose2D
@@ -211,10 +212,10 @@ class Autopilot:
             return self._stop(now, STARTING, "waiting for the first camera frame")
         if not self.localizer.started:
             start = self.start_pose or Pose2D(*self.route.xy[0], self.route.heading(0))
-            self.localizer.start(start, p.odom)
+            self.localizer.start(start, p.odom, p.t)
         if fix is not None:
             self.localizer.update_gnss(fix[:2], fix[2], p.odom)
-        pose = self.localizer.site_pose(p.odom)
+        pose = self.localizer.site_pose(p.odom, p.t)
         off = self.route.update(pose.xy)
         tick_base = dict(pose=pose, s_m=self.route.s, remaining_m=self.route.remaining_m,
                          edge=self.route.edge, timings=dict(p.timings))

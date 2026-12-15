@@ -3,17 +3,23 @@
 It stands in for three things at once:
 
 - **the Pi**: commands go through the same `link.Watchdog` the Pi runs, the speed ramps at
-  the gentle-brake rate, steering is clamped to the stops, and a status packet comes back;
+  the gentle-brake rate, steering is clamped to the stops, and a status packet comes back
+  with the wheel speed and yaw rate over the last step, with the errors real wheels and a
+  real gyro have when asked for (`speed_scale_err`, `gyro_bias_dps`, noise);
 - **the rover**: a kinematic bicycle (wheelbase, steering limit from `Vehicle`);
-- **perception**: obstacles are boxes whose faces become stereo points (only within the
-  stereo range and the view's field of view), people are walkers reported as tracked
-  positions and velocities with range-dependent noise (`GroundKalman.range_std`).
+- **perception**: the four cameras of the rig. Obstacles are boxes whose faces become depth
+  points (within the depth's range and field of view of any camera), people are walkers
+  reported as tracked positions and velocities with range-dependent noise
+  (`GroundKalman.range_std`), when a camera's view holds them;
+- **GNSS**: a fix every `gnss_every_s` with `gnss_std_m` of noise, when asked for.
 
 Walkers walk straight at their pace and stop when the rover is just ahead of them, as people
 mostly do; they do not dodge. A footprint disc touching a box or a walker counts as a
 collision and presses the bumper, which ends the run. This is a test bench for the loop
 and the planner's logic, not a substitute for Isaac Sim: no slopes, no walkway edges, no
-lighting, perfect odometry.
+lighting. Its odometry is perfect unless errors are asked for; then `SimIO` integrates the
+status packets with the rover's own `WheelOdometry`, and the localizer has to hold it to the
+map with the GNSS fixes, as on the rover.
 """
 
 from __future__ import annotations
@@ -24,7 +30,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .autopilot import Percept, Seen
-from .cameras import Mount
+from .cameras import Mount, RigCamera
 from .link import BUMPER_L, MOTORS_ON, WATCHDOG, Status, Watchdog
 from .local_plan import Vehicle
 from .localize import Pose2D
@@ -69,20 +75,35 @@ class Walker:
     kind: str = "person"
 
 
+def four_cameras(height_m: float = 0.7, tilt_deg: float = -15.0) -> list[RigCamera]:
+    """The rover's four D435i on the faces of its body (the placeholders in camera.yaml)."""
+    return [RigCamera("front", Mount(0.565, 0.0, height_m, 0.0, tilt_deg)),
+            RigCamera("back", Mount(-0.125, 0.0, height_m, 180.0, tilt_deg)),
+            RigCamera("left", Mount(0.22, 0.245, height_m, 90.0, tilt_deg)),
+            RigCamera("right", Mount(0.22, -0.245, height_m, -90.0, tilt_deg))]
+
+
 @dataclass
 class SimWorld:
     start: Pose2D
     vehicle: Vehicle = field(default_factory=Vehicle.from_spec)
     boxes: list[Box] = field(default_factory=list)
     walkers: list[Walker] = field(default_factory=list)
-    mount: Mount = field(default_factory=lambda: Mount(0.5, 0.0, 0.7))
-    hfov_deg: float = 100.0
-    stereo_range_m: float = 4.0
+    cameras: list[RigCamera] = field(default_factory=four_cameras)
+    hfov_deg: float = 64.0             # the models' view (people are seen in it)
+    depth_hfov_deg: float = 87.0       # the depth's field of view (obstacles)
+    depth_range_m: float = 4.0
     see_range_m: float = 15.0
     noise: bool = True
     seed: int = 0
     decel: float = 0.5
     accel: float = 0.5
+    speed_scale_err: float = 0.0       # wheel speed reads this much too high (tyre size, slip)
+    speed_noise_mps: float = 0.0
+    gyro_bias_dps: float = 0.0         # the gyro's yaw rate is off by this much
+    gyro_noise_dps: float = 0.0
+    gnss_std_m: float | None = None    # None: no GNSS
+    gnss_every_s: float = 1.0
 
     def __post_init__(self) -> None:
         self.pose = self.start
@@ -97,6 +118,8 @@ class SimWorld:
         self.min_person_gap_m = math.inf
         self.distance_m = 0.0
         self.seq = 0
+        self._step = (0.0, 0.0, 0.0)                   # last step: distance, turn, time
+        self._next_fix = 0.0
 
     # ---- the Pi's side of the link ---------------------------------------------------------
 
@@ -104,32 +127,60 @@ class SimWorld:
         self.watchdog.feed(data, self.t)
 
     def status(self) -> Status:
+        """The Pi's report: wheel speed and yaw rate averaged over the last step, as the
+        encoders and the gyro would give them (with their errors)."""
         self.seq += 1
         flags = MOTORS_ON
         if self.watchdog.tripped(self.t) and self.watchdog.last is not None:
             flags |= WATCHDOG
         if self.collided:
             flags |= BUMPER_L
-        yaw_rate = self.v * math.tan(self.steer) / self.vehicle.wheelbase_m
-        return Status(self.seq, int(self.t * 1000), self.v, self.v, 50.0, yaw_rate, 0.0,
+        ds, dyaw, dt = self._step
+        speed = ds / dt if dt > 0 else 0.0
+        yaw_rate = dyaw / dt if dt > 0 else 0.0
+        wheel = speed * (1.0 + self.speed_scale_err)
+        gyro = yaw_rate + math.radians(self.gyro_bias_dps)
+        if self.speed_noise_mps:
+            wheel += float(self.rng.normal(0, self.speed_noise_mps))
+        if self.gyro_noise_dps:
+            gyro += float(self.rng.normal(0, math.radians(self.gyro_noise_dps)))
+        return Status(self.seq, round(self.t * 1000), wheel, wheel, 50.0, gyro, 0.0,
                       self.steer, flags)
+
+    def fix(self) -> tuple[float, float, float] | None:
+        """A GNSS fix of the rover's position (site frame) when one is due."""
+        if self.gnss_std_m is None or self.t + 1e-9 < self._next_fix:
+            return None
+        self._next_fix = self.t + self.gnss_every_s
+        e = self.rng.normal(0, self.gnss_std_m, 2)
+        return float(self.pose.x + e[0]), float(self.pose.y + e[1]), float(self.gnss_std_m)
 
     # ---- what the cameras would see --------------------------------------------------------
 
-    def _cam(self) -> Pose2D:
-        return self.pose.compose(Pose2D(self.mount.x, self.mount.y,
-                                        math.radians(self.mount.yaw_deg)))
+    def _cam(self, cam: RigCamera) -> Pose2D:
+        m = cam.mount
+        return self.pose.compose(Pose2D(m.x, m.y, math.radians(m.yaw_deg)))
 
-    def _in_view(self, xy_site: np.ndarray, max_range: float) -> np.ndarray:
-        rel = self._cam().to_local(xy_site)
-        ang = np.degrees(np.abs(np.arctan2(rel[:, 1], rel[:, 0])))
-        return (rel[:, 0] > 0) & (ang <= self.hfov_deg / 2) & (np.hypot(*rel.T) <= max_range)
+    def _seen_by(self, xy_site: np.ndarray, hfov_deg: float, max_range: float) -> np.ndarray:
+        """For each point, the range from the nearest camera that sees it (inf: none does)."""
+        best = np.full(len(xy_site), np.inf)
+        for cam in self.cameras:
+            rel = self._cam(cam).to_local(xy_site)
+            ang = np.degrees(np.abs(np.arctan2(rel[:, 1], rel[:, 0])))
+            rng = np.hypot(*rel.T)
+            ok = (rel[:, 0] > 0) & (ang <= hfov_deg / 2) & (rng <= max_range)
+            best = np.where(ok, np.minimum(best, rng), best)
+        return best
 
-    def percept(self) -> Percept:
-        odom = self.odom_from_site.compose(self.pose)
+    def percept(self, odom: Pose2D | None = None) -> Percept:
+        """What the cameras give now. `odom`: where the rover's odometry thinks it is (people
+        are placed in the odom frame from it, as the real perception does); None: exactly
+        where it is."""
+        if odom is None:
+            odom = self.odom_from_site.compose(self.pose)
         pts = []
         for f in self._faces:
-            vis = self._in_view(f[:, :2], self.stereo_range_m)
+            vis = np.isfinite(self._seen_by(f[:, :2], self.depth_hfov_deg, self.depth_range_m))
             if vis.any():
                 p = f[vis].copy()
                 p[:, :2] = self.pose.to_local(p[:, :2])
@@ -139,16 +190,16 @@ class SimWorld:
         people = []
         if self.walkers:
             xy = np.array([w.xy for w in self.walkers])
-            vis = self._in_view(xy, self.see_range_m)
-            for w, ok in zip(self.walkers, vis, strict=True):
-                if not ok:
+            rng = self._seen_by(xy, self.hfov_deg, self.see_range_m)
+            to_rover = self.pose.inverse()
+            for w, r in zip(self.walkers, rng, strict=True):
+                if not np.isfinite(r):
                     continue
                 pos = w.xy.copy()
                 if self.noise:
-                    rng = float(np.hypot(*self._cam().to_local(pos)))
-                    pos = pos + self.rng.normal(0, GroundKalman.range_std(rng) / 3, 2)
-                o = self.odom_from_site.apply(pos)
-                v = self.odom_from_site.rotate(w.v)
+                    pos = pos + self.rng.normal(0, GroundKalman.range_std(float(r)) / 3, 2)
+                o = odom.apply(self.pose.to_local(pos))
+                v = odom.rotate(to_rover.rotate(w.v))
                 people.append(Seen(w.id, w.kind, (float(o[0]), float(o[1])),
                                    (float(v[0]), float(v[1])), self.t))
         points = np.concatenate(pts) if pts else np.zeros((0, 3))
@@ -169,6 +220,7 @@ class SimWorld:
             th = ds * k
             step = Pose2D(math.sin(th) / k, (1 - math.cos(th)) / k, th)
         self.pose = self.pose.compose(step)
+        self._step = (ds, step.yaw, dt)
         self.distance_m += ds
         self._walk(dt)
         self.t += dt

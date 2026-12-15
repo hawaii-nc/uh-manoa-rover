@@ -206,6 +206,19 @@ class Detector:
         return decode(logits, boxes, arr.shape[1], arr.shape[0], self.model.labels,
                       self.score_threshold, self.keep)
 
+    def batch(self, imgs: list) -> list[list[Detection]]:
+        """Several images (the cameras due in one cycle) in one call to the network: one
+        launch on the GPU instead of one per camera. A model exported with a fixed batch of
+        one takes them one by one."""
+        arrs = [np.asarray(i) for i in imgs]
+        if len(arrs) <= 1 or isinstance(self.session.get_inputs()[0].shape[0], int):
+            return [self(a) for a in arrs]
+        x = np.concatenate([preprocess(a, self.model) for a in arrs])
+        res = dict(zip(self.outputs, self.session.run(None, {self.input: x}), strict=True))
+        return [decode(res["logits"][k], res["pred_boxes"][k], a.shape[1], a.shape[0],
+                       self.model.labels, self.score_threshold, self.keep)
+                for k, a in enumerate(arrs)]
+
     def benchmark(self, runs: int = 50, warmup: int = 10) -> dict:  # pragma: no cover - timing
         """Network time per frame in ms (preprocessing excluded), as the rover will see it."""
         h, w = self.model.input_hw

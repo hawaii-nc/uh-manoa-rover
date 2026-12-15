@@ -1,7 +1,7 @@
 """The rover's main loop on the Jetson, and what it is wired to.
 
     while not done:
-        percept = perception(latest camera frame)     # detect, track, stereo
+        percept = perception(latest camera frames)    # detect, track, depth points
         tick    = autopilot.step(percept, now, pi_status, gnss_fix)
         send(tick.command)                            # UDP to the Pi
         wait for the next cycle (period_s)
@@ -17,9 +17,9 @@ landmarks, the localizer, re-planning that closes a blocked walkway, and crowd c
 
 The I/O is a small object (`now`, `percept`, `status`, `fix`, `send`, `wait`):
 `SimIO` runs the loop against `sim.SimWorld` as fast as the computer allows; `RoverIO` runs it
-on the rover with the T265 (`T265Source`), the GNSS receiver (`GnssReader`) and the Pi
-(`UdpLink`). Those three are written against the vendors' interfaces and not yet tried on
-the hardware.
+on the rover with the four D435i (`D435iRig`), the GNSS receiver (`GnssReader`) and the Pi
+(`UdpLink`), whose status packets also drive the odometry (`localize.WheelOdometry`). Those
+three are written against the vendors' interfaces and not yet tried on the hardware.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ import numpy as np
 
 from .autopilot import ARRIVED, Autopilot, AutopilotParams, Tick
 from .link import ENABLE, STOP, Command, Status, _newer
-from .localize import Localizer, Pose2D, parse_gga, projector, t265_rover_pose
+from .localize import Localizer, Pose2D, WheelOdometry, parse_gga, projector
 from .route import RouteFollower
 
 DEFAULT_PI = ("192.168.50.2", 9100)       # the Pi on the Ethernet cable (set on both sides)
@@ -71,22 +71,31 @@ def run(autopilot: Autopilot, io, period_s: float = 0.1, max_s: float | None = N
 
 
 class SimIO:
-    """The loop against `sim.SimWorld`, on simulated time."""
+    """The loop against `sim.SimWorld`, on simulated time. With `odometry`, the rover's pose
+    comes from its status packets through `WheelOdometry`, as on the rover; without, it is
+    exact."""
 
-    def __init__(self, world) -> None:
+    def __init__(self, world, odometry: bool = True) -> None:
         self.world = world
+        self.odometry = WheelOdometry() if odometry else None
+        self._status = None
 
     def now(self) -> float:
         return self.world.t
 
     def percept(self):
-        return self.world.percept()
+        self._status = self.world.status()
+        if self.odometry is None:
+            return self.world.percept()
+        self.odometry.update(self._status, self.world.t)
+        return self.world.percept(self.odometry.pose)
 
     def status(self):
-        return self.world.status()
+        st, self._status = self._status, None
+        return st if st is not None else self.world.status()
 
     def fix(self):
-        return None
+        return self.world.fix()
 
     def send(self, data: bytes) -> None:
         self.world.send(data)
@@ -121,8 +130,10 @@ class UdpLink:
         except OSError:      # cable out: the Pi's watchdog stops the rover
             pass
 
-    def status(self) -> Status | None:
-        newest = None
+    def drain(self) -> list[Status]:
+        """Every good, new status packet since the last call, oldest first (the odometry
+        integrates them all)."""
+        got = []
         while True:
             try:
                 data, _ = self.sock.recvfrom(256)
@@ -136,8 +147,13 @@ class UdpLink:
             if self.last is not None and not _newer(st.seq, self.last.seq) \
                     and abs(st.t_ms - self.last.t_ms) < 5000:
                 continue     # repeated or late (a restarted Pi starts its count again)
-            self.last = newest = st
-        return newest
+            self.last = st
+            got.append(st)
+        return got
+
+    def status(self) -> Status | None:
+        got = self.drain()
+        return got[-1] if got else None
 
     def close(self) -> None:
         self.sock.close()
@@ -146,75 +162,63 @@ class UdpLink:
 # ---- the rover's own sensors (written for the hardware, not yet run on it) ---------------------
 
 
-class T265Source:  # pragma: no cover - hardware
-    """Both fisheye images and the pose of an Intel RealSense T265 (librealsense 2.53.1, the
-    last release that supports it: docs/AUTONOMY.md). Keeps only the newest frame pair, with
-    the newest pose and the host clock at arrival.
+class D435iRig:  # pragma: no cover - hardware
+    """The rover's RealSense cameras (librealsense 2.5x and its `pyrealsense2`; the D435i needs
+    none of the T265's old release). One pipeline per camera, opened by the serial number in
+    camera.yaml, streaming colour (RGB8) and depth (Z16) at the profile's size and rate; depth
+    is aligned to colour (`rs.align`, on the GPU when librealsense is built with CUDA).
+    `latest()` gives each camera's newest frame pair; a camera that sent nothing new this cycle
+    is left out rather than holding the others back."""
 
-    `wheel_config`: the T265's wheel-odometry calibration JSON. With it, the Pi's wheel speed
-    is passed to the T265's own tracking (`send_wheel_speed`), which cuts drift on long
-    straight walkways. The velocity is given along the odometer frame the JSON defines; with
-    an identity extrinsic that frame has the T265's axes, forward being -z."""
-
-    def __init__(self, mount_x: float, mount_y: float, mount_yaw_deg: float,
-                 wheel_config: Path | None = None, clock=time.monotonic) -> None:
+    def __init__(self, cams: list, profile, clock=time.monotonic) -> None:
         import pyrealsense2 as rs
 
         self.rs, self.clock = rs, clock
-        self.mount = (mount_x, mount_y, mount_yaw_deg)
-        self.lock = threading.Lock()
-        self.pose = None
-        self.frame = None
-        self.fresh = False
-        self.wheel = None
-        self.frames_sent = 0
-        cfg = rs.config()
-        cfg.enable_stream(rs.stream.fisheye, 1)
-        cfg.enable_stream(rs.stream.fisheye, 2)
-        cfg.enable_stream(rs.stream.pose)
-        self.pipe = rs.pipeline()
-        if wheel_config is not None:
-            dev = cfg.resolve(self.pipe).get_device()
-            self.wheel = dev.first_pose_sensor().as_wheel_odometer()
-            self.wheel.load_wheel_odometery_config(list(Path(wheel_config).read_bytes()))
-        self.pipe.start(cfg, self._on_frame)
+        found = [d.get_info(rs.camera_info.serial_number) for d in rs.context().query_devices()]
+        serials = [c.serial for c in cams]
+        if None in serials:
+            if len(cams) == 1 and len(found) == 1:
+                serials = found
+            else:
+                raise ValueError("camera.yaml: give each camera its serial number "
+                                 f"(`rs-enumerate-devices -s`); connected: {found}")
+        missing = [s for s in serials if s not in found]
+        if missing:
+            raise ValueError(f"cameras not connected: {missing}; connected: {found}")
+        self.pipes = {}
+        for cam, serial in zip(cams, serials, strict=True):
+            cfg = rs.config()
+            cfg.enable_device(serial)
+            cfg.enable_stream(rs.stream.color, profile.width, profile.height, rs.format.rgb8,
+                              profile.fps)
+            cfg.enable_stream(rs.stream.depth, profile.width, profile.height, rs.format.z16,
+                              profile.fps)
+            pipe = rs.pipeline()
+            started = pipe.start(cfg)
+            scale = started.get_device().first_depth_sensor().get_depth_scale()
+            self.pipes[cam.name] = (pipe, rs.align(rs.stream.color), scale)
 
-    def _on_frame(self, f) -> None:
-        now = self.clock()
-        if f.is_pose_frame():
-            d = f.as_pose_frame().get_pose_data()
-            pose = t265_rover_pose((d.translation.x, d.translation.y, d.translation.z),
-                                   (d.rotation.w, d.rotation.x, d.rotation.y, d.rotation.z),
-                                   *self.mount)
-            with self.lock:
-                self.pose = pose
-        elif f.is_frameset():
-            fs = f.as_frameset()
-            left = np.array(fs.get_fisheye_frame(1).get_data(), copy=True)
-            right = np.array(fs.get_fisheye_frame(2).get_data(), copy=True)
-            with self.lock:
-                if self.pose is not None:
-                    self.frame = (now, left, right, self.pose)
-                    self.fresh = True
+    def latest(self) -> dict:
+        from .perception import View
 
-    def latest(self):
-        from .perception import Frame
-
-        with self.lock:
-            if not self.fresh:
-                return None
-            self.fresh = False
-            t, left, right, pose = self.frame
-        return Frame(t, left, right, pose)
-
-    def send_wheel_speed(self, speed_mps: float) -> None:
-        if self.wheel is None:
-            return
-        self.frames_sent += 1
-        self.wheel.send_wheel_odometry(0, self.frames_sent, self.rs.vector(0.0, 0.0, -speed_mps))
+        out = {}
+        for name, (pipe, align, scale) in self.pipes.items():
+            fs, got = None, pipe.poll_for_frames()
+            while got:                                  # keep only the newest
+                fs, got = got, pipe.poll_for_frames()
+            if not fs:
+                continue
+            fs = align.process(fs)
+            color, depth = fs.get_color_frame(), fs.get_depth_frame()
+            if not color or not depth:
+                continue
+            out[name] = View(np.asanyarray(color.get_data()).copy(),
+                             np.asanyarray(depth.get_data()).astype(np.float32) * scale)
+        return out
 
     def close(self) -> None:
-        self.pipe.stop()
+        for pipe, _, _ in self.pipes.values():
+            pipe.stop()
 
 
 class GnssReader:  # pragma: no cover - hardware
@@ -252,24 +256,41 @@ class GnssReader:  # pragma: no cover - hardware
 
 
 class RoverIO:  # pragma: no cover - hardware
-    """The loop on the rover: T265 frames through the perception, the Pi over UDP."""
+    """The loop on the rover: the cameras through the perception, the Pi over UDP. Every
+    status packet moves the odometry; the cameras' frames are placed with the odometry pose at
+    their arrival. Without the Pi (--dry-run) the odometry stands still."""
 
-    def __init__(self, source: T265Source, perception, link: UdpLink | None,
-                 gnss: GnssReader | None = None, clock=time.monotonic) -> None:
-        self.source, self.perception, self.link, self.gnss = source, perception, link, gnss
+    def __init__(self, rig: D435iRig, perception, link: UdpLink | None,
+                 gnss: GnssReader | None = None, odometry: WheelOdometry | None = None,
+                 clock=time.monotonic) -> None:
+        self.rig, self.perception, self.link, self.gnss = rig, perception, link, gnss
+        self.odometry = odometry or WheelOdometry()
         self.clock = clock
+        self._status = None
 
     def now(self) -> float:
         return self.clock()
 
+    def _poll(self) -> None:
+        if self.link is None:
+            return
+        for st in self.link.drain():
+            self.odometry.update(st, self.clock())
+            self._status = st
+
     def percept(self):
-        frame = self.source.latest()
-        return None if frame is None else self.perception(frame)
+        from .perception import RigFrame
+
+        self._poll()
+        views = self.rig.latest()
+        if not views:
+            return None
+        t = self.clock()
+        return self.perception(RigFrame(t, self.odometry.pose_at(t), views))
 
     def status(self):
-        st = self.link.status() if self.link is not None else None
-        if st is not None:
-            self.source.send_wheel_speed(st.speed)
+        self._poll()
+        st, self._status = self._status, None
         return st
 
     def fix(self):
@@ -366,11 +387,22 @@ def append_count(path: Path, c) -> None:
                             "length_m": round(c.length_m, 2)}) + "\n")
 
 
+# The errors the simulator gives the wheels, the gyro and the GNSS when asked to (assumptions,
+# the same as the localizer's: 3 % on the wheels, the BNO085's half a degree a minute, a
+# phone-grade GNSS fix every second).
+SIM_ERRORS = {"speed_scale_err": 0.03, "speed_noise_mps": 0.01, "gyro_bias_dps": 0.5 / 60,
+              "gyro_noise_dps": 0.05}
+SIM_GNSS_STD_M = 3.0
+
+
 def sim_world_for(setup: Setup, site, depart, seed: int = 0, crowd: bool = True,
-                  obstacle_at: float | None = None):
+                  obstacle_at: float | None = None, odometry_errors: bool = False,
+                  gnss_std_m: float | None = None):
     """A `SimWorld` along the planned route: people on its walkways at the crowd model's
     density for `depart`, and optionally a bench-sized box across the route `obstacle_at`
-    (0..1) of the way along."""
+    (0..1) of the way along. The cameras are the site's rig (camera.yaml), or the four
+    placeholder D435i. `odometry_errors`: wheels and gyro as wrong as `SIM_ERRORS`;
+    `gnss_std_m`: GNSS fixes that noisy."""
     from .sim import Box, SimWorld, walkers_along
 
     ap = setup.autopilot
@@ -387,16 +419,18 @@ def sim_world_for(setup: Setup, site, depart, seed: int = 0, crowd: bool = True,
     if obstacle_at is not None:
         c = route.point_at(obstacle_at * route.length_m)
         boxes.append(Box(c[0] - 0.5, c[1] - 0.5, c[0] + 0.5, c[1] + 0.5, 0.9))
-    kw = {"mount": site_mount(site)} if site_mount(site) is not None else {}
-    return SimWorld(start, ap.vehicle, boxes, walkers, seed=seed, **kw)
+    kw = {"cameras": site_rig(site)} if site_rig(site) is not None else {}
+    if odometry_errors:
+        kw.update(SIM_ERRORS)
+    return SimWorld(start, ap.vehicle, boxes, walkers, seed=seed, gnss_std_m=gnss_std_m, **kw)
 
 
-def site_mount(site):
-    """The camera mount from the site's camera.yaml, or None when the site has none."""
+def site_rig(site):
+    """The cameras from the site's camera.yaml, or None when the site has none."""
     from ..dataset import CameraSpec
 
     path = site.root / "camera.yaml"
-    return CameraSpec.load(path).mount() if path.exists() else None
+    return CameraSpec.load(path).rig() if path.exists() else None
 
 
 def tick_logger(path: Path | None, every: int = 1, echo: Callable[[str], None] | None = None,

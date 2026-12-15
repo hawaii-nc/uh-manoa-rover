@@ -87,9 +87,9 @@ MODELS: dict[str, ModelFile] = {
         licence_source="DepthAnything/Depth-Anything-V2 (the Small model only is Apache-2.0; "
                        "Base, Large and Giant are CC-BY-NC-4.0 and must not be used)",
         input_hw=(518, 518), normalize=True, labels="",
-        notes="Optional. Relative depth from one image, for range past what the T265's 64 mm "
-              "stereo pair resolves (about 4 m). Not in the default pipeline: it would take "
-              "most of the GPU budget on an Orin Nano."),
+        notes="Optional. Relative depth from one image, for range past the 6 m the D435i's "
+              "own depth is used to. Not in the default pipeline: it would take most of the "
+              "GPU budget on an Orin Nano."),
 }
 
 

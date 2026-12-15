@@ -1,23 +1,27 @@
-"""Where the rover is: the T265's own pose, held to the site map by GNSS.
+"""Where the rover is: wheel odometry and the Pi's gyro, held to the site map by GNSS.
 
 Three frames:
 
 - **rover**: x forward, y left, origin on the ground under the middle of the rear axle
   (`local_plan.py`).
-- **odom**: where the T265 started tracking, gravity-aligned. Its visual-inertial pose is smooth
-  and good over metres, but drifts over hundreds of metres (and a little in heading).
+- **odom**: where the rover was when the drive started. `WheelOdometry` integrates the wheel
+  speed and the yaw rate the Pi reports (RobStride encoders, BNO085 gyro) into a smooth pose
+  that is good over metres but drifts: tyre size and wheel slip stretch the distance a few
+  per cent, and the gyro's heading wanders about half a degree a minute.
 - **site**: the site's map coordinates (`site.crs`, UTM 4N for UH), in which the walkway graph
   and the route are drawn.
 
 `Localizer` keeps the transform from odom to site as a small Kalman filter on its three numbers
 (shift x, shift y, turn). It starts from where the rover was put down (the route's first node,
 facing along the first walkway, unless told otherwise); its uncertainty grows with the distance
-driven (`drift_frac`, `yaw_drift_deg_per_100m`, assumptions until measured); each GNSS fix
-pulls it back. A fix far outside what the filter expects (a reflection off a building) is
-refused; several refused in a row mean the filter is the one that is wrong, and it reopens.
+driven and the time passed (`drift_frac`, `yaw_drift_deg_per_100m`, `yaw_drift_deg_per_min`,
+assumptions until measured); each GNSS fix pulls it back. A fix far outside what the filter
+expects (a reflection off a building) is refused; several refused in a row mean the filter is
+the one that is wrong, and it reopens.
 
-Not here yet: matching the pose to the surveyed walkway network (`walknet.py`), which would
-settle the across-walkway error a few metres of GNSS leave.
+The cameras (four D435i) give no pose of their own. Not here yet: visual odometry from them,
+and matching the pose to the surveyed walkway network (`walknet.py`), which would settle the
+across-walkway error a few metres of GNSS leave.
 """
 
 from __future__ import annotations
@@ -73,32 +77,63 @@ class Pose2D:
         return v @ np.array([[c, s], [-s, c]])
 
 
-# ---- the T265 ----------------------------------------------------------------------------------
+# ---- wheel odometry ------------------------------------------------------------------------------
 
 
-def quat_matrix(w: float, x: float, y: float, z: float) -> np.ndarray:
-    n = math.sqrt(w * w + x * x + y * y + z * z)
-    w, x, y, z = w / n, x / n, y / n, z / n
-    return np.array([
-        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
-        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
-    ])
+@dataclass
+class WheelOdometry:
+    """The rover's pose in the odom frame from the Pi's status packets (`link.Status`).
 
+    Each packet's wheel speed (the mean of the two driven wheels) and yaw rate (BNO085 gyro,
+    + to the left) are taken as the averages over the time since the Pi's previous packet,
+    and the rover is moved along that arc. Below `min_speed_mps` the rover is taken to stand
+    still and the gyro is ignored: it cannot turn on the spot, and a standing gyro only shows
+    its bias. A gap longer than `max_gap_s` (the Pi restarted, its clock went back) is not
+    bridged. `pose_at` gives the pose at a host-clock time, for camera frames that arrive
+    between packets."""
 
-def t265_rover_pose(translation, rotation_wxyz, mount_x: float = 0.0, mount_y: float = 0.0,
-                    mount_yaw_deg: float = 0.0) -> Pose2D:
-    """The rover's pose in the odom frame from a T265 pose sample.
+    min_speed_mps: float = 0.02
+    max_gap_s: float = 2.0
+    keep_s: float = 2.0
+    pose: Pose2D = field(default_factory=Pose2D)
+    distance_m: float = 0.0
+    _t: float | None = None                     # the Pi's clock at the last packet (s)
+    _history: list = field(default_factory=list)   # (host time, pose), oldest first
 
-    The T265 reports its own body in a gravity-aligned frame fixed where tracking started, with
-    librealsense's axes: x right, y up, z backwards (the cameras look along -z). On the ground
-    that is: forward = -z, left = -x. The camera sits at (`mount_x`, `mount_y`) on the rover,
-    turned `mount_yaw_deg` to the left (camera.yaml), so the rover is that much behind it."""
-    tx, _, tz = (float(v) for v in translation)
-    r = quat_matrix(*rotation_wxyz)
-    look = r @ np.array([0.0, 0.0, -1.0])            # the cameras' axis in the world frame
-    cam = Pose2D(-tz, -tx, math.atan2(-look[0], -look[2]))
-    return cam.compose(Pose2D(mount_x, mount_y, math.radians(mount_yaw_deg)).inverse())
+    def update(self, status, host_t: float) -> Pose2D:
+        t = status.t_ms / 1000.0
+        if self._t is not None and 0.0 < t - self._t <= self.max_gap_s:
+            dt = t - self._t
+            v = float(status.speed)
+            w = float(status.yaw_rate) if abs(v) >= self.min_speed_mps else 0.0
+            ds, th = v * dt, w * dt
+            if abs(th) < 1e-9:
+                step = Pose2D(ds, 0.0, 0.0)
+            else:
+                step = Pose2D(ds * math.sin(th) / th, ds * (1 - math.cos(th)) / th, th)
+            self.pose = self.pose.compose(step)
+            self.distance_m += abs(ds)
+        if self._t is None or t != self._t:
+            self._t = t
+        self._history.append((host_t, self.pose))
+        while self._history and host_t - self._history[0][0] > self.keep_s:
+            self._history.pop(0)
+        return self.pose
+
+    def pose_at(self, host_t: float) -> Pose2D:
+        """The pose at `host_t`, between the two packets around it (the newest pose past
+        them, the oldest kept before them)."""
+        h = self._history
+        if not h or host_t >= h[-1][0]:
+            return self.pose
+        if host_t <= h[0][0]:
+            return h[0][1]
+        for (ta, a), (tb, b) in zip(h, h[1:], strict=False):
+            if ta <= host_t <= tb:
+                f = (host_t - ta) / (tb - ta) if tb > ta else 1.0
+                return Pose2D(a.x + f * (b.x - a.x), a.y + f * (b.y - a.y),
+                              wrap(a.yaw + f * wrap(b.yaw - a.yaw)))
+        return self.pose
 
 
 # ---- GNSS --------------------------------------------------------------------------------------
@@ -171,31 +206,38 @@ def projector(crs: str):
 
 @dataclass
 class Localizer:
-    """odom -> site transform as a 3-state Kalman filter (x shift, y shift, turn)."""
+    """odom -> site transform as a 3-state Kalman filter (x shift, y shift, turn).
+
+    The odometry's error is modelled as a random walk whose spread after 100 m is
+    `drift_frac` x 100 m in position and `yaw_drift_deg_per_100m` in heading, plus
+    `yaw_drift_deg_per_min` of heading per minute driving or not (the gyro's bias)."""
 
     start_std_m: float = 1.0              # how exactly the rover was put down at the start
     start_yaw_std_deg: float = 5.0
-    drift_frac: float = 0.02              # T265 position drift per metre driven (assumption)
-    yaw_drift_deg_per_100m: float = 2.0   # ... and heading drift (assumption)
+    drift_frac: float = 0.03              # wheel odometry: 3 m off after 100 m (assumption)
+    yaw_drift_deg_per_100m: float = 2.0   # heading from slip in turns (assumption)
+    yaw_drift_deg_per_min: float = 0.5   # BNO085 gyro heading drift (its datasheet's figure
+    #                                       for the game rotation vector; assumption here)
     gate: float = 13.8                    # chi-square, 2 dof, 99.9 %: refuse fixes beyond it
     reopen_after: int = 5                 # refused fixes in a row before the filter reopens
     antenna_xy: tuple[float, float] = (0.0, 0.0)   # GNSS antenna on the rover (rover frame)
     s: np.ndarray = field(default=None)   # (tx, ty, theta)
     p: np.ndarray = field(default=None)
     _last_odom: Pose2D | None = None
+    _last_t: float | None = None
     refused: int = 0
     fixes: int = 0
 
-    def start(self, site_pose: Pose2D, odom_pose: Pose2D) -> None:
-        """The rover stands at `site_pose` (map) while the T265 says `odom_pose`."""
+    def start(self, site_pose: Pose2D, odom_pose: Pose2D, t: float | None = None) -> None:
+        """The rover stands at `site_pose` (map) while the odometry says `odom_pose`."""
         th = wrap(site_pose.yaw - odom_pose.yaw)
         c, s = math.cos(th), math.sin(th)
-        t = site_pose.xy - np.array([c * odom_pose.x - s * odom_pose.y,
-                                     s * odom_pose.x + c * odom_pose.y])
-        self.s = np.array([t[0], t[1], th])
+        shift = site_pose.xy - np.array([c * odom_pose.x - s * odom_pose.y,
+                                         s * odom_pose.x + c * odom_pose.y])
+        self.s = np.array([shift[0], shift[1], th])
         self.p = np.diag([self.start_std_m ** 2, self.start_std_m ** 2,
                           math.radians(self.start_yaw_std_deg) ** 2])
-        self._last_odom = odom_pose
+        self._last_odom, self._last_t = odom_pose, t
 
     @property
     def started(self) -> bool:
@@ -205,22 +247,28 @@ class Localizer:
     def odom_to_site(self) -> Pose2D:
         return Pose2D(float(self.s[0]), float(self.s[1]), float(self.s[2]))
 
-    def site_pose(self, odom_pose: Pose2D) -> Pose2D:
-        """Where the rover is on the map; grows the uncertainty with the distance driven."""
+    def site_pose(self, odom_pose: Pose2D, t: float | None = None) -> Pose2D:
+        """Where the rover is on the map; grows the uncertainty with the distance driven since
+        the last call (and the time passed, given `t`)."""
+        q, qy = 0.0, 0.0
         if self._last_odom is not None:
             d = math.dist((odom_pose.x, odom_pose.y), (self._last_odom.x, self._last_odom.y))
-            if d > 0:
-                q = (self.drift_frac * d) ** 2
-                qy = (math.radians(self.yaw_drift_deg_per_100m) * d / 100) ** 2
-                self.p = self.p + np.diag([q, q, qy])
+            q = (self.drift_frac * 100.0) ** 2 * d / 100.0
+            qy = math.radians(self.yaw_drift_deg_per_100m) ** 2 * d / 100.0
+        if t is not None and self._last_t is not None and t > self._last_t:
+            qy += math.radians(self.yaw_drift_deg_per_min) ** 2 * (t - self._last_t) / 60.0
+        if q or qy:
+            self.p = self.p + np.diag([q, q, qy])
         self._last_odom = odom_pose
+        if t is not None:
+            self._last_t = t
         return self.odom_to_site.compose(odom_pose)
 
     def position_std_m(self) -> float:
         return float(math.sqrt(max(self.p[0, 0], self.p[1, 1])))
 
     def update_gnss(self, xy_site, std_m: float, odom_pose: Pose2D) -> bool:
-        """A fix (already in site coordinates) taken while the T265 said `odom_pose`.
+        """A fix (already in site coordinates) taken while the odometry said `odom_pose`.
         Returns False when the fix is refused."""
         a = odom_pose.apply(np.asarray(self.antenna_xy, float))   # antenna in odom
         tx, ty, th = self.s

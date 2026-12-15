@@ -1,34 +1,43 @@
-# The rover's camera, used by `campus-rover build-dataset` and by the rover's own perception.
+# The rover's cameras, used by `campus-rover build-dataset` and by the rover's own perception.
 #
 # To swap the camera, change `profile:` to another entry in src/campus_rover/rover/cameras.py
-# (t265, d435_color, usb_webcam) or add one there. Nothing else has to change: the models see
-# the virtual view below, and the rover re-projects whatever lens it has into that view.
-profile: t265            # Intel RealSense T265 (left fisheye): black and white, global shutter
-# lens:                  # this unit's own calibration; `rs-enumerate-devices -c` prints it
-#   fx: 286.0
-#   fy: 286.0
+# (d435i, d435_color, t265, usb_webcam) or add one there. Nothing else has to change: the models
+# see the virtual view below, and the rover re-projects whatever lens it has into that view.
+profile: d435i           # Intel RealSense D435i: colour, depth from its own chip
+# lens:                  # this unit's own colour calibration; `rs-enumerate-devices -c` prints it
+#   fx: 609.0
+#   fy: 609.0
 #   cx: 424.0
-#   cy: 400.0
-#   k: [-0.0065, 0.0415, -0.0385, 0.0066]
+#   cy: 240.0
 
-# The virtual view the models see (and the dataset renders). 100 deg keeps a person at 10 m
-# about 45 px tall; the T265 fills all of it. `campus-rover` refuses a view wider than the lens.
-hfov_deg: 100.0
+# The virtual view the models see (and the dataset renders). The D435i's colour camera covers
+# 69 x 42 deg (+/- 3 deg from unit to unit), so the view stays inside it: 64 deg wide, 16:9.
+# `campus-rover` refuses a view wider than the lens.
+hfov_deg: 64.0
 width: 640
-height: 480
+height: 360
 
-# PLACEHOLDER mount: nobody has measured the real rover yet. Replace with the real numbers, set
-# `placeholder: false`, and build the dataset again: a model trained on these values expects a
-# camera that does not sit where the real one does.
-height_m: 0.7            # lens above the ground
-tilt_deg: 0.0            # + looks up
-mount_x_m: 0.5           # ahead of the rear axle (the front axle is at 0.44 m)
-mount_y_m: 0.0           # left of the centre line
-yaw_deg: 0.0             # + turned left
+# PLACEHOLDER mounts: nobody has measured the real rover yet. Replace with the real numbers, set
+# `placeholder: false`, and build the dataset again: a model trained on these values expects
+# cameras that do not sit where the real ones do.
+height_m: 0.7            # lens above the ground (all four unless a camera says otherwise)
+tilt_deg: -15.0          # + looks up. Tilted down, the depth (58 deg tall) sees the ground from
+#                          about 0.7 m out; level, only from about 1.3 m.
+mount_x_m: 0.565         # used when `cameras:` is left out: one camera at the front
+mount_y_m: 0.0
+yaw_deg: 0.0
+# One entry per camera, on the four faces of the body (0.125 m behind the rear axle to 0.565 m
+# ahead of it, 0.49 m wide). `serial`: the unit's serial number (`rs-enumerate-devices -s`),
+# which is how the rover tells the four apart; as text, in quotes.
+cameras:
+  - {name: front, serial: null, mount_x_m: 0.565, mount_y_m: 0.0, yaw_deg: 0.0}
+  - {name: back, serial: null, mount_x_m: -0.125, mount_y_m: 0.0, yaw_deg: 180.0}
+  - {name: left, serial: null, mount_x_m: 0.22, mount_y_m: 0.245, yaw_deg: 90.0}
+  - {name: right, serial: null, mount_x_m: 0.22, mount_y_m: -0.245, yaw_deg: -90.0}
 # Errors a real rover makes on the path (the camera is moved by a random amount within these):
 height_jitter_m: 0.04
 tilt_jitter_deg: 3.0
 yaw_jitter_deg: 20.0     # heading error against the route
 lateral_jitter_m: 0.5    # sideways error on the path
 placeholder: true
-note: "T265 profile with typical lens numbers; mount position not yet measured."
+note: "Four D435i with typical lens numbers; mounts and serial numbers not yet measured."

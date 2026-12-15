@@ -64,6 +64,10 @@ class CameraSpec:
     mount_x_m: float = 0.0             # camera ahead of the rear axle
     mount_y_m: float = 0.0             # camera left of the centre line
     yaw_deg: float = 0.0               # + turned left
+    # Several cameras of this profile (the rover has four D435i): each entry names one and
+    # gives its own `mount_x_m`, `mount_y_m`, `yaw_deg` (and, when they differ, `height_m`,
+    # `tilt_deg`) and its `serial`. Fields left out come from the ones above. None: one camera.
+    cameras: list | None = None
 
     @classmethod
     def load(cls, path: Path | None) -> CameraSpec:
@@ -102,6 +106,34 @@ class CameraSpec:
 
         return Mount(self.mount_x_m, self.mount_y_m, self.height_m, self.yaw_deg, self.tilt_deg)
 
+    RIG_FIELDS = ("name", "serial", "mount_x_m", "mount_y_m", "height_m", "yaw_deg", "tilt_deg")
+
+    def rig(self) -> list:
+        """The cameras on the rover, each with its own mount (`rover.cameras.RigCamera`). One
+        camera, named "front", from the mount fields when `cameras:` is not given."""
+        from .rover.cameras import Mount, RigCamera
+
+        if not self.cameras:
+            return [RigCamera("front", self.mount())]
+        out = []
+        for i, c in enumerate(self.cameras):
+            unknown = set(c) - set(self.RIG_FIELDS)
+            if unknown:
+                raise ValueError(f"camera.yaml cameras[{i}]: unknown fields {sorted(unknown)}")
+            serial = c.get("serial")
+            out.append(RigCamera(
+                str(c.get("name", f"camera{i + 1}")),
+                Mount(float(c.get("mount_x_m", self.mount_x_m)),
+                      float(c.get("mount_y_m", self.mount_y_m)),
+                      float(c.get("height_m", self.height_m)),
+                      float(c.get("yaw_deg", self.yaw_deg)),
+                      float(c.get("tilt_deg", self.tilt_deg))),
+                None if serial in (None, "") else str(serial)))
+        names = [r.name for r in out]
+        if len(set(names)) != len(names):
+            raise ValueError(f"camera.yaml cameras: names repeat ({names})")
+        return out
+
     def rectifier(self):
         """Real lens -> virtual view, or None when no profile is named."""
         prof = self.camera_profile()
@@ -114,6 +146,7 @@ class CameraSpec:
     def check(self, min_coverage: float = 0.99) -> None:
         """Refuse a virtual view wider than the real lens: the models would be trained on
         image edges the camera cannot see."""
+        self.rig()                                   # refuses unknown or repeated entries
         rect = self.rectifier()
         if rect is not None and rect.coverage < min_coverage:
             raise ValueError(
@@ -221,18 +254,27 @@ def pick_frames(samples: list[dict], frames: int) -> list[dict]:
     return [samples[i] for i in sorted(set(idx.tolist()))]
 
 
-def jitter_pose(sample: dict, camera: CameraSpec, rng) -> dict:
-    """The camera pose for a sample: the route point, shifted sideways and turned a little."""
+def jitter_pose(sample: dict, camera: CameraSpec, rng, mount=None) -> dict:
+    """The camera pose for a sample: the rover on the route point, shifted sideways and turned
+    a little. With `mount` (one camera of the rig) the camera sits and looks where that mount
+    puts it on the rover (a side camera looks across the walkway); without, it sits on the
+    route point looking along it."""
     h = sample["heading"]
     side = float(rng.uniform(-camera.lateral_jitter_m, camera.lateral_jitter_m))
     left = (-math.cos(h), math.sin(h))          # a heading h faces (-sin h, -cos h) in the viewer
     yaw_err = float(rng.uniform(-camera.yaw_jitter_deg, camera.yaw_jitter_deg))
-    return {"x": sample["x"] + left[0] * side, "z": sample["z"] + left[1] * side,
-            "yaw": h + math.radians(yaw_err), "yaw_error_deg": yaw_err, "side_m": side,
-            "pitch": math.radians(camera.tilt_deg + float(rng.uniform(-camera.tilt_jitter_deg,
-                                                                      camera.tilt_jitter_deg))),
-            "eye": camera.height_m + float(rng.uniform(-camera.height_jitter_m,
-                                                       camera.height_jitter_m))}
+    x, z = sample["x"] + left[0] * side, sample["z"] + left[1] * side
+    tilt, eye, yaw = camera.tilt_deg, camera.height_m, h + math.radians(yaw_err)
+    if mount is not None:
+        rover = h + math.radians(yaw_err)
+        fwd, lft = (-math.sin(rover), -math.cos(rover)), (-math.cos(rover), math.sin(rover))
+        x += fwd[0] * mount.x + lft[0] * mount.y
+        z += fwd[1] * mount.x + lft[1] * mount.y
+        tilt, eye, yaw = mount.tilt_deg, mount.z, rover + math.radians(mount.yaw_deg)
+    return {"x": x, "z": z, "yaw": yaw, "yaw_error_deg": yaw_err, "side_m": side,
+            "pitch": math.radians(tilt + float(rng.uniform(-camera.tilt_jitter_deg,
+                                                           camera.tilt_jitter_deg))),
+            "eye": eye + float(rng.uniform(-camera.height_jitter_m, camera.height_jitter_m))}
 
 
 def decode_depth_mm(rgb: np.ndarray) -> np.ndarray:
@@ -313,8 +355,10 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
         classes = page.evaluate("window.__dataset.classes()")
         names = {c["id"]: c["name"] for c in classes}
         aspect = camera.width / camera.height
+        rig = camera.rig()
         for n, sample in enumerate(chosen):
-            pose = jitter_pose(sample, camera, rng)
+            cam = rig[n % len(rig)]                # each camera of the rig in turn
+            pose = jitter_pose(sample, camera, rng, cam.mount if camera.cameras else None)
             look = {"hour": float(rng.choice(spec.hours)),
                     "wet": bool(rng.random() < spec.wet_share),
                     "exposure": float(rng.uniform(*spec.exposure)),
@@ -355,7 +399,8 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
             Image.fromarray(trav.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_trav.png")
             Image.fromarray(depth.astype(np.uint16)).save(out_dir / "frames" / f"{fid}_depth.png")
             rows.append({
-                "id": fid, "place": sample["place"], "split": places[sample["place"]],
+                "id": fid, "camera": cam.name, "place": sample["place"],
+                "split": places[sample["place"]],
                 "site_xy": [round(ox + placed["x"], 2), round(oy - placed["z"], 2)],
                 "ground_m": round(placed["foot"] + oz, 2),
                 "yaw_deg": round(math.degrees(pose["yaw"]), 2),

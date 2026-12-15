@@ -22,6 +22,7 @@ from campus_rover.dataset import (
     route_samples,
     write_outputs,
 )
+from campus_rover.rover.cameras import Mount
 
 LEG = [[0.0, 0.0, 0.0], [0.0, 0.0, -10.0], [10.0, 0.0, -10.0]]       # north 10 m, then east 10 m
 
@@ -71,6 +72,18 @@ def test_poses_stay_within_the_cameras_error_budget_and_record_the_route_offset(
         assert 0.66 <= pose["eye"] <= 0.74 and -1.0 <= math.degrees(pose["pitch"]) <= 5.0
         # facing -z, "left" is -x: a camera moved left by `side` stands that far from the route
         assert pose["x"] == pytest.approx(10.0 - pose["side_m"])
+
+
+def test_a_side_camera_of_the_rig_looks_across_the_route_from_its_own_place():
+    cam = CameraSpec(lateral_jitter_m=0.0, yaw_jitter_deg=0.0, height_jitter_m=0.0,
+                     tilt_jitter_deg=0.0)
+    left = Mount(0.2, 0.25, 0.6, 90.0, -15.0)
+    sample = {"x": 10.0, "z": 5.0, "heading": 0.0, "s": 0.0}     # the rover faces -z (north)
+    pose = jitter_pose(sample, cam, np.random.default_rng(0), left)
+    # 0.2 m ahead (-z) and 0.25 m to the left (-x), looking west: a quarter turn to the left
+    assert (pose["x"], pose["z"]) == pytest.approx((9.75, 4.8))
+    assert pose["yaw"] == pytest.approx(math.pi / 2)
+    assert pose["eye"] == pytest.approx(0.6) and math.degrees(pose["pitch"]) == pytest.approx(-15)
 
 
 def test_depth_and_class_images_decode_exactly():

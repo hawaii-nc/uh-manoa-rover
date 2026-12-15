@@ -985,6 +985,7 @@ def cmd_drive(args) -> int:
     import math
 
     from .rover.drive import (
+        SIM_GNSS_STD_M,
         SimIO,
         build_autopilot,
         run,
@@ -1018,15 +1019,25 @@ def cmd_drive(args) -> int:
     on_tick = tick_logger(Path(log), echo=print, echo_every_s=args.echo_s)
     if args.sim:
         world = sim_world_for(setup, site, depart, seed=args.seed, crowd=not args.no_crowd,
-                              obstacle_at=args.obstacle_at)
+                              obstacle_at=args.obstacle_at,
+                              odometry_errors=not args.perfect_odometry,
+                              gnss_std_m=None if args.no_gnss else SIM_GNSS_STD_M)
         print(f"simulator: {len(world.walkers)} people on the route's walkways, "
-              f"{len(world.boxes)} obstacle(s)\n")
-        last = run(ap, SimIO(world), max_s=args.max_s, on_tick=on_tick)
+              f"{len(world.boxes)} obstacle(s), {len(world.cameras)} cameras; odometry "
+              f"{'exact' if args.perfect_odometry else 'with wheel and gyro errors'}, "
+              f"{'no GNSS' if args.no_gnss else f'GNSS +/- {SIM_GNSS_STD_M:g} m'}\n")
+        last = run(ap, SimIO(world, odometry=not args.perfect_odometry), max_s=args.max_s,
+                   on_tick=on_tick)
         on_tick.close()
         print(f"\n{last.state}: {last.reason}")
+        off = (f"{math.dist(world.pose.xy, last.pose.xy):.2f} m"
+               if last.pose is not None else "unknown")
+        gap = (f"{world.min_person_gap_m:.2f} m" if math.isfinite(world.min_person_gap_m)
+               else "none met")
         print(f"{world.t:.0f} s for {world.distance_m:.0f} m; closest to a person "
-              f"{world.min_person_gap_m:.2f} m; collision: {world.collided or 'none'}; "
-              f"new routes: {ap.replans}. Log: {log}")
+              f"{gap}; collision: {world.collided or 'none'}; "
+              f"new routes: {ap.replans}; GNSS fixes used: {ap.localizer.fixes}; "
+              f"where it thought it was at the end: {off} off. Log: {log}")
         return 0 if last.state == "arrived" else 2
     return _drive_rover(args, site, setup, on_tick, log)  # pragma: no cover - hardware
 
@@ -1034,20 +1045,27 @@ def cmd_drive(args) -> int:
 def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - hardware
     from .dataset import CameraSpec
     from .rover.detect import Detector
-    from .rover.drive import DEFAULT_PI, STATUS_PORT, GnssReader, RoverIO, T265Source, UdpLink, run
-    from .rover.perception import CameraPerception
+    from .rover.drive import DEFAULT_PI, STATUS_PORT, D435iRig, GnssReader, RoverIO, UdpLink, run
+    from .rover.perception import RigPerception
 
     cam_path = site.root / "camera.yaml"
     camera = CameraSpec.load(cam_path if cam_path.exists() else None)
     if camera.placeholder:
         print("warning: camera.yaml still holds placeholder mount numbers", file=sys.stderr)
+    profile = camera.camera_profile()
+    if profile is None or not profile.depth:
+        print("camera.yaml: the rover needs a depth camera profile (d435i)", file=sys.stderr)
+        return 1
     try:
         detector = Detector.load(args.model, _models_dir(args))
     except (FileNotFoundError, ValueError) as e:
         print(e, file=sys.stderr)
         return 1
-    source = T265Source(camera.mount_x_m, camera.mount_y_m, camera.yaw_deg,
-                        Path(args.wheel_config) if args.wheel_config else None)
+    try:
+        source = D435iRig(camera.rig(), profile)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 1
     link = None
     if not args.dry_run:
         host, _, port = (args.pi or f"{DEFAULT_PI[0]}:{DEFAULT_PI[1]}").partition(":")
@@ -1055,7 +1073,7 @@ def _drive_rover(args, site, setup, on_tick, log) -> int:  # pragma: no cover - 
     else:
         setup.autopilot.params.require_status = False
     gnss = GnssReader(args.gnss, site.crs) if args.gnss else None
-    io = RoverIO(source, CameraPerception(camera, detector), link, gnss)
+    io = RoverIO(source, RigPerception(camera, detector), link, gnss)
     try:
         last = run(setup.autopilot, io, max_s=args.max_s, on_tick=on_tick)
     finally:
@@ -1157,7 +1175,7 @@ def build_parser() -> argparse.ArgumentParser:
     dt.add_argument("--dir", help=MODELS_DIR_HELP)
     dt.add_argument("--threshold", type=float, default=0.4)
     dt.add_argument("--mono", action="store_true",
-                    help="feed black and white, as the T265 sees")
+                    help="feed black and white, as a mono camera (the T265) sees")
     dt.add_argument("--out", help="folder for copies with the boxes drawn")
     dt.set_defaults(func=cmd_detect)
 
@@ -1172,12 +1190,16 @@ def build_parser() -> argparse.ArgumentParser:
     dr.add_argument("--no-crowd", action="store_true", help="simulator: no people")
     dr.add_argument("--obstacle-at", type=float,
                     help="simulator: a bench-sized box on the route this share of the way")
+    dr.add_argument("--perfect-odometry", action="store_true",
+                    help="simulator: wheels and gyro without errors (default: 3 %% on the "
+                    "wheels, the gyro's drift)")
+    dr.add_argument("--no-gnss", action="store_true",
+                    help="simulator: no GNSS fixes (default: one a second, +/- 3 m)")
     dr.add_argument("--dry-run", action="store_true",
                     help="rover cameras and planning, but send nothing to the Pi")
     dr.add_argument("--pi", help="the Pi's address host:port (default 192.168.50.2:9100)")
     dr.add_argument("--listen", type=int, help="UDP port for the Pi's status (default 9101)")
     dr.add_argument("--gnss", help="serial port of the GNSS receiver, e.g. /dev/ttyACM0")
-    dr.add_argument("--wheel-config", help="the T265's wheel-odometry calibration JSON")
     dr.add_argument("--heading", type=float,
                     help="compass bearing the rover faces at the start (default: along the "
                     "first walkway)")

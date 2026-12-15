@@ -8,7 +8,7 @@ cameras see ahead, where people are, and whether the perception is fresh.
   to stop. The speed is capped so that fits inside the clear distance along the chosen arc.
   `brake_mps2` is the BUILD_GUIDE's "brake gently" figure (0.5 m/s^2, set for steep downhills);
   `react_s` covers camera, detection and the link (an assumption until timed on the rover).
-  At 1.2 m/s that is about 2.1 m, inside the ~4 m the T265's stereo pair resolves.
+  At 1.2 m/s that is about 2.1 m, inside the 4 m the local grid uses of the D435i's depth.
 - **People.** Slower near people (`people_m`), and never faster than a walk among them.
 - **Stale data.** No fresh perception for `stale_s` means stop: an old picture of the path is
   not a picture of the path.

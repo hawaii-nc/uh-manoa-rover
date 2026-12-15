@@ -7,7 +7,7 @@ works it out from `rover_usd.RoverSpec`). It
 cannot turn on the spot, so the planner samples arcs of constant curvature at a few speeds, as a
 car-like dynamic window does, drives each forward a few seconds, and scores it against:
 
-- the local grid of what the cameras see (`LocalGrid`): stereo points that stand above the
+- the local grid of what the cameras see (`LocalGrid`): depth points that stand above the
   ground around them (a curb, a wall, a bench), and the traversability of what segmentation
   calls the ground. Any blocked cell under the rover's footprint discards the arc.
 - people, predicted forward at their tracked velocity (`track.GroundKalman`). An arc that
@@ -116,10 +116,10 @@ class LocalGrid:
 
     def mark_points(self, pts: np.ndarray, step_m: float = 0.10, max_h_m: float = 1.8,
                     max_range_m: float = 4.0) -> None:
-        """Stereo points (N, 3) in the rover frame. A cell is blocked where its highest point
+        """Depth points (N, 3) in the rover frame. A cell is blocked where its highest point
         stands more than `step_m` above the lowest ground in the 5x5 cells around it: a curb
         or a wall. A smooth ramp rises far less than that per cell and stays open. Points
-        beyond `max_range_m` (the T265 pair's useful range) and overhangs higher than
+        beyond `max_range_m` (where the depth error passes about 5 cm) and overhangs higher than
         `max_h_m` above that ground are ignored."""
         pts = np.asarray(pts, float)
         if len(pts) == 0:
