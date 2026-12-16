@@ -10,6 +10,10 @@ import networkx as nx
 import yaml
 
 EDGE_KINDS = {"walkway", "stairs", "ramp", "crosswalk"}
+# What a photograph of a building's ground floor says about walking under it.
+# `open` and `enclosed` are read off a photo; `unknown` means no photo exists,
+# which is not the same as "no" -- see the planner.
+PASSAGES = {"open", "enclosed", "unknown"}
 
 EDGE_DEFAULTS = {
     "kind": "walkway",
@@ -22,7 +26,16 @@ EDGE_DEFAULTS = {
 }
 # Optional edge facts a surveyed network carries; saved only when present.
 EXTRA_EDGE_KEYS = ("width", "width_min", "surface", "curb_cut", "gap", "grade_max", "source",
-                   "tier", "evidence", "road", "ramp_kind", "ada")
+                   "tier", "evidence", "road", "ramp_kind", "ada",
+                   # a crossing an official survey published as painted, and how wide
+                   "surveyed", "paint_width_m",
+                   # for a `gap` link: what stands behind it, from "footway" (a mapped
+                   # pedestrian way runs along it) down to "none". See `walknet`.
+                   "gap_evidence", "gap_bare_m",
+                   # whether this stretch runs under a building, and what a photograph of
+                   # that building's ground floor says: "open", "enclosed" or "unknown".
+                   # Absent means the stretch is in the open air. See PASSAGES.
+                   "passage", "passage_building")
 
 
 @dataclass(frozen=True)

@@ -22,6 +22,11 @@ class PlannerParams:
     min_width_m: float = 0.0           # edges narrower than this are impassable (0 = ignore)
     require_curb_cut: bool = False     # crossings need a curb cut at both ends
     allow_candidate_crossings: bool = False   # crossings with only geometry behind them
+    # A walkway that runs under a building whose own photograph shows a walled ground floor.
+    # UH's survey says the pavement is there; the photograph says there is no way through it,
+    # and a photograph is evidence, so the planner refuses it. A stretch under a building with
+    # *no* photograph stays usable -- no evidence is not evidence of no.
+    allow_enclosed_passages: bool = False
     # Rover slows in crowds: speed = speed_mps / (1 + density / crowd_halfspeed_density)
     crowd_halfspeed_density: float = 20.0
     w_distance: float = 1.0
@@ -40,6 +45,8 @@ class PlannerParams:
             require_curb_cut=bool(data.get("require_curb_cut", cls.require_curb_cut)),
             allow_candidate_crossings=bool(
                 data.get("allow_candidate_crossings", cls.allow_candidate_crossings)),
+            allow_enclosed_passages=bool(
+                data.get("allow_enclosed_passages", cls.allow_enclosed_passages)),
             crowd_halfspeed_density=float(
                 data.get("crowd_halfspeed_density", cls.crowd_halfspeed_density)
             ),

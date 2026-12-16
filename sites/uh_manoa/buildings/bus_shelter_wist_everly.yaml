@@ -12,7 +12,11 @@ window_ratio: 0.5
 shading: none
 ground_floor: arcade
 confidence: medium
-notes: Open bus shelter on posts under a red-brown roof.
+notes: 'Open bus shelter on posts under a red-brown tile roof. Corridors: open (photo 1041_01 shows a
+  pavilion open on every side -- stucco piers, benches under a red clay-tile hip roof, no walls at all).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1041_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+- https://map.hawaii.edu/images/MA/building_images/1041_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1041_02.jpg
+corridors: open

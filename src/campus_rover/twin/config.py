@@ -83,6 +83,14 @@ DEFAULTS: dict = {
         "transom": True,
         "glass_back_m": 0.6,              # horizontal bar across tall glazing
         "open_ground_from_non": False,
+        # Which faces stand open at the ground, and how deep the opening runs. The faces
+        # come from a photograph with a north arrow (`open_ground_faces` on the style
+        # sheet) and are the only thing that bounds the opening: a plan draws rooms, not
+        # open air. The depth left as None falls back to one bay (`module_ft + pier_ft`),
+        # an ASSUMPTION for the same reason the bay rhythm is one -- a portico's depth is
+        # not in the plans and not in the lidar. A photograph overrides it, cited.
+        "open_ground_faces": [],
+        "open_ground_depth_m": None,
         # An open gallery (balcony walkway) along the facade. Only turned on by a
         # building's own sheet, from a photograph: a plan cannot say whether a corridor
         # is open to the air. Where it runs then comes from that floor's NON fill.

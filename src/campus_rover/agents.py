@@ -68,23 +68,74 @@ def _local(x, y, yaw, dx, dy):
     return x + dx * c - dy * s, y + dx * s + dy * c
 
 
-def wheel(mesh: Mesh, x, y, z, yaw, radius, width=0.08, segments=10) -> None:
-    """Upright wheel rolling along yaw, centered at (x, y, z)."""
+SPOKE_D = 0.002          # 14 gauge plain-gauge spoke wire, the common commuter build
+
+
+def wheel(mesh: Mesh, x, y, z, yaw, radius, width=0.08, segments=10,
+          band: float | None = None, spokes: int = 0, hub_d: float = 0.05,
+          spoke_mesh: Mesh | None = None) -> None:
+    """Upright wheel rolling along yaw, centered at (x, y, z).
+
+    `band` is the depth of the tyre-and-rim ring. Left at None the wheel is a solid
+    disc, which is what a car wheel, a castor and a cart wheel really are. Given a
+    depth, the wheel is drawn as the open ring it really is, with `spokes` spokes and
+    a hub inside it -- a bicycle or a wheelchair wheel is mostly ground seen through
+    it, and a solid disc hands the camera an opaque 0.68 m circle, puts the wheel in
+    the depth label where the pavement is, and calls the pavement `bicycle`.
+
+    Sizes are the common build, not a measurement of any particular wheel: a 700C
+    commuter rim (622 mm bead seat) under a 28-35 mm tyre is about 45 mm of tyre and
+    rim on 32 spokes; a 24 in wheelchair wheel is about 40 mm on 36."""
     ang = np.linspace(0, 2 * math.pi, segments, endpoint=False)
     c, s = math.cos(yaw), math.sin(yaw)
-    pts = []
-    for side in (-width / 2, width / 2):
-        for a in ang:
-            f, up = radius * math.cos(a), radius * math.sin(a)
-            pts.append((x + f * c - side * s, y + f * s + side * c, z + up))
-    n = segments
+
+    def at(r, a, side):
+        f = r * math.cos(a)
+        return (x + f * c - side * s, y + f * s + side * c, z + r * math.sin(a))
+
+    nseg = segments
+    if band is None:
+        pts = [at(radius, a, side) for side in (-width / 2, width / 2) for a in ang]
+        faces = []
+        for i in range(nseg):
+            j = (i + 1) % nseg
+            faces += [(i, j, j + nseg), (i, j + nseg, i + nseg)]          # tread
+        for i in range(1, nseg - 1):
+            faces += [(0, i + 1, i), (nseg, nseg + i, nseg + i + 1)]      # two flat sides
+        mesh.add(pts, faces)
+        return
+
+    inner = max(radius - band, radius * 0.1)
+    pts = [at(r, a, side) for r in (radius, inner)
+           for side in (-width / 2, width / 2) for a in ang]
+    o0, o1, i0, i1 = 0, nseg, 2 * nseg, 3 * nseg        # outer/inner ring, near/far side
     faces = []
-    for i in range(n):
-        j = (i + 1) % n
-        faces += [(i, j, j + n), (i, j + n, i + n)]          # tread
-    for i in range(1, n - 1):
-        faces += [(0, i + 1, i), (n, n + i, n + i + 1)]       # two flat sides
+    for k in range(nseg):
+        j = (k + 1) % nseg
+        faces += [(o0 + k, o0 + j, o1 + j), (o0 + k, o1 + j, o1 + k)]     # tread
+        faces += [(i0 + j, i0 + k, i1 + k), (i0 + j, i1 + k, i1 + j)]     # inside the rim
+        faces += [(o0 + k, i0 + k, i0 + j), (o0 + k, i0 + j, o0 + j)]     # the two faces
+        faces += [(o1 + j, i1 + j, i1 + k), (o1 + j, i1 + k, o1 + k)]     #   of the ring
     mesh.add(pts, faces)
+    if spokes <= 0:
+        return
+
+    sm = spoke_mesh if spoke_mesh is not None else mesh
+    half, t = width / 2, SPOKE_D / 2
+    for k in range(spokes):
+        a = 2 * math.pi * k / spokes
+        # The spoke runs out along the rim plane; it is laced to alternating flange sides.
+        side = (half * 0.55) * (1 if k % 2 else -1)
+        ends = []
+        for r in (hub_d / 2, inner):
+            for dp in (-t, t):                 # across the spoke, in the wheel's plane
+                pa = a + dp / max(r, 1e-3)
+                for ds in (-t, t):             # and across the axle
+                    ends.append(at(r, pa, side + ds))
+        sm.add(ends, [(0, 1, 3), (0, 3, 2), (4, 7, 5), (4, 6, 7),
+                      (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3),
+                      (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6)])
+    wheel(sm, x, y, z, yaw, hub_d / 2, width * 1.5, segments=8)           # the hub shell
 
 
 HAIR = [(0.06, 0.05, 0.05), (0.12, 0.08, 0.06), (0.25, 0.16, 0.10), (0.45, 0.32, 0.18),
@@ -216,20 +267,49 @@ def add_person(scene: Scene, group: str, x, y, z, yaw, rng, seated: float = 0.0)
 
 
 def add_bicycle(scene: Scene, group: str, x, y, z, yaw, rng, rider: bool = True) -> None:
+    """A diamond-frame bicycle facing `yaw`, wheels on the ground at `z`.
+
+    Drawn as the tubes a bicycle is made of -- top and down tube, seat tube, seat and
+    chain stays, fork -- because the thing the rover has to see is mostly the gaps
+    between them. The earlier version was four boxes in an H, which gave a parked
+    bike twice the silhouette it has. Geometry is a 1.04 m wheelbase on 700C wheels,
+    the common commuter, not a measurement of any particular bicycle."""
     frame_mat = _mat(scene, "paint", CAR_PAINT[rng.integers(len(CAR_PAINT))], roughness=0.4)
     tire = scene.material("rubber", (0.06, 0.06, 0.06))
     wheels = scene.mesh(group, "bicycle", tire)
     frame = scene.mesh(group, "bicycle", frame_mat)
+    spoke = scene.mesh(group, "bicycle", scene.material("spoke", (0.72, 0.73, 0.75),
+                                                        roughness=0.3, metallic=0.7))
     for d in (0.52, -0.52):
         wx, wy = _local(x, y, yaw, d, 0.0)
-        wheel(wheels, wx, wy, z + 0.34, yaw, 0.34, 0.05)
-    frame.box((x, y, z + 0.55), (0.95, 0.05, 0.08), yaw)                 # top tube
-    sx, sy = _local(x, y, yaw, -0.2, 0.0)
-    frame.box((sx, sy, z + 0.34), (0.06, 0.05, 0.62), yaw)               # seat tube
-    hx, hy = _local(x, y, yaw, 0.42, 0.0)
-    frame.box((hx, hy, z + 0.34), (0.06, 0.05, 0.75), yaw)               # fork + stem
-    frame.box((hx, hy, z + 1.05), (0.05, 0.5, 0.04), yaw)                # handlebar
-    frame.box((sx, sy, z + 0.94), (0.24, 0.14, 0.06), yaw)               # saddle
+        wheel(wheels, wx, wy, z + 0.34, yaw, 0.34, 0.05, segments=20,
+              band=0.045, spokes=32, spoke_mesh=spoke)
+
+    def tube(mesh, a, b, r0, r1=None, dy=0.0):
+        """A tube between two (forward, up) points in the bicycle's own frame."""
+        ax, ay = _local(x, y, yaw, a[0], dy)
+        bx, by = _local(x, y, yaw, b[0], dy)
+        _limb(mesh, (ax, ay, z + a[1]), (bx, by, z + b[1]), r0, r1 if r1 else r0, 6, 1.0, yaw)
+
+    bb, seat_top = (-0.05, 0.27), (-0.21, 0.80)          # bottom bracket, top of seat tube
+    head_lo, head_hi = (0.37, 0.56), (0.44, 0.78)        # head tube
+    rear, front = (-0.52, 0.34), (0.52, 0.34)            # the two hubs
+    tube(frame, seat_top, head_hi, 0.014)                                 # top tube
+    tube(frame, bb, head_lo, 0.018)                                       # down tube
+    tube(frame, bb, seat_top, 0.016)                                      # seat tube
+    tube(frame, head_lo, head_hi, 0.019)                                  # head tube
+    for dy in (0.028, -0.028):
+        tube(frame, seat_top, rear, 0.010, 0.008, dy)                     # seat stays
+        tube(frame, bb, rear, 0.012, 0.009, dy)                           # chain stays
+        tube(frame, head_lo, front, 0.014, 0.010, dy)                     # fork blades
+    tube(frame, seat_top, (-0.23, 0.90), 0.014)                           # seat post
+    tube(frame, head_hi, (0.45, 0.98), 0.012)                             # stem and riser
+    hx, hy = _local(x, y, yaw, 0.45, 0.0)
+    frame.box((hx, hy, z + 0.98), (0.04, 0.46, 0.035), yaw)               # handlebar
+    sx, sy = _local(x, y, yaw, -0.23, 0.0)
+    frame.box((sx, sy, z + 0.90), (0.24, 0.13, 0.055), yaw)               # saddle, on the post
+    cx, cy = _local(x, y, yaw, bb[0], 0.0)
+    wheel(frame, cx, cy, z + bb[1], yaw, 0.085, 0.09, segments=8)         # crank and chainring
     if rider:
         rx, ry = _local(x, y, yaw, -0.12, 0.0)
         add_person(scene, group, rx, ry, z + 0.42, yaw, rng, seated=0.28)
@@ -260,7 +340,7 @@ def add_car(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
             wheel(tire, wx, wy, z + 0.33, yaw, 0.33, 0.22)
 
 
-def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
+def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None) -> None:
     """A manual wheelchair with someone in it, facing `yaw`.
 
     A sidewalk rover has to recognise one: it is the width of two walkers, it cannot take a
@@ -275,9 +355,10 @@ def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
                                                          roughness=0.35, metallic=0.6))
     for dy in (0.29, -0.29):                       # rear wheels, and the hand rim outside them
         wx, wy = _local(x, y, yaw, -0.10, dy)
-        wheel(tire, wx, wy, z + 0.30, yaw, 0.30, 0.03, segments=14)
+        wheel(tire, wx, wy, z + 0.30, yaw, 0.30, 0.03, segments=20,
+              band=0.040, spokes=36, spoke_mesh=rim)
         rx, ry = _local(x, y, yaw, -0.10, dy * 1.12)
-        wheel(rim, rx, ry, z + 0.30, yaw, 0.25, 0.015, segments=14)
+        wheel(rim, rx, ry, z + 0.30, yaw, 0.25, 0.015, segments=20, band=0.02)
     for dy in (0.20, -0.20):                       # front casters
         cx, cy = _local(x, y, yaw, 0.38, dy)
         wheel(tire, cx, cy, z + 0.08, yaw, 0.08, 0.03, segments=10)
@@ -294,7 +375,12 @@ def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
         fx, fy = _local(x, y, yaw, 0.40, dy * 0.7)
         frame.box((fx, fy, z + 0.14), (0.20, 0.12, 0.03), yaw)              # footplate
     # Hips at the seat, so the thighs run forward over it and the shins drop to the plate.
-    add_person(scene, group, sx, sy, z, yaw, rng, seated=0.38)
+    # Someone in a wheelchair is sitting in a chair, which is a pose the posed Rocketbox
+    # avatars have (`sit`, the same one a bench takes), so the rover sees a person and not
+    # a stand-in. A cyclist and a skateboarder have no pose in that library -- nothing in
+    # Rocketbox's 400 animations rides anything -- and keep the procedural person rather
+    # than wear a chair-sit on a bicycle.
+    put_person(scene, group, sx, sy, z, yaw, rng, pose="sit", seated=0.38, library=library)
 
 
 def add_cart(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
@@ -410,7 +496,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     (scenario.wheeled_share - bikes) if on_foot else 0.0]
             edge = [sum(cuts[:k + 1]) for k in range(len(cuts))]
             if roll < edge[0]:
-                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading, rng)
+                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading,
+                               rng, library=library)
                 scene.record("agent", "wheelchair_user", px, py, z_at(px, py), heading,
                              cls="wheelchair", activity="rolling", path=data.get("kind"))
                 counts["wheelchair"] += 1
@@ -514,7 +601,15 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     for stall in model.vehicle_spawns if model else []:
         x, y = stall.xy
-        if inside(x, y) and rng.random() < scenario.parked_share:
+        if not inside(x, y):
+            continue
+        if stall.cls == "moped_stall":
+            # UH maps 48 moped and motorcycle bays. Nothing free models a moped -- Poly
+            # Haven has none in its 522 -- so the bay is counted and left empty rather
+            # than filled with a guess at the shape of one.
+            counts["moped_stall_empty"] = counts.get("moped_stall_empty", 0) + 1
+            continue
+        if rng.random() < scenario.parked_share:
             car(x, y, road_heading(x, y) + math.pi / 2)
             counts["car"] += 1
     for seg in roads:

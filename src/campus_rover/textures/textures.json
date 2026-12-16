@@ -15,6 +15,14 @@
   "tile_m": 3.0,
   "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. A slab joint is drawn along two edges of the tile, so joints fall every tile_m (3 m, the slab size in UH photos)."
  },
+ "concrete_wall": {
+  "polyhaven_id": "concrete_wall_008",
+  "mode": "detail",
+  "source": "https://polyhaven.com/a/concrete_wall_008",
+  "licence": "CC0",
+  "tile_m": 2.71,
+  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. Poured concrete wall with form-tie holes and panel joints, measured at 2.71 m. Used on building surfaces instead of `concrete`, which is a floor (concrete_floor_02) and belongs on the ground."
+ },
  "grass": {
   "polyhaven_id": "leafy_grass",
   "mode": "detail",

@@ -12,10 +12,15 @@ window_ratio: 0.5
 shading: none
 ground_floor: arcade
 confidence: medium
-notes: '1962 by I. M. Pei: white, tall columned portico under a wide flat roof, few windows. Floor plans show
-  5 floors. Corridors: enclosed (photo 1183_01 shows circulation inside, with no walkway outside the wall.)'
+notes: '1962 by I. M. Pei: white, tall columned portico under a wide flat roof, few windows. Floor plans
+  show 5 floors. Corridors: enclosed (photo 1183_01 shows circulation inside, with no walkway outside
+  the wall.) Walkway under: open. Photo 1183_01 shows the ground floor under the wide flat roof as an
+  open portico on square columns: paved floor continuous with the walk outside, people standing and sitting
+  in it, and the box office and lobby doors set back behind. It is open on two sides, so UH''s surveyed
+  walkway through this footprint is outdoor surface.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1183_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1183.pdf
 corridors: enclosed
+walkway_under: open

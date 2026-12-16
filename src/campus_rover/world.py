@@ -22,7 +22,14 @@ from pathlib import Path
 import numpy as np
 
 from .buildgen import generate_building
-from .furniture import drum_lamp, picnic_table, slat_bench, slotted_trash_can
+from .furniture import (
+    ahu,
+    bike_repair_station,
+    drum_lamp,
+    picnic_table,
+    slat_bench,
+    slotted_trash_can,
+)
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
 from .meshkit import Scene, stable_seed
@@ -32,7 +39,7 @@ from .physics import MODEL_COLLISION, collision_for, collision_stats
 from .style import Style, background_style, load_styles, slug, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
-from .vegetation import place_ground_cover, place_tree
+from .vegetation import place_ground_cover, place_tree, plant_kind
 
 GRASS, WALKWAY, ROAD = 0, 1, 2
 SURFACE_NAMES = {GRASS: "grass", WALKWAY: "walkway", ROAD: "road"}
@@ -64,6 +71,10 @@ class WorldConfig:
     accessible_stalls: str | None = None   # surveyed accessible parking points (geojson)
     crossings: str | None = None        # crossings found by build-walknet (json)
     paving: str | None = None           # paving regions read from photos (yaml)
+    # The city's published 3D building layer (Esri i3s): surveyed roof type and height.
+    # URL of its `layers/0`; `campus-rover fetch-roofs` reads it into city_roofs.
+    city_scene_layer: str | None = None
+    city_roofs: str | None = None       # what fetch-roofs cached, relative to the site
     lidar_res: float = 0.5
     terrain_res: float = 1.0
     asphalt_max: float = 5500.0         # ground brightness below this = asphalt
@@ -85,6 +96,19 @@ class WorldConfig:
 
 
 # ---- geometry inputs ---------------------------------------------------------------
+
+
+def _slab_share(uh_slabs, poly) -> float:
+    """How much of a footprint UH's own survey covers with a building slab.
+
+    A city or OSM footprint that UH's map does not name is either one of UH's buildings
+    nobody has photographed, or a neighbour's. Only UH's survey can tell them apart, and the
+    answer decides what the explorer asks: of the 59 unnamed footprints in the UH corridor,
+    7 sit on a surveyed slab and 52 do not.
+    """
+    tree, slabs = uh_slabs
+    area = sum(poly.intersection(slabs[int(i)]).area for i in tree.query(poly))
+    return round(area / max(poly.area, 1e-9), 3)
 
 
 def building_polygon(building):
@@ -257,7 +281,8 @@ def add_tree(scene: Scene, x, y, z, height, radius, trunk_d, family: str, habit:
              seed: int, max_detail: int = 2) -> None:
     bark = scene.material("bark", (0.45, 0.36, 0.27), texture="bark")
     greens = [(0.20, 0.44, 0.17), (0.27, 0.51, 0.20), (0.16, 0.37, 0.18), (0.34, 0.54, 0.22)]
-    leaves = scene.material(f"leaves_{seed % 4}", greens[seed % 4], texture="grass")
+    leaves = scene.material(f"leaves_{seed % 4}", greens[seed % 4], texture="grass",
+                            tint=True)
     trunk = scene.mesh("trees", "tree", bark)
     crown = scene.mesh("trees", "tree", leaves)
     if "arecaceae" in family.lower() or "palm" in habit.lower():
@@ -352,7 +377,36 @@ class World:
     report: dict
 
 
-def mapped_facts(bid, name, tier, props, poly, dist, style) -> dict:
+def building_tags_for(model, props) -> dict:
+    """Every tag UH's overlays leave on this building, by whichever key each one uses.
+
+    The housing and PV layers identify a building by its number; the LEED layer by the
+    abbreviation printed on the map. A building answers to both.
+    """
+    out: dict = {}
+    for key in (props.get("PROP_NUM"), props.get("ABBREV1"), props.get("ABBREV2")):
+        if key:
+            out.update(model.building_tags.get(str(key), {}))
+    return out
+
+
+def _height_agreement(diffs: list[float]) -> dict:
+    """How our lidar building heights compare with the city's published ones.
+
+    Same shape as `opendata.height_check`, which does this for footprint heights:
+    a count, the median signed difference, the median absolute one, and the share
+    within 3 m. A positive median means our lidar reads taller than the city.
+    """
+    if not diffs:
+        return {"matched": 0}
+    d = np.asarray(diffs, dtype=float)
+    return {"matched": int(d.size),
+            "median_diff_m": round(float(np.median(d)), 2),
+            "median_abs_diff_m": round(float(np.median(np.abs(d))), 2),
+            "within_3m": round(float((np.abs(d) <= 3.0).mean()), 2)}
+
+
+def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None) -> dict:
     """What UH's own map says about a building, whatever built its geometry.
 
     Both paths -- the twin's facades from the floor plans, and the massing generator --
@@ -367,10 +421,24 @@ def mapped_facts(bid, name, tier, props, poly, dist, style) -> dict:
         "route_distance_m": None if dist is None else round(dist, 1),
         "year": _int(props.get("YEAR_BUILT")), "footprint_m2": round(poly.area),
         "number": props.get("PROP_NUM"), "sqft": _int(props.get("SQ_FT")),
+        # What UH's own overlays say about this building: student or faculty housing,
+        # whether its roof carries PV. The PV array itself is not drawn -- UH maps the
+        # building, not the panels -- so this is a recorded fact, not geometry.
+        "tags": dict(tags or {}),
+        # What the city's 3D building layer surveyed: roof type, and its own height.
+        # `restricted_parts` counts parts whose source licence we do not build from.
+        "city_roof": dict(roof or {}),
         "centroid": [round(c.x, 1), round(c.y, 1)],
         "ring": [[round(x, 1), round(y, 1)] for x, y in poly.simplify(0.8).exterior.coords],
+        # `walkway_under` travels with `corridors` because the page decides what runs under
+        # a building from both: one is about the circulation above, the other about the
+        # ground UH surveyed. Leaving it out would silently fall back to the corridors.
         "style": None if style is None else {
             "confidence": style.confidence, "corridors": style.corridors,
+            "walkway_under": style.walkway_under,
+            # which walls that photograph shows standing open, where it said; the page
+            # only reads the ground from `walkway_under`, but the record is the sheet's
+            "open_ground_faces": list(style.open_ground_faces or []),
             "windows": style.windows, "wall": style.wall,
             "notes": (style.notes or "")[:500], "sources": list(style.sources)},
     }
@@ -408,6 +476,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
     # The planned route decides which buildings matter most.
     route_line, route_xy, route_blocked = None, [], False
+    route_stretches: list[dict] = []
     route_key = route_key or (next(iter(reversed(site.routes))) if site.routes else None)
     if graph is not None and route_key in site.routes:
         try:
@@ -422,10 +491,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
             for a, b in zip(names, names[1:], strict=False):
                 try:
                     info = planner.blockers(goals[a], goals[b])
-                except NoRouteError:
+                except NoRouteError as e:
                     route_blocked = True
+                    route_stretches.append({"leg": [a, b], "reason": str(e)})
                     continue
                 route_blocked |= bool(info["stretches"])
+                # Saying a route is not passable is not enough: the rule is to say why
+                # and where. Each stretch of the least-blocked path a rover cannot use
+                # goes into world.json, with the place to go and look.
+                for st in info["stretches"]:
+                    route_stretches.append({"leg": [a, b], **st})
                 part = [planner.graph.xy(n) for n in info["path"]]
                 route_xy += part if not route_xy else part[1:]
             if route_blocked:
@@ -468,11 +543,32 @@ def build_world(site, scenario=None, route_key: str | None = None,
     ground_report = {}
     covered = None
     planter_polys: list = []
+    # UH surveys its own buildings' slabs in the land-cover layer (SURFACE_TYPE "Buildings").
+    # That is the only evidence available for whether a city or OSM footprint UH's map does
+    # not name is one of UH's buildings at all, and it decides what the explorer asks about:
+    # a UH building with no photograph is worth one, a neighbour's house is not.
+    uh_slabs = None
+    # UH's surveyed walking surface, for `openground`: where a photograph says a building's
+    # ground floor is open but does not say which wall, this is what names the wall.
+    walk_surface = None
     if cfg.landcover and (site.root / cfg.landcover["file"]).exists():
         progress("ground detail: surfaces, curbs, stairs, walls")
         from .ground import add_landcover, add_painted_lines, coarse_grid
 
         features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
+        # Before any --focus clip: whether a footprint is UH's building does not depend on
+        # how much of the campus this build happens to draw.
+        from shapely.ops import unary_union as _union
+
+        from .traversal import GROUND_SURFACES
+
+        walking = [g for g, c, _ in features if c in GROUND_SURFACES]
+        walk_surface = _union(walking) if walking else None
+        slabs = [g for g, c, _ in features if c == "building_slab"]
+        if slabs:
+            from shapely.strtree import STRtree
+
+            uh_slabs = (STRtree(slabs), slabs)
         if focus is not None:
             features = [(g.intersection(focus), c, p) for g, c, p in features
                         if g.intersects(focus)]
@@ -485,6 +581,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         paved = apply_paving(features, load_paving(
             site.root / cfg.paving if cfg.paving else None))
         ground_report = add_landcover(scene, paved, rasters, bbox)
+        shaded = ground_report.get("lidar_shaded") or {}
+        if shaded:
+            progress("ground shading: the lidar's own return strength over "
+                     + ", ".join(sorted(shaded)))
         rail_buildings = [building_polygon(b) for b in model.buildings
                           if any(k in (b.name or "").lower() for k in ("campus center",
                                                                        "architecture"))]
@@ -510,10 +610,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 scene, pts, rasters, bbox, stall_lines)
         marked = site.root / cfg.crossings if cfg.crossings else None
         if marked and marked.exists():
-            found = json.loads(marked.read_text())
+            found = [c for c in json.loads(marked.read_text())
+                     if c["tier"] in ("marked", "confirmed")]
+            # Where HDOT surveyed the paint, its measured width is used; the rest keep the
+            # assumed 3 m. Both counts go into world.json so the mix is visible.
+            widths = [c.get("paint_width_m") for c in found]
             ground_report["crosswalk_paint"] = add_crosswalk_paint(
-                scene, [(c["a"], c["b"]) for c in found
-                        if c["tier"] in ("marked", "confirmed")], rasters, bbox)
+                scene, [(c["a"], c["b"]) for c in found], rasters, bbox, widths=widths)
+            ground_report["crosswalk_width"] = {
+                "surveyed": sum(1 for w in widths if w),
+                "assumed_3m": sum(1 for w in widths if not w)}
         fence_cfg = cfg.fences or {}
         if fence_cfg and (site.root / fence_cfg["file"]).exists():
             ground_report["fence_segments"] = add_fences(
@@ -548,12 +654,66 @@ def build_world(site, scenario=None, route_key: str | None = None,
     def near_route(poly) -> float | None:
         return None if route_line is None else float(route_line.distance(poly))
 
+    # What the city's 3D building layer says each roof is (campus-rover fetch-roofs).
+    # The lidar still measures the shape; this only moves the bar for calling a roof
+    # pitched, and every disagreement is counted into world.json rather than hidden.
+    from .scenelayer import usable_roof_type
+
+    city_roofs: dict[str, dict] = {}
+    if cfg.city_roofs and (site.root / cfg.city_roofs).exists():
+        city_roofs = json.loads((site.root / cfg.city_roofs).read_text()).get("buildings", {})
+        print(f"city roofs {len(city_roofs):>6} buildings with a surveyed roof type")
+    roof_said = {"agrees": 0, "differs": 0, "complex": 0, "unstated": 0, "not_this_building": 0}
+    roof_rejected: list[dict] = []
+    city_height_diff: list[float] = []
+    no_building_here: list[dict] = []
+
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
         c = poly.centroid
+        said = dict(city_roofs.get(bid, {})) if campus else {}
+        why = ""
         if has_lidar:
+            # Measure the roof from the lidar first, then ask whether the city's
+            # classification is even about this building: the check needs the height
+            # we just measured, and the only thing the roof type changes is the bar
+            # for calling that shape pitched.
             massing = building_massing(poly, rasters, default_height=default_height)
+            roof_type, why = usable_roof_type(said, massing.height, props.get("YEAR_BUILT"))
+            if roof_type:
+                massing = building_massing(poly, rasters, default_height=default_height,
+                                           roof_type=roof_type)
+            elif why:
+                roof_rejected.append({"id": bid, "name": name,
+                                      "roof_type": said.get("roof_type"), "why": why})
+                # the row still carries what the city said, and now also why it was
+                # not used, so nothing reading the record mistakes it for evidence
+                said["not_this_building"] = why
+            if not massing.blocks:
+                # A footprint the lidar covers and finds open ground under. Drawing it
+                # would put a wall where nothing stands -- and the ones this caught stood
+                # on surveyed lawn, surveyed street, a surveyed parking lot and 174 m of
+                # UH's own surveyed walkway. Recorded, not drawn.
+                no_building_here.append({
+                    "id": bid, "name": name, "footprint_m2": round(poly.area, 1),
+                    "solid_share": massing.solid_share,
+                    "would_have_been_m": round(default_height, 1),
+                    "route_m": None if near_route(poly) is None else round(near_route(poly), 1)})
+                return
         else:
             massing = box_massing(poly, float(rasters.ground_z(c.x, c.y)), default_height)
+        # one bucket per building: a roof type we could not use is not "unstated"
+        if why:
+            roof_said["not_this_building"] += 1
+        elif massing.roof_type_agrees is True:
+            roof_said["agrees"] += 1
+        elif massing.roof_type_agrees is False:
+            roof_said["differs"] += 1
+        elif massing.roof_type:
+            roof_said["complex"] += 1
+        elif campus:
+            roof_said["unstated"] += 1
+        if said.get("height_m") and massing.height > 0:
+            city_height_diff.append(massing.height - float(said["height_m"]))
         dist = near_route(poly)
         tier = "C" if dist is None else "A" if dist <= cfg.tier_a_m else \
             "B" if dist <= cfg.tier_b_m else "C"
@@ -575,7 +735,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # Unity export read one shape of record. Its height and grade come from the
             # twin's own storey fit (in `info`), not from the lidar massing it replaced.
             buildings_report.append({
-                **mapped_facts(bid, name, tier, props, poly, dist, style),
+                **mapped_facts(bid, name, tier, props, poly, dist, style,
+                               building_tags_for(model, props), said),
                 "style_source": "twin", "campus": True, "floors_source": "plan", **info})
             used_ids.add(bid)
             return
@@ -587,6 +748,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         else:
             # In the rover's corridor nothing is guessed: plain measured shape.
             style, source = unverified_style(bid, name), "unverified"
+        uh_slab_share = None if campus or uh_slabs is None else _slab_share(uh_slabs, poly)
         group = f"buildings/{bid}" if campus else "buildings/background"
         near = [d for d in doors if poly.distance(_point(d)) <= 8.0] if source == "sheet" else []
         layout = (_layout_for(site, cfg, props, style.corridors)
@@ -604,19 +766,32 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
                 roof_tint = style.roof or roof_grey(poly, rasters, roof_scale) or "#8c8c88"
                 _pitched_roof(scene.mesh(group, "roof", scene.color_material(
-                    "roof", roof_tint, roughness=0.95, texture="roof_tiles")), massing)
+                    "roof", roof_tint, roughness=0.95, texture="roof_tiles",
+                    tint=True)), massing)
             info.update(floors=info["levels"], blocks=len(layout.levels), windows=info["windows"],
                         doors=0, pitched=False, floor_height=info["floor_height"],
                         plan_layout=layout.quality)
         else:
+            # A photograph said this ground floor is open; `open_ground_faces` says which
+            # wall, and where it does not, UH's survey of where people walk does.
+            faces = list(style.open_ground_faces or [])
+            if not faces and style.walkway_under == "open" and walk_surface is not None:
+                from .openground import faces_from_survey, geom_reader
+
+                faces = faces_from_survey(poly, geom_reader(walk_surface))
             info = generate_building(scene, group, massing, style, door_points=near,
-                                     roof_color=roof_grey(poly, rasters, roof_scale))
+                                     roof_color=roof_grey(poly, rasters, roof_scale),
+                                     open_faces=faces,
+                                     open_depth=style.open_ground_depth_m,
+                                     open_region=walk_surface)
         buildings_report.append({
-            **mapped_facts(bid, name, tier, props, poly, dist, style),
+            **mapped_facts(bid, name, tier, props, poly, dist, style,
+                           building_tags_for(model, props), said),
             "style_source": source, "campus": campus,
             "floors_source": "plan" if any("/planning/" in u for u in style.sources) else
             "photo" if style.floors else "height",
             "height_m": round(massing.height, 1), "base_z": round(massing.base_z, 1),
+            **({} if uh_slab_share is None else {"uh_slab_share": uh_slab_share}),
             **info,
         })
 
@@ -687,6 +862,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
     tree_shapes: dict = {}
     n_plants = 0
     tree_size = {"surveyed": 0, "lidar": 0, "default": 0}   # where each tree's height came from
+    plant_labels: dict[str, int] = {}   # UH's own headings: native, lei, dedicated, ...
+    crown_size = {"measured": 0, "from_height": 0}          # and where its crown width came from
+    # Whether each crown is high enough that the rover drives under it (`canopy`, overhead)
+    # or low enough to hit (`tree`, blocked). See vegetation.CANOPY_CLEARANCE_M.
+    crown_reach: dict = {}
     for t in model.trees:
         x, y = t.xy
         if not inside(x, y, 1.0):
@@ -700,22 +880,66 @@ def build_world(site, scenario=None, route_key: str | None = None,
             top = rasters.dsm_veg[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3]
             height = float(np.nanmax(top) - z) if np.isfinite(top).any() else None
         height = float(min(max(height or 6.0, 1.0), 40.0))
-        radius = float(min(max(p.get("canopy_radius_m") or height * 0.3, 0.6), 14.0))
+        # UH measures a crown for 3414 of its 3617 trees (`CANOPY_DIAMETER_M`). Use it;
+        # only fall back to a share of the lidar height where the survey has no reading.
+        # The ceiling is the widest crown UH records, 21.1 m, not the old 14 m, which
+        # cut every big monkeypod and banyan short.
+        measured = p.get("canopy_radius_m")
+        crown_size["measured" if measured else "from_height"] += 1
+        radius = float(min(max(measured or height * 0.3, 0.6), 21.5))
         near = route_line is None or route_line.distance(Point(x, y)) <= 110
         arch = place_tree(scene, veg_cache, x, y, z, height, radius,
                           float(p.get("trunk_diameter_m") or 0.3), p.get("species"),
                           str(p.get("family") or ""), str(p.get("habit") or ""),
                           _seed(round(x, 1), round(y, 1)), lod=0 if near else 1,
-                          library=library)
+                          library=library, report=crown_reach)
+        tags = model.plant_tags.get(str(p.get("uhcp_id") or ""), [])
+        for label in tags:
+            plant_labels[label] = plant_labels.get(label, 0) + 1
         scene.record("tree", arch, x, y, z, (_seed(round(x, 1), round(y, 1)) % 360) * math.pi / 180,
-                     model=_scan_name(library, arch),
+                     model=_scan_name(library, arch), tags=tags,
                      species=p.get("species"), family=p.get("family"), habit=p.get("habit"),
                      height_m=round(height, 2), crown_radius_m=round(radius, 2),
                      trunk_diameter_m=float(p.get("trunk_diameter_m") or 0.3),
                      size_from=("surveyed" if p.get("height_m") else "lidar" if has_lidar
-                                else "default"))
+                                else "default"),
+                     crown_from=p.get("canopy_source") or "height")
         tree_shapes[arch] = tree_shapes.get(arch, 0) + 1
         n_trees += 1
+
+    # UH's surveyed shrubs, ground cover and ferns, each at the position and the width the
+    # survey gives it. These stand at the rover's camera height along the walkway, so they
+    # are placed before the procedural beds below and those beds then leave them alone.
+    plant_kinds: dict[str, int] = {}
+    plant_size = {"measured": 0, "clamped": 0, "jittered": 0,
+                  "scan_measured": 0, "scan": 0}
+    surveyed_plants = []
+    for pl in model.plants:
+        x, y = pl.xy
+        if not inside(x, y, 1.0):
+            continue
+        q = pl.props
+        z = float(rasters.ground_z(x, y))
+        near = route_line is None or route_line.distance(Point(x, y)) <= 110
+        kind = plant_kind(q.get("species"), str(q.get("family") or ""),
+                          str(q.get("habit") or ""))
+        seed = _seed(round(x, 1), round(y, 1))
+        how = place_ground_cover(scene, veg_cache, kind, x, y, z, seed,
+                                 lod=0 if near else 1, library=library,
+                                 radius=q.get("canopy_radius_m"))
+        tags = model.plant_tags.get(str(q.get("uhcp_id") or ""), [])
+        for label in tags:
+            plant_labels[label] = plant_labels.get(label, 0) + 1
+        scene.record("plant", kind, x, y, z, (seed % 360) * math.pi / 180,
+                     model=_scan_name(library, kind), tags=tags, species=q.get("species"),
+                     family=q.get("family"), habit=q.get("habit"),
+                     crown_radius_m=(None if not q.get("canopy_radius_m")
+                                     else round(float(q["canopy_radius_m"]), 2)),
+                     size_from=how, source="UH campus map, All Plants layer")
+        plant_kinds[kind] = plant_kinds.get(kind, 0) + 1
+        plant_size[how] = plant_size.get(how, 0) + 1
+        surveyed_plants.append((x, y))
+        n_plants += 1
 
     # Ground cover in the surveyed planter beds near the route: ti plants, ferns, grass tufts and
     # low bushes, the mix UH's photos show at the base of Holmes Hall, Campus Center and
@@ -727,6 +951,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
         for part in (q for g in planter_polys for q in getattr(g, "geoms", [g])):
             d_route = route_line.distance(part)
             if part.geom_type != "Polygon" or d_route > 100 or part.area < 1.0:
+                continue
+            # A bed UH has surveyed is planted with what UH recorded, not with a mix.
+            if any(part.covers(Point(px, py)) for px, py in surveyed_plants):
                 continue
             want = int(min(part.area * (0.9 if d_route < 50 else 0.35), 70))
             xs0, ys0, xs1, ys1 = part.bounds
@@ -748,9 +975,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
     n_props: dict[str, int] = {}
     n_models: dict[str, int] = {}
+    no_model: dict[str, int] = {}     # mapped by UH, but this project has no shape for it
     prop_models = {a.cls: a for a in library.values() if a.cls not in ("car", "street_light")}
     prop_models.setdefault("trash_can", slotted_trash_can())
     prop_models["bench"] = slat_bench()              # UH's seating layer says bench or table
+    prop_models["ahu"] = ahu()                       # drawn from UH's photos of all three
+    prop_models["bike_repair"] = bike_repair_station()
     table_model, monument_cache = picnic_table(), {}
     for prop in model.props:
         x, y = prop.xy
@@ -793,6 +1023,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         elif add_prop(scene, prop.cls, x, y, z, _seed(x, y)):
             scene.record("prop", prop.cls, x, y, z, (_seed(x, y) % 8) * math.pi / 4, cls=prop.cls)
             n_props[prop.cls] = n_props.get(prop.cls, 0) + 1
+        else:
+            # UH maps one of these here but nothing in the project knows its shape, and
+            # no photograph has said. Counted so the gap is visible rather than silent.
+            no_model[prop.cls] = no_model.get(prop.cls, 0) + 1
     # Street lights only where the campus surveyed one, and only with a real model.
     poles = cfg.light_poles or {}
     if poles and (site.root / poles["file"]).exists():
@@ -850,12 +1084,35 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "tree_shapes": tree_shapes, "ground_cover": n_plants,
         "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
         "leaf_sources": photo_leaf_sources(asset_dir),
-        "tree_height_source": tree_size, "ground": ground_report, "models": n_models,
+        "tree_height_source": tree_size, "tree_crown_source": crown_size,
+        "tree_crown_reach": crown_reach,
+        "plant_kinds": plant_kinds, "plant_size_source": plant_size,
+        "props_not_modelled": no_model, "plant_labels": plant_labels,
+        # The city surveyed each roof as Flat, Pitched or Complex; the lidar measures
+        # the surface. `differs` is where they disagree -- a real finding, not an error
+        # to bury: the lidar wins, and the building is worth a look.
+        "city_roof_vs_lidar": roof_said,
+        "city_roof_not_this_building": roof_rejected,
+        "city_height_vs_lidar": _height_agreement(city_height_diff),
+        # Footprints the lidar covers and finds open ground under: a polygon in a footprint
+        # layer with nothing standing on it. Not drawn, because a box here is a wall the
+        # measurement denies. `solid_share` is the share of the footprint with something
+        # over MIN_BUILDING_HEIGHT on it, and `would_have_been_m` the height it used to be
+        # given. Worth walking past: the polygon came from somewhere.
+        "footprint_with_no_building": sorted(
+            no_building_here, key=lambda b: -(b["footprint_m2"] or 0)),
+        # The traditional land divisions the site covers, from UH's own boundary layer.
+        # Recorded only: nothing is built from them.
+        "ili_aina": sorted({a.reason for a in model.regions
+                            if a.layer == "ili_aina" and a.reason
+                            and any(inside(px, py, 1.0) for ring in a.rings for px, py in ring)}),
+        "ground": ground_report, "models": n_models,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
         "props": n_props, "agents": agent_counts,
         "route": {"key": route_key, "passable": not route_blocked and route_line is not None,
                   "length_m": round(route_line.length) if route_line else None,
+                  "blocked": route_stretches,
                   "xy": [[round(x, 2), round(y, 2)] for x, y in route_xy]},
         "open_areas": open_areas,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
@@ -972,12 +1229,12 @@ VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-do
 # Classes that keep their texture in a `lite` world even though `lite` means "drop them".
 # A trunk is one of the things the rover's camera is nearest to and has to recognise, and a
 # smooth grey one does not read as a tree; bark is a single shared image.
-LITE_TEXTURED = ("tree",)
+LITE_TEXTURED = ("tree", "canopy")
 # Walls and roofs as well, for a world the camera works in rather than one to share: at
 # close range flat colour does not read as plaster. It is not the default because a
 # textured face cannot share its vertices with its neighbours, which on the UH corridor
 # costs about 30 MB — most of what `lite` saves.
-LITE_TEXTURED_WALLS = ("tree", "building", "roof")
+LITE_TEXTURED_WALLS = ("tree", "canopy", "building", "roof")
 
 
 def texture_info() -> dict:
@@ -999,6 +1256,9 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     tile = float(tiles[texture]["tile_m"])
     if group.split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES:
         return local, faces, local[:, :2] / tile
+    # Past here the vertices are rebuilt one per face corner, so any per-vertex shade would
+    # have to be rebuilt with them. Nothing but the flat ground carries one, and the flat
+    # ground takes the branch above, so `part_shade` returns None for everything else.
     if group.split("/")[0] == "trees":       # rounded shapes: wrap around, keep vertices shared
         return local, faces, np.c_[(local[:, 0] + local[:, 1]) * 0.7, local[:, 2]] / tile
     tri = local[faces]                                         # (m, 3, 3)
@@ -1012,6 +1272,18 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     v = np.where(flat[:, None], tri[:, :, 1], tri[:, :, 2])
     uv = np.stack([u, v], axis=-1).reshape(-1, 2) / tile
     return tri.reshape(-1, 3), np.arange(len(tri) * 3).reshape(-1, 3), uv
+
+
+def part_shade(scene, key, n: int):
+    """Per-vertex brightness for a part, when it has one and it still lines up.
+
+    `part_arrays` rebuilds the vertices of anything that is not flat ground, one per face
+    corner, and a shade written for the original vertices would land on the wrong ones. So
+    this hands one back only when the count still matches."""
+    shade = scene.parts[key].shade_array()
+    if shade is None or len(shade) != n:
+        return None
+    return shade
 
 
 def _glb_scale(scale) -> list:
@@ -1073,7 +1345,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
     classes that keep their texture anyway."""
     import struct
 
-    from .pbr import load_pbr
+    from .pbr import ensure_tint, load_pbr
 
     tiles = texture_info()
     pbr_sets = load_pbr(assets)          # colour + relief, when fetch-pbr has run
@@ -1130,6 +1402,16 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             # so the relief is what crosses over.
             if m.get("paint"):
                 pass
+            elif photo and m.get("tint") and (rec := ensure_tint(photo)):
+                # The colour here was measured -- a wall off UH's photograph, a leaf, a
+                # roof -- so the photograph supplies the variation and nothing else. The
+                # headroom is what the normalised map leaves above its own mean, and the
+                # colour is raised by it so the two multiply back to the measurement.
+                gain = float(rec["headroom"])
+                pbr["baseColorFactor"] = [*(min(c * gain, 1.0) for c in m["color"]),
+                                          m["opacity"]]
+                pbr["baseColorTexture"] = {"index": image_for(
+                    f"{tex}_tint", photo["files"]["tint"].read_bytes())}
             elif photo and "albedo" in photo["files"]:
                 pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
                 pbr["baseColorTexture"] = {"index": image_for(
@@ -1158,6 +1440,12 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                       "NORMAL": accessor(gltf_normals(pos, faces), "VEC3", 5126, 34962)}
         if uv is not None:
             attributes["TEXCOORD_0"] = accessor(uv.astype(np.float32), "VEC2", 5126, 34962)
+        shade = part_shade(scene, key, len(pos))
+        if shade is not None:
+            # glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
+            # nothing else: the photographed albedo still says what colour the surface is.
+            attributes["COLOR_0"] = accessor(
+                np.repeat(shade[:, None].astype(np.float32), 3, axis=1), "VEC3", 5126, 34962)
         indices = accessor(faces.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
         name = "|".join(key)
         meshes.append({"name": name, "primitives": [{
@@ -1241,7 +1529,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
     import shutil
 
     from . import isaac
-    from .pbr import load_pbr
+    from .pbr import ensure_tint, load_pbr
     from .usd_export import _require_usd
 
     Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdSemantics, Vt = _require_usd()
@@ -1282,8 +1570,11 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         base = f"/World/Looks/{_usd_name(name)}"
         mat = UsdShade.Material.Define(stage, base)
         pbr = pbr_sets.get(m.get("texture") or "")
+        if pbr and m.get("tint"):
+            ensure_tint(pbr)
         if pbr and isaac.bind_pbr(stage, base, pbr, m["color"], path.parent, UsdShade, Sdf, Gf,
-                                  copied_maps, paint=bool(m.get("paint"))):
+                                  copied_maps, paint=bool(m.get("paint")),
+                                  as_tint=bool(m.get("tint"))):
             looks[name] = mat
             used_pbr.append(m["texture"])
             continue
@@ -1326,7 +1617,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
         m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.astype(np.int32).ravel()))
         m.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
-        m.CreateDoubleSidedAttr().Set(cls in ("tree",))
+        m.CreateDoubleSidedAttr().Set(cls in ("tree", "canopy"))
         if smooth_deg:
             m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(
                 isaac.vertex_normals(local, faces, smooth_deg).astype(np.float32)))

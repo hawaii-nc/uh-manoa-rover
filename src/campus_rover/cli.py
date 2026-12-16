@@ -228,6 +228,7 @@ def cmd_build_walknet(args) -> int:
     import json
 
     from .lidar import Rasters
+    from .style import Style, load_styles, slug
     from .walknet import WalkParams, build_walk_graph, landmark_connectivity
     from .world import WorldConfig, building_polygon, fence_polygons, load_landcover
 
@@ -241,17 +242,23 @@ def cmd_build_walknet(args) -> int:
     by: dict = {}
     for geom, cls, _paint in features:
         by.setdefault(cls, []).append(geom)
-    crossings = []
+    crossings, segments = [], []
     if cfg.segments and (site.root / cfg.segments).exists():
-        crossings = [s["coords"] for s in json.loads((site.root / cfg.segments).read_text())
-                     if s.get("subclass") == "crosswalk"]
+        segments = json.loads((site.root / cfg.segments).read_text())
+        crossings = [s["coords"] for s in segments if s.get("subclass") == "crosswalk"]
     bbox = rasters.bounds
     model = site.load_model()
     params = WalkParams(min_width_m=args.min_width)
     found = find_crossings(site, by, bbox, crossings, params)
+    # What a photograph of each building's ground floor says, so an edge that runs under one
+    # records it. Only `enclosed` stops the planner; no photograph is not a no.
+    styles = load_styles(site.root / cfg.styles)
+    corridors = [(building_polygon(b),
+                  (styles.get(slug(b.name or "")) or Style(id="")).ground_passage(),
+                  b.name) for b in model.buildings]
     graph, rep = build_walk_graph(by, rasters, bbox, crossings, params,
                                   building_polys=[building_polygon(b) for b in model.buildings],
-                                  crossings=found)
+                                  crossings=found, corridors=corridors, segments=segments)
     out = site.root / "cache" / "graph.walk.yaml"
     out.parent.mkdir(parents=True, exist_ok=True)
     graph.save(out)
@@ -266,9 +273,40 @@ def cmd_build_walknet(args) -> int:
     print(f"  pieces: {rep.components_before_repair} before gap repair, {rep.components_after}"
           f" after ({rep.gap_links} gap links, {rep.gap_length_m:.0f} m; "
           f"{rep.fragments_dropped} fragments dropped)")
+    if rep.gap_evidence:
+        order = ("on_surface", "footway", "over_grass", "seam", "none")
+        says = {"on_surface": "no hole at all: surveyed walkable surface the whole way, so "
+                              "this repairs the skeleton and not the survey",
+                "footway": "a mapped pedestrian way runs along it",
+                "seam": f"a hole under {params.gap_seam_m:.0f} m over nothing mapped: a seam "
+                        "in the survey (an assumption)",
+                "over_grass": "crosses mapped lawn, gravel or stepping stones",
+                "none": "nothing but the two ends lining up"}
+        print("  what is behind each gap link (the planner uses them all; this says which to "
+              "go and walk):")
+        for k in order:
+            if rep.gap_evidence.get(k):
+                print(f"    {rep.gap_evidence[k]:3d} {k:10s} {says[k]}")
     tiers = {t: sum(c.tier == t for c in found) for t in ("confirmed", "marked", "supported",
                                                           "candidate")}
     print(f"  crossings by evidence: {tiers} (candidates are kept but never used for a route)")
+    for tier in ("confirmed", "marked", "supported", "candidate"):
+        why = rep.unsnapped_why.get(tier)
+        if not why:
+            continue
+        lost = sum(why.values())
+        mark = "  <-- the best evidence there is" if tier in ("confirmed", "marked") else ""
+        print(f"    {lost} {tier} crossing(s) never joined the network{mark}")
+        for reason, n in sorted(why.items(), key=lambda kv: -kv[1]):
+            print(f"      {n:4d}  {reason}")
+    if rep.orphan_pavement_m2:
+        a = sorted(rep.orphan_pavement_m2)
+        print(f"    the pavement with no path of its own: {len(a)} piece(s), "
+              f"{a[0]:.0f}-{a[-1]:.0f} m2, median {a[len(a) // 2]:.0f} m2 "
+              f"-- a kerb apron or median the skeleton's min-width erosion removes")
+    if rep.passages_m:
+        print(f"  running under a building (m, by what its photograph says): {rep.passages_m}"
+              f" -- only 'enclosed' is refused; 'unknown' means nobody has photographed it")
     print(f"  stairs {rep.stairs_edges} ({rep.stairs_only_links} join otherwise separate pieces)"
           f" · crosswalks {rep.crosswalks} ({rep.crosswalks_with_curb_cuts} with curb cuts at"
           f" both ends, {rep.crosswalks_unsnapped} not on the network)")
@@ -300,10 +338,44 @@ def find_crossings(site, by: dict, bbox, marked, params):
             parts = geom.get("coordinates") or []
             parts = [parts] if geom.get("type") == "LineString" else parts
             names += [(str(f["properties"].get("NAME")), LineString(p)) for p in parts]
+    # HDOT surveyed the painted crossings on the state routes through campus, as polygons:
+    # the paint's own footprint, not a centre line. Where one covers a crossing it backs it
+    # and gives the real width (campus-rover fetch-world-data).
+    surveyed = []
+    paint_file = site.root / "cache" / "opendata" / "state_crosswalks.json"
+    if paint_file.exists():
+        from shapely.geometry import shape
+
+        for f in json.loads(paint_file.read_text()):
+            geom = f.get("geometry") or {}
+            if geom.get("type") in ("Polygon", "MultiPolygon"):
+                poly = shape(geom)
+                if poly.is_valid and not poly.is_empty:
+                    surveyed.append(poly)
+        print(f"  {len(surveyed)} surveyed crosswalk footprint(s) from HDOT")
     walk = walkable_surface(by, bbox, params)
-    found = combine(detect_crossings(walk, road, curbs, ramps, marked, names),
+    found = combine(detect_crossings(walk, road, curbs, ramps, marked, names,
+                                     surveyed=surveyed),
                     from_marked(marked, names, curbs, ramps),
                     load_confirmed(site.root / "crossings.yaml"))
+    # A crossing mapped outside the modelled area is a real crossing on a real road, but it
+    # is not evidence about this corridor and it can never join this network. Counting one
+    # as `marked` overstates what is actually available: UH's own corridor had 36 marked
+    # crossings of which 4 were down University Ave and Maile Way, past the edge of the
+    # lidar. Drop them, and say so rather than letting them fail silently later.
+    from shapely.geometry import Point as _P
+
+    inside = [c for c in found if region.covers(_P(*c.a)) and region.covers(_P(*c.b))]
+    outside = [c for c in found if c not in inside]
+    if outside:
+        by_tier: dict = {}
+        for c in outside:
+            by_tier.setdefault(c.tier, []).append(c)
+        for tier, cs in sorted(by_tier.items()):
+            roads = sorted({c.road for c in cs if c.road})
+            print(f"  {len(cs)} {tier} crossing(s) dropped: mapped outside the modelled area"
+                  + (f" ({', '.join(roads)})" if roads else ""))
+    found = inside
     out = site.root / "cache" / "crossings.json"
     out.write_text(json.dumps([c.to_dict() for c in found]))
     return found
@@ -312,6 +384,7 @@ def find_crossings(site, by: dict, bbox, marked, params):
 def cmd_build_traversal(args) -> int:
     """Label the ground traversable / conditional / blocked, with a slope and a cost map."""
     from .lidar import Rasters
+    from .style import Style, load_styles, slug
     from .traversal import (
         Limits,
         build_traversability,
@@ -334,10 +407,17 @@ def cmd_build_traversal(args) -> int:
              for t in model.trees]
     discs += [(p.xy[0], p.xy[1], 0.35) for p in model.props
               if p.cls not in ("vending_machine", "water_refill")]
+    # Which buildings have a photograph saying their ground floor is open. Without it the
+    # raster would block UH's own surveyed walkway where it runs under a building, which is
+    # turning evidence into "no" -- the one thing the project rules forbid.
+    styles = load_styles(site.root / cfg.styles)
+    open_corridors = [building_polygon(b) for b in model.buildings
+                      if (styles.get(slug(b.name or "")) or Style(id="")).ground_passage()
+                      == "open"]
     grid = build_traversability(features, rasters, rasters.bounds,
                                 [building_polygon(b) for b in model.buildings], discs,
                                 Limits(args.free_slope, args.blocked_slope, args.rover_radius),
-                                res=args.res)
+                                res=args.res, open_corridor_polys=open_corridors)
     out = site.root / "cache"
     save_grid(grid, out / "traversability.npz")
     save_lut(out / "traversability.json")
@@ -345,6 +425,36 @@ def cmd_build_traversal(args) -> int:
     print(f"{site.name}: traversability grid {grid['level'].shape[1]} x {grid['level'].shape[0]}"
           f" cells of {args.res} m -> {out / 'traversability.npz'}")
     print(f"  {summarize(grid)}")
+    split = grid.get("surveyed_surface_m2") or {}
+    if split:
+        print(f"  UH's survey draws {split['surveyed_under_a_footprint']:,.0f} m2 of walking "
+              f"surface inside a building footprint: {split['no_building_standing']:,.0f} m2 "
+              f"has nothing standing on it (the outline is coarser than the building) and "
+              f"{split['photographed_open']:,.0f} m2 is under a ground floor photographed as "
+              f"open; the two overlap")
+    thin = grid.get("thin_barrier_m2") or {}
+    if thin.get("wider_by"):
+        print(f"  thin barriers (curb, wall, rock wall, stepstone, stairs): UH surveyed "
+              f"{thin['surveyed']:,.0f} m2, the {thin['res_m']} m grid stamps "
+              f"{thin['stamped']:,.0f} m2 -- {thin['wider_by']}x, because a 0.15 m curb "
+              f"cannot be drawn narrower than a cell. The rover is kept off ground it "
+              f"could stand on, never let onto a curb; a finer --res narrows it"
+              + (f", and {thin['only_clipped']:,.0f} m2 of it is a cell the barrier only "
+                 f"clips" if thin.get("only_clipped") else ""))
+    flat = grid.get("grade_on_flat_ground")
+    if flat:
+        print(f"  grade control: on {flat['m2']:,.0f} m2 of {flat['on'].replace('_', ' ')}, "
+              f"built flat to about 1 %, the raster reads a median grade of "
+              f"{flat['median_grade']:.1%} and {flat['over_free_slope']:.1%} of cells over the "
+              f"{args.free_slope:.1%} limit -- the floor under every grade figure here")
+    if thin.get("pieces"):
+        print(f"  continuity: {thin['whole']:,} of {thin['pieces']:,} surveyed barrier pieces "
+              f"came out as one connected piece of cells, {thin['broken']:,} in more than one "
+              f"({thin['breaks']:,} breaks a route could be planned through), "
+              f"{thin['vanished']:,} drawn as nothing at all")
+    print(f"  {len(open_corridors)} buildings whose photograph puts walkway under them; "
+          f"{grid['surveyed_surface_kept_m2']:,.0f} m2 of UH's surveyed walking surface kept "
+          f"inside a building footprint")
     return 0
 
 
@@ -425,6 +535,87 @@ def cmd_blockers(args) -> int:
     return 0
 
 
+def cmd_check_dataset(args) -> int:
+    """Check a built dataset holds together before anything trains on it."""
+    from .dataset_audit import audit, compare_raster, report
+
+    result = audit(Path(args.dir), sample=args.sample)
+    if args.against:
+        # The one check that leaves the dataset folder: the planner's own raster, built by
+        # different code from the same open data. Reported, not failed: the two legitimately
+        # differ round a trunk disc and along a curb edge.
+        result["vs_raster"] = compare_raster(Path(args.dir), Path(args.against),
+                                             sample=args.sample)
+    print(report(result))
+    if result["problems"]:
+        return 1
+    return 0
+
+
+def cmd_crossings_to_walk(args) -> int:
+    """The crossings worth going to stand at, longest detour saved first.
+
+    `blockers` says where a route stops. This says which stop is worth a walk. They are
+    different questions: a crossing can be the difference between a 198 m trip and a 1279 m
+    one without disconnecting anything, so `blockers` names it and `connecting_options`
+    stays silent. Confirming one means walking it and writing what you found into
+    `sites/<site>/crossings.yaml`, then rebuilding the network. Nothing here changes a
+    crossing's evidence."""
+    import itertools
+
+    from .planner import crossings_to_walk, landmark_goals
+
+    site = load_site(args.site, args.sites_dir)
+    planner = RoutePlanner.from_site(site)
+    if args.route not in site.routes:
+        raise SystemExit(f"unknown route {args.route!r}; choose from {sorted(site.routes)}")
+    goals = landmark_goals(site, planner)
+    route = site.routes[args.route]
+    to_lonlat = None
+    try:                                    # a map pin is worth more than a UTM pair on foot
+        from pyproj import Transformer
+
+        to_lonlat = Transformer.from_crs(site.crs, "EPSG:4326", always_xy=True).transform
+    except ImportError:
+        pass
+    print(f"{site.name} \u00b7 route {route.key}: {route.label}")
+    found = 0
+    for a, b in itertools.pairwise(route.waypoints):
+        names = f"{site.landmark_label(a)} -> {site.landmark_label(b)}"
+        rows = crossings_to_walk(planner, goals[a], goals[b], limit=args.limit,
+                                 min_saves_m=args.min_saves)
+        if not rows:
+            print(f"\n{names}: no crossing would shorten this leg")
+            continue
+        found += len(rows)
+        if rows[0]["detour_m"] is None:
+            print(f"\n{names}: no passable route at all today;"
+                  f" {len(rows)} crossing(s) would make one")
+        else:
+            print(f"\n{names}: {len(rows)} crossing(s) worth walking (the leg is"
+                  f" {rows[0]['detour_m']:.0f} m as the rover may drive it today)")
+        for r in rows:
+            saves = ("makes the only route" if r["saves_m"] is None
+                     else f"saves {r['saves_m']:.0f} m")
+            where = f"({r['from'][0]:.0f}, {r['from'][1]:.0f})"
+            if to_lonlat:
+                mid = ((r["from"][0] + r["to"][0]) / 2.0, (r["from"][1] + r["to"][1]) / 2.0)
+                lon, lat = to_lonlat(*mid)
+                where = f"{lat:.6f}, {lon:.6f}"
+            print(f"  {saves:<22} {r['length_m']:>5.1f} m across {r['road'] or 'an unnamed road'}"
+                  f"  at {where}")
+            have = ", ".join(r["evidence"]) if r["evidence"] else "nothing mapped at either end"
+            same = f"; {r['also_here']} more line(s) at the same spot" if r["also_here"] else ""
+            print(f"    {'route becomes':<20} {r['route_m']:.0f} m \u00b7 already mapped: {have}"
+                  f" \u00b7 curb cut {'yes' if r['curb_cut'] else 'unknown'}{same}")
+    if found:
+        print(f"\nWalk one, then: add it to sites/{site.name}/crossings.yaml"
+              " and rerun build-walknet.")
+        print("A row that already has a curb gap or a ramp mapped at one end is the safer bet,")
+        print("even when it saves a few metres less: there is something there to find.")
+    return 0
+
+
 def cmd_fetch_floorplans(args) -> int:  # pragma: no cover - network
     """Download the published floor-plan PDF for every building on the site."""
     from .floorplans import fetch_plans
@@ -466,6 +657,67 @@ def cmd_fetch_photos(args) -> int:  # pragma: no cover - network
         print(f"  no photograph published for {len(done['none'])}: "
               + " ".join(done["none"][:12]) + (" ..." if len(done["none"]) > 12 else ""))
     print("  these are UH's images: they stay in cache/ and are never committed")
+    return 0
+
+
+def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
+    """Read the city's 3D building layer: a surveyed roof type and height per building."""
+    import datetime as dt
+    import json
+
+    from pyproj import Transformer
+
+    from .scenelayer import CITATION, fetch_buildings, roof_evidence, roof_summary
+    from .world import WorldConfig, building_polygon, corridor_bbox
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    if not cfg.city_scene_layer or not cfg.city_roofs:
+        print(f"{site.name} has no world.city_scene_layer / world.city_roofs in site.yaml")
+        return 1
+    out = site.root / cfg.city_roofs
+    if out.exists() and not args.force:
+        print(f"already cached: {out}  (--force to read it again)")
+        return 0
+
+    model = site.load_model()
+    box = corridor_bbox(site, model, cfg)
+    to_lonlat = Transformer.from_crs(site.crs, "EPSG:4326", always_xy=True)
+    lon0, lat0 = to_lonlat.transform(box[0], box[1])
+    lon1, lat1 = to_lonlat.transform(box[2], box[3])
+    found = fetch_buildings(cfg.city_scene_layer, (lon0, lat0, lon1, lat1), keep_roof=False,
+                            progress=(lambda m: print(f"  {m}")) if args.verbose else None)
+    summary = roof_summary(found)
+    print(f"city 3D layer: {summary['buildings']} buildings over the corridor, "
+          f"{summary['triangles']} roof triangles")
+    print(f"  roof type {summary['roof_type']}")
+    print(f"  source    {summary['source']}")
+
+    merc = Transformer.from_crs("EPSG:3857", site.crs, always_xy=True)
+    # Keyed by the same slug build-world and the style sheets use, so the cached
+    # evidence lines up with the building it is about without a second lookup.
+    from .style import slug
+
+    names, seen = [], set()
+    for i, b in enumerate(model.buildings):
+        key = slug(b.name or f"building_{i}")
+        while key in seen:
+            key += "_b"
+        seen.add(key)
+        names.append((key, building_polygon(b)))
+    evidence = roof_evidence(found, names, transform=merc.transform,
+                             use_restricted=args.use_restricted)
+    stated = sum(1 for v in evidence.values() if v.get("roof_type"))
+    blocked = sum(1 for v in evidence.values() if not v["parts"] and v["restricted_parts"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({
+        "retrieved": dt.date.today().isoformat(),
+        "source": CITATION, "url": cfg.city_scene_layer,
+        "corridor_summary": summary, "buildings": evidence}, indent=1, sort_keys=True))
+    print(f"{stated} of {len(model.buildings)} buildings get a surveyed roof type -> {out}")
+    if blocked:
+        print(f"  {blocked} building(s) have city geometry we may not build from "
+              "(commercial vendor); pass --use-restricted to take it on")
     return 0
 
 
@@ -744,7 +996,7 @@ def cmd_build_world(args) -> int:
     import yaml
 
     from .agents import Scenario
-    from .world import build_world, write_world
+    from .world import WorldConfig, build_world, write_world
 
     site = load_site(args.site, args.sites_dir)
     scenario = None
@@ -752,8 +1004,13 @@ def cmd_build_world(args) -> int:
         path = site.root / "scenarios" / f"{args.scenario}.yaml"
         scenario = Scenario.from_dict(yaml.safe_load(path.read_text())) if path.exists() \
             else Scenario(name=args.scenario)
+    # The site's asset cache: the photographed colour, relief and roughness `fetch-pbr`
+    # downloads, and the models `fetch-assets` does. build-explorer, build-isaac and
+    # build-unity all hand it over; this one did not, so the GLB and USD the documented
+    # 3D-world command wrote carried only the committed greyscale tiles.
+    assets = site.root / (WorldConfig.from_site(site).assets or "cache/assets")
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."))
-    files = write_world(world, Path(args.out), usd=not args.no_usd)
+    files = write_world(world, Path(args.out), usd=not args.no_usd, assets=assets)
     r = world.report
     campus = [b for b in r["buildings"] if b["campus"]]
     how = {k: sum(b["style_source"] == k for b in r["buildings"])
@@ -784,6 +1041,7 @@ def cmd_build_explorer(args) -> int:
 
     from .agents import Scenario
     from .explorer import build_explorer
+    from .traversal import load_grid
     from .world import WorldConfig, build_world
 
     site = load_site(args.site, args.sites_dir)
@@ -797,7 +1055,15 @@ def cmd_build_explorer(args) -> int:
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
                         lite=True, focus_m=args.focus)
+    # The planner's own slope plane, so the page's grade and the planner's cannot differ.
+    # Rebuilding it here would use only the buildings the world drew, not every footprint.
+    npz = site.root / "cache" / "traversability.npz"
+    grade_grid = load_grid(npz) if npz.exists() else None
+    if grade_grid is None:
+        print("  no traversability.npz: the grade is rebuilt from the world's own outlines,"
+              " which differs near a wall -- run build-traversal for an exact match")
     files = build_explorer(site, world, Path(args.out), progress=lambda m: print(f"  {m}..."),
+                           grade_grid=grade_grid,
                            max_file_mb=args.max_file_mb or (64 if args.hosted else 20),
                            hosted=args.hosted, assets=assets, texture_px=args.texture_px,
                            wall_texture=not args.plain_walls)
@@ -874,18 +1140,26 @@ def cmd_sim_rig(args) -> int:  # pragma: no cover - drives a browser
 
 def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     """Render training images along the route with class, traversability and depth labels."""
-    from .dataset import CameraSpec, DatasetSpec, build_dataset
+    from .dataset import CameraSpec, DatasetSpec, NoBrowser, build_dataset
 
     site = load_site(args.site, args.sites_dir)
     camera_file = Path(args.camera) if args.camera else site.root / "camera.yaml"
     camera = CameraSpec.load(camera_file)
     spec = DatasetSpec(frames=args.frames, spacing_m=args.spacing, seed=args.seed,
-                       supersample=args.supersample)
+                       supersample=args.supersample, occlusion=not args.no_occlusion,
+                       coverage=args.coverage, both_ways=not args.one_way,
+                       place_m=args.place_m, guard_m=args.guard, workers=args.workers)
     if camera.placeholder:
         print(f"note: the camera in {camera_file} is a placeholder; put the rover's real "
               f"height, tilt, field of view and resolution there")
+    if camera.lens.placeholder:
+        print(f"note: the lens in {camera_file} is a placeholder too; its distortion, "
+              f"vignetting, colour fringing and noise are plausible, not measured")
     out = Path(args.out)
-    summary = build_dataset(Path(args.explorer), out, camera, spec, progress=print)
+    try:
+        summary = build_dataset(Path(args.explorer), out, camera, spec, progress=print)
+    except NoBrowser as e:
+        raise SystemExit(str(e)) from e
     print(f"dataset: {summary['frames']} frames ({summary['skipped']} skipped) "
           f"{summary['split_counts']} -> {out}")
     return 0
@@ -1026,6 +1300,24 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--seed", type=int, default=7)
     ds.add_argument("--supersample", type=int, default=2,
                     help="draw the camera image at this multiple, then shrink (1 = fastest)")
+    ds.add_argument("--coverage", choices=("network", "route"), default="network",
+                    help="where the camera poses come from: every passable edge of the"
+                         " surveyed walkway network (default), or one planned route")
+    ds.add_argument("--one-way", action="store_true",
+                    help="face one way along each walkway instead of both")
+    ds.add_argument("--place-m", type=float, default=80.0,
+                    help="a place is a square of ground this far across; whole places are"
+                         " held out")
+    ds.add_argument("--guard", type=float, default=12.0,
+                    help="a held-out frame keeps this far from a frame of another split;"
+                         " 0 turns the guard band off")
+    ds.add_argument("--workers", type=int, default=0,
+                    help="browsers drawing at once (default: from cores and free memory)."
+                         " The software renderer uses one core per browser, so one browser"
+                         " leaves the rest of the machine idle")
+    ds.add_argument("--no-occlusion", action="store_true",
+                    help="skip ambient occlusion on the camera image (about 60%% faster,"
+                         " flatter: nothing sits on the ground)")
     ds.set_defaults(func=cmd_build_dataset)
 
     sim = sub.add_parser("sim-rig",
@@ -1056,7 +1348,13 @@ def build_parser() -> argparse.ArgumentParser:
     trav = sub.add_parser("build-traversal",
                           help="label ground traversable/conditional/blocked; slope and cost maps")
     trav.add_argument("--site", required=True)
-    trav.add_argument("--res", type=float, default=0.5)
+    # 0.25 m, not the 0.5 m this started at. A curb UH surveys at 0.15 m cannot be
+    # stamped narrower than a cell, so the coarse grid blocked 2.06x the ground UH
+    # surveyed as a thin barrier; at 0.25 m that is 1.37x and 0.8 % of the mapped ground
+    # -- about 4,700 m2 of walkway and road -- stops being blocked for no reason. The
+    # build takes seconds either way. 0.125 m gets to 1.07x for 16x the cells.
+    trav.add_argument("--res", type=float, default=0.25,
+                      help="cell size of the traversability grid in metres (default 0.25)")
     trav.add_argument("--free-slope", type=float, default=0.083, help="grade climbed freely")
     trav.add_argument("--blocked-slope", type=float, default=0.15, help="grade that blocks")
     trav.add_argument("--rover-radius", type=float, default=0.4, help="meters")
@@ -1072,6 +1370,26 @@ def build_parser() -> argparse.ArgumentParser:
     block.add_argument("--site", required=True)
     block.add_argument("--route", required=True)
     block.set_defaults(func=cmd_blockers)
+
+    chk = sub.add_parser("check-dataset",
+                         help="check a built dataset: labels, depth, splits, metadata")
+    chk.add_argument("--dir", required=True, help="the dataset folder")
+    chk.add_argument("--sample", type=int,
+                     help="check this many frames pixel by pixel (default: all of them)")
+    chk.add_argument("--against", metavar="TRAVERSABILITY.NPZ",
+                     help="also compare each frame's ground labels with the planner's raster "
+                          "(sites/<site>/cache/traversability.npz, from build-traversal)")
+    chk.set_defaults(func=cmd_check_dataset)
+
+    cross = sub.add_parser("crossings-to-walk",
+                           help="which unverified crossings are worth going to stand at")
+    cross.add_argument("--site", required=True)
+    cross.add_argument("--route", required=True)
+    cross.add_argument("--limit", type=int, default=6,
+                       help="rows per leg (near-identical lines across one road count as one)")
+    cross.add_argument("--min-saves", type=float, default=10.0,
+                       help="shortest detour saved worth a walk, meters (a judgement, not data)")
+    cross.set_defaults(func=cmd_crossings_to_walk)
 
     walk = sub.add_parser("build-walknet",
                           help="build the rover's walkway network from the surveyed polygons")
@@ -1095,6 +1413,15 @@ def build_parser() -> argparse.ArgumentParser:
     fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
     fp.add_argument("--force", action="store_true", help="download again even when cached")
     fp.set_defaults(func=cmd_fetch_floorplans)
+
+    rf = sub.add_parser("fetch-roofs",
+                        help="read the city's 3D building layer: roof type and height")
+    rf.add_argument("--site", required=True)
+    rf.add_argument("--force", action="store_true", help="read it again even when cached")
+    rf.add_argument("--use-restricted", action="store_true",
+                    help="also use parts from a commercial vendor (the owner's call)")
+    rf.add_argument("--verbose", action="store_true", help="report each node as it is read")
+    rf.set_defaults(func=cmd_fetch_roofs)
 
     ph = sub.add_parser("fetch-photos",
                         help="cache UH's own photographs of each building")

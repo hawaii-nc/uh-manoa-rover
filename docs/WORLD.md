@@ -28,8 +28,10 @@ Every shape, position and colour near the route comes from a named data source. 
 | Stairs | UH land cover has every tread as its own polygon; each is set flat at the lidar ground height under it | No stairs |
 | Walls and rock walls | UH land cover for the outline; height from the lowest solid lidar returns inside it | **Drawn flat** when the lidar measured no height |
 | Parking-stall and sports-field lines | UH basemap lines, with their colours | No lines |
+| Crosswalk paint | HDOT's 2022 survey publishes the painted footprint as a polygon, so the width is measured, not assumed: 23 of them fall in the corridor. Elsewhere the bars are drawn at an assumed 3 m. `world.json` splits the two under `crosswalk_width` | Assumed 3 m wide, and only where the map draws a crosswalk |
 | Building footprints | UH campus map; City and County of Honolulu footprints; OpenStreetMap | Building is not built |
-| Building shape and roof type | Lidar roof heights inside each footprint | One box at the mapped height |
+| Building shape | Lidar roof heights inside each footprint | One box at the mapped height |
+| Roof type (flat, pitched, complex) | The City and County of Honolulu's 3D building scene layer surveyed it; 93 of our buildings have one. The lidar still measures the surface, so it decides the geometry -- the survey only moves the bar for calling a roof pitched, and `world.json` counts every disagreement under `city_roof_vs_lidar`. A classification is only taken as being about this building when the city's survey is not older than the building and its mesh covers the mass the lidar measured; the six that fail are listed with their reason under `city_roof_not_this_building` | The lidar slope alone, as before |
 | Floor layout (slabs, courtyards, open galleries, room blocks, columns) | UH floor plans fitted onto the lidar roof (`build-twin`: 114 of the 142 buildings with plans) | Stepped massing from the lidar |
 | Window openings, reveals, frames, mullions | Built as geometry, on a bay rhythm that is **an assumption**: the Space Inventory sheets draw rooms, not openings, and the lidar cannot resolve them. Named as one in `twin/config.py`; a building overrides it only from its own photograph | 10 ft bay on a 3 ft pier |
 | Open balcony walkways | The part of each floor's NON fill within one walkway depth of the outside wall, on a building whose photo says its corridors are open | Glazing in the wall plane |
@@ -44,7 +46,7 @@ Every shape, position and colour near the route comes from a named data source. 
 
 Generic "background" buildings are only allowed more than 120 m from the route. The year a building was built is never used to guess its look.
 
-**What still involves judgement.** Curbs are drawn 15 cm high, the standard 6-inch curb: the lidar grid is too coarse to measure a curb (it shows a smoothed 5 cm step). Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the surface takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain. Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
+**What still involves judgement.** Curbs are drawn 15 cm high, the standard 6-inch curb: the lidar grid is too coarse to measure a curb (it shows a smoothed 5 cm step). A wall UH surveyed but the lidar could not measure takes that same height, which is an assumption and is counted as one; UH files these polygons in its Curbs layer, so a curb is the honest floor, and draping them flat instead left an obstacle the planner blocks invisible to the camera that has to see it. Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the *ground* takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain; and a surface whose colour was measured -- a wall read off UH's own photograph, a leaf, a roof -- keeps the measurement and takes only the photograph's variation (see "A measured colour is not the stock photo's colour"). Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
 
 ### Checks against official data the world was not built from
 
@@ -52,27 +54,58 @@ Generic "background" buildings are only allowed more than 120 m from the route. 
 |---|---|
 | Lidar ground vs. Honolulu 5 ft contours (3,837 points) | Median difference 0.46 m, 90 % within 1.64 m |
 | Lidar ground vs. State 100 ft contour (207 points) | Median difference 0.58 m |
-| Lidar building heights vs. Honolulu footprint heights (78 buildings) | Median difference 2.2 m; 62 % within 3 m |
+| Lidar roof heights vs. the city's 3D building layer, Z_Max − Z_Min (61 buildings) | Median difference −0.21 m, median absolute 0.58 m; 79 % within 3 m |
+| Lidar roof type vs. the city's surveyed ROOFTYPE (54 buildings that state one) | 50 agree, 1 differs, 3 too complex to call |
+| Lidar roof heights vs. the Honolulu footprint layer's `gis_height` (78 buildings) | Median difference −2.79 m; 49 % within 3 m |
 
-The contour check found that the lidar files measure height from a different reference: they sat a steady 21.8 m above both contour sets. `world.vertical_shift_m: -21.8` in `site.yaml` corrects that. The building-height gap is expected: Honolulu's figure is highest point minus lowest ground, ours is the main roof above typical ground.
+The contour check found that the lidar files measure height from a different reference: they sat a steady 21.8 m above both contour sets. `world.vertical_shift_m: -21.8` in `site.yaml` corrects that.
+
+The two height checks disagree because they measure different things, and the disagreement is the point of running both. The city's 3D building layer publishes a top and a base elevation per building, which is the same quantity the lidar measures, and the two agree to a median 0.58 m. The footprint layer's `gis_height` is a photogrammetric highest point minus the lowest ground anywhere under the polygon, so on a slope it is larger by roughly the fall across the building; against it the model reads 2.8 m low. Reading the lidar three other ways (raw 98th percentile, raw maximum, unfiltered roof) moves that figure to −0.9 m and +0.6 m but never gets it within 3 m for more than 61 % of buildings, so nothing is gained by chasing it. The model keeps the roof above the ground beside the building, which is what a rover's camera sees and what the 3D layer confirms.
+
+### A tree's trunk and its crown are not the same obstacle
+
+The rover goes round a trunk and drives under a crown. Both used to be class `tree` and both
+counted as blocked, which nothing else in the project agreed with: the physics collides with
+the bark and not the leaves, and the planner's raster blocks the trunk disc and leaves the
+ground under the crown traversable. The crown is now its own class, `canopy`, with its own
+traversability level, `overhead`. The split comes from UH's own measurements, not a guess
+about the picture: the crown is placed on the trunk top, and of UH's 3,626 trees 96.6 % have
+a crown base at or above 1.1 m — the rover's 0.7 m camera mast plus margin — at a median of
+4.59 m. The 123 saplings whose crown the rover really would hit stay `tree` and stay blocked.
+`world.json` counts the three cases under `tree_crown_reach`, the third being a scanned CC0
+model, which is one mesh whose trunk and leaves cannot be told apart.
+
+### Whether a footprint is a building at all
+
+A footprint layer carries polygons with nothing under them, and the massing used to turn each into a full-height box. A footprint is now drawn only where the lidar finds something standing on it, measured against the ground at each cell rather than one base elevation for the whole footprint — on the Manoa slope the bare ground climbs several metres across a footprint and used to count as building. A cell with no building return but with ground returns is open to the sky and is left open, which keeps courtyards, lightwells and the gaps between wings from being roofed over.
+
+A real building covers 94-100 % of its own footprint by this measure. Eight footprints covered 0-6 % and are not drawn; they are listed in `world.json` under `footprint_with_no_building` with the measured share, the height they would have been given, and how far they are from the route. The two largest are named for what they are: the UH Tennis Complex (9,241 m², 1.8 % solid) was a 12 m building over an acre of open-air courts, and Andrews Outdoor Theatre (1,241 m², 6.3 %) was a 12 m building over an amphitheatre. A 1,248 m² unnamed city polygon 113 m from the route had 174 m of UH's own surveyed walkway and eight stair runs inside it. Campus-wide 92 % of footprint area is still drawn: 159,624 m² of 172,858 m².
+
+Where a building is real but a surveyed walkway still runs through its footprint, the model has no photograph saying whether the ground floor is open, so it draws it solid and raises a `walled-walkway` check naming the metres. Four buildings near the route carry one, at 9, 49, 71 and 77 m of walkway each.
 
 ## What is in it
 
 | Part | Count (UH corridor) |
 |---|---|
-| Campus buildings, each with a photo-based style sheet | 95 |
-| Other buildings from city and OSM footprints | 64: 13 near the route as plain grey, 51 far background |
-| Open areas left to the terrain (tennis courts, amphitheatre) | 2 |
+| Campus buildings, each with a photo-based style sheet | 94 |
+| Other buildings from city and OSM footprints | 82: 8 near the route as plain grey, the rest far background |
+| Open areas left to the terrain (tennis courts, amphitheatre) | 2 named, plus 8 footprints the lidar found nothing standing on |
 | Doors | 16, on 8 buildings |
 | Ground polygons | 3,880: walkways, roads, lawns, planters, ramps, gravel, courts, water |
 | Stair treads | 1,518 |
 | Curbs | 989, of which 205 painted (red, yellow, green, blue) |
 | Walls | 830: 157 with a measured height, 673 drawn flat |
 | Painted line segments | 15,524 |
-| Trees | 2,057: 1,229 with surveyed height, 828 with lidar height |
+| Trees | 2,057, of which 1,913 are as wide as UH measured them (`CANOPY_DIAMETER_M`); heights all from lidar, because UH's layer has no height field |
+| Shrubs, ground cover and ferns UH has surveyed | 613 at their mapped positions: 342 bushes, 126 ti, 82 grass, 63 ferns. 541 as wide as UH measured; 4,621 more scattered in beds UH has not surveyed |
+| Plants carrying one of UH's headings | 663 lei, 576 comestible, 485 canoe, 405 medicinal, 284 native, 115 IUCN red list, 44 dedicated trees, 7 City and County exceptional trees |
 | Benches, bins, call boxes, bike racks and more | 752, of which 422 benches use a real CC0 model |
 | Street lights | 197 placed at lidar-measured heights; 478 surveyed lights not drawn (bollard and wall lights the lidar cannot size) |
-| People, bikes, skateboards, wheelchairs, cars, carts, chickens, cats | 1,868 at a Monday class change: 579 walking, 268 standing in 88 groups, 184 seated on mapped seating, 107 riding, 7 in a wheelchair, 336 parked bikes, 369 cars |
+| People, bikes, skateboards, wheelchairs, cars, carts, chickens, cats | 2,959 at a Monday class change: 1,256 people, 332 bikes, 39 skateboards, 10 wheelchairs, 1,300 cars, 4 carts, 14 chickens, 4 cats |
+| Parked cars | 1,300, in the 2,469 permit stalls, visitor and accessible stalls, structures and car-share bays UH maps |
+| Moped and motorcycle bays | 33 inside the build, mapped and counted but left empty: no free model of a moped exists |
+| Buildings carrying one of UH's overlays | 18: student, faculty or East-West housing; roof PV; LEED rating |
+| Traditional land divisions the site covers | 7 `ili `aina: Kauwala`a, Kanewai, Pa`akea, Pilipili, Puahia, Punahou, Wailele |
 
 Every mesh has a semantic label: `road`, `walkway`, `grass`, `curb`, `stairs`, `ramp`, `wall`, `planter`, `gravel`, `rock`, `water`, `sports_court`, `road_marking`, `building`, `window`, `door`, `roof`, `tree`, `person`, `bicycle`, `skateboard`, `wheelchair`, `car`, `cart`, `chicken`, `cat`, and one per prop type (`bench`, `trash_can`, `emergency_call_box`, ...).
 
@@ -183,8 +216,8 @@ OpenStreetMap has few UH footpaths: the route planned on it ran **46 % on road a
 1. Walkway and ramp polygons are joined (hairline gaps closed), then curbs, walls, planters, water and whole flights of stairs are removed. This order matters: closing after removing would bridge a thin wall.
 2. The centerline (skeleton) becomes the edges, each with its **width**, its **grade** (measured on lidar ground, with the cells next to buildings thrown away because eaves and foundations make them unreliable), and whether it is a ramp.
 3. Stair flights become `stairs` edges, so the planner knows they exist and does not use them.
-4. Marked crosswalks (from OpenStreetMap, via Overture) become `crosswalk` edges. A crossing that arrives in the middle of a long path splits that path there.
-5. Where the survey has a break, links of up to 12 m over grass or gravel join the pieces, flagged `gap`. They never cross a road, wall, curb or building. The build reports how many it added (37, 174 m in total), so a data break is never hidden.
+4. Marked crosswalks become `crosswalk` edges: HDOT's 2022 survey of the painted footprints on the state routes through campus, and OpenStreetMap through Overture elsewhere. A crossing that arrives in the middle of a long path splits that path there.
+5. Where the survey has a break, links of up to 12 m over grass or gravel join the pieces, flagged `gap`. They never cross a road, wall, curb or building. The build reports how many it added (28, 123 m in total, from 174 pieces down to 68), so a data break is never hidden.
 
 Two assumptions are named in `WalkParams`: the narrowest strip counted as a path (1.0 m, to be set from the rover's real width) and the longest break bridged (12 m).
 
@@ -207,10 +240,348 @@ Each semantic class is `traversable`, `conditional` or `blocked`:
 
 Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 15 % blocked. The build writes a ground raster (level, slope, cost map with the rover's radius kept clear) and `traversability.json`, the class-to-level table for labelling rendered images. The same table is written onto every USD prim as `campus:traversability`. The levels are a policy: whether a rover may use a road or a 10 % grade is the rover's rule, and `Limits` and `LEVELS` are the places to change it.
 
+**Two things in this project measure grade, and they are not the same measurement.** The
+raster and the rendered per-pixel label now take the same number from the same function --
+`traversal.ground_grade`, the magnitude of the gradient of a bare-earth model that drops the
+1.5 m of unreliable lidar beside every building wall and smooths over 1.0 m -- which the
+build bakes into `grade.png` and the page samples by world position. The planner takes
+something else: rise over run *along* an edge, over a 6 m window (`walknet._grade`). They
+disagree, and the disagreement is worth understanding before anyone "fixes" one of them.
+
+Until the grade image existed, the label was a third measurement: the world normal of the
+surface mesh the pixel belongs to. That was measured against the raster over a 1,081-frame
+set and found to be the largest disagreement in the whole audit -- 4.0 % of ground pixels
+walkway the raster called traversable and the camera called conditional, another 2.2 %
+walkway the raster called traversable and the camera called blocked, 98 % of each on walkway
+land cover, 6.2 % of all ground between them. A mesh normal carries every bump of the
+triangle it came from and knows nothing of the margin beside a wall or the smoothing. A
+bundle built before `grade.png` still falls back to it.
+
+Baking the image closed most of that: a 180-frame set drawn from the baked bundle agrees with
+the raster on 89.2 % of ground pixels against 85.0 % before, and the two walkway rows fell from
+4.0 % and 2.2 % to 1.4 % and 2.0 %. What was left was the same function run on different
+outlines. `build-traversal` masks every footprint the campus model holds; `bake_grade` only
+knew the ones the world drew, which near a wall is a real difference -- the baked field was off
+the planner's own plane by 0.012 on average and 0.237 at the 99th percentile, and 3.0 % of
+walkway cells landed in a different slope band because of it, which is about the size of what
+the audit still showed. So `build-explorer` now loads `cache/traversability.npz` and bakes the
+planner's `slope` plane itself when its corner and cell size line up with the world; the
+header's `from` says which happened, and without the raster the build says out loud that it
+rebuilt the field.
+
+`gradeAt` in the page is deliberately left as a third reading: a 2 m finite difference
+raycast against the drawn geometry. It answers "what would a wheel meet here, in this
+model", which is the question the walking camera's 12 cm step limit asks, not the question
+the planner asks. Measured on the real campus: of the ground the planner is willing to drive
+over, 15.0 % of its length lies on cells the raster calls blocked -- 14.9 % of walkway edges,
+31.7 % of ramp edges. On the walkway cells of that overlap, the edge's own along-track grade is
+1.6 % at the median while the raster's cell grade is 19.8 %: the paths run along the contour
+and the raster is reading the cross-slope, which the planner never measures at all.
+
+The tempting fix -- strip the walls and kerbs out of the ground model before differentiating it,
+the way `clean_ground` already does next to buildings -- is wrong here, and the numbers say so.
+Of the 94,994 surface cells (23,748 m2) the raster blocks for grade alone, only 29.6 % are
+within a metre of any mapped vertical step; the median grade is 24 %, and re-measured over a
+6 m window instead of 1 m it is still 20 %, with 74 % of even the cells furthest from a step
+still over the 15 % limit. UH Mānoa is a terraced hillside and most of that steepness is the
+hillside. Flattening the ground model would relax a real limit to make more ground look
+drivable, which is the one thing the project rules forbid. What the measurement does leave
+standing is a narrower reservation, recorded and not acted on: 14-18 % of those cells report a
+grade over 100 %, and no walkway, ramp, road or lawn is steeper than 45 degrees, so there the
+gradient is reading a step the bare-earth model kept rather than a grade. Blocked is still the
+right answer at the lip of a drop -- it is the mesh normal, which cannot see a drop-off at the
+edge of a path, that is the optimistic one -- so none of the three is adjusted.
+
+Likewise the brush-by cases are not defects: of the passable route length over cells the raster
+calls `curb`, 1,425 of 1,427 samples are within a metre of open ground, and the same holds for
+`wall`, `planter`, `stairs` and `rock_wall`. That is a centreline touching the polygon next to
+it, not a route through a wall. The one residue that is a real conflict is buildings: 2,495
+samples, about 1,248 m, run more than 3 m inside a footprint the model draws solid.
+
+**A building footprint is a label outline, not a wall.** Stamping the whole of one as `building`
+throws away UH's own survey of what is on the ground inside it. At UH, 22,858 m2 of surveyed
+walkway, ramp and stepping stone -- 23 % of all of it -- falls inside a mapped building
+footprint: galleries, breezeways, porte-cocheres and the slack in a hand-drawn outline. The 3D
+world draws that pavement (the massing already refuses to raise a building where nothing stands),
+so a camera sees open concrete exactly where the planner saw a wall. That was the single largest
+disagreement between the rendered labels and the raster: of the pixels the camera called
+traversable and the raster called blocked, 75 % were footprint, and `check-dataset --against`
+measured the pair at 20 % of all ground pixels. Two kinds of cell are now given back, each on
+evidence already in hand: the lidar finds nothing standing on the cell *and* its pulses reached
+the ground, so the outline is simply coarser than the building; or the building's own
+photograph says `corridors: open`, so the walkway really does run under it. Everything else stays blocked -- no photograph is not a photograph saying "open", and
+the explorer asks for the missing ones. `build-traversal` prints the candidate area and both
+reasons, because the two overlap and the split is the thing worth watching: UH's survey draws
+31,208 m2 of walking surface inside a footprint, 7,374 m2 of it with nothing standing on the cell
+and 15,895 m2 under a ground floor photographed as open, and 22,182 m2 over 78 photographed
+buildings comes back. Those numbers move every time a sheet gains a `corridors` reading, so the
+build prints them rather than the docs carrying them; `world.json` is unchanged and
+the traversable share of the mapped ground rose from 10.6 % to 13.1 %,
+and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
+relaxed into a route.
+
+**A ground floor and the corridors above it are two different questions.** `corridors` says
+whether the circulation above is open to the air. It decides the geometry: an open corridor puts
+the glazed wall metres behind a walkway, so `build-twin` will not use a floor plan without it. It
+was also, until now, the only thing that could put UH's surveyed walkway under a building. That
+conflated two readings, and the explorer kept saying so: seven footprints photographed as
+`enclosed` had UH's own survey drawing walkway straight through them, four of those under a roof
+the lidar measures 10-25 m up. The Art Building's own sheet had been carrying the answer in prose
+for weeks -- enclosed galleries on one wing, a second wing standing on bush-hammered piers with
+its ground level open right through, 339 m of surveyed path under it.
+
+So the sheet now has `walkway_under`, read from a photograph and from nothing else: does UH's
+surveyed walking surface inside this footprint run under an open ground level? It answers the
+ground on its own and wins over `corridors` where it has been read; where it has not, an open
+corridor still means an open ground floor, which is how this was read before. Nine readings were
+taken off UH's photographs: Art Building (1049_02, paved ground running in between the piers,
+palms through the slab, a person walking through), Future Student Success Center (1133_01, a deep
+loggia on sandstone piers with the entrance glazing set well back), Kennedy Theatre (1183_01, an
+open portico on square columns with the lobby doors behind), Moore Hall (1175_01, the folded
+canopy spanning between two wings with daylight and the court visible through), Bachman Hall
+(1107_01, sky and palms between the portico columns), Webster Hall (1167_01, a covered open bay
+behind square columns with people walking in it), Bilger Hall (1126_01, an entrance recess cut
+through the base, open at the front, with the walk and a ramp running into it), Saunders Hall
+(1014_01, the ground storey set back under the tower on both visible faces, open voids with no
+glazing in the outer plane), and one the other way -- Maintenance Shops (1194_01, the open side
+is work bays under a canopy, not a way through).
+
+It moved 936 m of UH's surveyed walkway from `enclosed` to `open` on the network (2,438 -> 3,373 m
+open, 1,690 -> 755 m enclosed, `unknown` unchanged at 702 m) and 4,101 m2 into the raster's kept
+surface. It also answered five of the seven `corridor-conflict` checks the explorer had been
+raising. POST and the Business Administration Building are left standing: their photographs show
+a recess, not a passage, and the lidar already explains both, finding nothing standing over 7 m
+and 16 m of their paths, so those outlines are simply wider than the buildings. `Style.ground_passage` is the rule, in one place; the explorer reads the sheet as a plain
+dict and a test compares the two copies over every combination so they cannot drift.
+
+**Where the ground is open, and what three sources could say about it.** The twin can stand a
+building's ground storey on columns (`facade.open_ground_from_non`): it takes the plan's
+ground-floor NON fill, keeps the parts that reach an outside wall, and opens them. Until this
+was written, `evidence` turned that on by writing a key named `open_ground`, which the facade
+never reads, so it had never once taken effect outside the one twin sheet that sets it by hand.
+Writing the right key and gating it on `walkway_under: open` was tried and built: the Art
+Building opened 1,258 m2, a third of its ground plate, and looked exactly like photo 1049_02 --
+and Bachman Hall opened 824 m2, 41 % of its plate, the whole corridor ring around its court,
+against a photograph (1107_01, 1107_04) that shows a portico on one face and a bench under it.
+A plan draws rooms, not open air, and nothing in it tells the two apart.
+
+Two other sources were asked for the extent and measured. UH's own survey of its walking
+surface runs through enclosed corridors too, so it is not evidence that a place is open: the
+walknet carries 755 m of surveyed walkway under buildings photographed as walled in. And the
+lidar cannot see under a slab. If its pulses reach the ground where a roof stands over them,
+light got through, which would be a measurement of an opening; over the roof cores of UH's
+buildings (eroded 1.5 m past the outline, so the mosaic's fringe is excluded) that happens over
+0.8 % of the area under the buildings photographed as open and 0.4 % under the ones photographed
+as walled in. The same noise floor -- an airborne scanner does not look sideways under a portico.
+
+What works is all three together, each doing the one thing it can. The photograph says the ground
+is open (`walkway_under: open`). UH's survey says which wall the walking is behind: `openground`
+measures the share of each wall with surveyed walking surface running along the inside of it, and
+names a face at half its length -- Bachman's west wall scores 60 % and the other three 28 %, 17 %
+and 0 %, which is the portico and not the ring. A sheet that read the faces off its own
+photograph overrides that with `open_ground_faces`, cited. The plan's NON fill then says where
+inside that band the rooms are not. How deep the opening runs is the one ASSUMPTION, named like
+the bay rhythm for the same reason: one structural bay, which a photograph overrides with
+`open_ground_depth_m`.
+
+Built, that bounds the opening by between 2.3x and 16x:
+
+| building | faces the survey names | depth | opened | unbounded it would be | plate |
+|---|---|---|---|---|---|
+| Art Building 1049 | s | 4.0 m | 220 m2 | 1,258 m2 | 3,758 m2 |
+| Bachman Hall 1107 | w | 3.5 m | 51 m2 | 824 m2 | 2,013 m2 |
+| Webster Hall 1167 | n | 2.8 m | 32 m2 | 391 m2 | 1,335 m2 |
+| Saunders Hall 1014 | se, e, sw | 3.6 m | 121 m2 | 553 m2 | 1,628 m2 |
+| Holmes Hall 1163 | n, w, s, e | 3.05 m | 945 m2 | 2,157 m2 | 4,518 m2 |
+| Kennedy Theatre 1183 | none reaches half a wall | - | 0 | 70 m2 | 1,178 m2 |
+| Moore Hall 1175 | none reaches half a wall | - | 0 | 77 m2 | 1,507 m2 |
+
+Kennedy and Moore keep a closed ground floor: their photographs say the ground is open, but no
+wall has UH's survey along half of it, so nothing bounds where. That is the right way round --
+the model is wrong by a portico it did not build, not by a hole it invented. `_open_ground`
+records `open_ground_m2`, `open_ground_share`, `open_ground_faces` and `open_ground_depth_m` in
+the spec and in `status.csv`, which is what caught Bachman in the first place.
+
+**The same rule without a plan.** A building `buildgen` raises from a style sheet and lidar
+massing has no non-room fill to narrow the band, so UH's survey does that job instead: the
+opening is the band in from a read wall, clipped to the walking surface UH surveyed inside the
+footprint. The wall is cut where the apron ends rather than opened whole, and where the walls
+read open would still take more than half the ground plate it is refused and the reason recorded
+-- a portico is a band along a wall, and nothing in the evidence says a building is on stilts.
+Run on the campus that opens 910 m2 over eight buildings (Art 224, Saunders 260, FSSC 162,
+Bilger 136, Bachman 102, Webster 25; Kennedy and Moore stay closed), of which only the two that
+are not twin-built -- FSSC and Bilger -- actually reach the world today.
+
+Running it on the real campus is what caught all three of its mistakes. Clipped to nothing,
+Saunders Hall opened 1,995 m2 of a 2,036 m2 plate; opened whole-wall, a band covering a third of
+a wall swallowed the rest of it; summed instead of unioned, every corner was counted twice.
+
+**The thin barriers: the grid was drawing a curb as a dashed line.** `check-dataset --against`
+measures what is left: of 23.3 M ground pixels over 178 frames, 1.6 % are raster-traversable and
+camera-blocked, 99 % of them on walkway land cover -- but 80 % of that row sits on a cell
+boundary, and of the rest the camera drew a curb over 46 % and a building over 20 %. So the
+building-over-walkway part is about 0.06 % of the frame, not the 2 % the raw row reads as, and
+the curb part is bigger. UH surveys a curb at 0.15 m across; a 0.5 m cell cannot hold one, so
+the grid stamped 18,359 m2 of thin barrier against the 8,892 m2 UH surveyed. `build-traversal`
+builds at 0.25 m now -- 1.37x instead of 2.06x, traversable 13.1 % -> 13.9 % of the mapped
+ground -- and prints the ratio every time.
+
+Chasing the width exposed the real fault, and it was the other way round. A cell is filled when
+the shape covers its centre, which is the right rule for a lawn and the wrong one for a curb: a
+0.15 m ribbon covers some centres and misses others. Drawn that way, **354 of UH's 2,867
+surveyed barrier pieces came out in more than one piece** -- 1,552 breaks at 0.5 m cells and
+2,222 at 0.25 m, each a gap in a ribbon the survey draws unbroken, and each one something a route
+could be planned straight through. The finer grid was making it worse, not better, because a
+narrower cell is a longer run of misses. Drawing the outline as well as the fill only halved it
+(1,029 at 0.5 m). Only 0.125 m cells came close to closing it (355 breaks), and that is sixteen
+times the cells to paper over a rule that was wrong at every resolution.
+
+So the thin classes are no longer drawn by the cells they fill but by **every cell their own
+outline crosses** (`_cells_on`, Amanatides and Woo's grid walk, in `traversal.py`). Between the
+fill and the walk, every cell a barrier touches is drawn, and consecutive cells of the walk share
+an edge, so the ribbon is continuous by construction. On the campus: **2,359 of 2,359 surveyed
+barrier pieces now come out as one connected piece of cells, 0 breaks, none drawn as nothing at
+all**, and `build-traversal` prints that count every build rather than asserting it. A synthetic
+curb across a walkway, straight and diagonal, is a test: the walkway's free cells must come out
+as exactly two pieces, one each side.
+
+The price is width -- 16,198 m2 stamped, 1.82x the survey, against 1.64x for the dashed version
+-- and it is the direction the project already chose: the rover is kept off ground it could in
+fact stand on, never let onto a curb. It is still far better than the 2.53x the 0.5 m grid was
+stamping. And the grid now says which cells those are. A barrier whose mean width (area over half
+its perimeter) is under a cell cannot fill one, so every cell it takes is mostly the surface
+underneath; the grid records that mask (`clipped`) and what was under it (`clipped_under`), which
+is why the barriers are drawn on a layer of their own. 8,313 m2 of the 16,198 m2 is such a cell.
+Measuring it exactly -- intersecting each of the 259,130 barrier cells with the survey -- says
+8,850 m2 is less than half covered and the average cell is 45.9 % barrier, so the width test
+finds 94 % of what nine minutes of geometry finds, for nothing.
+
+`check-dataset` reports that share, and it is most of what was left. The two rows where the
+raster blocks ground the camera drew as walkable are 1.1 % and 0.7 % of the frame, and 44 % and
+50 % of them sit on a cell a sub-cell barrier only clips: the raster calls the cell a curb because
+a curb crosses it, the camera is looking at the walkway it crosses, and neither is wrong. Agreement
+over the same 180 frames: 89.8 % at 0.5 m, 92.2 % at 0.25 m, **92.4 %** with the barriers drawn
+unbroken, and the dangerous row -- raster traversable, camera blocked -- 2.9 % -> 2.6 % -> 2.1 %.
+
+**Twenty-eight things to go and look at were really six.** `build-walknet` bridges breaks in
+the network: two pieces under 12 m apart with nothing blocked between them and a grade under
+12 %. They are flagged `gap`, the planner uses them like any other walkway -- a stronger claim
+than it makes for a `candidate` crossing, which it refuses outright -- and the explorer asked
+someone to go and check each of the 28. Nothing said which were worth the walk.
+
+Measuring the hole instead of the link answers it. The distance between the two nodes is not
+the break: a skeleton ends a metre or so inside the polygon it came from, so a 8.3 m link can
+cross no unmapped ground at all. Measured on the part of each link that is *not* on surveyed
+walkable surface, the 28 links are 123 m of line over **18 m of hole**, and **22 of them cross
+nothing**: they join two pieces the skeleton extraction split -- a 0.8 m neck the width rule
+kept off the centreline, a pruned spur, a dropped fragment -- over ground UH surveyed and the
+width rule already passed. The repair is not putting back a strip the width rule removed, which
+was measured rather than assumed: cast a cross-section every 0.25 m along each of those 22 and
+the narrowest is 1.02 m, against the 1.0 m rule. (An inscribed-circle measure says 13 of them
+are under 1.0 m and is wrong: near the end cap of a polygon every direction is close to the
+boundary while the path is still 3 m wide.)
+
+That leaves six: three cross mapped lawn (2.0, 6.2 and 6.3 m of it) and three are holes of 0.6,
+1.1 and 2.2 m over nothing mapped, read as seams in the survey -- an assumption, named in
+`WalkParams.gap_seam_m`. Each link records the hole (`gap_bare_m`) and what is behind it
+(`gap_evidence`: `on_surface`, `footway` where OpenStreetMap or Overture draws a pedestrian way
+along it, `over_grass`, `seam`, `none`), `build-walknet` prints the split, and the explorer no
+longer asks about the 22 that have nothing to be asked about. Nothing is refused on any of
+this; it decides which one to walk to first.
+
+**15 % of the walkway reads too steep, and it is the campus, not the lidar.** The slope rule
+downgrades 14.5 % of UH's surveyed walkway past the rover's 8.3 % limit and blocks 6.3 % past
+15 %, which is a large claim to rest on a gradient of smoothed lidar. Two measurements say it
+holds. The near-wall fill is not inventing it: `clean_ground` drops the lidar within 1.5 m of a
+footprint and fills from the nearest cell it trusts, and without that step the over-limit share
+is *higher*, 16.0 % against 14.5 % -- the fill moves 3,386 m2 of walkway across the limit, 99 %
+of it within 3 m of a footprint, and in the direction of less steep, which is what it is for.
+Nor is the grade uniform only beside walls: by distance from a footprint the over-limit share
+runs 13.7 % (under 1.5 m), 14.6 %, 18.2 %, 13.9 % (past 6 m).
+
+The second is a control, and `build-traversal` now prints it every build. A tennis or basketball
+court is built flat to about 1 %, so whatever grade the raster reads on one is the lidar and the
+smoothing rather than the ground. Over UH's 3,992 m2 of court it reads a **median grade of 0.6 %
+and 1.2 % of cells over the 8.3 % limit**, against 3.0 % and 14.5 % on the walkway. The
+instrument reads flat ground as flat, so the walkway figure is the campus. The control is also
+what places the 1.0 m smoothing in `clean_ground`: the court reads 5.4 % over the limit at 0.5 m,
+1.2 % at 1.0 m, 0.3 % at 2.0 m. One metre is the shortest length that takes the lidar's own noise
+out; past it the walkway share keeps falling (13.8 % at 2 m, 10.2 % at 5 m) by smearing real
+short pitches, which a rover still has to climb.
+
+**A crossing that never joined the network is not a crossing.** `build-walknet` used to report
+one number for this -- "203 not on the network" -- which hid the only part of it that matters.
+Broken out by evidence tier, 23 of UH's 36 `marked` crossings and 17 of its 54 `supported` ones
+never attached: the strongest evidence this project has, failing as silently as the 868 guesses.
+Two different things were in that number. Six of them are mapped outside the modelled area
+altogether -- 310 m down University Ave, 212 m along Maile Way -- and are now dropped where they
+are read, with a line saying so, because a crossing off the edge of the lidar is a real crossing
+on a real road but is not evidence about this corridor, and counting it as `marked` overstates
+what is available. That leaves 32 marked and 52 supported. The rest fail for a reason that is
+now printed with them: an end more than 4 m from any surveyed walkable surface (6), no path
+within 12 m (3), the pavement it lands on carries no path of its own (7 marked, 7 supported),
+or the straight line from the crossing's end to the nearest path crosses ground that is not
+walkable (3 marked, 8 supported).
+
+Those last two used to be one line, and the line was wrong for most of what it covered.
+Measured end by end over the surveyed crossings: of the 22 ends that fail the walkability
+test, 15 land on a piece of walkable pavement that carries no node of the network at all, 1
+lands on pavement whose nearest node is out of reach, and only 6 land on pavement that has a
+node within reach, i.e. only 6 where the straight line really is the whole problem. The
+orphaned pieces run from 1 to 178 m2 with a median of 14 -- a kerb apron, a median strip, a
+stub of sidewalk narrower than `min_width_m` -- and the skeleton's own min-width erosion is
+what removed them, so nothing is in the way: there is simply no path drawn on that pavement.
+`walknet.pavement_pieces` / `pavement_at` answer that question and `build-walknet` reports the
+areas, because telling the reader to look for an obstruction that is not there wastes the one
+thing this report is for.
+
+The 6 that a routed connector would recover are an open question, deliberately left open. The
+0.85 straight-line test is what stops a connector being drawn across a planter or a kerb, so
+loosening it would put the planner back on ground the camera renders as a wall, which is the
+defect this project keeps finding. Connecting them properly means routing the connector
+*through* the walkable surface rather than straight at it, and that would add links and could
+make a route appear, so it is named here rather than done quietly. What to do about the 15 is
+a separate question with a different answer -- the pavement is real and surveyed, and either
+the erosion or the gap-repair step has to reach it.
+
+**What runs under a building, and what a photograph says about it.** The same evidence the
+raster uses is now carried on the network itself. `build-walknet` asks, for every edge, whether
+more than half of it lies inside a mapped footprint *and* under a lidar roof, and if so records
+`passage` on the edge -- `open`, `enclosed` or `unknown` -- together with the building's name.
+`walknet.passage_index` / `passage_under` are the one place that question is answered, and the
+explorer's flags and the dataset's camera poses call the same two functions, so a route, a
+rendered frame and a map marker cannot drift apart about the same stretch of ground.
+
+The planner acts on exactly one of the three, and the asymmetry is the point. `enclosed` is a
+photograph of a walled ground floor: that is evidence of no way through, so the edge is refused
+and `blockers` names the building, the way an unverified crossing is named. `unknown` means
+nobody has photographed that ground floor, and this project does not read an absence of evidence
+as a no -- the same rule that makes a crossing's `curb_cut` refuse only on `False` and never on
+`None` -- so the edge stays usable. `open` is a photographed breezeway and was never in doubt.
+`PlannerParams.allow_enclosed_passages` names the assumption and can switch it off.
+
+What it costs, measured on the real campus before it was turned on: 334 edges and 1,468 m of
+passable network. The passable network breaks into 760 pieces instead of 524, but **no pair of
+landmarks that was connected stops being connected** and all four stay in one piece -- the extra
+pieces are scraps of pavement inside the buildings themselves. Reading the 145 unphotographed
+buildings as walls instead would have cut 2,154 m, which is the reason not to. The pressure this puts on the project is the right one: the way to get those metres back
+is to look at a photograph, not to loosen a rule.
+
+**The network's grades were checked and left alone.** Routes A, B and AB are blocked partly by
+`too steep`, so the grades are worth distrusting on principle. They hold up. Over the 7,777
+edges the median grade is 0.9 %, the 90th percentile 4.4 %, and only 8 edges -- 50 m of walkway
+-- are steeper than 50 %, which is the point past which no pavement is a grade at all. The
+stretch that blocks route A at (622493, 2355632) is one of the real ones: UH surveys it as a
+6.5 m wide walkway, and the lidar has it climbing 2.17 m over 2.6 m, monotonically, with ground
+5 m to one side at 23.4 m and 5 m to the other at 26.2 m. That is a change of level, and the
+planner refusing it is the planner being right. Letting all 8 of those edges through would merge
+760 pieces of passable network into 752, so they are not holding the campus together either.
+
 ### Crossings, ramps and goals (`crossings.py`, `walknet.py`, `planner.landmark_goals`)
 
-- **Crossings.** UH's data has no crosswalk layer. `build-walknet` finds every place walkable ground faces walkable ground across a road (about 800 in the corridor, a ladder of near-identical lines along any road with a sidewalk each side) and ranks them by evidence: 4 `marked` (OpenStreetMap through Overture), 21 `supported` (a UH ramp or a gap in the curb at both ends), the rest `candidate`. Only the first three are used for routes. `curb_cut` is True only with a mapped ramp or curb gap at both ends. Zebra paint appears at `marked` and `confirmed` crossings only; the bar size is an assumption.
+- **Crossings.** UH's data has no crosswalk layer. `build-walknet` finds every place walkable ground faces walkable ground across a road (about 800 in the corridor, a ladder of near-identical lines along any road with a sidewalk each side) and ranks them by evidence: 36 `marked` (19 of them on HDOT's surveyed paint alone, which also gives the real width; the rest OpenStreetMap through Overture), 54 `supported` (a UH ramp or a gap in the curb at both ends), and 868 `candidate`. Only the first three are used for routes. `curb_cut` is True only with a mapped ramp or curb gap at both ends. Zebra paint appears at `marked` and `confirmed` crossings only; the bar size is an assumption.
 - **Confirming one.** The explorer lists "Crossing needed" where a route has to cross a road nobody mapped a crosswalk on. Walk it, write what you found in `sites/<site>/crossings.yaml`, rerun `build-walknet`: the crossing becomes `confirmed` and the route can use it.
+- **Which one to walk.** `campus-rover crossings-to-walk --site uh_manoa --route AB` ranks the unverified crossings by the detour confirming one would save, with a lat/long for each and what the data already found at its two landings. This is a different question from `connecting_options`, which names the crossings that would *join* two pieces of the map and goes quiet once they are joined at all: Campus Center and Architecture **are** joined, 1279 m round against 198 m across Campus Rd, so it said nothing while the trip stayed six times longer than it needs to be. Six lines across Campus Rd each save about a kilometre; the one at 21.299367, -157.819377 is 14 m rather than 9 but already has a curb gap mapped at one end, so it is the safer walk. Near-identical lines across one road are one row (the surveyed walkway each side of a road makes a ladder of 868 of them campus-wide). A crossing is listed only if it saves more than 10 m, which is a judgement about the owner's time and is named as one in `planner.WORTH_WALKING_M`.
 - **Ramps.** Each of UH's 72 ramp polygons is a piece of path from its long axis, joined to the network, with the grade measured end to end on the lidar ground (a ramp is 1–3 m wide and the skeleton often misses it or runs beside it). Ramps at a street edge are `curb` ramps, the rest `access`. Centerlines that run along a flight of treads are labelled stairs.
 - **Goals.** A building is reached when the rover can pull up anywhere within 4 m of its walls. The old single "landmark node" for Campus Center sat in a pocket reachable only by stairs, which made Holmes → Campus Center look blocked by two steep stretches. With the building-wide goal it is a 348 m route with no blocked stretch (narrowest 1.5 m, steepest 7.7 %).
 - **Where it still stops.** Campus Center → Architecture needs one crossing of Campus Rd (about 9 m) or Farrington Rd (about 7.5 m). Both roads have continuous mapped curbs and no ramp, no marked crosswalk, so no crossing is usable until someone checks. The explorer draws every candidate line across each road.
@@ -223,18 +594,55 @@ Slope lowers a level: a walkway steeper than 8.3 % is conditional, steeper than 
 
 - **Trees** (`vegetation.py`): trunk and limbs in the scene (they collide), crown a shared prototype of leaf cards cut out by a texture drawn in the repo. The shape follows UH's species (coconut, feather and fan palms, monkeypod, banyan/kukui, plumeria, screwpine, paperbark); height, crown radius and trunk width are UH's. Far trees get fewer cards and a plain trunk.
 - **Ground cover**: ti plants, ferns, grass tufts and bushes in UH's planter beds within 100 m of the route.
-- **People** (`agents.py`): head, hair, neck, torso, arms with elbows, legs with knees, shoes (often shorts), backpacks, a walking stride; about 450 triangles each.
+- **People** (`people.py`, `agents.py`): twelve of Microsoft's Rocketbox adult avatars (MIT), each frozen in four poses from the library's own animations -- walking twice, standing, sitting -- decimated to 2,200 triangles with 512 px skins, placed as shared instances. `fetch-people` builds them from a checkout; nothing is committed. Without the cache the build falls back to the procedural person: head, hair, neck, torso, arms with elbows, legs with knees, shoes (often shorts), backpacks, a walking stride, about 450 triangles. **Someone in a wheelchair now gets the sitting avatar too** -- the same pose a bench takes. A cyclist and a skateboarder keep the stand-in: nothing in Rocketbox's 400 animations rides anything, and a chair-sit on a bicycle would be a worse answer than an honest stand-in.
 - **Furniture** (`furniture.py`): drum-shade lamp poles at UH's surveyed pole positions, white slotted trash cans.
+- **Wheels are mostly air** (`agents.wheel`). Every wheel in the world used to be one solid disc, which is right for a car, a cart and a castor and wrong for the two things a sidewalk rover has to see past. A bicycle wheel is a 45 mm ring of tyre and rim on 32 spokes of 2 mm wire; a 24 in wheelchair wheel is 40 mm on 36, with a hand rim outside it. Drawn solid, a parked bike handed the camera two opaque 0.68 m circles. Measured on 35 frames rendered twice, identical but for the change: a bicycle's silhouette fell by **32.9 %** and a wheelchair's by **23.9 %**, and the 3,278 pixels that stopped being a wheel went back to the walkway, grass, road and trees behind -- 99 % of them with a different depth, by a median of **1.25 m** and a mean of 6.0 m. The bicycle is also built on its real tubes now (top and down tube, seat tube, seat and chain stays, fork) rather than four boxes in an H. Sizes are the common commuter build, named as such, not a measurement of any particular bicycle. `band=None` still draws the solid disc a car wheel is.
 - **Ground**: slab joints every 3 m in the concrete texture, running-bond brick pavers inside `paving.yaml` regions, curbs, walls and stairs no longer streaked.
 - **Sculptures and seating** (`monuments.py`, `furniture.py`): the twelve outdoor art pieces nearest the route at UH's surveyed points, wood-slat benches and picnic tables by UH's seating type, green terrace stairs and stair handrails where photos show them. Sizes are estimates from photos unless a title gives them (Krypton).
-- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, and a wet-pavement switch (**V**).
+- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, a cloud switch and a wet-pavement switch (**V**). The sun carries the light, not a fill: there is no ambient term, the hemisphere light is ground bounce at 0.22, and the sky's own contribution comes from the physical sky as an environment map. Under cloud those swap over -- the sun drops to a diffused 1.1 and the sky becomes the light. Before the swap, a fill light was doing most of the work: turning the sun off changed the picture's brightness by 10%, so shadows had almost nothing to subtract and the campus read flat.
+- **Shadow detail**: the shadow box follows the camera -- 70 m across in a walking or rover view, 420 m flying -- and is snapped to whole shadow texels so edges do not crawl as you move. A 4096 map over 140 m is 3.4 cm per texel, enough for a trunk, a railing or a bollard to cast its own shadow; the one fixed box it replaced was 19 cm per texel, which smears all three into the ground.
+- **Ambient occlusion** (explorer and dataset): GTAO over the colour pass, 0.6 m radius in world units, intensity 1.3. The sun draws a contact shadow where it can reach; in a gallery, under a canopy, on the north face of anything or on an overcast day it cannot, and that darkening has to come from somewhere else. The radius was swept on the real campus and read off the pictures: 0.5 m darkened 21 % of a facade in frame, 1.5 m only 9 %, 3.0 m 13 % -- a wide radius smears the shading over a wall, a narrow one finds the window reveals `build-twin` went to the trouble of modelling. GTAO rather than SSAO because it reads the depth buffer as a horizon instead of scattering samples in a sphere, so it does not halo pale concrete against a bright sky. It costs about 60 % more time on the colour pass; `?ao=0` in the explorer and `--no-occlusion` on `build-dataset` turn it off. A label pass never goes through it: darkening a class id changes the class.
+- **Exposure** (explorer and dataset): metered off the frame, not set from the clock. The page draws a 64x36 thumbnail into an offscreen target, takes the geometric mean of its luminance and exposes for mid-grey. The reading is scene-referred (a render target does not apply tone mapping), so it is an absolute measurement and not a feedback loop. A scenario's `exposure` is a bias on that meter -- a camera set a stop over or under -- not an absolute, which the meter would undo. Label passes are never metered: tone-mapping a palette of class ids changes the ids.
 - **Route focus**: `build-explorer --focus 260` keeps what lies within 260 m of the route, so the hosted page's 64 MiB goes to the ground the rover drives on.
+
+### A measured colour is not the stock photo's colour
+
+Every wall colour in a style sheet was read off UH's own photograph of that building and cited. Until this was fixed, the renderer threw the measurement away:
+
+- **In the twin**, Blender multiplied the measured colour by the *whole* stock albedo. `concrete_floor_02` has a linear mean of 0.172, so Hamilton Library's spandrel bands, measured at `#EBE7DC` (0.831 in linear light), rendered at **0.143** -- a fifth of their brightness -- and wore the photo's warm cast (its channels are 0.201/0.169/0.116, so blue came out 1.7x darker than red). The walls and piers, on `white_plaster_02` at 0.248, rendered at 0.189 instead of 0.761. Dark mossy olive where UH photographed near-white concrete.
+- **In the world GLB and the USD stage**, the photographic path went the other way and replaced the colour outright, so the measurement had no effect at all. A leaf crown, which borrows the lawn photograph as a leaf texture, came out lawn-coloured.
+- **`campus-rover build-world` never handed over the asset cache** at all. `build-explorer`, `build-isaac` and `build-unity` each did; the documented 3D-world command wrote a GLB and a USD carrying only the committed greyscale tiles, with no photographed colour and no normal maps.
+
+The fix is a **tint map**: the same photograph's luminance divided by its own mean, so it multiplies to 1 and only the variation survives. `fetch-pbr` writes one per material set (`<name>_tint.jpg`), records its linear mean, its relative spread and how much of it clips, and a material asks for it with `tint=True`. The colour is raised by the headroom the map leaves above its mean and the two multiply back to the measurement. Hamilton's bands now carry a factor of 0.997 over a tint averaging 1/1.2: **0.831, the measured colour exactly.**
+
+The headroom is 1.20 and the number is forced: glTF caps `baseColorFactor` at 1, and the brightest colour any sheet in this project measures is `#EBE7DC` at 0.831 linear, so 0.831 x 1.2 = 0.997 just fits. Anything in the photograph brighter than 1.2x its own mean clips -- 1.0 % of the poured-concrete wall set, 13 % of the plaster -- and a near-white wall cannot go brighter than white anyway.
+
+**A wall stopped wearing a floor.** `concrete` is `concrete_floor_02`, a mossy, stained floor whose luminance spreads 0.56 either side of its mean and reaches 2.9x it. That is right on a walkway and wrong on a facade, and it is most of what made the buildings read as lichen-covered rock. Building surfaces take a new set, `concrete_wall` (Poly Haven `concrete_wall_008`, CC0, measured at 2.71 m): poured concrete with form-tie holes and panel joints, spread 0.11, reaching 1.15x. The ground keeps `concrete`, which is what it is.
+
+Two things are deliberately left alone. **Bark** keeps the bark photograph's own colour: a photograph of bark is a bark colour, and the brown it would otherwise tint is a default, not a measurement. **The ground** keeps every photograph's colour, because a lawn's colour is the lawn photograph's.
+
+Known limit, not fixed here: `world.py` writes `hex_to_rgb`'s sRGB values straight into glTF's `baseColorFactor`, which the spec defines as linear. A `#808080` surface with no texture therefore renders at 0.502 where it should be 0.216. Every hand-written colour tuple in the code was chosen by eye against that behaviour, so correcting it means re-reading all of them; the twin, which converts properly in `blend.py`, is already right.
 
 ### Terrain and curbs
 
 - **Curb height cannot be measured from this lidar.** Curb by curb, the ground steps up from road to sidewalk by 4.6 cm (middle half −4 to +14 cm) against a noise floor of about ±3.5 cm, from 412 curbs. `campus-rover measure-curbs` reproduces this. Curbs are therefore drawn at the standard 15 cm, as an assumption.
 - **Slab joints and cracks** are not in any data set. They belong in domain randomisation, with the roughness ranges in `physics.py`, not in the baked world.
 - **Slope** is real data: about 5 % of walkway length is steeper than 8.3 %.
+- **A lawn is not one colour, and the lidar already measured how it varies.** The ground takes
+  a photographed CC0 albedo that tiles every 3 m, which is right up close and averages out to a
+  flat colour past a few metres -- so a lawn read as plastic green from any distance, because
+  nothing in the model varied at the scale a real lawn varies at. The lidar recorded a return
+  strength for every cell it hit. Over UH's 144,911 m2 of grass it runs 8,723-26,104 between the
+  10th and 90th percentile, **85 % of that spread survives averaging over 5 m**, and grass reads
+  19,341 against asphalt's 4,184 -- which is what near-infrared off a leaf against asphalt should
+  look like. So the flat ground classes carry it as a per-vertex brightness (`ground.return_shade`,
+  written into the glTF as `COLOR_0`, which multiplies the base colour), sampled at the 3 m
+  spacing the ground is already cut into and interpolated between. Return strength is **not**
+  calibrated reflectance -- range and incidence angle are in it too -- so each class is normalised
+  against its own 10th-90th percentile and the result is bounded to ±18 % of brightness
+  (`SHADE_SPREAD`, a named assumption); it never changes a colour, and a class the lidar read the
+  same everywhere is left alone rather than given an invented variation. Measured on the rendered
+  frames, it moves the ground by 1.4-7.3 levels out of 255 on average, most on the lawns.
 
 ### Collision and friction (`physics.py`)
 
@@ -256,7 +664,7 @@ All are generic shapes: UH's real benches and lamp types look different, and the
 
 ![cars](img/world_cars.jpg)
 
-**Still stand-ins: people, bikes, animals.** Microsoft's Rocketbox avatars (MIT licence, 115 rigged people) are the right source for people, but they ship as FBX files and the converter could not be run in the cloud build session. poly.pizza, which hosts CC0 bikes and animals, sits behind a browser check that scripts cannot pass. In Isaac Sim, the simplest route is its own bundled people and vehicles.
+**People are real avatars now; bikes and animals are still stand-ins.** Microsoft's Rocketbox avatars (MIT licence, 115 rigged people) ship as FBX, which nothing in the container could read until Blender's Python module went in; `fetch-people` poses and freezes twelve of them and the world places those. The avatars' own repository is 27 GB, but a sparse checkout of the twelve avatars and the four animation clips is 1.5 GB. poly.pizza, which hosts CC0 bikes and animals, sits behind a browser check that scripts cannot pass. In Isaac Sim, the simplest route for vehicles is its own bundled ones.
 
 ### Why Street View is not used
 
@@ -270,7 +678,34 @@ UH's campus map serves several photos per building (`<number>_01.jpg`, `_02.jpg`
 
 ## The viewer
 
-`index.html` has shadows (one sun over the whole corridor), which show the recesses of open galleries. URL options, used for screenshots: `?hide=tree,person` hides classes, `?sun=x,y,z` moves the sun, `?shadows=0` turns shadows off, `?labels=1` shows training labels, `?rover=0.4` puts the camera on the route at that fraction.
+`index.html` has shadows (one sun over the whole corridor), which show the recesses of open galleries. URL options, used for screenshots: `?hide=tree,person` hides classes, `?sun=x,y,z` moves the sun, `?shadows=0` turns shadows off, `?overcast=1` draws it under cloud, `?labels=1` shows training labels, `?rover=0.4` puts the camera on the route at that fraction.
+
+### What the sky does to glass, and the lever that does not exist
+
+The sky environment is dialled down on purpose -- `scene.environmentIntensity` is 0.30 under
+a clear sky and 0.75 under cloud -- because on a diffuse surface it acts as a fill light and
+this scene has no ambient term: a shadow has to stay a hole. That raised an obvious question:
+a specular reflection off glass is not a fill, it is the sky itself at the sky's own
+brightness, and on a bright day a glazed facade is the brightest thing on the street. Should
+the glazing carry the inverse factor and reflect the sky at full strength?
+
+Measured, at a viewpoint with 6,321 window pixels and 16,653 wall pixels in the same frame
+(the ratio of the two, because the viewer's auto-exposure renormalises the whole frame and
+makes absolute brightness meaningless):
+
+- Glass already reads brighter than the wall beside it: 1.034 at the current 0.30.
+- Setting `envMapIntensity` on all 172 window meshes' materials -- to 0, 1, 4, 5 or 20, with
+  `needsUpdate` set, and the live material objects confirmed afterwards to carry the value
+  and a bumped `version` -- changes **nothing**: the frames come back byte-identical. In the
+  vendored three.js build, a material's `envMapIntensity` has no path to the shader when the
+  environment comes from `scene.environment` rather than a per-material `envMap`. The only
+  working lever is the scene-wide one.
+- That lever does work, and is scene-wide: at `environmentIntensity` 3.0 the glass goes to
+  177.7 but the whole frame goes with it, 96.4 to 158.1.
+
+So there is no per-material lever here to turn, and the scene-wide one cannot brighten the
+glazing without washing out the pavement. The dialled-down value stands. If this is ever
+wanted, it needs a real `envMap` assigned per window material, not an intensity.
 
 ## The explorer (walk through it and check it)
 
@@ -325,14 +760,23 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | Limit | Why | Fix |
 |---|---|---|
 | Still not a photo | Textures are generic tiling materials, lighting is simple, windows are flat dark panels. The State's aerial imagery is licensed from Maxar, so it is not used. | Splats from your own footage |
-| 673 of 830 walls are flat | The lidar saw no clear wall top there, often under trees | Your photos or notes of wall heights |
+| 581 of 830 walls are drawn at the assumed curb height | The lidar measured a top on 249 of them (median 1.13 m). Of the rest, 270 have something taller standing over the strip, 212 show nothing standing above the grid's resolution, and 99 are too thin to hold three lidar cells. They are drawn 15 cm high rather than draped flat, so a surveyed obstacle the planner blocks is at least something the camera can see; `world.json` counts each reason under `ground.walls` | Your photos or notes of wall heights |
 | The world file is about 50 MB | Each textured building face needs its own vertices | Fine for Isaac Sim; slower to load in a browser |
-| People and vehicles are blocky | Procedural stand-ins; see "Free 3D models" for what blocked real ones | Rocketbox people once the FBX files can be converted; Isaac Sim's bundled people and vehicles |
+| Cyclists, skateboarders and vehicles are blocky | Walkers, standing groups, people on benches and wheelchair users are posed Rocketbox avatars. Nobody rides anything in Rocketbox's animation library, so a cyclist and a skateboarder keep the procedural person; cars and carts are drawn from boxes | A rigged rider from somewhere licensed, or Isaac Sim's bundled people and vehicles |
 | Benches, street lights and cars are generic shapes | No model of UH's actual furniture exists; the free cars are toy-proportioned | Your photos, then matching models; Isaac Sim's vehicles |
-| Most buildings have no door | UH maps only automatic doors: 16 in the corridor | Your photos or notes of where entrances are |
-| 13 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
+| Moped bays stand empty | UH maps 48 of them, but nothing free models a moped: Poly Haven has none among its 522 | A CC0 moped, or your photo of UH's bays and one drawn from it |
+| Parking kiosks are not drawn | UH's kiosk layer carries a photo field and leaves it empty, so there is no evidence of the shape. `world.json` counts them under `props_not_modelled` | Your photo of one |
+| PV roofs are recorded, not drawn | UH maps which 14 buildings carry photovoltaics but not where the panels are, and the per-system pages its LEED layer links to are dead | An aerial you are allowed to use, or your photos |
+| 17 of UH's 76 map layers are still unread | Ten are offices already in the 232-point POI layer by name; two are dated events; four are fixtures inside rooms whose trips are already counted; one is the web map's own extent rectangles | Nothing: each is covered or carries nothing the rover can see |
+| 59 buildings' only 3D roof comes from a commercial vendor | The city's layer carries CyberCity3D geometry alongside its own NGA and survey data. It is counted and left out by default, as the Maxar imagery is; `fetch-roofs --use-restricted` takes it on | The owner's call on the vendor's licence |
+| HDOT's sidewalk survey adds nothing here | It covers state-route footways only, and none fall inside the built corridor: the fetch returns 0 features. The source stays registered, with that zero in `provenance.json` | Nothing; UH's own land cover already maps the campus walkways |
+| Most buildings have no door | UH maps only automatic doors: 19 points in the corridor, 17 of them drawn. No free source maps the rest -- OpenStreetMap's entrance nodes are not in Overture, and this environment cannot reach an OSM extract | Your photos or notes of where entrances are |
+| 4 buildings near the route are plain grey | City or OSM footprints that UH's map does not name, so there is no photo | Tell me what they are; `world.json` lists them as `unverified` |
+| 28 buildings are drawn solid across a surveyed walkway | UH's land-cover survey draws 4,284 m of its own walkway network through 52 of the corridor's footprints, and the lidar puts a roof over 3,788 m of it: real passages under real buildings. A photograph saying `corridors: open` explains most of it; 15 footprints have no reading at all and 13 are photographed as enclosed, which is two pieces of evidence disagreeing. The model follows the photograph and walls those in, so the labels call those paths blocked and `build-dataset` will not stand a camera there | One photograph of the ground floor each, then `corridors` in the style sheet. The explorer lists them under "Walkway walled in" and "Walkway vs photo", each with the lidar's roof height |
+| A footprint that runs past the lidar tile is drawn only where the lidar reaches | The corridor raster covers the route, not the whole island. The lower campus parking structure extends 30 m south of it | A wider lidar fetch for that site |
 | Styles come from one photo each; 47 of them from small thumbnails | UH's campus-map photos | Your corrections; more photos |
-| The route takes roads in places | OpenStreetMap has few UH footpaths | Add paths in OSM, or derive them from the paved-ground map |
+| No street-level photography | Mapillary's hosts are allowed, but its API needs an access token and the owner has chosen not to add one; its campus coverage is thin anyway. KartaView and Openverse are blocked by this environment's network rules. Wikimedia Commons was checked and holds about a dozen usable building exteriors near campus out of 251 geotagged files, which matched exactly one building that lacks corridor evidence | Your own 360 or phone footage of the routes |
+| One 9 m crossing blocks the full trip | Campus Center to Architecture is 198 m of which 188 m is surveyed walkway; the remaining 9.25 m crosses Campus Rd on a crossing nothing has verified. UH maps a curb ramp 7.7 m from the south landing and nothing at the north, so it stays a `candidate` and the planner refuses it. Campus Rd is not a state route, so HDOT's survey cannot reach it | Walk it and record it in `crossings.yaml`; `campus-rover crossings-to-walk` ranks it first |
 | Not yet opened in Isaac Sim | No GPU in the build environment | Open `world.usdc` on an RTX machine |
 
 ## Data and credit
@@ -340,9 +784,15 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | Source | Used for |
 |---|---|
 | 2022–2023 NOAA/USGS Hawaiʻi lidar (public domain) | Terrain, roof shapes, tree heights, ground type, roof lightness |
-| University of Hawaiʻi at Mānoa campus map | Land cover (surfaces, curbs, stair treads, walls, ramps); painted lines; building footprints, names, numbers and abbreviations; trees; props; automatic doors; building photos. UH marks its layers "for visualization purposes only"; downloads stay out of this repo. |
+| University of Hawaiʻi at Mānoa campus map | 59 of its 76 layers. Land cover (surfaces, curbs, stair treads, walls, ramps); painted lines; building footprints, names, numbers and abbreviations; trees and every other surveyed plant, with the canopy width measured for each and UH's
+cultural and conservation headings; props; automatic doors; parking stalls, moped bays and
+car-share points; points of interest and service destinations; which buildings are housing,
+carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks its layers "for visualization purposes only"; downloads stay out of this repo. |
 | City and County of Honolulu Open Geospatial Data, *Building Footprints (CCH)* | Footprints of buildings UH's map lacks; height check |
 | City and County of Honolulu, *Elevation 5ft* and *Zoning* | Terrain check; zoning classes recorded in `world.json` |
+| City and County of Honolulu, *Honolulu_Building_Multipatch_Updates* (3D building scene layer, March 2023) | Surveyed roof type and an independent building height, read over the campus: 2,725 city buildings, 74,808 roof triangles. Sourced per building (NGA 2010/2011, the City's own survey, CyberCity3D); the vendor's are not built from. Carries no facade imagery |
+| State of Hawaiʻi GIS / HDOT, *Existing State Crosswalks (2022)* | The painted footprint of each crossing on the state routes through campus, as a polygon: backs a crossing as `marked` and gives the paint's measured width |
+| State of Hawaiʻi GIS / HDOT, *Existing State Sidewalks and Paths (2022)* | Queried; 0 features inside the corridor, so nothing is taken from it |
 | State of Hawaiʻi GIS, *Oahu Elevation Contours 100ft* | Terrain check |
 | PacIOOS GeoServer: government land ownership, watersheds, streams | Regional context recorded in `world.json`. Its server only offers an older key exchange, so the cipher level is lowered for that host alone; its certificate is still checked. |
 | UH Mānoa Library MAGIS | Consulted as a reference. It serves no machine-readable campus layers. |

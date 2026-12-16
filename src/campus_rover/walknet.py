@@ -28,6 +28,12 @@ import networkx as nx
 import numpy as np
 
 from .graph import EDGE_DEFAULTS, CampusGraph
+from .massing import MIN_BUILDING_HEIGHT
+
+# Overture / OpenStreetMap segment classes that are a way for people on foot. Used only as
+# evidence about a gap link, never to add one: a way drawn here is not a surveyed polygon.
+PEDESTRIAN_WAYS = frozenset({"footway", "path", "sidewalk", "steps", "pedestrian", "crosswalk",
+                             "living_street"})
 
 
 @dataclass
@@ -40,6 +46,10 @@ class WalkParams:
     fragment_m: float = 6.0         # pieces with less path than this are dropped
     gap_max_m: float = 12.0         # ASSUMPTION: longest break bridged over grass
     gap_max_grade: float = 0.12
+    gap_seam_m: float = 3.0         # ASSUMPTION: a break this short is a seam in the survey,
+    #                                 not a route over open ground (see `gap_evidence`)
+    gap_bare_m: float = 0.05        # a hole shorter than this is no hole at all
+    gap_along_m: float = 3.0        # how far off the link a mapped footway may run
     stairs_snap_m: float = 5.0
     crossing_snap_m: float = 12.0   # how far a crossing's end may be from a path node
     snap_to_surface_m: float = 4.0  # how far a crossing's end may be from walkable surface
@@ -58,13 +68,26 @@ class WalkReport:
     fragments_dropped: int = 0
     gap_links: int = 0
     gap_length_m: float = 0.0
+    # What stands behind each link the repair invents, so the 28 things the explorer asks
+    # about are not all asked about equally: {evidence: n}. See `build_walk_graph`.
+    gap_evidence: dict = field(default_factory=dict)
     stairs_edges: int = 0
     stairs_only_links: int = 0
     crosswalks: int = 0
     crosswalks_unsnapped: int = 0
+    # Why a crossing never joined the network, by evidence tier: {tier: {reason: n}}. A
+    # `marked` crossing failing to attach is a different matter from a `candidate` failing,
+    # and one count for both hid it.
+    unsnapped_why: dict = field(default_factory=dict)
     crosswalks_with_curb_cuts: int = 0
     crossing_candidates: int = 0
     ramp_edges: int = 0
+    # metres of network running under a building, by what a photograph of its ground floor
+    # says: open (a breezeway), enclosed (a wall), unknown (no photograph exists)
+    passages_m: dict = field(default_factory=dict)
+    # areas, in m2, of the pieces of pavement a crossing end landed on that carry no node of
+    # the network: a kerb apron or a median strip the skeleton's own erosion removed
+    orphan_pavement_m2: list = field(default_factory=list)
     by_kind: dict = field(default_factory=dict)
     widths: dict = field(default_factory=dict)
     steep_share: float = 0.0
@@ -225,13 +248,174 @@ def clean_ground(rasters, building_polys, margin_m: float = 1.5, smooth_m: float
     return ndimage.gaussian_filter(z, smooth_m / rasters.res)
 
 
+def pavement_pieces(surface, points, grow: float = 0.3):
+    """Index the separate pieces of walkable pavement, with how many `points` sit on each.
+
+    A crossing whose end lands on a piece of pavement the skeleton never put a node on
+    cannot be attached to anything, and that is a different fault from one it could reach
+    if only the straight line between them stayed on pavement. Measured over UH's surveyed
+    crossings, it is also the common one: of the 22 ends that fail the walkability test, 15
+    land on a piece carrying no node at all (median 8 m2, from 1 to 178 -- a kerb apron, a
+    median strip, a stub of sidewalk narrower than `min_width_m`, which the skeleton's own
+    erosion removes), 1 lands on a piece whose nearest node is beyond reach, and 6 have a
+    node within reach on their own pavement. Reporting all 22 as unwalkable ground sends
+    the reader to the wrong place.
+
+    `grow` is how far a node may sit outside the polygon and still count as on it: the
+    skeleton rides the middle of the pavement, but a node snapped to an end can land a
+    centimetre or two off. Returns an index for `pavement_at`, or None with no pavement.
+    """
+    import shapely
+
+    pieces = list(getattr(surface, "geoms", [surface]))
+    pieces = [p for p in pieces if not p.is_empty]
+    if not pieces:
+        return None
+    grown = [p.buffer(grow) for p in pieces]
+    tree = shapely.STRtree(grown)
+    counts = [0] * len(pieces)
+    pts = np.asarray(points, dtype=float).reshape(-1, 2)
+    if len(pts):
+        # `intersects` and not `covers`: shapely applies the predicate with the query
+        # geometry on the left, and a point covers no polygon. For a point against a
+        # polygon the two mean the same thing anyway, boundary included.
+        _, piece = tree.query(shapely.points(pts), predicate="intersects")
+        for i in piece:
+            counts[int(i)] += 1
+    return tree, grown, [round(p.area, 1) for p in pieces], counts
+
+
+def pavement_at(index, p):
+    """`(area in m2, how many network nodes are on it)` for the pavement under `p`."""
+    from shapely.geometry import Point
+
+    if index is None:
+        return None
+    tree, grown, areas, counts = index
+    pt = Point(p)
+    for i in tree.query(pt):
+        if grown[int(i)].covers(pt):
+            return areas[int(i)], counts[int(i)]
+    return None
+
+
+def passage_index(buildings):
+    """Index footprints by what a photograph says about walking under them.
+
+    `buildings` is an iterable of `(polygon, corridors, name)`, where `corridors` is the
+    style sheet's answer -- `"open"`, `"enclosed"` or None for "no photograph exists". The
+    three are not interchangeable: `open` is a photograph of a breezeway, `enclosed` is a
+    photograph of a wall, and None is an absence of evidence, which this project does not
+    read as "no". Returns `(STRtree, polys, says)` or None when there is nothing to index.
+    """
+    from shapely.geometry import Polygon
+    from shapely.strtree import STRtree
+
+    polys, says = [], []
+    for geom, corridors, name in buildings:
+        poly = geom if isinstance(geom, Polygon) else Polygon(geom)
+        poly = poly if poly.is_valid else poly.buffer(0)
+        if poly.is_empty:
+            continue
+        polys.append(poly)
+        says.append((corridors if corridors in ("open", "enclosed") else "unknown", name))
+    return (STRtree(polys), polys, says) if polys else None
+
+
+def passage_under(index, rasters, a, b, step: float = 0.5):
+    """What a stretch of network from `a` to `b` runs under: `(passage, building)`.
+
+    Both halves have to hold before this counts as running under a building. Inside the
+    footprint, because that is where the walls are drawn; and a roof over it in the lidar,
+    because a footprint drawn wider than its building leaves open pavement inside the
+    outline, which the massing and the traversability raster both already treat as open.
+    Returns `(None, None)` for a stretch in the open air.
+
+    This is the one place the question is answered, so the planner's route, the explorer's
+    flags and the dataset's camera poses cannot disagree about the same stretch of ground.
+
+    The test is per stretch and needs more than half of it inside, so a long edge that only
+    clips a building is left alone. On the real network that is the right behaviour and
+    barely matters -- UH's 7,777 edges average about 5 m -- but a hand-built graph with one
+    edge spanning a whole block will not see the building under its middle.
+    """
+    from shapely.geometry import LineString
+
+    if index is None:
+        return None, None
+    tree, polys, says = index
+    line = LineString([a, b])
+    near = [i for i in tree.query(line)] if line.length else []
+    if not near:
+        return None, None
+    n = max(2, int(line.length / step) + 1)
+    pts = [line.interpolate(t, normalized=True) for t in np.linspace(0, 1, n)]
+    hits: dict = {}
+    for pt in pts:
+        for i in near:
+            if not polys[i].contains(pt):
+                continue
+            if rasters is None or getattr(rasters, "dsm_bldg", None) is None:
+                hits[i] = hits.get(i, 0) + 1
+                break
+            c = int((pt.x - rasters.x0) / rasters.res)
+            r = int((pt.y - rasters.y0) / rasters.res)
+            rows, cols = rasters.dsm_bldg.shape
+            if not (0 <= r < rows and 0 <= c < cols):
+                break
+            over = rasters.dsm_bldg[r, c] - rasters.dtm[r, c]
+            if np.isfinite(over) and over >= MIN_BUILDING_HEIGHT:
+                hits[i] = hits.get(i, 0) + 1
+            break
+    if not hits:
+        return None, None
+    best = max(hits, key=lambda i: hits[i])
+    if hits[best] <= len(pts) / 2:
+        return None, None
+    return says[best]
+
+
 def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams | None = None,
-                     passages=None, building_polys=(), crossings=()):
+                     passages=None, building_polys=(), crossings=(), corridors=(),
+                     segments=()):
     """Build the network. `by`: land-cover class -> polygons; `crosswalks`: coordinate lists
     for marked crossings; `crossings`: `crossings.Crossing` objects (any tier: the usable ones
     join the network before gap repair, `candidate` ones are added last and flagged, and the
     planner ignores them unless told otherwise); `passages`: extra walkable polygons (open
-    ground floors). Returns (CampusGraph, WalkReport)."""
+    ground floors); `corridors`: `(polygon, corridors, name)` per building, so each edge that
+    runs under one records what a photograph of that ground floor says; `segments`: Overture
+    / OpenStreetMap segments (`{"coords", "class", ...}`), used only to say what evidence a
+    gap link has.
+
+    A gap link joins two pieces of the network under `gap_max_m` apart with nothing blocked
+    between them and a grade under `gap_max_grade`. The planner uses them like any other
+    walkway, which is a stronger claim than it makes for a `candidate` crossing it refuses
+    outright, so each records the length of the hole it crosses (`gap_bare_m`: the part not
+    on surveyed walkable surface) and what is behind it (`gap_evidence`):
+
+    - `on_surface` the hole is nothing: the link never leaves surveyed walkable surface. It
+                  is repairing a break in the *skeleton*, not in the survey -- a pruned spur,
+                  a dropped fragment -- over ground UH surveyed and the width rule already
+                  passed. There is nothing here to go and look at
+    - `footway`   OpenStreetMap / Overture draws a pedestrian way along at least half of it
+    - `over_grass` the link crosses mapped lawn, gravel, dirt or stepping stones for most of
+                  its length: a desire path that may or may not be walked
+    - `seam`      the hole is under `gap_seam_m` and crosses nothing mapped: a break in the
+                  polygon data between two pieces of the same path. An assumption, named
+                  here. It is measured on the hole, not on the distance between the two
+                  nodes, which overstates it -- a skeleton ends a metre or so inside the
+                  polygon it came from, so 19 links whose nodes are 1.4-8.3 m apart cross no
+                  unmapped ground at all
+    - `none`      nothing but the two ends lining up under `gap_max_m`
+
+    Measured on UH: 28 links, 123 m of line but only 18 m of hole. 22 are `on_surface` --
+    and the narrowest cross-section any of them runs through is 1.02 m, so the repair is not
+    putting back a strip the width rule removed, which was measured and not assumed -- 3 are
+    `over_grass` (2.0, 6.2 and 6.3 m of lawn) and 3 are `seam` (0.6, 1.1 and 2.2 m). So the
+    28 things the explorer used to ask about are really six, and three of those cross a lawn.
+    Nothing is refused on this; it is what tells someone which to walk to first.
+
+    Returns (CampusGraph, WalkReport)."""
     import shapely
     from scipy import ndimage
     from shapely.geometry import LineString, Point
@@ -337,6 +521,8 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         order = np.argsort(d)[:k]
         return [(float(d[i]), node_list[i]) for i in order if d[i] <= radius]
 
+    pavement = pavement_pieces(surface, xy)
+
     def inside_share(a, b) -> float:
         n = max(2, int(math.dist(a, b) / 0.5))
         pts = [Point(a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n)
@@ -428,19 +614,24 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
     def attach(p):
         """A graph node where a crossing meets the walkway: the end is first moved onto the
         nearest walkable surface (crossings are drawn to the curb line, in the street), then
-        an existing node very near it, or a new node joined by a short connector."""
+        an existing node very near it, or a new node joined by a short connector.
+
+        Returns `(node, None)` or `(None, reason)`. The reason is kept because a crossing
+        that never joins the network is not a crossing the rover can use, and the strongest
+        evidence this project has -- HDOT's surveyed paint -- fails here as silently as the
+        weakest guess did."""
         from shapely.ops import nearest_points
 
         if surface.is_empty:
-            return None
+            return None, "no walkable surface at all"
         on_surface = nearest_points(surface, Point(p))[0]
         if on_surface.distance(Point(p)) > params.snap_to_surface_m:
-            return None
+            return None, f"{on_surface.distance(Point(p)):.0f} m from any walkable surface"
         q = (on_surface.x, on_surface.y)
         near = nearest_nodes(q, k=8, radius=params.crossing_snap_m)
         for d, n in near:
             if d < 1.0:
-                return n
+                return n, None
         # Skeleton nodes sit at bends and junctions only, so the crossing may meet the
         # middle of a long straight path: split that path where the crossing arrives.
         hit = nearest_edge(q, params.crossing_snap_m)
@@ -449,17 +640,23 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
             if inside_share(q, proj) >= 0.85:
                 mid = split_edge(u, v, proj)
                 if math.dist(q, proj) <= 0.5:
-                    return mid
+                    return mid, None
                 new = node_at(q)
                 add_edge(new, mid, kind="walkway", slope=0.0, surface="walkway",
                          source="connector")
-                return new
+                return new, None
         for _d, n in near:
             if inside_share(q, (g.nodes[n]["x"], g.nodes[n]["y"])) >= 0.85:
                 new = node_at(q)
                 add_edge(new, n, kind="walkway", slope=0.0, surface="walkway", source="connector")
-                return new
-        return None
+                return new, None
+        if not near and hit is None:
+            return None, f"no path within {params.crossing_snap_m:.0f} m"
+        where = pavement_at(pavement, q)
+        if where is not None and where[1] == 0:
+            rep.orphan_pavement_m2.append(where[0])
+            return None, "the pavement it lands on carries no path of its own"
+        return None, "the ground between it and the path is not walkable"
 
     # A centerline that runs along a flight of treads is stairs, whatever the skeleton called it.
     if treads:
@@ -488,7 +685,7 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
             near2 = {n for _d, n in nearest_nodes(e2, 6, 1.5)}
             if any(m in near2 for n in near1 for m in g.neighbors(n)):
                 continue                      # the skeleton already runs through it
-            a, b = attach(e1), attach(e2)
+            (a, _), (b, _) = attach(e1), attach(e2)
             if a is None or b is None or a == b:
                 continue
             rise = abs(_mean_z(ground_z, e1) - _mean_z(ground_z, e2))
@@ -501,14 +698,20 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
     from .crossings import USABLE, Crossing
 
     def add_crossing(c) -> bool:
-        a, b = attach(c.a), attach(c.b)
+        (a, why_a), (b, why_b) = attach(c.a), attach(c.b)
         if a is None or b is None or a == b:
+            why = why_a or why_b or "both ends land on the same node"
             rep.crosswalks_unsnapped += 1
+            rep.unsnapped_why.setdefault(c.tier, {})
+            rep.unsnapped_why[c.tier][why] = rep.unsnapped_why[c.tier].get(why, 0) + 1
             return False
         line = LineString([c.a, c.b])
         add_edge(a, b, kind="crosswalk", slope=_grade(line, line.length / 2, ground_z, 6.0),
                  complexity=0.6, curb_cut=c.curb_cut, surface="crosswalk", source=c.tier,
-                 width=None, tier=c.tier, evidence=", ".join(c.evidence) or None, road=c.road)
+                 width=None, tier=c.tier, evidence=", ".join(c.evidence) or None, road=c.road,
+                 # a surveyed crossing is `marked` too, so carry what makes it stronger
+                 surveyed=getattr(c, "surveyed", False),
+                 paint_width_m=getattr(c, "paint_width_m", None))
         return True
 
     given = []
@@ -553,6 +756,9 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
 
     grass = unary_union(by.get("grass", []) + by.get("gravel", []) + by.get("dirt", [])
                         + by.get("stepstone", [])) if by.get("grass") else None
+    ped = [LineString(s["coords"]) for s in segments or ()
+           if s.get("class") in PEDESTRIAN_WAYS and len(s.get("coords") or ()) >= 2]
+    ways = unary_union(ped) if ped else None
     for d, u, v in sorted(cands):
         cu, cv = find(comp_of[u]), find(comp_of[v])
         if cu == cv:
@@ -565,17 +771,44 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         if grade > params.gap_max_grade:
             continue
         on_grass = grass is not None and line.intersection(grass.buffer(0.3)).length > 0.5 * d
+        drawn = (ways is not None and line.length
+                 and ways.intersection(line.buffer(params.gap_along_m)).length
+                 >= 0.5 * line.length)
+        # How long the break really is: the part of the link that is not on surveyed
+        # walkable surface. A skeleton ends a metre or so inside the polygon it came from,
+        # so the distance between two nodes overstates the hole in the survey, and it is the
+        # hole that decides whether this is a seam.
+        bare = max(line.length - surface.intersection(line).length, 0.0)
+        evidence = ("on_surface" if bare <= params.gap_bare_m
+                    else "footway" if drawn else "over_grass" if on_grass
+                    else "seam" if bare <= params.gap_seam_m else "none")
         add_edge(u, v, kind="walkway", slope=grade, complexity=0.5, gap=True,
-                 surface="grass" if on_grass else "gap", source="gap_repair", width=None)
+                 surface="grass" if on_grass else "gap", source="gap_repair", width=None,
+                 gap_evidence=evidence, gap_bare_m=round(bare, 2))
         parent[cu] = cv
         rep.gap_links += 1
         rep.gap_length_m += d
+        rep.gap_evidence[evidence] = rep.gap_evidence.get(evidence, 0) + 1
     rep.components_after = nx.number_connected_components(g)
 
     # Crossings with nothing but geometry behind them: kept, flagged, never used by default.
     for c in crossings:
         if c.tier not in USABLE and add_crossing(c):
             rep.crossing_candidates += 1
+
+    # What runs under a building, and what a photograph of that ground floor says. UH's own
+    # survey draws walking surface under plenty of buildings -- breezeways, arcades, ground
+    # floors on piers -- and the survey is right about the pavement being there. Whether the
+    # rover can get through is a different question, and only a photograph answers it.
+    index = passage_index(corridors)
+    if index is not None:
+        for u, v, d in g.edges(data=True):
+            says, name = passage_under(index, rasters, (g.nodes[u]["x"], g.nodes[u]["y"]),
+                                       (g.nodes[v]["x"], g.nodes[v]["y"]))
+            if says is None:
+                continue
+            d["passage"], d["passage_building"] = says, name
+            rep.passages_m[says] = round(rep.passages_m.get(says, 0.0) + d["length"], 1)
 
     graph = CampusGraph(g)
     rep.nodes, rep.edges = g.number_of_nodes(), g.number_of_edges()

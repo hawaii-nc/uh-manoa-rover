@@ -229,6 +229,164 @@ def test_the_page_has_a_colour_for_every_check_it_is_given(demo, tmp_path):
     assert used <= known, f"no colour in explorer.html for {sorted(used - known)}"
 
 
+def _frame_at_origin():
+    """An explorer frame that does not move anything: the check is about site coordinates."""
+    from campus_rover.explorer import _Frame
+
+    return _Frame(origin=(0.0, 0.0, 0.0), ground_z=lambda x, y: 0.0)
+
+
+def test_a_building_drawn_over_a_surveyed_walkway_is_flagged():
+    """A footprint with UH's own walkway running through it has a way under or through the
+    building. With no photo saying so the model draws it solid, the training labels call
+    that path blocked, and nobody notices. Measured on the real campus before the check
+    existed: 385 m of surveyed network ran through buildings drawn solid, four of which
+    turned out not to be buildings at all."""
+    import networkx as nx
+
+    from campus_rover.explorer import WALK_IN_FOOTPRINT_M, _buildings
+    from campus_rover.graph import CampusGraph
+
+    class FakePlanner:
+        def __init__(self, pts):
+            g = nx.Graph()
+            for i, (x, y) in enumerate(pts):
+                g.add_node(str(i), x=x, y=y)
+                if i:
+                    g.add_edge(str(i - 1), str(i), kind="walkway", length=2.0)
+            self.graph = CampusGraph(g)
+
+        def passable(self, d):
+            return True
+
+    # a 40 m walkway straight through a 30 x 30 m footprint
+    through = FakePlanner([(100.0 + t, 115.0) for t in range(0, 41, 2)])
+    beside = FakePlanner([(100.0 + t, 180.0) for t in range(0, 41, 2)])
+    row = {"id": "cch_9", "name": "SOMETHING", "number": None, "tier": "A",
+           "style_source": "unverified", "campus": True, "height_m": 10.0,
+           "footprint_m2": 900.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    _, flagged = _buildings({"buildings": [dict(row)]}, frame, through)
+    cats = {c["cat"] for c in flagged}
+    assert "walled-walkway" in cats, cats
+    hit = [c for c in flagged if c["cat"] == "walled-walkway"][0]
+    assert hit["sev"] == 3                                  # ahead of a plain grey building
+    assert "m of surveyed walkway" in hit["title"]
+
+    _, plain = _buildings({"buildings": [dict(row)]}, frame, beside)
+    assert {c["cat"] for c in plain} == {"unverified"}      # nothing runs through it
+
+    _, none = _buildings({"buildings": [dict(row)]}, frame, None)
+    assert {c["cat"] for c in none} == {"unverified"}       # no network to check against
+    assert WALK_IN_FOOTPRINT_M > 0
+
+    # The question is asked of researched buildings too. It used to run only where there was
+    # no style sheet at all, which on the real campus asked about 4 of the 63 footprints with
+    # walkway through them.
+    photographed = dict(row, style_source="sheet",
+                        style={"corridors": "enclosed", "wall": "#ccc"})
+    _, conflict = _buildings({"buildings": [photographed]}, frame, through)
+    assert [c["cat"] for c in conflict] == ["corridor-conflict"]
+    assert conflict[0]["sev"] == 2
+    assert "photographed as enclosed" in conflict[0]["title"]
+
+    # `corridors: open` is the explanation, so there is nothing to ask.
+    rows, open_ = _buildings(
+        {"buildings": [dict(row, style_source="sheet", style={"corridors": "open"})]},
+        frame, through)
+    assert [c["cat"] for c in open_] == []
+    assert rows[0]["walk_inside_m"] > WALK_IN_FOOTPRINT_M   # still measured and shown
+
+    # And `walkway_under` answers the ground on its own, whatever the corridors above do.
+    # The Art Building has enclosed galleries over a wing standing on piers: the photograph
+    # of the piers settles the walkway, and the question stops being asked.
+    _, settled = _buildings(
+        {"buildings": [dict(row, style_source="sheet",
+                            style={"corridors": "enclosed", "walkway_under": "open"})]},
+        frame, through)
+    assert [c["cat"] for c in settled] == []
+
+    # A photograph can settle it the other way too -- the Maintenance Shops' open side is
+    # work bays under a canopy, not a way through -- and then it is a conflict, not a blank.
+    _, shut = _buildings(
+        {"buildings": [dict(row, style_source="sheet", style={"walkway_under": "blocked"})]},
+        frame, through)
+    assert [c["cat"] for c in shut] == ["corridor-conflict"]
+
+
+def test_the_sheet_and_the_page_read_the_ground_by_the_same_rule():
+    """The report hands the style sheet on as a plain dict, so the page works the answer out
+    again from the fields instead of calling `Style.ground_passage`. Two copies of a rule
+    drift; this is the test that says they have not."""
+    from campus_rover.explorer import _ground_passage
+    from campus_rover.style import Style
+
+    for corridors in (None, "open", "enclosed"):
+        for under in (None, "open", "blocked"):
+            style = Style(id="x", corridors=corridors, walkway_under=under)
+            style.validate()
+            assert _ground_passage({"style": {"corridors": corridors, "walkway_under": under}}) \
+                == style.ground_passage(), (corridors, under)
+    assert _ground_passage({}) is None                      # no sheet at all is not a no
+
+
+def test_the_lidar_says_whether_the_path_runs_under_the_building_or_beside_it():
+    """Two different faults look the same in the footprint: a real passage under the
+    building, and an outline drawn wider than the building it describes. The first needs a
+    photograph of the ground floor, the second needs the footprint fixed, and the lidar
+    tells them apart -- is there a roof over the path or is there nothing standing?"""
+    import networkx as nx
+    import numpy as np
+
+    from campus_rover.explorer import _buildings
+    from campus_rover.graph import CampusGraph
+    from campus_rover.lidar import Rasters
+
+    class FakePlanner:
+        def __init__(self, pts):
+            g = nx.Graph()
+            for i, (x, y) in enumerate(pts):
+                g.add_node(str(i), x=x, y=y)
+                if i:
+                    g.add_edge(str(i - 1), str(i), kind="walkway", length=2.0)
+            self.graph = CampusGraph(g)
+
+        def passable(self, d):
+            return True
+
+    def rasters(roof: float | None) -> Rasters:
+        n, res = 400, 0.5
+        nan = np.full((n, n), np.nan)
+        bld = nan.copy()
+        if roof is not None:
+            bld[:] = roof
+        return Rasters(0.0, 0.0, res, np.zeros((n, n)), bld, nan.copy(),
+                       np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+
+    through = FakePlanner([(100.0 + t, 115.0) for t in range(0, 41, 2)])
+    row = {"id": "cch_9", "name": "SOMETHING", "number": None, "tier": "A",
+           "style_source": "sheet", "campus": True, "height_m": 10.0, "style": {},
+           "footprint_m2": 900.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    roofed, ck = _buildings({"buildings": [dict(row)]}, frame, through, rasters(11.5))
+    assert [c["cat"] for c in ck] == ["walled-walkway"]
+    assert "under a roof the lidar measures 11.5 m up" in ck[0]["title"]
+    assert roofed[0]["walk_under_m"] > 25 and roofed[0]["walk_roof_m"] == 11.5
+
+    bare, ck2 = _buildings({"buildings": [dict(row)]}, frame, through, rasters(None))
+    assert [c["cat"] for c in ck2] == ["walled-walkway"]
+    assert "nothing standing over" in ck2[0]["title"]
+    assert not bare[0]["walk_under_m"]
+
+    # With no lidar to ask, the question is still asked -- it just cannot say which it is.
+    _, ck3 = _buildings({"buildings": [dict(row)]}, frame, through, None)
+    assert [c["cat"] for c in ck3] == ["walled-walkway"]
+
+
 def test_an_unknown_category_does_not_blank_the_page():
     """Belt as well as braces: the lookup falls back instead of throwing."""
     import campus_rover
@@ -237,3 +395,275 @@ def test_an_unknown_category_does_not_blank_the_page():
             / "viewer" / "explorer.html").read_text()
     assert "CAT[c.cat][" not in page, "every category lookup goes through catOf"
     assert "CAT_FALLBACK" in page
+
+
+def test_a_surveyed_crossing_credits_the_survey_not_openstreetmap():
+    """The explorer tells you why the rover may use a crossing. For a crossing the state
+    DOT surveyed, that reason is the survey and its measured width -- not OSM, which may
+    have drawn nothing there."""
+    from campus_rover.crowd import CrowdModel
+    from campus_rover.explorer import _Frame, _network_checks
+    from campus_rover.graph import CampusGraph
+    from campus_rover.planner import RoutePlanner
+    from campus_rover.schedule import ClassSchedule
+    from campus_rover.site import PlannerParams
+
+    def graph_with(**extra):
+        g = CampusGraph.from_dict({
+            "nodes": {"a": {"xy": [0.0, 0.0]}, "b": {"xy": [0.0, 12.0]}},
+            "edges": [{"u": "a", "v": "b", "kind": "crosswalk", "tier": "marked",
+                       "road": "Dole St", "curb_cut": True, **extra}]})
+        return RoutePlanner(g, CrowdModel(g, ClassSchedule([]), [], {}), PlannerParams())
+
+    frame = _Frame((0.0, 0.0, 0.0), lambda x, y: 0.0)
+    plain = _network_checks(graph_with(), frame, {"a": 0, "b": 0})
+    assert "OpenStreetMap draws a crosswalk here" in plain[0]["why"]
+
+    surveyed = _network_checks(graph_with(surveyed=True, paint_width_m=3.6), frame,
+                               {"a": 0, "b": 0})
+    why = surveyed[0]["why"]
+    assert "state DOT surveyed the painted crossing here" in why
+    assert "3.6 m wide" in why
+    assert "OpenStreetMap" not in why
+
+    no_width = _network_checks(graph_with(surveyed=True), frame, {"a": 0, "b": 0})
+    assert "state DOT surveyed" in no_width[0]["why"]
+    assert "m wide" not in no_width[0]["why"], "no width claimed when none was measured"
+
+
+def test_every_module_the_page_imports_is_actually_vendored():
+    """The page is one ES module graph. A file that is imported and not there does not
+    degrade: the browser refuses the whole module, `__ready` is never set, and the viewer
+    is a blank screen with one line in a console nobody is reading. Walk the graph from
+    `explorer.html` and check every hop lands on a file.
+
+    `three` itself is the import map's job, not a file on this path."""
+    import re
+
+    import campus_rover
+
+    viewer = pathlib.Path(campus_rover.__file__).parent / "viewer"
+    page = (viewer / "explorer.html").read_text()
+    # Only real static imports: `.convertFrom('srgb-linear')` and a URL in a doc comment
+    # both match a bare from-quote pattern, and neither is a module.
+    imports = re.compile(r"""^\s*import\s(?:[^;]*?\sfrom\s)?['"](\.[^'"]+)['"]""",
+                         re.MULTILINE)
+    seen, queue, missing = set(), [], []
+    for spec in imports.findall(page):
+        if spec != "three":
+            queue.append((viewer, spec))
+    assert queue, "the page imports nothing: the regex stopped matching"
+    while queue:
+        base, spec = queue.pop()
+        if spec == "three":
+            continue
+        target = (base / spec).resolve()
+        if (target, ) in seen:
+            continue
+        seen.add((target, ))
+        if not target.exists():
+            missing.append(str(target.relative_to(viewer.parent)))
+            continue
+        for nxt in imports.findall(target.read_text()):
+            queue.append((target.parent, nxt))
+    assert not missing, f"imported but not vendored: {sorted(missing)}"
+    assert len(seen) >= 12, f"only walked {len(seen)} modules; the graph looks truncated"
+
+
+def test_every_vendored_file_says_where_it_came_from():
+    """CLAUDE.md: anything built into this repo carries its source and its licence. A file
+    that appears in `vendor/` without a line in SOURCES.md is a file nobody can audit."""
+    import campus_rover
+
+    vendor = pathlib.Path(campus_rover.__file__).parent / "viewer" / "vendor"
+    assert "MIT" in (vendor / "THREE_LICENSE").read_text()
+    listed = (vendor / "SOURCES.md").read_text()
+    assert "MIT" in listed and "three.js" in listed
+    for f in sorted(vendor.rglob("*.js")):
+        rel = f.relative_to(vendor).as_posix()
+        assert rel in listed, f"vendor/{rel} is not in vendor/SOURCES.md"
+
+
+def test_a_label_pass_is_never_ambient_occluded():
+    """Ambient occlusion darkens a corner. On a class-id image that changes the id, so every
+    darkened pixel is relabelled to whatever class happens to sit at the darker value."""
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent
+            / "viewer" / "explorer.html").read_text()
+    assert "aoThisPass = kind === 'real'" in page
+    assert "if (aoOn && aoThisPass && composer) composer.render();" in page
+    # and nothing draws behind draw()'s back
+    import re
+    direct = [m for m in re.findall(r"\n\s*(renderer\.render\([^)]*\))", page)]
+    assert len(direct) == 1, f"draws that bypass draw(): {direct}"
+
+
+def test_a_neighbours_building_is_not_a_question_for_the_owner():
+    """A city or OSM footprint UH's map does not name is either one of UH's buildings nobody
+    has photographed or a neighbour's. UH's own land-cover survey is the only thing that can
+    tell them apart, and the explorer should not ask about the ones that are not UH's."""
+    from campus_rover.explorer import UH_SLAB_SHARE, _buildings
+
+    row = {"id": "cch_5", "name": "", "number": None, "tier": "B",
+           "style_source": "unverified", "campus": False, "height_m": 8.7,
+           "footprint_m2": 264.0, "centroid": [115.0, 115.0], "base_z": 0.0,
+           "ring": [[100, 100], [130, 100], [130, 130], [100, 130], [100, 100]]}
+    frame = _frame_at_origin()
+
+    _, theirs = _buildings({"buildings": [dict(row, uh_slab_share=0.0)]}, frame, None)
+    assert [c["cat"] for c in theirs] == ["off-campus"]
+    assert theirs[0]["sev"] == 1 and "needs no photograph" in theirs[0]["why"]
+
+    _, ours = _buildings({"buildings": [dict(row, uh_slab_share=0.53)]}, frame, None)
+    assert [c["cat"] for c in ours] == ["unverified"]
+    assert "53% of this footprint" in ours[0]["why"]
+    assert 0.0 < UH_SLAB_SHARE < 0.53
+
+    # a building UH's map does name, with no slab share recorded, is still a question
+    _, named = _buildings({"buildings": [dict(row, campus=True)]}, frame, None)
+    assert [c["cat"] for c in named] == ["unverified"]
+
+
+def test_the_map_takes_the_network_s_word_for_what_runs_under_a_building():
+    """`build-walknet` already walked every edge against the footprints and the lidar and
+    wrote the answer onto it. The map must read that rather than ask again from the world
+    report: the two draw their footprints from different places, and a map that disagrees
+    with the planner about which stretch goes through a building is worse than no map."""
+    from campus_rover.explorer import _runs_under_solid
+
+    def boom(*a, **k):                       # the geometric fallback must not be reached
+        raise AssertionError("asked again instead of reading the network's answer")
+
+    # `solid is None` is how `collect` says "the network answered".
+    assert _runs_under_solid({"passage": "enclosed"}, None, boom, (0, 0), (1, 0)) is True
+    assert _runs_under_solid({"passage": "unknown"}, None, boom, (0, 0), (1, 0)) is True
+    # A photograph of a breezeway: the rover drives through, the camera sees a real place.
+    assert _runs_under_solid({"passage": "open"}, None, boom, (0, 0), (1, 0)) is False
+    # Open air. Most edges are this.
+    assert _runs_under_solid({}, None, boom, (0, 0), (1, 0)) is False
+
+
+def test_an_older_network_with_no_answer_is_measured_here_instead():
+    """A network built before `passage` existed carries no field at all. Falling back to
+    "open air" would quietly let the dataset put a camera inside a building, so the
+    footprints and the lidar are asked here instead."""
+    import numpy as np
+
+    from campus_rover.explorer import _runs_under_solid, _solid_footprints
+    from campus_rover.lidar import Rasters
+
+    ring = [[0, 0], [40, 0], [40, 20], [0, 20], [0, 0]]
+    solid = _solid_footprints([{"id": "cch_1", "name": "WALLED", "ring": ring, "style": {}}])
+    n, res = 200, 0.5
+    nan = np.full((n, n), np.nan)
+    rasters = Rasters(0.0, 0.0, res, np.zeros((n, n)), np.full((n, n), 9.0), nan.copy(),
+                      np.full((n, n), np.inf), np.ones((n, n), dtype=np.uint16))
+
+    # No `passage` key anywhere, so `collect` hands over an index and the geometry decides.
+    assert _runs_under_solid({}, solid, rasters, (5.0, 10.0), (35.0, 10.0)) is True
+    assert _runs_under_solid({}, solid, rasters, (5.0, 60.0), (35.0, 60.0)) is False
+
+
+def test_the_page_reads_grade_from_the_planner_s_own_ground(demo, tmp_path):
+    """The label pass used to work grade out from the surface mesh's own normal, which
+    carries every bump of its triangle and knows nothing of the 1.5 m of unreliable lidar
+    beside a wall or the 1.0 m the planner smooths over. Over a 1,081-frame set at UH that
+    read 6.2 % of the ground steeper or flatter than the planner does, nearly all of it
+    walkway. The build now bakes the planner's own grade field, through the very function
+    that grades its raster, into an image the page samples by world position."""
+    import numpy as np
+    from PIL import Image
+
+    from campus_rover.explorer import GRADE_MAX, bake_grade, build_explorer
+    from campus_rover.traversal import ground_grade
+
+    site, world = demo
+    out = tmp_path / "grade.png"
+    head = bake_grade(world, out, res=0.5)
+    bbox = world.report["bbox"]
+    assert (head["x0"], head["y0"]) == (round(bbox[0], 2), round(bbox[1], 2))
+
+    # the same numbers the raster is graded with, to within a byte of the scale
+    from shapely.geometry import Polygon
+    polys = [Polygon(b["ring"]) for b in world.report["buildings"]
+             if b.get("ring") and len(b["ring"]) >= 4]
+    want = ground_grade(world.rasters, bbox, polys, 0.5)
+    got = np.flipud(np.asarray(Image.open(out)).astype(np.float64)) / 255.0 * GRADE_MAX
+    assert got.shape == want.shape == (head["h"], head["w"])
+    clipped = np.clip(want, 0, GRADE_MAX)
+    assert np.abs(got - clipped).max() <= GRADE_MAX / 255.0 / 2 + 1e-9
+
+    # and it reaches the bundle, with the header the page needs to place it
+    files = build_explorer(site, world, tmp_path / "b", max_file_mb=64, wall_texture=False)
+    assert files["grade.png"].exists()
+    data = json.loads(files["data.json"].read_text())
+    assert data["grade"]["file"] == "grade.png"
+    assert set(data["grade"]) == {"file", "x0", "y0", "res", "max", "w", "h", "from"}
+
+
+def test_a_host_that_cannot_serve_binaries_gets_the_grade_inline(demo, tmp_path):
+    """`--hosted` exists for hosts that will not serve binary files; the grade image is the
+    only standalone binary in the bundle, so it travels in the data instead."""
+    from campus_rover.explorer import build_explorer
+
+    site, world = demo
+    files = build_explorer(site, world, tmp_path / "h", hosted=True,
+                           max_file_mb=64, wall_texture=False)
+    assert "grade.png" not in files
+    data = json.loads(files["data.json"].read_text())
+    assert data["grade"]["file"].startswith("data:image/png;base64,")
+
+
+def test_the_grade_comes_straight_off_the_planner_s_raster_when_it_lines_up(demo, tmp_path):
+    """Grading the field again here is not quite grading it there: the planner masks every
+    footprint the campus model holds, this only knows the ones the world drew, and near a
+    wall that is a real difference -- at UH the rebuilt field was off the planner's own plane
+    by 0.012 on average and 0.237 at the 99th percentile, along the walls. So when the saved
+    raster lines up with the world, its `slope` plane is the one that gets baked."""
+    import numpy as np
+    from PIL import Image
+
+    from campus_rover.explorer import GRADE_MAX, bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    rows = int(round((bbox[3] - bbox[1]) / 0.5)), int(round((bbox[2] - bbox[0]) / 0.5))
+    # a plane the mesh cannot possibly agree with, so there is no mistaking which was used
+    slope = np.full((rows[0], rows[1]), 0.6)
+    grid = {"slope": slope, "x0": bbox[0], "y0": bbox[1], "res": 0.5}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"] == "the planner's own raster"
+    got = np.asarray(Image.open(tmp_path / "g.png")).astype(float) / 255.0 * GRADE_MAX
+    assert abs(got.mean() - 0.6) <= GRADE_MAX / 255.0
+
+
+def test_a_raster_that_does_not_line_up_is_refused_and_says_so(demo, tmp_path):
+    """A stale raster of another corner or another cell size would put the grade field
+    metres away from the ground it grades. It is not used, and the header says why, so a
+    build that silently fell back can be told from one that matched."""
+    import numpy as np
+
+    from campus_rover.explorer import bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    grid = {"slope": np.zeros((4, 4)), "x0": bbox[0] + 25.0, "y0": bbox[1], "res": 0.5}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"].startswith("rebuilt:") and "not" in head["from"]
+    assert (head["w"], head["h"]) != (4, 4)
+
+
+def test_the_page_takes_the_planner_s_cell_size_whatever_it_was_called_with(demo, tmp_path):
+    """The page has to sample the cells the planner read. A finer raster is the whole
+    point of `build-traversal --res`, so the bake follows it rather than refusing it."""
+    import numpy as np
+
+    from campus_rover.explorer import bake_grade
+
+    _, world = demo
+    bbox = world.report["bbox"]
+    grid = {"slope": np.full((6, 8), 0.05), "x0": bbox[0], "y0": bbox[1], "res": 0.25}
+    head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
+    assert head["from"] == "the planner's own raster"
+    assert head["res"] == 0.25 and (head["w"], head["h"]) == (8, 6)

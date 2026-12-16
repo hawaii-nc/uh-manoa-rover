@@ -31,8 +31,10 @@ COLLISION = {
     "ev_charger": "none", "mailbox": "none", "bulletin_board": "none", "art_piece": "none",
 }
 # Classes drawn from several materials where only some parts are solid:
-# tree -> trunk (bark) only; the leaves are not.
+# tree -> trunk (bark) only; the leaves are not. A crown split off as `canopy` is leaves
+# throughout -- it is overhead by definition -- so it never collides.
 PART_RULES = {("tree", "bark"): "none"}
+COLLISION["canopy"] = None
 # Shared models (one prototype, many placements) are single compact objects.
 MODEL_COLLISION = {"bench": "convexHull", "street_light": "convexHull", "trash_can": "convexHull",
                    "art_piece": "convexHull"}

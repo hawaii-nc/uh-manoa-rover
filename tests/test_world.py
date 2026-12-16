@@ -93,6 +93,72 @@ def synthetic_rasters(roof) -> Rasters:
                    np.full((n, n), 20000.0), np.ones((n, n), dtype=np.uint16))
 
 
+def _lawn_rasters(how: str = "split") -> Rasters:
+    """40 x 40 m of flat ground with a lidar return strength: weak on one half ("split"),
+    the same everywhere ("flat"), or rising steadily west to east ("ramp")."""
+    res, n = 0.5, 80
+    inten = np.full((n, n), 8000.0)
+    if how == "split":
+        inten[:, n // 2:] = 24000.0
+    elif how == "ramp":
+        inten = np.tile(np.linspace(4000.0, 28000.0, n), (n, 1))
+    return Rasters(0.0, 0.0, res, np.full((n, n), 100.0), np.full((n, n), np.nan),
+                   np.full((n, n), np.nan), inten, np.ones((n, n), dtype=np.uint16))
+
+
+def test_a_mesh_carries_a_shade_only_once_something_gives_it_one():
+    """Per-vertex brightness is optional: a mesh that never gets one costs nothing, and one
+    that gets a shade halfway through has the vertices before it at full brightness."""
+    m = Mesh()
+    m.add([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [(0, 1, 2)])
+    assert m.shade_array() is None
+    m.add([(2, 0, 0), (3, 0, 0), (2, 1, 0)], [(0, 1, 2)], shade=[0.9, 0.9, 1.1])
+    got = m.shade_array()
+    assert got is not None and len(got) == 6
+    assert list(got[:3]) == [1.0, 1.0, 1.0]
+    assert list(got[3:]) == [0.9, 0.9, 1.1]
+    m.add([(4, 0, 0), (5, 0, 0), (4, 1, 0)], [(0, 1, 2)])       # back to no shade: full
+    assert list(m.shade_array()[6:]) == [1.0, 1.0, 1.0]
+    with pytest.raises(ValueError, match="2 values for 3 vertices"):
+        m.add([(6, 0, 0), (7, 0, 0), (6, 1, 0)], [(0, 1, 2)], shade=[1.0, 1.0])
+
+
+def test_the_ground_takes_its_large_scale_variation_from_the_lidar():
+    """A 3 m texture tile averages out past a few metres, so a lawn renders as flat plastic
+    green however good the photograph is. The lidar measured a return strength for every
+    cell it hit; over UH's grass it runs 8,723-26,104 between the 10th and 90th percentile
+    and 85 % of that survives averaging over 5 m, which is the scale a real lawn varies at.
+    It is not calibrated reflectance, so it only moves brightness, within a named bound."""
+    from campus_rover.ground import SHADE_SPREAD, return_shade
+
+    lawn = [(box(2, 2, 38, 38), "grass", None)]
+    shade_for = return_shade(lawn, _lawn_rasters())
+    shade = shade_for("grass")
+    assert shade is not None
+    dark, bright = shade(np.array([5.0]), np.array([20.0])), shade(np.array([35.0]),
+                                                                   np.array([20.0]))
+    assert dark[0] == pytest.approx(1.0 - SHADE_SPREAD)
+    assert bright[0] == pytest.approx(1.0 + SHADE_SPREAD)
+    # and it never leaves the bound, whatever the strength does
+    many = shade(np.linspace(0, 40, 200), np.full(200, 20.0))
+    assert many.min() >= 1.0 - SHADE_SPREAD - 1e-9
+    assert many.max() <= 1.0 + SHADE_SPREAD + 1e-9
+
+    # each class is normalised against itself: grass returns four times what asphalt does,
+    # and the question is how one patch of a lawn differs from the rest of that lawn
+    mixed = [(box(2, 2, 20, 38), "grass", None), (box(20, 2, 38, 38), "road", None)]
+    both = return_shade(mixed, _lawn_rasters("ramp"))
+    assert both("grass") is not None and both("road") is not None
+    # the road's own middle reads 1.0 although its strengths are all above the lawn's
+    assert both("road")(np.array([29.0]), np.array([20.0]))[0] == pytest.approx(1.0, abs=0.02)
+    assert both("grass")(np.array([11.0]), np.array([20.0]))[0] == pytest.approx(1.0, abs=0.02)
+
+    # a class the lidar read the same everywhere is left alone, not given a made-up variation
+    flat = return_shade(lawn, _lawn_rasters("flat"))
+    assert flat("grass") is None
+    assert return_shade(lawn, _lawn_rasters())("stairs") is None   # not a flat surface
+
+
 def test_massing_finds_tower_on_podium():
     def roof(x, y):
         inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
@@ -121,6 +187,171 @@ def test_massing_detects_pitched_roof_and_falls_back_without_lidar():
     assert [b.height for b in fallback.blocks] == [9.0]
 
 
+def test_a_footprint_with_nothing_standing_on_it_is_not_drawn():
+    """A footprint layer carries polygons with no building under them. This one used to
+    become a 10 m box: on the real campus the boxes it invented stood on surveyed lawn, a
+    surveyed street, a surveyed parking lot, and one walled in 174 m of UH's own surveyed
+    walkway and eight stair runs."""
+    open_ground = synthetic_rasters(lambda x, y: np.full_like(x, 0.3))   # measured, and flat
+    m = building_massing(box(10, 10, 30, 30), open_ground, default_height=10.0)
+    assert m.blocks == []                       # a caller drawing the blocks draws nothing
+    assert m.height == 0.0
+    assert m.solid_share == 0.0
+
+
+def test_no_lidar_is_not_the_same_as_lidar_saying_nothing_is_there():
+    """The footprint is the only source when the lidar does not reach it, so it is still
+    drawn. The distinction is the whole point: no evidence is not evidence of absence."""
+    no_data = synthetic_rasters(lambda x, y: np.zeros_like(x))           # all NaN in the dsm
+    m = building_massing(box(10, 10, 30, 30), no_data, default_height=9.0)
+    assert [b.height for b in m.blocks] == [9.0]
+
+
+def test_a_footprint_mostly_open_is_drawn_only_where_the_building_is():
+    """Half a footprint with a building on it and half open ground: the open half stays
+    open. It used to be walled in at the height of the solid half."""
+    def half(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        return np.where(inside, np.where(x < 20, 9.0, 0.3), 0.0)
+
+    m = building_massing(box(10, 10, 30, 30), synthetic_rasters(half))
+    assert m.blocks, "half a building is still a building"
+    assert 0.4 < m.solid_share < 0.6, m.solid_share
+    drawn = sum(b.polygon.area for b in m.blocks)
+    assert 160 < drawn < 260, drawn            # the solid half (200 m2), not all 400
+    for b in m.blocks:                         # and all of it on the solid side
+        assert b.polygon.centroid.x < 21, b.polygon.centroid
+
+
+def test_a_pitched_building_is_drawn_where_its_roof_is_not_over_its_whole_footprint():
+    """Two wings with a gap between them. The pitched path drew the whole footprint at eave
+    height, which on the real campus walled 71 m of UH's own surveyed walkway in between the
+    two wings of osm_593 -- 75 m2 and 72 m2 of roof inside a 557 m2 polygon."""
+    def two_wings(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        wing = ((y < 16) | (y > 24)) & inside
+        return np.where(wing, 6.0 + 5.0 * (1 - np.abs(x - 10) / 20.0), 0.0)
+
+    m = building_massing(box(10, 10, 30, 30), synthetic_rasters(two_wings))
+    assert m.pitched
+    drawn = sum(b.polygon.area for b in m.blocks)
+    assert 100 < drawn < 260, drawn              # the two wings (~240 m2), not all 400
+    gap = [b for b in m.blocks if 18 < b.polygon.centroid.y < 22]
+    assert not gap, "the walkway between the wings stayed open"
+
+
+def test_the_ground_climbing_through_a_footprint_is_not_a_building():
+    """A footprint on a hillside: the bare ground at the top stands metres above the base
+    elevation, so measuring from one base per footprint counts hillside as building. On the
+    real cch_136, 1227 m2 on the Manoa slope, 57.3 % of the footprint cleared the 2.2 m bar
+    above the base and 2.0 % cleared it above the ground underneath; the ground climbed
+    2.4 m. On the flat-ground buildings the two measures agree to within 0.2 points."""
+    res, n = 0.5, 80
+    xs = (np.arange(n) + 0.5) * res
+    gx, gy = np.meshgrid(xs, xs)
+    slope = 100.0 + gx * 0.25                    # ground climbing 0.25 m per metre east
+    dsm = np.where((gx > 10) & (gx < 30) & (gy > 10) & (gy < 30), slope, np.nan)
+    rising = Rasters(0.0, 0.0, res, slope, dsm, np.full((n, n), np.nan),
+                     np.full((n, n), 20000.0), np.ones((n, n), dtype=np.uint16))
+    m = building_massing(box(10, 10, 30, 30), rising, default_height=10.0)
+    assert m.blocks == [], f"bare hillside drawn as a building, solid {m.solid_share:.0%}"
+
+
+def test_the_share_that_has_to_be_solid_can_be_set():
+    """The threshold is a judgement, so it is a parameter and it is named. Below it the
+    footprint is reported rather than drawn."""
+    def corner(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        return np.where(inside & (x < 14) & (y < 14), 7.0, np.where(inside, 0.3, 0.0))
+
+    r = synthetic_rasters(corner)
+    strict = building_massing(box(10, 10, 30, 30), r, min_solid_share=0.25)
+    assert strict.blocks == [] and strict.solid_share < 0.25
+    loose = building_massing(box(10, 10, 30, 30), r, min_solid_share=0.01)
+    assert loose.blocks
+    drawn = sum(b.polygon.area for b in loose.blocks)
+    assert drawn < 60, drawn                   # the corner (16 m2), never the whole 400
+
+
+# ---- the city's surveyed roof type --------------------------------------------------
+
+
+def part_sloped(fraction: float):
+    """A roof where `fraction` of the span slopes and the rest is flat.
+
+    Mixed roofs like this are the only ones the city's statement can change: a plain
+    gable or a plain flat slab is decided by the lidar whatever anyone says.
+    """
+    cut = 10.0 + 20.0 * fraction
+
+    def roof(x, y):
+        inside = (x > 10) & (x < 30) & (y > 10) & (y < 30)
+        slope = 6.0 + 5.0 * (1 - np.abs(x - 10) / 20.0)
+        return np.where(inside, np.where(x < cut, slope, 8.0), 0.0)
+
+    return synthetic_rasters(roof)
+
+
+def test_the_lidar_alone_decides_a_roof_when_the_city_said_nothing():
+    shape = box(10, 10, 30, 30)
+    assert not building_massing(shape, part_sloped(0.4)).pitched
+    assert building_massing(shape, part_sloped(0.55)).pitched
+    for m in (building_massing(shape, part_sloped(0.4)),
+              building_massing(shape, part_sloped(0.55))):
+        assert m.roof_type == "" and m.roof_type_agrees is None
+
+
+def test_the_city_saying_pitched_tips_a_roof_the_lidar_left_undecided():
+    shape = box(10, 10, 30, 30)
+    plain = building_massing(shape, part_sloped(0.4))
+    said = building_massing(shape, part_sloped(0.4), roof_type="Pitched")
+    assert not plain.pitched and said.pitched
+    assert said.roof_type == "Pitched" and said.roof_type_agrees is True
+    assert said.pitch_share == plain.pitch_share, "the measurement itself does not move"
+
+
+def test_the_city_saying_flat_holds_back_a_roof_the_lidar_barely_pitched():
+    shape = box(10, 10, 30, 30)
+    plain = building_massing(shape, part_sloped(0.55))
+    said = building_massing(shape, part_sloped(0.55), roof_type="Flat")
+    assert plain.pitched and not said.pitched
+    assert said.roof_type_agrees is True
+    assert len(said.blocks) > 1, "it goes back to roof levels, as a flat roof should"
+
+
+def test_a_clear_gable_stays_pitched_even_when_the_city_calls_it_flat():
+    # The lidar measured the surface. A classification does not overrule it; the
+    # disagreement is recorded so the building can be looked at.
+    m = building_massing(box(10, 10, 30, 30), part_sloped(0.8), roof_type="Flat")
+    assert m.pitched
+    assert m.roof_type == "Flat" and m.roof_type_agrees is False
+
+
+def test_complex_is_not_scored_for_agreement_because_it_claims_neither():
+    m = building_massing(box(10, 10, 30, 30), part_sloped(0.55), roof_type="Complex")
+    assert m.roof_type == "Complex"
+    assert m.roof_type_agrees is None
+    assert m.pitch_share is not None, "the share is still measured and reported"
+
+
+def test_an_unknown_roof_word_falls_back_to_the_bar_we_always_used():
+    shape = box(10, 10, 30, 30)
+    odd = building_massing(shape, part_sloped(0.55), roof_type="Sawtooth")
+    assert odd.pitched == building_massing(shape, part_sloped(0.55)).pitched
+    assert odd.roof_type_agrees is None
+
+
+def test_our_heights_are_compared_with_the_citys_the_same_way_contours_are():
+    from campus_rover.world import _height_agreement
+
+    assert _height_agreement([]) == {"matched": 0}
+    out = _height_agreement([0.5, -1.0, 2.0, 9.0])
+    assert out["matched"] == 4
+    assert out["median_diff_m"] == 1.25
+    assert out["median_abs_diff_m"] == 1.5
+    assert out["within_3m"] == 0.75, "the 9 m outlier is the one outside"
+
+
 # ---- styles and facades -------------------------------------------------------------
 
 
@@ -145,6 +376,103 @@ def test_buildings_without_evidence_are_never_dressed_up():
     info = generate_building(scene, "b", box_massing(box(0, 0, 30, 15), 0.0, 12.0), plain)
     classes = {cls for (_, cls, _), m in scene.parts.items() if m.count}
     assert classes == {"building", "roof"} and info["windows"] == 0 and info["doors"] == 0
+
+
+def test_an_opened_ground_floor_stands_on_columns_and_keeps_the_rest_walled():
+    """A photograph says the ground is open and which wall; the storey above spans the gap.
+
+    Nothing changes for a building with no face read, which is every building until one
+    has been: the point of the rule is that it does nothing without evidence.
+    """
+    massing = box_massing(box(0, 0, 30, 15), 0.0, 12.0)
+    style = Style(id="t", floors=3, walkway_under="open", bay_m=4.0)
+
+    closed = generate_building(Scene(), "b", massing, style)
+    assert "open_ground_m2" not in closed
+
+    scene = Scene()
+    info = generate_building(scene, "b", massing, style, open_faces=["s"], open_depth=4.0)
+    assert info["open_ground_faces"] == ["s"]
+    assert info["open_ground_m2"] == pytest.approx(30 * 4.0, abs=2.0)   # one wall, 4 m in
+    assert info["open_ground_columns"] >= 8                             # 30 m on a 4 m bay
+    assert info["doors"] == 0, "an open wall is not a place to put a door"
+
+    # the south wall no longer reaches the ground; the north one still does
+    walls = next(m for (g, cls, mat), m in scene.parts.items()
+                 if cls == "building" and mat.startswith("wall") and m.count)
+    v, f = walls.arrays()
+
+    def lowest_on(plane_y):
+        """The lowest point of any wall face lying wholly in that plane."""
+        got = [v[tri][:, 2].min() for tri in f
+               if abs(v[tri][:, 1] - plane_y).max() < 0.01]
+        return min(got) if got else None
+
+    assert lowest_on(0.0) > 3.0, "the opened wall starts at the floor above"
+    assert lowest_on(15.0) < 0.0, "the walled sides still reach below the base"
+
+
+def test_a_u_shaped_plate_caps_every_piece_of_its_soffit():
+    """The band in from one wall can meet the apron in more than one piece -- a court, a
+    notch, a wing set back -- and each piece needs its own soffit. Caught on the real UH
+    build, where a MultiPolygon reached `polygon_cap` and stopped the world."""
+    from shapely.geometry import Polygon
+
+    from campus_rover.buildgen import _open_apron, _soffit_strip
+
+    # two bars one behind the other: both have a south wall, and the band in from the
+    # front one reaches across the gap to the back one's
+    from campus_rover.massing import Block, Massing
+
+    front = Polygon([(0, 0), (30, 0), (30, 20), (0, 20)])
+    back = Polygon([(0, 30), (30, 30), (30, 50), (0, 50)])
+    massing = Massing(0.0, 12.0, [Block(front, 12.0), Block(back, 12.0)])
+    apron, why = _open_apron(massing, Style(id="t", bay_m=4.0), ["s"], 4.0, None)
+    assert why == ""
+    pieces = _soffit_strip(apron, (0, 0), (30, 0), 0.0, -1.0)
+    assert len(pieces) == 2, [round(g.area) for g in pieces]
+
+    info = generate_building(Scene(), "b", massing, Style(id="t", floors=3, bay_m=4.0),
+                             open_faces=["s"], open_depth=4.0)
+    assert info["open_ground_m2"] == pytest.approx(2 * 30 * 4.0, abs=2.0)
+
+
+def test_a_building_the_evidence_would_put_on_stilts_is_refused_and_says_so():
+    """A portico is a band along a wall. Where the walls read open would take more than
+    half the ground plate, nothing in the evidence says the building stands on stilts, so
+    it is left closed and the reason is recorded -- the model is then wrong by a portico
+    it did not build, which is the safe way round."""
+    massing = box_massing(box(0, 0, 20, 7), 0.0, 12.0)      # 7 m deep: 4 m from n and s
+    info = generate_building(Scene(), "b", massing, Style(id="t", floors=3, bay_m=4.0),
+                             open_faces=["n", "s"], open_depth=4.0)
+    assert "open_ground_m2" not in info
+    assert "stilts" in info["open_ground_refused"]
+
+
+def test_the_opening_is_clipped_to_where_uh_surveyed_people_walking():
+    """Without a floor plan the band alone would open rooms too. UH's survey says which
+    part of it is walked on."""
+    from shapely.geometry import box as sbox
+
+    massing = box_massing(box(0, 0, 30, 20), 0.0, 12.0)
+    style = Style(id="t", floors=3, bay_m=4.0)
+    wide = generate_building(Scene(), "b", massing, style, open_faces=["s"], open_depth=4.0)
+    walked = generate_building(Scene(), "b", massing, style, open_faces=["s"],
+                               open_depth=4.0, open_region=sbox(0, 0, 10, 20))
+    assert wide["open_ground_m2"] == pytest.approx(30 * 4.0, abs=2.0)
+    assert walked["open_ground_m2"] == pytest.approx(10 * 4.0, abs=3.0)
+    none = generate_building(Scene(), "b", massing, style, open_faces=["s"], open_depth=4.0,
+                             open_region=sbox(100, 100, 110, 110))
+    assert "open_ground_m2" not in none
+    assert "surveyed walking surface" in none["open_ground_refused"]
+
+
+def test_a_single_storey_building_is_not_opened():
+    """There has to be a floor above to span the gap."""
+    low = box_massing(box(0, 0, 20, 10), 0.0, 3.0)
+    info = generate_building(Scene(), "b", low, Style(id="t", floors=1, walkway_under="open"),
+                             open_faces=["s"], open_depth=3.0)
+    assert info.get("open_ground_m2") == 0.0
 
 
 def test_doors_only_where_a_door_is_mapped():
@@ -302,6 +630,52 @@ def test_exports_keep_labels(demo_world, tmp_path):
     assert {"building", "window", "walkway", "grass", "tree"} <= labels
 
 
+def test_the_ground_s_shade_reaches_the_glb_and_nothing_else_does(tmp_path):
+    """glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
+    nothing else and the photographed albedo still says what colour the surface is. Only
+    the flat ground keeps its own vertices through the export; everything else is rebuilt
+    one vertex per face corner, where a shade written for the original vertices would land
+    on the wrong ones, so it is dropped rather than scrambled."""
+    import json
+    import struct
+
+    from campus_rover.ground import SHADE_SPREAD, drape, return_shade
+
+    scene = Scene(origin=(0.0, 0.0, 0.0))
+    lawn = box(2, 2, 38, 38)
+    rasters = _lawn_rasters()
+    shade = return_shade([(lawn, "grass", None)], rasters)("grass")
+    drape(scene.mesh("ground", "grass", scene.material("ground_grass", (0.4, 0.6, 0.2),
+                                                       texture="grass")),
+          lawn, rasters.ground_z, shade=shade)
+    scene.mesh("structures", "building", scene.color_material("wall", "#808080")).box(
+        (10, 10, 100), (2, 4, 10))
+    export_glb(scene, tmp_path / "t.glb")
+    with (tmp_path / "t.glb").open("rb") as f:
+        f.read(12)
+        ln, _ = struct.unpack("<II", f.read(8))
+        doc = json.loads(f.read(ln))
+        blen, _ = struct.unpack("<II", f.read(8))
+        blob = f.read(blen)
+    by_name = {m["name"]: m["primitives"][0]["attributes"] for m in doc["meshes"]}
+    ground = next(a for n, a in by_name.items() if n.startswith("ground|grass"))
+    wall = next(a for n, a in by_name.items() if "building" in n)
+    assert "COLOR_0" in ground and "COLOR_0" not in wall
+    acc = doc["accessors"][ground["COLOR_0"]]
+    view = doc["bufferViews"][acc["bufferView"]]
+    off = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
+    rgb = np.frombuffer(blob[off:off + acc["count"] * 12], dtype=np.float32).reshape(-1, 3)
+    assert acc["type"] == "VEC3" and acc["count"] == ground_vertex_count(scene)
+    assert (rgb[:, 0] == rgb[:, 1]).all() and (rgb[:, 1] == rgb[:, 2]).all()   # grey only
+    assert rgb.min() >= 1.0 - SHADE_SPREAD - 1e-6 and rgb.max() <= 1.0 + SHADE_SPREAD + 1e-6
+    assert rgb.min() < 0.95 < 1.05 < rgb.max(), "the dark half and the bright half both there"
+
+
+def ground_vertex_count(scene) -> int:
+    key = next(k for k in scene.parts if k[0] == "ground")
+    return len(scene.parts[key].arrays()[0])
+
+
 def test_glb_is_y_up_and_recentred(tmp_path):
     import trimesh
 
@@ -442,7 +816,8 @@ def test_wall_height_is_measured_or_left_flat():
                                    (box(0, 20, 5, 20.3), "curb", "red"),
                                    (box(0, 30, 5, 35), "not_a_class", None)],
                            rasters, rasters.bounds)
-    assert report["walls"] == {"measured": 1, "flat": 1}
+    assert report["walls"] == {"measured": 1, "assumed_curb_height": 1,
+                               "why_assumed": {"under something taller": 1}}
     assert report["polygons"] == {"wall": 2, "walkway": 1, "curb": 1}
     classes = {(cls, mat) for (_, cls, mat), m in scene.parts.items() if m.count}
     assert ("curb", "paint_red_concrete") in classes and ("walkway", "ground_walkway") in classes
@@ -1037,3 +1412,482 @@ def test_the_isaac_randomiser_agrees_with_the_exporter_about_the_sun():
                                        isaac.SITE_UTC_OFFSET)
         assert mine[0] == pytest.approx(theirs[0], abs=0.05), when
         assert mine[1] == pytest.approx(theirs[1], abs=0.05), when
+
+
+def test_a_prop_uh_maps_but_nothing_can_draw_is_counted_not_dropped():
+    """`add_prop` returns False for a class with no shape, which is the honest answer --
+    but the mapped point then vanished without trace. UH maps seven parking kiosks and
+    publishes no photograph of one, so the gap has to show up in the report."""
+    import pathlib
+
+    import campus_rover
+    src = (pathlib.Path(campus_rover.__file__).parent / "world.py").read_text()
+    assert "props_not_modelled" in src
+    assert 'no_model[prop.cls] = no_model.get(prop.cls, 0) + 1' in src
+
+
+def _paint_spans(widths):
+    """x-extent of the bars drawn either side of each crossing's centre line."""
+    from campus_rover.ground import add_crosswalk_paint
+    from campus_rover.meshkit import Scene
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    # Two crossings running north, 20 m apart; both 15 m long.
+    pair = [((10.0, 5.0), (10.0, 20.0)), ((30.0, 5.0), (30.0, 20.0))]
+    scene = Scene()
+    bars = add_crosswalk_paint(scene, pair, rasters, (0.0, 0.0, 40.0, 40.0),
+                               width=3.0, widths=widths)
+    verts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
+    out = []
+    for cx in (10.0, 30.0):
+        near = verts[np.abs(verts[:, 0] - cx) < 9.0]
+        out.append(round(float(near[:, 0].max() - near[:, 0].min()), 2))
+    return bars, out
+
+
+def test_crosswalk_paint_is_drawn_at_the_assumed_width_when_nothing_was_surveyed():
+    bars, spans = _paint_spans([])
+    assert bars > 0
+    assert spans == [3.0, 3.0], "both crossings get the assumed 3 m"
+
+
+def test_a_surveyed_crossing_is_painted_at_its_measured_width():
+    _, spans = _paint_spans([6.0, None])
+    assert spans[0] == 6.0, "the surveyed crossing uses the measured width"
+
+
+def test_a_measured_width_does_not_leak_onto_a_crossing_nobody_surveyed():
+    # The bug this guards: assigning to the `width` parameter inside the loop would
+    # carry the first crossing's measurement onto every later one.
+    _, spans = _paint_spans([6.0, None])
+    assert spans[1] == 3.0, "the unsurveyed crossing keeps the assumption"
+
+
+def test_a_blocked_route_says_why_and_where_not_only_that_it_is_blocked(demo_world, tmp_path):
+    """`passable: false` on its own is not an answer; the rule is to name the stretch.
+
+    The real campus hangs on this: Campus Center to the School of Architecture is
+    blocked only by one 9 m unverified crossing of Campus Rd, and the passable way
+    round is 1279 m instead of 198 m. A reader of `world.json` has to be able to see
+    which stretch to go and look at.
+    """
+    report = json.loads(write_world(demo_world, tmp_path)["world.json"].read_text())
+    route = report["route"]
+    assert isinstance(route["blocked"], list)
+    # the two must agree: a route is passable exactly when nothing blocks it
+    assert bool(route["blocked"]) == (not route["passable"])
+    for st in route["blocked"]:
+        assert len(st["leg"]) == 2                      # which waypoints it sits between
+        assert st["reason"]                             # why a rover cannot use it
+        if "from" in st:                                # a stretch, not a whole missing leg
+            assert len(st["from"]) == 2 and len(st["to"]) == 2      # where to go and look
+            assert st["length_m"] > 0
+
+    # demo_campus is passable, so the branch above only sees the empty case. The record
+    # is a spread of what `blockers` returns, so pin the fields it has to carry.
+    import networkx as nx
+
+    from campus_rover.crossings import Crossing
+    from campus_rover.graph import EDGE_DEFAULTS, CampusGraph
+    from campus_rover.planner import RoutePlanner
+    from campus_rover.site import PlannerParams
+
+    g = nx.Graph()
+    for n, x in {"a": 0, "b": 10, "c": 20}.items():
+        g.add_node(n, x=float(x), y=0.0, label=None)
+    g.add_edge("a", "b", **{**EDGE_DEFAULTS, "length": 10.0})
+    # an unverified crossing: exactly what blocks Campus Center from Architecture
+    g.add_edge("b", "c", **{**EDGE_DEFAULTS, "length": 9.0, "kind": "crosswalk",
+                            "tier": "candidate", "road": "Campus Rd"})
+    info = RoutePlanner(CampusGraph(g), None, PlannerParams()).blockers(["a"], ["c"])
+    assert len(info["stretches"]) == 1
+    st = {"leg": ["campus_center", "architecture"], **info["stretches"][0]}
+    assert st["reason"] == "unverified crossing" and st["kind"] == "crosswalk"
+    assert st["from"] == (10.0, 0.0) and st["to"] == (20.0, 0.0)
+    assert st["length_m"] == 9.0 and len(st["leg"]) == 2
+    assert Crossing((0, 0), (1, 0), 1.0, "candidate").tier == "candidate"
+
+
+def test_a_wall_under_a_tree_is_measured_at_its_own_top_not_the_canopy():
+    """A wall is a strip a cell or two wide, so its footprint collects whatever stands over
+    it. Letting the canopy outvote the wall read 307 of UH's 830 walls as taller than 3.5 m
+    and so as unmeasurable; only the returns that could be a wall top are counted."""
+    from campus_rover.ground import wall_reading
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    low = np.full(rasters.shape, np.nan)
+    r0, c0 = rasters.cell(10.0, 10.0)
+    r1, c1 = rasters.cell(14.0, 24.0)
+    low[r0:r1 + 1, c0:c1 + 1] = 112.0               # canopy over most of the footprint
+    low[r0 + 2:r0 + 6, c0:c1 + 1] = 101.2           # the wall itself, 1.2 m, in a few cells
+    rasters.dsm_low = low
+    h, why = wall_reading(box(10, 10, 14, 24), rasters)
+    assert why == "measured" and h == pytest.approx(1.2)
+
+
+def test_a_wall_the_lidar_cannot_measure_is_still_something_the_camera_can_see():
+    """Draped flat, a surveyed wall the planner blocks is invisible in the camera image, so
+    the label says impassable where the picture shows open pavement. It is drawn at the
+    assumed curb height instead, and counted with the reason."""
+    from campus_rover.ground import UNMEASURED_WALL_M, add_landcover, wall_reading
+    from campus_rover.meshkit import Scene
+
+    rasters = synthetic_rasters(lambda x, y: np.zeros_like(x))
+    rasters.dsm_low = np.full(rasters.shape, np.nan)
+    r0, c0 = rasters.cell(10.0, 10.0)
+    r1, c1 = rasters.cell(14.0, 24.0)
+    rasters.dsm_low[r0:r1 + 1, c0:c1 + 1] = 100.03      # a kerb-high edge, below the grid
+    low = box(10, 10, 14, 24)
+    assert wall_reading(low, rasters) == (None, "nothing standing")
+    scene = Scene()
+    report = add_landcover(scene, [(low, "wall", None)], rasters, rasters.bounds)
+    assert report["walls"]["assumed_curb_height"] == 1
+    assert report["walls"]["why_assumed"] == {"nothing standing": 1}
+    zs = np.concatenate([m.arrays()[0][:, 2] for (_, cls, _), m in scene.parts.items()
+                         if cls == "wall" and m.count])
+    top = float(rasters.ground_z(12.0, 17.0)) + UNMEASURED_WALL_M
+    assert zs.max() == pytest.approx(top, abs=1e-6)        # a step, not a painted strip
+    assert UNMEASURED_WALL_M > 0.1, "a 2 cm strip is not something a camera can see"
+
+
+def test_an_unnamed_footprint_is_checked_against_uhs_own_survey():
+    """UH surveys its own buildings' slabs in the land-cover layer. That is the only evidence
+    for whether a city or OSM footprint UH's map does not name is one of UH's buildings."""
+    from shapely.strtree import STRtree
+
+    from campus_rover.world import _slab_share
+
+    slabs = [box(10, 10, 30, 30), box(100, 100, 110, 110)]
+    tree = STRtree(slabs)
+    assert _slab_share((tree, slabs), box(12, 12, 28, 28)) == 1.0      # inside a UH slab
+    assert _slab_share((tree, slabs), box(10, 10, 30, 50)) == 0.5      # half on, half off
+    assert _slab_share((tree, slabs), box(50, 50, 70, 70)) == 0.0      # a neighbour's
+    # a clipped corner: 1 m2 of 400, well under the share the explorer asks about
+    assert _slab_share((tree, slabs), box(29, 29, 49, 49)) == pytest.approx(0.0025, abs=6e-4)
+
+
+def test_a_sheet_cannot_say_where_the_ground_is_open_without_saying_that_it_is():
+    """`open_ground_faces` bounds the opening, so it only means anything on a sheet whose
+    photograph already answered the ground. Eight bearings, no repeats, and a depth only
+    where there is a face to measure it from."""
+    from campus_rover.style import Style
+
+    ok = Style(id="x", walkway_under="open", open_ground_faces=["w", "sw"],
+               open_ground_depth_m=4.5)
+    ok.validate()
+    Style(id="x", walkway_under="open", open_ground_faces=["n"]).validate()
+    Style(id="x").validate()            # saying nothing is always allowed
+
+    for bad, why in (
+        (Style(id="x", open_ground_faces=["w"]), "no ground reading"),
+        (Style(id="x", walkway_under="blocked", open_ground_faces=["w"]), "walled in"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["up"]), "not a bearing"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["w", "w"]), "repeats"),
+        (Style(id="x", open_ground_depth_m=4.0), "a depth with no face"),
+        (Style(id="x", walkway_under="open", open_ground_faces=["w"],
+               open_ground_depth_m=40.0), "deeper than any portico"),
+    ):
+        with pytest.raises(ValueError):
+            bad.validate()
+        assert why
+
+
+def test_every_uh_sheet_that_says_where_the_ground_is_open_also_says_that_it_is():
+    """The real sheets, not a made-up one."""
+    from campus_rover.style import load_styles
+
+    for sid, style in load_styles(Path("sites/uh_manoa/buildings")).items():
+        if style.open_ground_faces:
+            assert style.walkway_under == "open", sid
+
+
+def test_the_ground_floor_and_the_corridors_above_are_two_different_questions():
+    """`corridors` says whether the circulation above is open to the air; `walkway_under`
+    says whether UH's surveyed walking surface inside the footprint runs under an open
+    ground level. Both can be true at once -- the Art Building has enclosed galleries over a
+    wing standing on piers -- so the ground has its own field, read from its own photograph,
+    and it wins where it has been read."""
+    import pytest
+
+    from campus_rover.style import Style
+
+    def passage(corridors, under):
+        s = Style(id="x", corridors=corridors, walkway_under=under)
+        s.validate()
+        return s.ground_passage()
+
+    # with no reading of its own, an open corridor still means an open ground floor
+    assert passage("open", None) == "open"
+    assert passage("enclosed", None) == "enclosed"
+    assert passage(None, None) is None                 # no evidence is not a no
+
+    # a photograph of the ground overrides the corridors above, either way
+    assert passage("enclosed", "open") == "open"
+    assert passage("open", "blocked") == "enclosed"
+    assert passage(None, "open") == "open"
+    assert passage(None, "blocked") == "enclosed"
+
+    with pytest.raises(ValueError, match="walkway_under"):
+        Style(id="x", walkway_under="maybe").validate()
+
+
+def test_every_uh_sheet_that_answers_the_ground_cites_a_photograph():
+    """`walkway_under` moves what the planner calls blocked, so it is not a field anyone
+    gets to set from a hunch: the sheet has to carry the photograph it was read off."""
+    from pathlib import Path
+
+    from campus_rover.style import load_styles
+
+    sheets = Path("sites/uh_manoa/buildings")
+    if not sheets.exists():                            # not shipped with the package
+        return
+    answered = {k: s for k, s in load_styles(sheets).items() if s.walkway_under}
+    assert answered, "the UH site records at least one reading"
+    for key, style in answered.items():
+        photos = [u for u in style.sources if "building_images" in str(u)]
+        assert photos, f"{key}: walkway_under with no photograph in sources"
+        assert "Walkway under:" in style.notes, f"{key}: no note saying what the photo shows"
+
+
+def test_the_report_carries_every_field_the_page_decides_the_ground_from():
+    """`mapped_facts` hands the style sheet on as a plain dict, and the explorer works out
+    from it whether a walkway runs under the building. A field left out of that dict does
+    not read as missing on the page -- it reads as the older answer, silently."""
+    from shapely.geometry import box as shapely_box
+
+    from campus_rover.explorer import _ground_passage
+    from campus_rover.style import Style
+    from campus_rover.world import mapped_facts
+
+    style = Style(id="x", name="X", corridors="enclosed", walkway_under="open")
+    style.validate()
+    row = mapped_facts("x", "X", "A", {}, shapely_box(0, 0, 10, 10), None, style)
+    assert row["style"]["walkway_under"] == "open"
+    assert _ground_passage(row) == style.ground_passage() == "open"
+
+
+# ---- wheels ------------------------------------------------------------------------
+
+
+def _scene_triangles(scene: Scene) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Every triangle in a scene, as three (n, 3) corner arrays."""
+    a, b, c = [], [], []
+    for mesh in scene.parts.values():
+        v, f = mesh.arrays()
+        a.append(v[f[:, 0]])
+        b.append(v[f[:, 1]])
+        c.append(v[f[:, 2]])
+    return np.vstack(a), np.vstack(b), np.vstack(c)
+
+
+def _ray_hits(tris, origin, direction) -> bool:
+    """Moller-Trumbore, vectorised over every triangle: does the ray hit anything?"""
+    a, b, c = tris
+    e1, e2 = b - a, c - a
+    d = np.asarray(direction, float)
+    h = np.cross(d, e2)
+    det = np.einsum("ij,ij->i", e1, h)
+    ok = np.abs(det) > 1e-12
+    inv = np.zeros_like(det)
+    inv[ok] = 1.0 / det[ok]
+    s = np.asarray(origin, float) - a
+    u = np.einsum("ij,ij->i", s, h) * inv
+    q = np.cross(s, e1)
+    v = (q @ d) * inv
+    t = np.einsum("ij,ij->i", e2, q) * inv
+    return bool((ok & (u >= 0) & (u <= 1) & (v >= 0) & (u + v <= 1) & (t > 1e-6)).any())
+
+
+def _open_share(scene: Scene, cx: float, cz: float, radius: float) -> float:
+    """What share of a wheel's disc a camera looking along the axle sees straight through."""
+    tris = _scene_triangles(scene)
+    through = 0
+    angles = np.linspace(0, 2 * math.pi, 97, endpoint=False)
+    rings = (0.35, 0.55, 0.75)
+    for a in angles:
+        for frac in rings:
+            px = cx + radius * frac * math.cos(a)
+            pz = cz + radius * frac * math.sin(a)
+            if not _ray_hits(tris, (px, -5.0, pz), (0.0, 1.0, 0.0)):
+                through += 1
+    return through / (len(angles) * len(rings))
+
+
+def test_a_bicycle_wheel_is_mostly_the_ground_seen_behind_it():
+    """A bicycle wheel is a thin ring on 2 mm spokes: three quarters of the disc is the
+    pavement behind it. Drawn as a solid disc -- which is how every wheel in the world
+    used to be drawn -- a parked bike hands the camera an opaque 0.68 m circle, puts the
+    wheel in the depth label where the ground is, and labels the pavement `bicycle`."""
+    from campus_rover.agents import add_bicycle
+
+    scene = Scene()
+    add_bicycle(scene, "g", 0.0, 0.0, 0.0, 0.0, np.random.default_rng(0), rider=False)
+    for hub_x in (0.52, -0.52):
+        share = _open_share(scene, hub_x, 0.34, 0.34)
+        assert share > 0.75, f"wheel at {hub_x:+.2f} m is only {share:.0%} open"
+
+
+def test_a_wheelchair_wheel_and_its_hand_rim_are_open_too():
+    """The 24 in rear wheel is 36 spokes and the hand rim outside it is a tube: a rover
+    coming up behind a wheelchair sees the pavement through both."""
+    from campus_rover.agents import add_wheelchair
+
+    scene = Scene()
+    add_wheelchair(scene, "g", 0.0, 0.0, 0.0, 0.0, np.random.default_rng(0))
+    assert _open_share(scene, -0.10, 0.30, 0.30) > 0.70
+
+
+def test_a_car_wheel_is_still_the_solid_disc_a_car_wheel_is():
+    """The ring is asked for, not assumed: a car wheel, a castor and a cart wheel really
+    are solid, and `band` left at None leaves them that way."""
+    from campus_rover.agents import wheel
+
+    scene = Scene()
+    mesh = scene.mesh("g", "car", scene.material("rubber", (0.06, 0.06, 0.06)))
+    wheel(mesh, 0.0, 0.0, 0.33, 0.0, 0.33, 0.22)
+    assert _open_share(scene, 0.0, 0.33, 0.33) == 0.0
+
+
+# ---- a measured colour and a stock photograph ---------------------------------------
+
+
+def _fake_pbr_set(root: Path, name: str, rgb, spread: float = 0.08) -> Path:
+    """A one-material asset cache on disk, the shape `fetch-pbr` leaves behind.
+
+    `spread` is how far the photograph varies either side of its own mean, as a fraction
+    of it in linear light -- which is what a tint map is made of. A wall photograph is
+    gentle: the poured-concrete set this project uses puts 1 % of its pixels past 1.2x
+    its mean. A floor photograph is not, which is the reason walls stopped wearing one."""
+    from PIL import Image
+
+    from campus_rover.pbr import _to_linear, _to_srgb
+
+    out = root / "pbr"
+    out.mkdir(parents=True, exist_ok=True)
+    lin = np.repeat(np.repeat(_to_linear(np.array(rgb, float))[None, None], 32, 0), 32, 1)
+    step = np.full((32, 32, 1), 1.0 - spread)
+    step[::2, ::2] = 1.0 + spread
+    img = np.round(_to_srgb(lin * step) * 255).astype(np.uint8)
+    Image.fromarray(img).save(out / f"{name}_albedo.jpg", "JPEG", quality=95)
+    (out / f"{name}.json").write_text(json.dumps(
+        {"name": name, "tile_m": 2.0, "maps": {"albedo": f"{name}_albedo.jpg"}}))
+    return root
+
+
+def _glb_materials(path: Path) -> dict:
+    """material name -> (base colour image name, base colour factor)."""
+    import struct
+
+    blob = path.read_bytes()
+    doc = json.loads(blob[20:20 + struct.unpack("<I", blob[12:16])[0]])
+    names = [i.get("name", "?") for i in doc.get("images", [])]
+    out = {}
+    for m in doc["materials"]:
+        slot = m["pbrMetallicRoughness"].get("baseColorTexture")
+        out[m["name"]] = (names[doc["textures"][slot["index"]]["source"]] if slot else None,
+                          m["pbrMetallicRoughness"].get("baseColorFactor"))
+    return out
+
+
+def _tint_mean(folder: Path, name: str) -> float:
+    from PIL import Image
+
+    from campus_rover.pbr import _to_linear
+
+    return float(_to_linear(np.asarray(
+        Image.open(folder / "pbr" / f"{name}_tint.jpg").convert("L"))).mean())
+
+
+def test_a_tint_map_is_the_photographs_variation_and_nothing_else(tmp_path):
+    """A tint map has to multiply to 1, or it darkens whatever colour it is laid over."""
+    from campus_rover.pbr import write_tint
+
+    _fake_pbr_set(tmp_path, "wall", (90, 86, 70))
+    rec = write_tint(tmp_path / "pbr", "wall", tmp_path / "pbr" / "wall_albedo.jpg")
+    assert rec["linear_mean"] < 0.2, "the stock photograph is a long way below white"
+    assert rec["clipped"] < 0.01, "a wall photograph barely reaches the headroom"
+    assert _tint_mean(tmp_path, "wall") * rec["headroom"] == pytest.approx(1.0, rel=0.02)
+
+
+def test_a_wall_colour_read_off_a_photograph_survives_the_stock_texture(tmp_path):
+    """The wall colour in a style sheet was measured off UH's own photograph of the
+    building. Multiplying it by the whole stock albedo -- which is what the facade used
+    to do -- renders the wall at a fifth of its brightness, in the stock photo's own
+    grey. The tint carries the variation; the colour stays the measurement."""
+    from campus_rover.pbr import load_pbr
+
+    _fake_pbr_set(tmp_path, "plaster", (90, 86, 70))
+    scene = Scene()
+    wall = scene.color_material("wall", "#B0ADA6", texture="plaster", tint=True)
+    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    out = tmp_path / "w.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[wall]
+    assert image == "plaster_tint", "a measured colour takes the tint, not the albedo"
+    measured = hex_to_rgb("#B0ADA6")
+    rec = load_pbr(tmp_path)["plaster"]["tint"]
+    assert factor[:3] == pytest.approx([c * rec["headroom"] for c in measured], rel=1e-3)
+    tint = _tint_mean(tmp_path, "plaster")
+    for got, want in zip(factor[:3], measured, strict=True):
+        assert got * tint == pytest.approx(want, rel=0.03), "it has to multiply back"
+
+
+def test_a_colour_too_light_to_take_the_headroom_is_held_at_white(tmp_path):
+    """glTF caps a base colour factor at 1, so a near-white wall cannot take the whole
+    headroom and comes out a little under its measurement rather than over. The cap is
+    what bounds the headroom: 1.2 leaves the brightest colour any sheet here measures,
+    #EBE7DC, about a tenth short, against the five-fold error it replaces."""
+    _fake_pbr_set(tmp_path, "plaster", (90, 86, 70))
+    scene = Scene()
+    wall = scene.color_material("wall", "#EBE7DC", texture="plaster", tint=True)
+    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    out = tmp_path / "w.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[wall]
+    assert image == "plaster_tint"
+    assert max(factor[:3]) == 1.0
+    rendered = [c * _tint_mean(tmp_path, "plaster") for c in factor[:3]]
+    for got, want in zip(rendered, hex_to_rgb("#EBE7DC"), strict=True):
+        assert 0.85 * want <= got <= want, f"{got} is not just under {want}"
+
+
+def test_the_ground_still_takes_its_colour_from_the_photograph(tmp_path):
+    """Only a measured colour is defended. A lawn's colour is the lawn photograph's, and
+    a material that does not ask for the tint keeps taking the albedo whole."""
+    _fake_pbr_set(tmp_path, "grass", (60, 90, 40))
+    scene = Scene()
+    lawn = scene.material("grass", (0.33, 0.47, 0.22), texture="grass")
+    scene.mesh("terrain", "grass", lawn).box((0, 0, 0), (4, 4, 0.1))
+    out = tmp_path / "g.glb"
+    export_glb(scene, out, assets=tmp_path)
+    image, factor = _glb_materials(out)[lawn]
+    assert image == "grass_albedo"
+    assert factor[:3] == [1.0, 1.0, 1.0]
+
+
+def test_someone_in_a_wheelchair_is_a_person_not_a_stand_in(tmp_path):
+    """Sitting in a chair is a pose the posed Rocketbox avatars have, and a bench already
+    uses it. A wheelchair was still drawing the procedural stand-in, so a crowd of real
+    people had a blocky figure in the one chair the rover most has to recognise. A cyclist
+    and a skateboarder stay procedural: nothing in Rocketbox's animations rides anything,
+    and a chair-sit on a bicycle would be a worse answer than an honest stand-in."""
+    from campus_rover.agents import add_wheelchair
+    from campus_rover.assets import Asset, Primitive
+
+    verts = np.array([[0, 0, 0], [0.4, 0, 0], [0.2, 0.3, 1.2]], float)
+    sitter = Asset("person_test_sit", "person",
+                   [Primitive(verts, np.array([[0, 1, 2]]), None, (0.5, 0.4, 0.4))],
+                   meta={"pose": "sit"})
+    rng = np.random.default_rng(0)
+
+    def drawn_in_place(scene):
+        return [key for key in scene.parts if key[1] == "person"]
+
+    plain = Scene()
+    add_wheelchair(plain, "g", 0, 0, 0, 0.0, rng)
+    assert not plain.instances and drawn_in_place(plain), "with no library, the stand-in"
+
+    posed = Scene()
+    add_wheelchair(posed, "g", 0, 0, 0, 0.0, rng, library={sitter.name: sitter})
+    assert len(posed.instances) == 1, "with one, the avatar is placed"
+    assert not drawn_in_place(posed), "and the stand-in is not drawn as well"

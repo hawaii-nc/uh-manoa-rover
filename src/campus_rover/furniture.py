@@ -114,3 +114,108 @@ def picnic_table() -> Asset:
     return Asset("picnic_table", "bench", [Primitive(v, f, None, (0.34, 0.22, 0.14))],
                  {"source": "drawn for this project", "licence": "own work",
                   "from": "UH photos 1016_01, 1163_02"})
+
+
+def _stone(center, size, seed: int):
+    """One rounded stone: a low-poly blob, so a stack of them reads as dry masonry."""
+    rng = np.random.default_rng(seed)
+    # An octahedron subdivided once, pushed out to a jittered radius: 24 faces a stone.
+    base = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
+                    dtype=float)
+    faces = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4),
+             (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
+    verts, out = list(base), []
+    mid: dict = {}
+    for a, b, c in faces:
+        ab, bc, ca = sorted((a, b)), sorted((b, c)), sorted((c, a))
+        ids = []
+        for pair in (ab, bc, ca):
+            key = tuple(pair)
+            if key not in mid:
+                m = (verts[key[0]] + verts[key[1]]) / 2
+                mid[key] = len(verts)
+                verts.append(m / max(float(np.linalg.norm(m)), 1e-9))
+            ids.append(mid[key])
+        ab_, bc_, ca_ = ids
+        out += [(a, ab_, ca_), (ab_, b, bc_), (ca_, bc_, c), (ab_, bc_, ca_)]
+    v = np.array(verts)
+    v = v / np.linalg.norm(v, axis=1, keepdims=True)
+    v *= rng.uniform(0.78, 1.0, (len(v), 1))                 # knock it off round
+    return v * (np.asarray(size) / 2) + np.asarray(center), np.array(out)
+
+
+def ahu(width: float = 2.6, depth: float = 2.0, height: float = 1.2) -> Asset:
+    """An ahu: a dry-stacked basalt platform, battered, with an upright stone on top.
+
+    UH maps three (layer 6001) and photographs each one (POI_052, POI_053, POI_054). All
+    three are the same construction -- rounded dark basalt laid up without mortar, sides
+    sloping in towards the top, roughly rectangular in plan -- so the shape here is read
+    off those photographs. The size is the default; a courtyard ahu is larger than the
+    one at Wise Field, and UH does not publish dimensions, so this is a likeness.
+    """
+    rng = np.random.default_rng(6001)
+    course_h = 0.21
+    courses = max(4, int(round(height / course_h)))
+    stones = []
+    for c in range(courses):
+        t = c / max(courses - 1, 1)
+        z = height * (c + 0.5) / courses
+        w, d = width * (1 - 0.22 * t), depth * (1 - 0.22 * t)          # battered sides
+        # Stones are laid shoulder to shoulder and overlap their neighbours, as a dry
+        # wall does; each course is offset so the joints do not line up.
+        step = 0.26
+        nx, ny = max(3, int(round(w / step))), max(3, int(round(d / step)))
+        ring = [(x, y) for x in np.linspace(-w / 2, w / 2, nx) for y in (-d / 2, d / 2)]
+        ring += [(x, y) for y in np.linspace(-d / 2, d / 2, ny)[1:-1] for x in (-w / 2, w / 2)]
+        jog = (step / 2) if c % 2 else 0.0
+        for k, (x, y) in enumerate(ring):
+            sz = rng.uniform(0.26, 0.40)
+            # Pull the stone in towards the core so it is bedded in the wall, not stuck on.
+            inset = 0.55
+            px = x * (1 - inset * 0.0) + (jog if abs(y) > abs(x) else 0.0)
+            py = y + (jog if abs(x) >= abs(y) else 0.0)
+            stones.append(_stone((px * 0.94, py * 0.94, z + rng.uniform(-0.03, 0.03)),
+                                 (sz, sz, sz * rng.uniform(0.62, 0.88)), seed=c * 97 + k))
+    # The core the facing stones are laid against: just inside them, so no gap shows but
+    # no flat slab reads through either.
+    stones.append(_box((0, 0, height * 0.5), (width * 0.80, depth * 0.78, height * 0.99)))
+    # The rubble apron at the foot, which both photographed ahu stand on.
+    for k in range(int(round((width + depth) * 2 / 0.3))):
+        a = 2 * math.pi * k / max(1, int(round((width + depth) * 2 / 0.3)))
+        r = 0.52 * math.hypot(width, depth) * rng.uniform(0.92, 1.04)
+        sz = rng.uniform(0.18, 0.28)
+        stones.append(_stone((math.cos(a) * r * 0.78, math.sin(a) * r * 0.62, 0.06),
+                             (sz, sz, sz * 0.6), seed=500 + k))
+    stones.append(_stone((0, 0, height + 0.22), (0.26, 0.22, 0.52), seed=7))  # upright stone
+    v, f = _join(stones)
+    return Asset("ahu_stone", "ahu", [Primitive(v, f, None, (0.21, 0.20, 0.19))],
+                 {"source": "drawn for this project", "licence": "own work",
+                  "from": "UH photos POI_052, POI_053, POI_054",
+                  "note": "shape from the photographs; UH publishes no dimensions"})
+
+
+def bike_repair_station() -> Asset:
+    """A bike repair stand: a dark green steel post with a tool head, and a pump beside it.
+
+    UH maps four (layer 9002) and photographs them (TPOI_050, TPOI_051, TPOI_362): a
+    1.3 m post on a round base plate, a wider head carrying tools on cables, two short
+    arms to hang a bike from, and a separate shorter pump post with a chrome shaft. The
+    green is the same as UH's bike racks in the same photographs.
+    """
+    green, chrome = (0.05, 0.33, 0.30), (0.72, 0.74, 0.76)
+    steel = [_tube(0.17, 0.17, 0.0, 0.03, 12),              # base plate
+             _tube(0.075, 0.075, 0.03, 1.15, 10),           # post
+             _box((0, 0, 1.28), (0.17, 0.13, 0.30))]        # tool head
+    for x in (-0.13, 0.13):                                 # the two short hanging arms
+        steel.append(_box((x, 0, 1.43), (0.13, 0.045, 0.045)))
+        steel.append((_tube(0.038, 0.038, 1.43, 1.49, 8)[0] + np.array([x * 1.35, 0.0, 0.0]),
+                      _tube(0.038, 0.038, 1.43, 1.49, 8)[1]))
+    pump = [_tube(0.13, 0.13, 0.0, 0.025, 12), _tube(0.055, 0.055, 0.025, 0.72, 10)]
+    pump = [(v + np.array([-0.34, 0.0, 0.0]), f) for v, f in pump]
+    shaft, sf = _tube(0.022, 0.022, 0.72, 0.98, 8)
+    sv, sfaces = _join([(shaft + np.array([-0.34, 0.0, 0.0]), sf)])
+    gv, gf = _join(steel + pump)
+    return Asset("bike_repair_station", "bike_repair", [
+        Primitive(gv, gf, None, green), Primitive(sv, sfaces, None, chrome)],
+        {"source": "drawn for this project", "licence": "own work",
+         "from": "UH photos TPOI_050, TPOI_051, TPOI_362"})

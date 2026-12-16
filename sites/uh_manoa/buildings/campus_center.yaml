@@ -13,7 +13,10 @@ shading: lanai
 ground_floor: arcade
 confidence: medium
 notes: '1973 student union: pale grey concrete frame with dark olive-green ribbed infill panels, open
-  colonnades, green-painted terrace steps; a newer glass wing with an orange canopy faces the courtyard.'
+  colonnades, green-painted terrace steps; a newer glass wing with an orange canopy faces the courtyard.
+  Corridors: open (photos 1055_01 and 1055_02 look straight through the west wing''s ground-floor colonnade
+  -- people walking under it, daylight out the far side -- and through the central breezeway under the
+  upper floors, where the mural wall and the green terrace steps stand in the open air).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1055_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
@@ -21,3 +24,4 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1055_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+corridors: open

@@ -12,8 +12,15 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: Dark-walled low building under a large light-grey ribbed roof. Floor plans show 2 floors.
+notes: 'Dark-walled low building under a large light-grey ribbed roof. Floor plans show 2 floors. Corridors:
+  open (photo 1046B_01 shows the John Young Museum of Art: a covered lanai runs the length of the front
+  under the deep shingled eave, open to the air, with the windows and doors set back behind it. UH''s
+  footprint follows the eave, so its walls stand back from the outline). Walls are olive-green boards,
+  the roof dark shingle.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1046B_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1046B.pdf
+- https://map.hawaii.edu/images/MA/building_images/1046B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046B_02.jpg
+corridors: open

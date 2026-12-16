@@ -24,13 +24,14 @@ from pathlib import Path
 import networkx as nx
 
 from .planner import NoRouteError, RoutePlanner, landmark_goals
-from .traversal import CODE, LEVELS
+from .traversal import CODE, LEVELS, slope_rule
 from .world import LITE_TEXTURED_WALLS, PLANAR_GROUPS, World, export_glb
 
 KINDS = ["walkway", "ramp", "stairs", "crosswalk"]
 FLAG_GAP, FLAG_CLOSED, FLAG_CUT_UNKNOWN, FLAG_CUT_YES, FLAG_CUT_NO = 1, 2, 4, 8, 16
 FLAG_TIER = {"candidate": 32, "supported": 64, "marked": 128, "confirmed": 256}
 FLAG_CURB_RAMP, FLAG_ACCESS_RAMP = 512, 1024
+FLAG_UNDER_SOLID = 2048     # runs under a building the model draws with no way through
 
 # Ground classes whose geometry stands up (curbs, steps, walls); they go in their own file.
 STRUCTURE_CLASSES = {"curb", "stairs", "wall", "planter"}
@@ -78,10 +79,67 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
     return out
 
 
+# A grade of 100 % is far past anything the rover can climb (the limits are 8.3 % and 15 %),
+# so one byte over 0..1 leaves 0.4 % steps where the thresholds need 0.1 %, which is finer
+# than the lidar resolves.
+GRADE_MAX = 1.0
+
+
+def bake_grade(world: World, out_path: Path, res: float = 0.5, grid: dict | None = None) -> dict:
+    """Write the planner's own grade field as an image the page can sample.
+
+    The label pass used to work grade out from the surface mesh's world normal, which
+    carries every bump of the triangle it came from and knows nothing of the 1.5 m of
+    unreliable lidar beside a building wall or the 1.0 m smoothing. The raster the planner
+    reads knows both. They disagreed on 6.2 % of the ground over a 1,081-frame set, almost
+    all of it walkway.
+
+    `grid` is the planner's saved raster (`traversal.load_grid`), and when its corner and
+    cell size line up with this world it is the one used: its `slope` plane *is* what the
+    planner read, so the page and the planner cannot differ at all. Without it the field is
+    worked out again from `traversal.ground_grade`, the same function, but not from the same
+    building outlines -- the planner masks every footprint the campus model holds and this
+    only knows the ones the world drew, which near a wall is a real difference: baking it
+    afresh left a mean grade error of 0.012 against the planner's own plane, 0.237 at the
+    99th percentile, concentrated along the walls. `from` in the header says which happened.
+
+    Returns the header the page needs to sample it: the south-west corner, the metres per
+    pixel, and the grade a full byte stands for. Row 0 of the image is the *north* edge,
+    the way an image is drawn, while row 0 of the raster is the south.
+    """
+    import numpy as np
+    from PIL import Image
+    from shapely.geometry import Polygon
+
+    from .traversal import ground_grade
+
+    bbox = world.report["bbox"]
+    grade, source = None, "rebuilt from the world's own outlines"
+    if grid is not None:
+        if abs(grid["x0"] - bbox[0]) < 1e-6 and abs(grid["y0"] - bbox[1]) < 1e-6:
+            # Its cell size is the planner's, whatever this was called with: the point is
+            # for the page to sample the same cells the planner read, not the same count.
+            res = float(grid["res"])
+            grade, source = np.asarray(grid["slope"], dtype=float), "the planner's own raster"
+        else:
+            source = ("rebuilt: the planner's raster covers "
+                      f"({grid['x0']:.1f}, {grid['y0']:.1f}), not "
+                      f"({bbox[0]:.1f}, {bbox[1]:.1f})")
+    if grade is None:
+        rings = [b["ring"] for b in world.report["buildings"] if b.get("ring")]
+        polys = [Polygon(r) for r in rings if len(r) >= 4]
+        grade = ground_grade(world.rasters, bbox, polys, res)
+    px = np.clip(grade / GRADE_MAX, 0.0, 1.0) * 255.0
+    Image.fromarray(np.flipud(px).round().astype(np.uint8), "L").save(out_path)
+    return {"file": out_path.name, "x0": round(bbox[0], 2), "y0": round(bbox[1], 2),
+            "res": res, "max": GRADE_MAX, "w": grade.shape[1], "h": grade.shape[0],
+            "from": source}
+
+
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_file_mb: float = 20, hosted: bool = False,
                    assets: Path | None = None, texture_px: int = 1024,
-                   wall_texture: bool = True) -> dict:
+                   wall_texture: bool = True, grade_grid: dict | None = None) -> dict:
     """Write the explorer bundle for a built (ideally `lite`) world. Returns the files.
     A file over `max_file_mb` (the page host's limit is 20 MiB) is an error. `hosted` stores
     the 3D files as base64 text chunks, for hosts that cannot serve binary files.
@@ -101,7 +159,7 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
         export_glb(world.scene, files[name], lite=True, only=keep,
                    instances=name == "world_objects.glb",
                    assets=assets, max_texture_px=texture_px,
-                   lite_textured=LITE_TEXTURED_WALLS if wall_texture else ("tree",))
+                   lite_textured=LITE_TEXTURED_WALLS if wall_texture else ("tree", "canopy"))
     sizes = {n: p.stat().st_size for n, p in files.items()}
     over = {n: s for n, s in sizes.items() if s > max_file_mb * 2**20}
     if over:
@@ -114,8 +172,13 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_texture_px=texture_px)
         files[agents_file] = out_dir / agents_file
 
+    files["grade.png"] = out_dir / "grade.png"
+    grade = bake_grade(world, files["grade.png"], grid=grade_grid)
+    progress(f"grade for the label pass: {grade['from']}")
+
     progress("collecting the network, routes and checks")
     data = collect(site, world)
+    data["grade"] = grade
     data["files"] = {"ground": "world_ground.glb", "structures": "world_structures.glb",
                      "objects": "world_objects.glb", "agents": agents_file}
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
@@ -125,6 +188,12 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                 parts = pack_text(files.pop(name))
                 data["files"][key] = [p.name for p in parts]
                 files.update({p.name: p for p in parts})
+        # The grade image is the one standalone binary in the bundle, and a host that cannot
+        # serve the GLBs cannot serve it either. It is small enough to carry inline.
+        import base64
+        data["grade"]["file"] = ("data:image/png;base64,"
+                                 + base64.b64encode(files.pop("grade.png").read_bytes())
+                                 .decode())
     files["data.json"] = out_dir / "data.json"
     files["data.json"].write_text(json.dumps(data, separators=(",", ":")))
 
@@ -152,6 +221,10 @@ def collect(site, world: World) -> dict:
     piece_of = {n: i for i, comp in enumerate(pieces) for n in comp}
     why: list[str] = []
     edges = []
+    # Who answers "does this run under a building": the network, if it recorded an answer
+    # (`build-walknet`), otherwise the footprints and the lidar here. See `_runs_under_solid`.
+    solid = (None if any(d.get("passage") for _, _, d in g.edges(data=True))
+             else _solid_footprints(report["buildings"]))
     for u, v, d in g.edges(data=True):
         a, b = planner.graph.xy(u), planner.graph.xy(v)
         flags = (FLAG_GAP if d.get("gap") else 0) | (FLAG_CLOSED if d["closed"] else 0)
@@ -166,6 +239,8 @@ def collect(site, world: World) -> dict:
             reason = reason.split(" (")[0]          # "too steep"; the grade is its own column
             if reason not in why:
                 why.append(reason)
+        if _runs_under_solid(d, solid, world.rasters, a, b):
+            flags |= FLAG_UNDER_SOLID
         lift = 0.25
         edges.append([*frame.at(*a, lift=lift), *frame.at(*b, lift=lift),
                       KINDS.index(d["kind"]), piece_of[u], round(d.get("width") or 0, 1),
@@ -203,7 +278,7 @@ def collect(site, world: World) -> dict:
     checks.extend(_network_checks(planner, frame, piece_of))
     route_pts = [(p[0] - 0, p[2]) for r in routes.values() for leg in r["legs"] for p in leg["pts"]]
     checks.extend(_ramp_checks(site, world, frame, route_pts))
-    buildings, building_checks = _buildings(report, frame)
+    buildings, building_checks = _buildings(report, frame, planner, world.rasters)
     checks.extend(building_checks)
     for c in checks:
         # Stable ids (a place, or a building), so your marks survive a rebuild of the data.
@@ -220,7 +295,7 @@ def collect(site, world: World) -> dict:
         "kinds": KINDS, "why": why, "edges": edges,
         "pieces": [{"n": len(c), "edges": g.subgraph(c).number_of_edges()} for c in pieces[:60]],
         "landmarks": landmarks, "routes": routes, "buildings": buildings, "checks": checks,
-        "levels": {"levels": LEVELS, "codes": CODE},
+        "levels": {"levels": LEVELS, "codes": CODE, "slope": slope_rule()},
         "sources": report.get("sources", {}), "report_checks": report.get("checks", {}),
         "trees": report.get("trees"), "props": report.get("props"),
         "surface_share": report.get("surface_share"),
@@ -395,17 +470,45 @@ def _network_checks(planner, frame, piece_of) -> list:
     for u, v, d in g.edges(data=True):
         a, b = frame.at(*planner.graph.xy(u), lift=0.3), frame.at(*planner.graph.xy(v), lift=0.3)
         if d.get("gap"):
-            out.append({"cat": "gap", "sev": 1, "pos": _mid(a, b), "marks": [a, b],
-                        "title": f"Gap link, {d['length']:.1f} m",
-                        "why": "Two surveyed walkway pieces are joined here by a link over "
-                               "ground that is not mapped as walkway. Is there really a "
-                               "connection (a worn path, a gap in a wall)?"})
+            # What is behind the link decides how hard it is worth looking. A 2 m break
+            # between two pieces of the same path is a seam in the survey; a 9 m line over a
+            # lawn is a claim about a route, and the planner uses both the same way.
+            ev = d.get("gap_evidence") or "none"
+            if ev == "on_surface":
+                # Nothing crosses unmapped ground here: the link runs over UH's own surveyed
+                # walkable surface from end to end and repairs a break in the skeleton, not
+                # in the survey. Asking someone to go and look at it wastes the walk. On UH
+                # that is 22 of the 28, which is why this check reads six and not twenty-eight.
+                continue
+            says = {"footway": ("OpenStreetMap / Overture draws a pedestrian way along this "
+                                "line, so something is here. Is it passable on wheels?"),
+                    "seam": ("The break is under 3 m and crosses nothing the survey maps, so "
+                             "this is taken to be a seam between two pieces of the same path "
+                             "-- an assumption. Is it one path, or two with something between "
+                             "them?"),
+                    "over_grass": ("Most of this line crosses mapped lawn, gravel or stepping "
+                                   "stones. Is there a worn path here, and can a rover take "
+                                   "it?"),
+                    "none": ("Nothing is mapped along this line: no surveyed surface, no "
+                             "pedestrian way. The only thing behind it is that the two ends "
+                             "line up under 12 m apart with nothing blocked between them. Is "
+                             "there really a connection (a worn path, a gap in a wall)?")}
+            out.append({"cat": "gap", "sev": 1 if ev in ("footway", "seam") else 2,
+                        "pos": _mid(a, b), "marks": [a, b],
+                        "title": f"Gap link, {d['length']:.1f} m ({ev.replace('_', ' ')})",
+                        "why": says[ev]})
         elif d["kind"] == "crosswalk" and d.get("tier") in ("marked", "supported", "confirmed"):
             cut = d.get("curb_cut")
             tier = d["tier"]
             how = {"marked": "OpenStreetMap draws a crosswalk here",
                    "supported": "UH maps a ramp or a gap in the curb at both ends",
                    "confirmed": "you confirmed it"}[tier]
+            # A surveyed crossing is also `marked`, but on much stronger evidence: the
+            # state DOT measured the paint itself. Say so instead of crediting OSM.
+            if d.get("surveyed"):
+                how = ("the state DOT surveyed the painted crossing here"
+                       + (f", {d['paint_width_m']:.1f} m wide"
+                          if d.get("paint_width_m") else ""))
             out.append({"cat": "crosswalk", "sev": 2, "pos": _mid(a, b), "marks": [a, b],
                         "title": f"{tier.capitalize()} crossing of {d.get('road') or 'a road'}, "
                                  f"{d['length']:.0f} m (curb cut "
@@ -436,8 +539,131 @@ def _network_checks(planner, frame, piece_of) -> list:
     return out
 
 
-def _buildings(report: dict, frame: _Frame):
+WALK_IN_FOOTPRINT_M = 8.0   # worth asking about; shorter than this is a clipped corner
+# How much of a footprint UH's own survey has to cover with a building slab before an unnamed
+# footprint is treated as one of UH's buildings rather than a neighbour's. Measured over the
+# 59 unnamed footprints in the UH corridor: the 7 that are UH's cover 53-100 %, and the 52
+# that are not cover 0 %, with the nearest surveyed building 3.7 m away or more.
+UH_SLAB_SHARE = 0.3
+
+
+def _walk_index(planner):
+    """Every passable edge of the surveyed network, indexed for footprint lookups."""
+    from shapely.geometry import LineString
+    from shapely.strtree import STRtree
+
+    lines = [LineString([planner.graph.xy(u), planner.graph.xy(v)])
+             for u, v, d in planner.graph.g.edges(data=True) if planner.passable(d)]
+    return (STRtree(lines), lines) if lines else None
+
+
+def _walk_inside(index, ring, rasters=None) -> tuple[float, float, float]:
+    """Surveyed walkway inside a footprint: (metres under the building, metres with nothing
+    standing over them, the median roof height over the first).
+
+    A footprint with walkway through it is a building with a way under or through it: an open
+    ground floor, a breezeway, a porte-cochere. Drawing it solid walls off a path UH's own
+    survey says is walkable, and the dataset's depth and traversability labels then agree
+    with the wall. Measured on the real campus: 5,754 m of passable network runs through 63
+    of the 153 footprints. The lidar splits that into 5,182 m with a building standing over
+    it -- a real passage under the building, roofs 7 to 27 m up -- and 572 m with nothing
+    standing, where the outline is simply wider than the building. How much of that a
+    photograph explains is what `build-walknet` prints and what moves as readings are taken:
+    4,831 m of edge runs under a footprint, and of it 3,373 m is under a ground floor a
+    photograph calls open, 755 m under one it calls walled in, and 703 m under a building
+    nobody has photographed. Read the build for today's split. The check used to run only on
+    buildings with no style sheet, so it asked about 4 of those 63."""
+    import numpy as np
+    from shapely.geometry import Polygon
+
+    if index is None:
+        return 0.0, 0.0, 0.0
+    poly = Polygon(ring)
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    if poly.is_empty:
+        return 0.0, 0.0, 0.0
+    tree, lines = index
+    segs = [seg for i in tree.query(poly)
+            if not (seg := lines[i].intersection(poly)).is_empty and seg.length > 0]
+    total = float(sum(seg.length for seg in segs))
+    if not segs or rasters is None or getattr(rasters, "dsm_bldg", None) is None:
+        return total, 0.0, 0.0
+    from .massing import MIN_BUILDING_HEIGHT
+
+    over = rasters.dsm_bldg - rasters.dtm
+    rows, cols = over.shape
+    under, tops = 0.0, []
+    for seg in segs:
+        pts = np.array([seg.interpolate(t, normalized=True).coords[0]
+                        for t in np.linspace(0, 1, max(2, int(seg.length / 0.25) + 1))])
+        c = np.clip(((pts[:, 0] - rasters.x0) / rasters.res).astype(int), 0, cols - 1)
+        r = np.clip(((pts[:, 1] - rasters.y0) / rasters.res).astype(int), 0, rows - 1)
+        v = over[r, c]
+        roofed = np.isfinite(v) & (v >= MIN_BUILDING_HEIGHT)
+        under += seg.length * float(roofed.mean())
+        tops.extend(v[roofed].tolist())
+    return under, total - under, float(np.median(tops)) if tops else 0.0
+
+
+def _solid_footprints(buildings: list):
+    """Footprints of buildings the model draws with no way through them, indexed.
+
+    A photograph saying `corridors: open` is the one thing that puts a walkway under a
+    building, so those are left out: the camera standing in a breezeway is a real picture of a
+    real place. Everything else is drawn solid, and a camera standing inside it is not. The
+    index itself and the lidar test over it are `walknet`'s, so the network's own `passage`
+    fact, these flags and the dataset's camera poses cannot drift apart."""
+    from .walknet import passage_index
+
+    return passage_index([(b["ring"], _ground_passage(b), b.get("name")) for b in buildings
+                          if _ground_passage(b) != "open"
+                          and b.get("ring") and len(b["ring"]) >= 4])
+
+
+def _ground_passage(b: dict) -> str | None:
+    """What a photograph says about walking under this building: open, enclosed or nothing.
+
+    `walkway_under` is the sheet's answer to that question on its own; `corridors` answers
+    about the circulation above and stands in where the ground was never read separately.
+    `Style.ground_passage` is the same rule, and the report hands the style sheet on as a
+    plain dict, so the two are kept in step by the test that compares them.
+    """
+    style = b.get("style") or {}
+    under = style.get("walkway_under")
+    if under == "open":
+        return "open"
+    if under == "blocked":
+        return "enclosed"
+    return style.get("corridors")
+
+
+def _under_solid(index, rasters, a, b, step: float = 0.5) -> bool:
+    """Does most of this edge run under a building that is drawn solid?"""
+    from .walknet import passage_under
+
+    return passage_under(index, rasters, a, b, step)[0] is not None
+
+
+def _runs_under_solid(d: dict, solid, rasters, a, b) -> bool:
+    """Does this stretch run under a building the model draws with no way through?
+
+    `build-walknet` already asked, and wrote the answer onto the edge, so read that: the
+    network and this map draw their footprints from different places, and a map that
+    disagrees with the planner about which stretch goes through a building is worse than no
+    map. `solid` is `None` when the network answered; an older network carries no such field,
+    and then the question is put to the footprints and the lidar here instead. Either way
+    `open` -- a photograph of a breezeway -- is not "solid": the camera standing in it is a
+    real picture of a real place, which is why `_solid_footprints` leaves those buildings out.
+    """
+    if solid is None:
+        return d.get("passage") in ("enclosed", "unknown")
+    return _under_solid(solid, rasters, a, b)
+
+
+def _buildings(report: dict, frame: _Frame, planner=None, rasters=None):
     buildings, checks = [], []
+    walk_idx = _walk_index(planner) if planner is not None else None
     for b in report["buildings"]:
         cx, cy = b["centroid"]
         height = b["height_m"]
@@ -448,21 +674,84 @@ def _buildings(report: dict, frame: _Frame):
             "floors", "floors_source", "floor_height", "windows", "doors", "blocks", "pitched",
             "columns", "room_walls", "slab_edges", "plan_layout", "fit_iou", "qa",
             "triangles") if b.get(k) is not None}
+        under_m, clear_m, roof_m = _walk_inside(walk_idx, b["ring"], rasters)
+        walk_m = under_m + clear_m
+        corridors = _ground_passage(b)
         buildings.append({
             "id": b["id"], "name": b["name"], "abbrev": b.get("abbrev"),
             "number": b.get("number"), "tier": b["tier"], "how": b["style_source"],
             "campus": b["campus"], "year": b.get("year"),
             "height_m": height, "footprint_m2": b["footprint_m2"], "sqft": b.get("sqft"),
             "route_m": b.get("route_distance_m"), "pos": pos, "ring": ring,
-            "style": b.get("style"), "facts": facts})
+            "style": b.get("style"), "facts": facts,
+            "walk_inside_m": round(walk_m, 1) if walk_m else None,
+            "walk_under_m": round(under_m, 1) if under_m else None,
+            "walk_roof_m": round(roof_m, 1) if under_m else None})
         title = f"{b['name'].title()} ({b.get('abbrev') or b['id']})"
-        if b["style_source"] == "unverified" and b["tier"] != "C":
-            checks.append({
-                "cat": "unverified", "sev": 2, "pos": pos, "building": b["id"],
-                "title": f"{title}: plain grey, not researched",
-                "why": "No photo-backed style sheet exists, so it is grey massing without "
-                       "windows or doors (by the project rule). Roughly what is this "
-                       "building, and what does its ground floor look like?"})
+        # How much of UH's own walkway network runs through this footprint, and whether a
+        # photograph explains it. `open` is the explanation and needs nothing further; the
+        # other two are questions, and they are asked of every building, not only the ones
+        # with no style sheet at all.
+        if walk_m >= WALK_IN_FOOTPRINT_M and corridors != "open":
+            # The lidar says which of the two it is: a roof over the path means a real
+            # passage under the building; nothing standing means the outline is wider than
+            # the building and the walls are drawn in the wrong place.
+            where = (f"{under_m:.0f} m of it runs under a roof the lidar measures "
+                     f"{roof_m:.1f} m up" if under_m >= WALK_IN_FOOTPRINT_M else
+                     f"the lidar finds nothing standing over {clear_m:.0f} m of it, so the "
+                     f"outline is wider than the building")
+            if corridors == "enclosed":
+                checks.append({
+                    "cat": "corridor-conflict", "sev": 2, "pos": pos, "building": b["id"],
+                    "title": f"{title}: {walk_m:.0f} m of surveyed walkway runs through a "
+                             f"footprint photographed as enclosed ({where})",
+                    "why": f"Two pieces of evidence disagree, and {where}. "
+                           "UH's own land-cover survey "
+                           "draws walkway through this footprint, which means there is a "
+                           "way under or through the building; the photograph this "
+                           "building's style sheet cites says the ground is walled in. "
+                           "Usually one of three things: the footprint is drawn around a "
+                           "covered lanai or arcade that is outside the walls, the ground "
+                           "floor has a through-passage the upper floors do not, or the "
+                           "reading was taken from an upper-floor photo. The model follows "
+                           "the photograph and walls it in, so the training labels call "
+                           "that path blocked. Which is it?"})
+            else:
+                checks.append({
+                    "cat": "walled-walkway", "sev": 3, "pos": pos, "building": b["id"],
+                    "title": f"{title}: {walk_m:.0f} m of surveyed walkway runs through it, "
+                             f"and it is drawn solid ({where})",
+                    "why": f"{where.capitalize()}. "
+                           "UH's own walkway survey puts a path through this footprint, so "
+                           "there is a way under or through the building -- an open ground "
+                           "floor, a breezeway, an arcade. Nothing says so, so the model "
+                           "walls it in, and the training labels call that path blocked. "
+                           "Is the ground floor open here? One photograph settles it."})
+        if (b["style_source"] == "unverified" and b["tier"] != "C"
+                and walk_m < WALK_IN_FOOTPRINT_M):
+            if not b["campus"] and (b.get("uh_slab_share") or 0) < UH_SLAB_SHARE:
+                # UH's own survey has no building here, so this is a neighbour's and there is
+                # nothing to research. Say so rather than asking an unanswerable question.
+                checks.append({
+                    "cat": "off-campus", "sev": 1, "pos": pos, "building": b["id"],
+                    "title": f"{title}: not a building UH surveys, drawn as grey massing",
+                    "why": "A city or OSM footprint that UH's map does not name and that "
+                           "UH's own land-cover survey puts no building slab under: a "
+                           "neighbour's building just off campus. It is drawn as plain "
+                           "measured massing on purpose, and needs no photograph. Only "
+                           "worth a look if the shape is wrong where the route passes it."})
+            else:
+                checks.append({
+                    "cat": "unverified", "sev": 2, "pos": pos, "building": b["id"],
+                    "title": f"{title}: plain grey, not researched",
+                    "why": ("UH's own land-cover survey puts a building slab under "
+                            f"{b['uh_slab_share']:.0%} of this footprint, so it is one of "
+                            "UH's buildings -- but its map does not name it, so "
+                            if b.get("uh_slab_share") else
+                            "UH's map names this building but ")
+                           + "there is no photo and no style sheet, and it is grey massing "
+                             "without windows or doors (by the project rule). What is this "
+                             "building, and what does its ground floor look like?"})
         elif b["style_source"] == "twin":
             checks.append({
                 "cat": "twin", "sev": 1 if b.get("qa") == "PASS" else 2, "pos": pos,

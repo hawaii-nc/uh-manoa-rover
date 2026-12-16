@@ -213,3 +213,77 @@ def test_a_scanned_model_is_used_for_the_kinds_that_have_an_honest_stand_in():
     arch = place_tree(palm, {}, 0, 0, 0, 12.0, 2.0, 0.3, "Coconut palm", "Arecaceae", "palm",
                       seed=1, lod=0, library=library)
     assert arch == "coconut" and palm.parts                 # drawn, not swapped for a fern
+
+
+# The widest crown UH's arboretum layer records for each archetype `archetype_for` picks,
+# from `CANOPY_DIAMETER_M` halved over the 3412 trees that carry a reading.
+UH_WIDEST_CROWN_M = {"umbrella": 16.9, "dome": 21.0, "spreading": 13.4, "plumeria": 7.2,
+                     "narrow": 11.2, "screwpine": 5.2,
+                     "coconut": 7.7, "feather_palm": 7.4, "fan_palm": 4.0}
+
+
+def test_no_tree_uh_measured_is_too_big_for_its_crown_prototype():
+    """A crown wider than its prototype can stretch to is drawn at the clamp instead.
+
+    That is what the old tables did: a dome stopped at 8.5 m and a narrow tree at 2.6 m,
+    so UH's 21.0 m monkeypods and 11.2 m paperbarks all came out the same size. The
+    prototype list has to reach far enough that the measurement still fits inside the
+    stretch `place_tree` allows.
+    """
+    from campus_rover.vegetation import CROWN_CLASSES, FROND_LENGTH
+
+    for arch, widest in UH_WIDEST_CROWN_M.items():
+        if arch in FROND_LENGTH:                      # a palm scales off its frond length
+            assert widest / FROND_LENGTH[arch] <= 2.6, f"{arch} palm is clamped at {widest} m"
+        else:
+            top = max(CROWN_CLASSES[arch])
+            assert widest / top <= 1.5, (
+                f"{arch} measures up to {widest} m but its widest prototype is {top} m, "
+                f"which `place_tree` can only stretch to {top * 1.5:.1f} m")
+
+
+def test_a_palm_crown_is_as_wide_as_the_survey_says():
+    """The scale divides by the prototype's own frond length, so a measured crown radius
+    comes out at that radius. The old divisor of 3.0 was no palm's frond length."""
+    from campus_rover.vegetation import FROND_LENGTH
+
+    scene = Scene(origin=(0, 0, 0))
+    cache: dict = {}
+    place_tree(scene, cache, 0.0, 0.0, 0.0, height=16.0, radius=1.9, trunk_d=0.3,
+               species="Coconut Palm", family="Arecaceae", habit="Tree", seed=1, lod=0)
+    scale = scene.instances[0].scale
+    s = scale if isinstance(scale, float) else scale[0]
+    assert FROND_LENGTH["coconut"] * s == pytest.approx(1.9, abs=0.05)
+
+
+@pytest.mark.parametrize(("name", "habit", "kind"), [
+    ("Lāʻī, Kī, Ti", "Other", "ti"),                 # 235 of the 416 UH marks "Other"
+    ("Palapalai", "Fern", "fern"),                   # not ti: "palapalai" ends in "lai"
+    ("Kupukupu, Sword Fern", "Fern", "fern"),
+    ("Mock Orange, Privit", "Shrub", "bush"),
+    ("Mondo Grass, Lily Turf", "GroundCover", "grass"),
+    ("Oleander", "Shrub", "bush"),
+    (None, "GroundCover", "grass"),                  # no name: the habit still decides
+])
+def test_a_surveyed_plant_takes_the_shape_its_species_or_habit_says(name, habit, kind):
+    from campus_rover.vegetation import plant_kind
+
+    assert plant_kind(name, "", habit) == kind
+
+
+def test_a_surveyed_plant_is_as_wide_as_uh_measured_it():
+    """UH gives a canopy diameter for 948 of its 1005 non-tree plants. Used, the plant is
+    that wide; absent, the old random jitter stands in and the build says which it did."""
+    scene = Scene(origin=(0, 0, 0))
+    cache: dict = {}
+    how = place_ground_cover(scene, cache, "bush", 0.0, 0.0, 0.0, seed=3, lod=0, radius=1.1)
+    asset = scene.assets[scene.instances[0].asset]
+    own = max(float(asset.size[0]), float(asset.size[1])) / 2.0
+    s = scene.instances[0].scale[0]
+    assert how == "measured" and own * s == pytest.approx(1.1, abs=0.05)
+
+    # A hedge row entered as one point: stretched to the band, and said to be clamped.
+    assert place_ground_cover(scene, cache, "bush", 5.0, 0.0, 0.0, seed=4, lod=0,
+                              radius=10.7) == "clamped"
+    # No reading at all: the random size, as before.
+    assert place_ground_cover(scene, cache, "bush", 9.0, 0.0, 0.0, seed=5, lod=0) == "jittered"

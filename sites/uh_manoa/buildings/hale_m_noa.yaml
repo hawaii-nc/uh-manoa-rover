@@ -12,7 +12,13 @@ window_ratio: 0.7
 shading: eyebrows
 ground_floor: arcade
 confidence: medium
-notes: '1962 East-West Center dormitory by I. M. Pei: 13 floors, concrete grid with recessed windows.'
+notes: '1962 East-West Center dormitory by I. M. Pei: 13 floors, concrete grid with recessed windows.
+  Corridors: open (photo 1182_02 is taken at the ground floor looking into a through-passage: the upper
+  floors overhead on the deep concrete frame, daylight, trees and a parked car visible straight through
+  to the far side, and a person walking through it; the glazed wall of the enclosed part sits back behind
+  the columns, with steps and handrails up into the passage.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1182_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1182_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+corridors: open

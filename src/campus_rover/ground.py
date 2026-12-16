@@ -8,7 +8,8 @@ terrain and raises the ones that stand up:
 - curbs stand one standard curb height above it
 - stair treads are flat, each at the ground height measured under it, so a
   flight of stairs comes out as real steps
-- walls rise to the height the lidar measured, or stay flat when it measured none
+- walls rise to the height the lidar measured, or to the assumed curb height when it
+  could not measure one (counted, with the reason, in `world.json`)
 
 Lines painted on the ground (parking stalls, sports fields) become thin strips.
 """
@@ -24,6 +25,13 @@ from .meshkit import Scene, triangulate_polygon
 CURB_HEIGHT_M = 0.15     # standard 6-inch curb; the lidar grid is too coarse to measure it
 STAIR_SKIRT_M = 0.7      # how far each tread's sides reach down, to close the risers
 WALL_RANGE_M = (0.2, 3.5)   # measured wall heights outside this are not trusted
+# A wall UH surveyed but the lidar could not measure is drawn this high rather than draped
+# flat. UH files these polygons in its Curbs layer (ESRI_TYPE "Curbs", SURFACE_TYPE "Wall"),
+# and a footprint whose lidar cells read below WALL_RANGE_M[0] holds nothing taller than the
+# grid can resolve, so a curb is the honest floor. It is an assumption, the same one
+# CURB_HEIGHT_M is, and `world.json` counts every wall that carries it: draped flat instead,
+# a surveyed obstacle the planner blocks would be invisible to the camera that has to see it.
+UNMEASURED_WALL_M = CURB_HEIGHT_M
 GRID_M = 3.0             # large polygons are cut into pieces this size to follow slopes
 
 # semantic class -> (texture, tint, how it is built)
@@ -85,13 +93,18 @@ def split_by_grid(poly, cell: float = GRID_M) -> list:
     return out
 
 
-def drape(mesh, poly, ground_z, lift: float = 0.0, cell: float = GRID_M) -> None:
-    """Fill `poly` with triangles that follow the ground, `lift` meters above it."""
+def drape(mesh, poly, ground_z, lift: float = 0.0, cell: float = GRID_M, shade=None) -> None:
+    """Fill `poly` with triangles that follow the ground, `lift` meters above it.
+
+    `shade(x, y)` is an optional per-vertex brightness; the pieces are `cell` across, so it
+    is carried at that spacing and interpolated between, which is the scale the lidar's
+    return strength actually varies at."""
     for piece in split_by_grid(poly, cell):
         verts, tris = triangulate_polygon(piece)
         if len(tris):
             z = np.asarray(ground_z(verts[:, 0], verts[:, 1])) + lift
-            mesh.add(np.c_[verts, z], tris)
+            mesh.add(np.c_[verts, z], tris,
+                     shade=None if shade is None else shade(verts[:, 0], verts[:, 1]))
 
 
 def raise_polygon(mesh, poly, ground_z, height: float, skirt: float = 0.1,
@@ -127,12 +140,21 @@ def add_stair_tread(mesh, poly, ground_z) -> float:
     return z
 
 
-def measured_height(poly, rasters) -> float | None:
-    """Height of a low wall: the lowest solid lidar returns inside it, above the ground."""
+def wall_reading(poly, rasters) -> tuple[float | None, str]:
+    """Height of a low wall, and what the lidar had to say if it could not be measured.
+
+    A wall is a strip a cell or two wide, so its footprint also collects whatever stands
+    over it -- an eave, a tree, the building it runs along. Taking the median of every solid
+    return inside it lets the canopy outvote the wall: of UH's 830 wall polygons the plain
+    median read above 3.5 m on 307. Only the returns that could be a wall top are counted,
+    which is the lowest solid surface standing in the footprint and what this was always
+    meant to measure. It takes UH from 157 measured walls to 249, and where both readings
+    exist they agree to a median 0.07 m.
+    """
     import shapely
 
     if getattr(rasters, "dsm_low", None) is None:
-        return None
+        return None, "no low-return raster"
     x0, y0, x1, y1 = poly.bounds
     r0, c0 = rasters.cell(x0, y0)
     r1, c1 = rasters.cell(x1, y1)
@@ -142,9 +164,86 @@ def measured_height(poly, rasters) -> float | None:
     gx, gy = np.meshgrid(xs, ys)
     values = window[shapely.contains_xy(poly.buffer(0.15), gx, gy) & np.isfinite(window)]
     if len(values) < 3:
-        return None
-    h = float(np.median(values))
-    return h if WALL_RANGE_M[0] <= h <= WALL_RANGE_M[1] else None
+        return None, "too little lidar in the footprint"
+    lo, hi = WALL_RANGE_M
+    top = values[(values >= lo) & (values <= hi)]
+    if len(top) >= 3:
+        return float(np.median(top)), "measured"
+    # Nothing in the footprint reads like a wall top. Which way it failed says what is there.
+    return None, ("under something taller" if (values > hi).mean() > (values < lo).mean()
+                  else "nothing standing")
+
+
+def measured_height(poly, rasters) -> float | None:
+    """Height of a low wall: the lowest solid lidar returns inside it, above the ground."""
+    return wall_reading(poly, rasters)[0]
+
+
+SHADE_SPREAD = 0.18
+# ASSUMPTION: how far the lidar's own return strength is allowed to move a surface's
+# brightness, either way. Return strength is not calibrated reflectance -- range and
+# incidence angle are in it as well as the surface -- so it is used as a bounded relative
+# modulation and never as a colour: the class's photographed albedo still says what colour
+# the surface is. What it does carry is variation at the scale a real lawn varies at. Over
+# UH's 144,911 m2 of grass the strength runs 8,723-26,104 between the 10th and 90th
+# percentile, and 85 % of that spread survives averaging over 5 m, which a 3 m texture tile
+# cannot show at any distance; grass reads 19,341 against asphalt's 4,184, which is what
+# near-infrared off a leaf against asphalt should look like.
+
+
+def return_shade(features, rasters, spread: float = SHADE_SPREAD):
+    """Per-vertex brightness for the ground, from the lidar's own return strength.
+
+    Returns `shade_for(cls)` giving a `(x, y) -> brightness` function, or None where the
+    class has too little lidar under it to normalise against. Each class is normalised
+    against its own 10th-90th percentile, because the strengths are not comparable between
+    surfaces -- grass returns four times what asphalt does -- and the question here is only
+    how one patch of a lawn differs from the rest of that lawn.
+    """
+    from PIL import Image, ImageDraw
+
+    inten = getattr(rasters, "intensity", None)
+    if inten is None or not np.isfinite(inten).any():
+        return lambda cls: None
+    rows, cols = inten.shape
+    good = np.isfinite(inten)
+    bands: dict[str, tuple[float, float]] = {}
+    by_class: dict[str, list] = {}
+    for poly, cls, _paint in features:
+        if cls in CLASSES and CLASSES[cls][2] == "flat":
+            by_class.setdefault(cls, []).append(poly)
+    for cls, polys in by_class.items():
+        img = Image.new("L", (cols, rows), 0)
+        draw = ImageDraw.Draw(img)
+        for poly in polys:
+            for part in getattr(poly, "geoms", [poly]):
+                if part.geom_type == "Polygon" and len(part.exterior.coords) >= 4:
+                    draw.polygon([((x - rasters.x0) / rasters.res,
+                                   (y - rasters.y0) / rasters.res)
+                                  for x, y in part.exterior.coords], fill=1)
+        m = (np.asarray(img) > 0) & good
+        if m.sum() < 200:
+            continue
+        lo, hi = (float(v) for v in np.percentile(inten[m], [10, 90]))
+        if hi - lo > 1e-6:
+            bands[cls] = (lo, hi)
+
+    def shade_for(cls: str):
+        band = bands.get(cls)
+        if band is None:
+            return None
+        lo, hi = band
+
+        def shade(x, y):
+            c = np.clip(((np.asarray(x) - rasters.x0) / rasters.res).astype(int), 0, cols - 1)
+            r = np.clip(((np.asarray(y) - rasters.y0) / rasters.res).astype(int), 0, rows - 1)
+            v = inten[r, c]
+            t = np.clip((np.where(np.isfinite(v), v, (lo + hi) / 2) - lo) / (hi - lo), 0.0, 1.0)
+            return 1.0 + spread * (2.0 * t - 1.0)
+
+        return shade
+
+    return shade_for
 
 
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
@@ -157,8 +256,10 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
 
     x0, y0, x1, y1 = bbox
     counts: dict[str, int] = {}
-    walls = {"measured": 0, "flat": 0}
+    walls = {"measured": 0, "assumed_curb_height": 0, "why_assumed": {}}
     stair_z = []
+    shade_for = return_shade(features, rasters)
+    shaded: dict[str, int] = {}
 
     for poly, cls, paint in features:
         if cls not in CLASSES:
@@ -182,20 +283,25 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                                      texture=texture)
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
-                drape(mesh, part, rasters.ground_z)
+                shade = shade_for(cls)
+                drape(mesh, part, rasters.ground_z, shade=shade)
+                if shade is not None:
+                    shaded[label] = shaded.get(label, 0) + 1
             elif how == "curb":
                 raise_polygon(mesh, part, rasters.ground_z, CURB_HEIGHT_M)
             elif how == "stairs":
                 stair_z.append(add_stair_tread(mesh, part, rasters.ground_z))
             elif how == "wall":
-                h = measured_height(part, rasters)
-                walls["measured" if h else "flat"] += 1
+                h, why = wall_reading(part, rasters)
                 if h:
-                    raise_polygon(mesh, part, rasters.ground_z, h)
+                    walls["measured"] += 1
                 else:
-                    drape(mesh, part, rasters.ground_z, lift=0.02)
+                    walls["assumed_curb_height"] += 1
+                    walls["why_assumed"][why] = walls["why_assumed"].get(why, 0) + 1
+                raise_polygon(mesh, part, rasters.ground_z, h or UNMEASURED_WALL_M)
             counts[label] = counts.get(label, 0) + 1
-    return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z)}
+    return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z),
+            "lidar_shaded": shaded}
 
 
 def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox,
@@ -223,20 +329,28 @@ def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox
 
 
 def add_crosswalk_paint(scene: Scene, crossings: list, rasters, bbox, width: float = 3.0,
-                        bar: float = 0.5, gap: float = 0.6) -> int:
+                        bar: float = 0.5, gap: float = 0.6, widths=()) -> int:
     """Zebra bars across each crossing. `crossings`: [((x, y), (x, y))]. Only crossings the map
     data itself says are crosswalks (marked by OpenStreetMap or confirmed by you) are given
     paint: a crossing that is only suggested by ramps or the shape of the road gets none.
-    The bar size is an assumption (a common US pattern), not a measurement."""
+    The bar size is an assumption (a common US pattern), not a measurement.
+
+    `widths` is an optional list beside `crossings`: where a crossing was surveyed as a
+    painted footprint, its own measured width is used instead of the assumed `width`.
+    """
     x0, y0, x1, y1 = bbox
     mat = scene.material("paint_white_asphalt", PAINT["white"], roughness=0.7,
                          texture="asphalt", paint=True)
     mesh = scene.mesh("ground", "road_marking", mat)
     n = 0
-    for a, b in crossings:
+    for i, (a, b) in enumerate(crossings):
         length = math.dist(a, b)
         if length < 2.0:
             continue
+        measured = widths[i] if i < len(widths) else None
+        # a local: assigning to `width` itself would leak the measurement onto every
+        # later crossing that was never surveyed
+        w = float(measured) if measured else width
         ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length   # along the walking direction
         vx, vy = -uy, ux
         # leave the curb zone clear: bars start 0.6 m into the road
@@ -245,8 +359,8 @@ def add_crosswalk_paint(scene: Scene, crossings: list, rasters, bbox, width: flo
             for s0, s1 in ((t, t + bar),):
                 corners = []
                 for along, side in ((s0, -1), (s1, -1), (s1, 1), (s0, 1)):
-                    x = a[0] + ux * along + vx * side * width / 2
-                    y = a[1] + uy * along + vy * side * width / 2
+                    x = a[0] + ux * along + vx * side * w / 2
+                    y = a[1] + uy * along + vy * side * w / 2
                     if not (x0 < x < x1 and y0 < y < y1):
                         break
                     corners.append((x, y, float(rasters.ground_z(x, y)) + 0.03))

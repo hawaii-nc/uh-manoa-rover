@@ -22,6 +22,23 @@ import numpy as np
 MIN_BUILDING_HEIGHT = 2.2   # lower than this inside a footprint = open courtyard
 LEVEL_WINDOW = 1.25         # roof heights within this of a level belong to it
 
+# How much of a footprint has to have something standing on it before the footprint is
+# believed to be a building. A footprint layer carries polygons that no longer have a
+# building under them, and a few that never did. Measured over the 118 buildings of the UH
+# model: a real building covers 94-100 % of its own footprint, and the footprints with
+# nothing under them covered 0-10 % (one of them, 1227 m2 and drawn 10.6 m tall, had 174 m
+# of UH's own surveyed walkway and eight stair runs inside it). 0.25 sits between the two
+# with a wide margin on each side. A footprint the lidar barely covers is a different case
+# and is still drawn: no data is not the same as data saying nothing is there.
+MIN_SOLID_SHARE = 0.25
+
+# How much of a roof's core has to slope before it is drawn as a pitched roof.
+# The lidar measures the surface, so it decides; the city's surveyed ROOFTYPE only
+# moves the bar, because a classification is weaker evidence than a measurement.
+# With no statement the bar is PITCH_SHARE["unstated"], which is what it always was.
+PITCH_SHARE = {"unstated": 0.5, "Pitched": 0.35, "Complex": 0.5, "Flat": 0.65}
+PITCH_SLOPE = (0.2, 1.6)    # a roof slope in this band is a pitch, not a wall or a terrace
+
 
 @dataclass
 class Block:
@@ -41,6 +58,15 @@ class Massing:
     y0: float = 0.0
     res: float = 0.5
     roof: np.ndarray | None = None     # height above base_z, 0 outside the building
+    # What the city's 3D layer said the roof is, and whether the lidar agreed.
+    # roof_type is "" when nothing was published for this building.
+    roof_type: str = ""
+    roof_type_agrees: bool | None = None
+    pitch_share: float | None = None   # share of the roof core that slopes
+    # Share of the footprint with something standing on it, as the lidar measures it. Below
+    # MIN_SOLID_SHARE the footprint is not treated as a building and `blocks` is empty: a
+    # caller that draws the blocks therefore draws nothing, which is the right default.
+    solid_share: float = 1.0
 
     def height_at(self, x: float, y: float) -> float:
         if self.roof is None:
@@ -58,8 +84,16 @@ def box_massing(polygon, base_z: float, height: float) -> Massing:
 
 
 def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float = 14.0,
-                     default_height: float = 10.0) -> Massing:
-    """Split one footprint into roof levels using the lidar roof and ground grids."""
+                     default_height: float = 10.0, roof_type: str = "",
+                     min_solid_share: float = MIN_SOLID_SHARE) -> Massing:
+    """Split one footprint into roof levels using the lidar roof and ground grids.
+
+    `roof_type` is what the city's 3D layer published for this building, if
+    anything: `Flat`, `Pitched` or `Complex`. It moves the bar for calling a roof
+    pitched (`PITCH_SHARE`); it never overrides the lidar, which is the measurement.
+    The result records what was said and whether the lidar agreed, so the two can be
+    compared instead of one quietly winning.
+    """
     import shapely
     from scipy import ndimage
 
@@ -89,25 +123,62 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
     valid = np.isfinite(roof) & inside
     if valid.sum() < 0.3 * inside.sum():
         return box_massing(polygon, base_z, default_height)
-    # Fill gaps from the nearest roof cell, then drop single-cell noise (antennas, birds).
+    # A cell with no building return but with ground returns is open to the sky: the laser
+    # went all the way down, so there is nothing above it and nothing to fill in. Without
+    # this the fill paints the nearest roof over a courtyard, a lightwell or the gap
+    # between two wings, and the gap between the wings of osm_593 -- with 71 m of UH's own
+    # surveyed walkway through it -- came out roofed.
+    open_sky = inside & ~np.isfinite(roof) & (rasters.ground_n[r0:r1, c0:c1] > 0)
+    # Fill the rest from the nearest roof cell, then drop single-cell noise (antennas, birds).
     idx = ndimage.distance_transform_edt(~valid, return_distances=False, return_indices=True)
     roof = ndimage.median_filter(roof[tuple(idx)], size=5)
-    roof = np.where(inside, np.clip(roof, 0.0, None), 0.0)
+    roof = np.where(inside & ~open_sky, np.clip(roof, 0.0, None), 0.0)
 
-    solid = inside & (roof >= MIN_BUILDING_HEIGHT)
-    if solid.sum() < 4:
-        return box_massing(polygon, base_z, default_height)
+    # Whether a cell has a building on it is a local question: how far the surface stands
+    # above the ground *at that cell*, not above the one base elevation of the footprint.
+    # Measured on cch_136, a 1227 m2 footprint on the Manoa hillside: 57.3 % of it cleared
+    # the 2.2 m bar above the base, and 2.0 % cleared it above the ground underneath. The
+    # ground itself climbed 2.4 m across the footprint, so bare hillside counted as
+    # building. On the flat-ground buildings the two measures agree to within 0.2 points,
+    # so this changes the sloped footprints and nothing else.
+    standing = rasters.dsm_bldg[r0:r1, c0:c1] - ground
+    local = np.where(np.isfinite(standing), standing, roof)      # no DTM: fall back to base
+    solid = inside & (roof >= MIN_BUILDING_HEIGHT) & (local >= MIN_BUILDING_HEIGHT)
+    share = float(solid.sum() / max(int(inside.sum()), 1))
+    if share < min_solid_share:
+        # The lidar covers this footprint and finds open ground. Drawing a box here would
+        # assert a wall that three sources deny, and the walls this used to invent stood on
+        # surveyed lawn, surveyed street and surveyed walkway. Report it; draw nothing.
+        return Massing(base_z, 0.0, [], solid_share=round(share, 3))
     out = Massing(base_z, float(np.percentile(roof[solid], 98)), x0=xs[0] - res / 2,
-                  y0=ys[0] - res / 2, res=res, roof=np.where(solid, roof, 0.0))
+                  y0=ys[0] - res / 2, res=res, roof=np.where(solid, roof, 0.0),
+                  solid_share=round(share, 3))
 
-    # Pitched roof? Then most of the roof is sloping, not flat.
+    # Pitched roof? Then most of the roof is sloping, not flat. The city's surveyed
+    # roof type, where it published one, moves the bar; the lidar still decides.
     gy_, gx_ = np.gradient(ndimage.uniform_filter(roof, size=3), res)
     slope = np.hypot(gx_, gy_)
     core = ndimage.binary_erosion(solid, iterations=3)
-    if core.sum() > 40 and np.mean((slope[core] > 0.2) & (slope[core] < 1.6)) > 0.5:
-        out.pitched = True
+    out.roof_type = roof_type or ""
+    bar = PITCH_SHARE.get(roof_type or "unstated", PITCH_SHARE["unstated"])
+    if core.sum() > 40:
+        lo, hi = PITCH_SLOPE
+        share = float(np.mean((slope[core] > lo) & (slope[core] < hi)))
+        out.pitch_share = round(share, 3)
+        out.pitched = share > bar
+        # Agreement only means something for the two plain answers. `Complex` says
+        # the roof is neither, so it can honestly come out either way.
+        if roof_type in ("Pitched", "Flat"):
+            out.roof_type_agrees = out.pitched == (roof_type == "Pitched")
+    if out.pitched:
         out.eave = float(np.percentile(roof[solid], 12))
-        out.blocks = [Block(polygon, out.eave)]
+        # The part with a roof on it, not the whole footprint: osm_593 is two wings of
+        # 75 and 72 m2 inside a 557 m2 polygon, with 71 m of UH's surveyed walkway running
+        # between them, and the pitched path used to wall all of it in.
+        out.blocks = [Block(q, out.eave) for q in
+                      _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)] \
+            or [Block(polygon, out.eave)]
+        out.height = max(b.height for b in out.blocks)
         return out
 
     levels = _roof_levels(roof[solid], max_levels)
@@ -129,9 +200,33 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
                 if piece.geom_type == "Polygon" and piece.area >= min_area_m2 * 0.5:
                     out.blocks.append(Block(piece, height))
     if not out.blocks:
-        out.blocks = [Block(polygon, out.height)]
-    out.height = max(b.height for b in out.blocks)
+        # Only the part with something standing on it. This used to be the whole footprint
+        # at full height, which took a footprint that is mostly open ground and walled all
+        # of it in at the height of its one solid corner.
+        out.blocks = [Block(q, out.height) for q in
+                      _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)]
+    out.height = max((b.height for b in out.blocks), default=0.0)
     return out
+
+
+def _covered(mask: np.ndarray, x0: float, y0: float, res: float, polygon,
+             min_area_m2: float) -> list:
+    """The polygons the cells of `mask` actually cover, clipped to the footprint.
+
+    A footprint is not always full of building. Two of UH's are a pair of wings with a
+    walkway between them, and one is a hillside with a shed on it. Drawing the whole
+    footprint puts a wall across the gap, and the dataset's labels then call that walkway
+    blocked, so the shape drawn is the shape measured."""
+    import shapely
+
+    rr, cc = np.nonzero(mask)
+    if not len(rr):
+        return []
+    boxes = shapely.box(x0 + cc * res, y0 + rr * res, x0 + (cc + 1) * res, y0 + (rr + 1) * res)
+    got = shapely.union_all(boxes).buffer(res * 0.6, join_style="mitre")
+    got = got.simplify(res * 1.2).intersection(polygon)
+    return [q for q in getattr(got, "geoms", [got])
+            if q.geom_type == "Polygon" and q.area >= min_area_m2 * 0.5]
 
 
 def _roof_levels(heights: np.ndarray, max_levels: int) -> list[float]:

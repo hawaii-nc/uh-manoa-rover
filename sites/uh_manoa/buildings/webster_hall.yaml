@@ -13,9 +13,15 @@ shading: none
 ground_floor: solid
 confidence: medium
 notes: '1961. Cream classroom block with patterned screen-block panels. Floor plans show 5 floors. Corridors:
-  enclosed (photo 1167_01 shows circulation inside, with the glazing in the outside wall plane.)'
+  enclosed (photo 1167_01 shows circulation inside, with the glazing in the outside wall plane.) Walkway
+  under: open. Photo 1167_01 shows the ground floor set back behind square columns as a covered open bay
+  -- paved, continuous with the path outside, two people walking in it, a vine pergola in front of it
+  -- and the wing on the right opens through beside a perforated concrete screen. UH''s survey draws 13
+  m of walkway through this footprint, all of it under a roof the lidar measures 16.2 m up, which is that
+  bay.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1167_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1167.pdf
 corridors: enclosed
+walkway_under: open

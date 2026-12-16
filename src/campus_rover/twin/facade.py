@@ -32,6 +32,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
+from ..openground import face_apron
 from .data import FT, polys
 
 # Every surface the rover's camera can see, and the material it carries. These names
@@ -609,9 +610,21 @@ def plan_building(levels: dict, storeys: dict, footprint, non, doors, cfg: dict,
                 if solid.is_empty or solid.area < plate.area * 0.15:
                     solid = plate       # the whole floor read as walkway: not credible
 
-        if ground and f.get("open_ground_from_non") and level_non is not None \
-                and not level_non.is_empty:
-            solid, columns = _open_ground(plate, level_non, f)
+        if ground and f.get("open_ground_from_non") and f.get("open_ground_faces") \
+                and level_non is not None and not level_non.is_empty:
+            # One structural bay in, unless the photograph measured the depth itself.
+            depth = f.get("open_ground_depth_m") or \
+                (f.get("module_ft", 10.0) + f.get("pier_ft", 3.0)) * FT
+            apron = face_apron(plate, f["open_ground_faces"], float(depth))
+            solid, columns = _open_ground(plate, level_non, f, apron=apron)
+            spec.notes["open_ground_faces"] = list(f.get("open_ground_faces") or [])
+            spec.notes["open_ground_depth_m"] = round(float(depth), 2)
+            # What a photograph bought: the share of the ground storey now standing on
+            # columns. A reading that opens nearly the whole plate, or none of it, is one to
+            # look at, so the number is in the report rather than only in the geometry.
+            spec.notes["open_ground_m2"] = round(plate.area - solid.area, 1)
+            spec.notes["open_ground_share"] = (round(1 - solid.area / plate.area, 3)
+                                               if plate.area else 0.0)
             for c in columns:
                 spec.prism(COLUMN, materials[COLUMN], c, base, z_top)
             # the underside of the floor above, over the part left open
@@ -686,15 +699,22 @@ def massing_building(steps: list, footprint, cfg: dict, materials: dict,
     return spec
 
 
-def _open_ground(plate, non, f: dict):
+def _open_ground(plate, non, f: dict, apron=None):
     """The piloti ground floor: NON areas open to the air, on columns.
 
-    Only used where the building's style sheet says the corridors are open, read off a
-    photograph. A floor plan does not say whether a space is open to the air.
+    Only used where the building's style sheet says the ground is open, read off a
+    photograph. A floor plan does not say whether a space is open to the air, so `apron`
+    -- the band in from the faces that photograph shows open -- bounds how far the
+    opening may reach. Without it the plan's NON fill opens whatever it likes: built that
+    way Bachman Hall lost the whole corridor ring round its court.
     """
+    if apron is None or apron.is_empty:
+        return plate, []            # no face read open: nothing bounds the opening
+    region = non.intersection(plate).intersection(apron)
+    if region.is_empty:
+        return plate, []
     edge = plate.boundary.buffer(1.0)
-    openings = [q for q in polys(non.intersection(plate))
-                if q.intersects(edge) and q.area > 15]
+    openings = [q for q in polys(region) if q.intersects(edge) and q.area > 15]
     if not openings:
         return plate, []
     opened = unary_union(openings)
@@ -754,17 +774,29 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
     """
     from pathlib import Path
 
+    from ..pbr import tint_in
+
     m = cfg["materials"]
     textured = bool(m.get("wall_texture", True)) and pbr_dir is not None
 
     def tex(name):
+        """Name the set to use, and make sure its tint map is on disk for Blender.
+
+        A wall surface takes the tint, not the albedo: the colour here was measured off
+        UH's own photograph of this building and the stock photo is for the variation.
+        `concrete` is `concrete_floor_02`, a floor, and stays on the ground; a wall takes
+        `concrete_wall`, which is a photograph of poured concrete."""
         if not textured:
             return None
-        base = Path(pbr_dir) / f"{name}_albedo.jpg"
-        return name if base.exists() else None
+        if not (Path(pbr_dir) / f"{name}_albedo.jpg").exists():
+            return None
+        tint_in(pbr_dir, name)
+        return name
 
-    stone = dict(roughness=0.85, metallic=0.0, texture=tex("concrete"), texture_scale_m=2.6)
-    render = dict(roughness=0.80, metallic=0.0, texture=tex("plaster"), texture_scale_m=2.2)
+    stone = dict(roughness=0.85, metallic=0.0, texture=tex("concrete_wall"),
+                 texture_scale_m=2.71, tint=True)
+    render = dict(roughness=0.80, metallic=0.0, texture=tex("plaster"),
+                  texture_scale_m=2.2, tint=True)
     return {
         WALL: dict(base=m["wall"], **render),
         GROUND_WALL: dict(base=m["ground_wall"], **stone),
@@ -775,7 +807,7 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
         SHADE: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         PIER: dict(base=m["wall"], **render),
         REVEAL: dict(base=m["wall"], roughness=0.88, metallic=0.0,
-                     texture=tex("concrete"), texture_scale_m=1.3),
+                     texture=tex("concrete_wall"), texture_scale_m=1.3, tint=True),
         PARAPET: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         SOFFIT: dict(base=m.get("soffit", m.get("roof_parapet", m["wall"])), **stone),
         COLUMN: dict(base=m.get("ground_wall", m["wall"]), **stone),

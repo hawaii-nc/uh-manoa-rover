@@ -31,12 +31,26 @@ class Mesh:
     verts: list = field(default_factory=list)   # list of (k, 3) arrays
     faces: list = field(default_factory=list)   # list of (m, 3) int arrays, already offset
     count: int = 0
+    # Optional per-vertex brightness, 1.0 being the material's own colour. The ground uses
+    # it to carry the lidar's measured return strength, which varies at the scale a lawn
+    # really varies at and a 3 m texture tile cannot. Stays None until something supplies
+    # one, so a mesh that does not care costs nothing.
+    shades: list | None = None
 
-    def add(self, verts, faces) -> None:
+    def add(self, verts, faces, shade=None) -> None:
         verts = np.asarray(verts, dtype=np.float64).reshape(-1, 3)
         faces = np.asarray(faces, dtype=np.int64).reshape(-1, 3)
         if len(faces) == 0:
             return
+        if shade is not None and self.shades is None:
+            # first one: everything added before it was at full brightness
+            self.shades = [np.ones(len(v)) for v in self.verts]
+        if self.shades is not None:
+            self.shades.append(np.ones(len(verts)) if shade is None
+                               else np.asarray(shade, dtype=np.float64).reshape(-1))
+            if len(self.shades[-1]) != len(verts):
+                raise ValueError(f"shade has {len(self.shades[-1])} values for "
+                                 f"{len(verts)} vertices")
         self.verts.append(verts)
         self.faces.append(faces + self.count)
         self.count += len(verts)
@@ -45,6 +59,12 @@ class Mesh:
         if not self.verts:
             return np.zeros((0, 3)), np.zeros((0, 3), dtype=np.int64)
         return np.vstack(self.verts), np.vstack(self.faces)
+
+    def shade_array(self) -> np.ndarray | None:
+        """Per-vertex brightness, or None when nothing ever supplied one."""
+        if self.shades is None or not self.shades:
+            return None
+        return np.concatenate(self.shades)
 
     # ---- primitives --------------------------------------------------------------
 
@@ -226,15 +246,22 @@ class Scene:
         return self.parts.setdefault((group, cls, material), Mesh())
 
     def material(self, name: str, color, roughness: float = 0.9, metallic: float = 0.0,
-                 opacity: float = 1.0, texture: str | None = None, paint: bool = False) -> str:
+                 opacity: float = 1.0, texture: str | None = None, paint: bool = False,
+                 tint: bool = False) -> str:
         """`texture` names a tiling detail map in campus_rover/textures; `color` tints it.
 
         `paint` says the colour is paint over that surface, not a stand-in for its own
         colour: a red kerb is painted concrete and keeps concrete's grain and relief, so
-        the tint is kept even once a photographed material carries the real colour."""
+        the tint is kept even once a photographed material carries the real colour.
+
+        `tint` says the same of a surface that still wants the photograph's variation: a
+        wall colour read off UH's photograph, a leaf, a roof. It takes the photographed
+        material's tint map -- its luminance over its own mean -- instead of its colour,
+        which would otherwise replace the measurement with a stock photo's grey."""
         self.materials.setdefault(name, {
             "color": tuple(float(c) for c in color), "roughness": roughness,
             "metallic": metallic, "opacity": opacity, "texture": texture, "paint": paint,
+            "tint": tint,
         })
         return name
 

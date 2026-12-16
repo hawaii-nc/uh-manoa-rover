@@ -31,7 +31,6 @@ _NUMBER = re.compile(r"/(?:PDF/|building_images/)([0-9]{4}[A-Z0-9]*?)(?:_[0-9]+)
                      re.IGNORECASE)
 
 # What a sheet's own vocabulary means for the twin's geometry.
-OPEN_GROUND = {"arcade"}            # ground floor on columns, not walled
 CORRIDORS = {"open", "enclosed"}    # the only two answers that count as evidence
 # The sun shading the twin can build. `lanai` is deliberately not here: where a lanai
 # is the building's own open walkway the gallery is read off the plan's NON fill
@@ -101,8 +100,31 @@ def read_sheet(sheet: dict) -> dict:
     if sheet.get("windows") == "none":
         # A sheet that says the walls carry no windows: do not cut any.
         out.setdefault("facade", {})["blank"] = True
-    if sheet.get("ground_floor") in OPEN_GROUND:
-        out.setdefault("facade", {})["open_ground"] = True
+    # `facade.open_ground_from_non` -- the twin's piloti ground floor -- opens the plan's
+    # ground-floor NON areas that reach an outside wall. Neither `corridors: open` nor
+    # `walkway_under: open` is enough to turn it on by itself: both were tried and built,
+    # and Bachman Hall opened 914 m2, 45 % of its ground plate, hollowing out the corridor
+    # ring around its court, while the Art Building's 1,361 m2 of piers looked right and
+    # could not be told apart from it. A plan draws rooms, not open air, so what was
+    # missing was the extent. `open_ground_faces` supplies it below. (Before that was
+    # written, `evidence` set a key named `open_ground`, which the facade never reads, so
+    # none of this ever took effect at all.)
+    faces = [str(b) for b in (sheet.get("open_ground_faces") or [])]
+    if sheet.get("walkway_under") == "open":
+        # A photograph has said which side of the building stands open at the ground.
+        # That is what the earlier attempt was missing: on its own, the plan's NON fill
+        # opened Bachman Hall's whole corridor ring (914 m2, 45 % of its ground plate),
+        # and nothing in the plan or the lidar could tell that from the Art Building's
+        # piers, which were right. With the faces read, the NON fill only says where the
+        # rooms are not, inside the band the photograph allows.
+        out.setdefault("facade", {})["open_ground_from_non"] = True
+        if faces:
+            # the sheet read the faces off its own photograph; otherwise the pipeline
+            # asks UH's survey which wall has the walking surface behind it
+            out["facade"]["open_ground_faces"] = faces
+        depth = sheet.get("open_ground_depth_m")
+        if isinstance(depth, (int, float)) and depth > 0:
+            out["facade"]["open_ground_depth_m"] = float(depth)
     if sheet.get("shading") in SHADING:
         # Eyebrows and fins stand out from the wall and throw the shadow the camera
         # sees. Only the two the twin can build are passed on: a `lanai` is already

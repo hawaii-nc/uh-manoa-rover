@@ -131,3 +131,72 @@ def test_uh_layers_config_loads_without_data(bare_sites_dir):
     model = build_model(site)
     assert "buildings" in model.missing_layers and "survey_benchmarks" in model.missing_layers
     assert model.summary()["buildings"] == 0
+
+
+def test_a_trees_crown_comes_from_uhs_measured_diameter():
+    """UH publishes `CANOPY_DIAMETER_M`, a diameter in metres, for most of its trees.
+
+    The field the code read, `canopyarea_m2`, is not one UH has, so every crown fell back
+    to a share of the lidar height -- a guess, next to a measurement already in the cache.
+    """
+    model = CampusModel(crs="local")
+    spec = LayerSpec.from_dict("trees", {"role": "tree", "species_field": "VERNACULAR"})
+    add_layer(model, spec, [
+        feature("Point", [10.0, 20.0], VERNACULAR="Monkeypod", FAMILY="Fabaceae",
+                PLHABIT="Tree", CANOPY_DIAMETER_M=14.536518407416795),
+        feature("Point", [30.0, 40.0], VERNACULAR="Coconut Palm", FAMILY="Arecaceae",
+                PLHABIT="Tree"),
+    ])
+
+    measured, unmeasured = model.trees
+    assert measured.props["canopy_radius_m"] == pytest.approx(7.268, abs=1e-3)
+    assert measured.props["canopy_source"] == "measured_diameter"
+    assert measured.props["habit"] == "Tree" and measured.props["family"] == "Fabaceae"
+    # No reading: the key is absent rather than invented, so `world` knows to fall back.
+    assert "canopy_radius_m" not in unmeasured.props
+    assert "canopy_source" not in unmeasured.props
+
+
+def test_a_canopy_given_as_an_area_still_works():
+    """Another survey may publish an area instead; it is the radius of that circle."""
+    import math
+
+    model = CampusModel(crs="local")
+    spec = LayerSpec.from_dict("trees", {"role": "tree"})
+    add_layer(model, spec, [
+        feature("Point", [0.0, 0.0], common_name="Kukui", canopyarea_m2=100.0)])
+    assert model.trees[0].props["canopy_radius_m"] == pytest.approx(math.sqrt(100 / math.pi))
+    assert model.trees[0].props["canopy_source"] == "measured_area"
+
+
+def test_an_overlay_tags_a_building_instead_of_redrawing_it():
+    """UH redraws buildings it has already mapped to say they are housing, or carry PV.
+
+    All 49 housing polygons and all 14 PV ones are in the main buildings layer already,
+    so taking them as buildings would put a second footprint on top of the first. They
+    join on the building number and leave one attribute behind.
+    """
+    model = CampusModel(crs="local")
+    add_layer(model, LayerSpec.from_dict("housing_faculty", {
+        "role": "building_tag", "tag": "use", "tag_field": "PROP_TYPE"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="9620D1", PROP_TYPE="HOUSING FACULTY")])
+    add_layer(model, LayerSpec.from_dict("buildings_pv", {
+        "role": "building_tag", "tag": "pv"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="9620D1"),
+         feature("Polygon", square(20, 0, 29, 9), PROP_NUM="1107")])
+
+    assert not model.buildings                      # no second copy of the footprint
+    assert model.building_tags == {"9620D1": {"use": "HOUSING FACULTY", "pv": True},
+                                   "1107": {"pv": True}}
+
+
+def test_a_tag_layer_skips_a_feature_with_nothing_to_say():
+    """The LEED layer marks PV as Y or N; an N is not a fact about a roof worth keeping,
+    and a feature with no building number cannot be joined to anything."""
+    model = CampusModel(crs="local")
+    add_layer(model, LayerSpec.from_dict("leed", {
+        "role": "building_tag", "tag": "pv", "tag_field": "PV"}),
+        [feature("Polygon", square(0, 0, 9, 9), PROP_NUM="1107", PV="N"),
+         feature("Polygon", square(0, 0, 9, 9), PV="Y"),
+         feature("Polygon", square(0, 0, 9, 9), PROP_NUM="1263", PV="Y")])
+    assert model.building_tags == {"1263": {"pv": "Y"}}

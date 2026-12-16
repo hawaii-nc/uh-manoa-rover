@@ -4,7 +4,7 @@ namespace UHManoa.CampusRover
 {
     /// <summary>What a piece of the campus is, for labels and for the rover.
     /// Class names, ids and levels come from classes.json in the export (repo: traversal.py).</summary>
-    public enum Traversability { Blocked = 0, Conditional = 1, Traversable = 2, Dynamic = 3 }
+    public enum Traversability { Blocked = 0, Conditional = 1, Traversable = 2, Dynamic = 3, Overhead = 4 }
 
     [DisallowMultipleComponent]
     public class SemanticLabel : MonoBehaviour
@@ -26,6 +26,7 @@ namespace UHManoa.CampusRover
                 case "traversable": return Traversability.Traversable;
                 case "conditional": return Traversability.Conditional;
                 case "dynamic": return Traversability.Dynamic;
+                case "overhead": return Traversability.Overhead;   // a crown the rover drives under
                 default: return Traversability.Blocked;   // unknown is never free
             }
         }
@@ -35,6 +36,7 @@ namespace UHManoa.CampusRover
             Traversability.Traversable => "Traversable",
             Traversability.Conditional => "Conditional",
             Traversability.Dynamic => "Dynamic",
+            Traversability.Overhead => "Overhead",
             _ => "Blocked",
         };
     }

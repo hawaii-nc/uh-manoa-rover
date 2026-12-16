@@ -19,6 +19,7 @@ from __future__ import annotations
 import functools
 import io
 import math
+import re
 
 import numpy as np
 
@@ -42,9 +43,55 @@ SPECIES = [
     (("pūhala", "puhala", "screwpine", "pandan", "hala"), "screwpine"),
     (("paperbark", "melaleuca", "eucalyptus", "ironwood", "norfolk"), "narrow"),
 ]
-CROWN_CLASSES = {"umbrella": (6.0, 10.0, 14.0), "dome": (3.0, 5.5, 8.5),
-                 "spreading": (2.5, 4.5, 7.5), "plumeria": (1.8, 2.8), "narrow": (1.6, 2.6),
-                 "screwpine": (1.6, 2.4)}
+# A plant that is not a tree: which of the four ground-cover shapes stands in for it.
+# `PLHABIT` on UH's plant layer says Shrub, GroundCover, Fern or Other, and the species
+# name is read first because the biggest single group, 235 of the 416 marked Other, is
+# ti -- a shape this module already draws. First match wins, as in SPECIES above.
+PLANT_SPECIES = [
+    (("fern", "palapalai", "kupukupu", "lauaʻe", "laua'e", "ʻamaʻu", "amau",
+      "laukahi", "ladder brake"), "fern"),
+    (("ti", "kī", "ki", "lāʻī", "la'i", "cordyline"), "ti"),
+    (("grass", "lily turf", "mondo", "ʻukiʻuki", "ukiuki", "sedge", "puʻukaʻa",
+      "puukaa", "makaloa", "liriope"), "grass"),
+]
+PLANT_HABITS = {"fern": "fern", "groundcover": "grass", "shrub": "bush", "other": "bush"}
+# How far a ground-cover prototype may be stretched to match a measured canopy. UH
+# records a few readings over 10 m: those are hedge rows and beds entered as one point,
+# and stretching one bush mesh that far would be inventing a shape the survey does not
+# describe. Such a plant is drawn at the top of this band and counted as clamped.
+PLANT_SCALE_BAND = (0.35, 3.0)
+
+
+def plant_kind(species: str | None, family: str | None = "", habit: str | None = "") -> str:
+    """Which ground-cover shape stands in for a plant UH did not record as a tree."""
+    name = (species or "").lower()
+    for words, kind in PLANT_SPECIES:
+        # Whole words only. These names are short -- "ti", "ki", "lai" -- and plain
+        # substring matching reads "Palapalai", a fern, as a ti plant.
+        if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", name) for w in words):
+            return kind
+    if "polypodiaceae" in (family or "").lower() or "fern" in (family or "").lower():
+        return "fern"
+    return PLANT_HABITS.get((habit or "").strip().lower().replace(" ", ""), "bush")
+
+
+# Prototype crown radii to snap to, so one mesh serves many trees. The spread of each
+# list is UH's own measurement: `CANOPY_DIAMETER_M` on the arboretum layer, halved, over
+# the 3414 trees that carry it, grouped by the archetype `archetype_for` picks. The old
+# lists stopped at 8.5 m for a dome and 2.6 m for a narrow tree, where UH measures 21.0 m
+# and 11.2 m, so the biggest monkeypods and paperbarks were pinned at the clamp.
+CROWN_CLASSES = {"umbrella": (5.0, 8.0, 11.5, 16.0), "dome": (2.0, 4.0, 7.0, 11.0, 17.0),
+                 "spreading": (1.0, 2.0, 3.5, 6.5, 11.0), "plumeria": (1.2, 2.0, 3.0, 5.0),
+                 "narrow": (1.8, 3.0, 5.0, 8.0), "screwpine": (1.0, 1.6, 2.5, 4.5)}
+# The radius each archetype's leaf-card count is quoted for. Kept as its own table so the
+# class lists above can follow the survey without changing how dense a crown looks.
+CROWN_REF = {"umbrella": 10.0, "dome": 5.5, "spreading": 4.5, "plumeria": 2.8,
+             "narrow": 2.6, "screwpine": 2.4}
+# A palm's crown is its fronds: these are the frond length and width the prototype is
+# drawn with at radius 1.0, so `place_tree` can scale a palm to a measured crown radius
+# instead of to an arbitrary reference.
+FROND_LENGTH = {"coconut": 5.4, "feather_palm": 3.2, "fan_palm": 1.6}
+FROND_WIDTH = {"coconut": 1.3, "feather_palm": 0.9, "fan_palm": 1.6}
 
 
 BARK = {"default": (0.36, 0.29, 0.22), "coconut": (0.56, 0.5, 0.42),
@@ -296,15 +343,19 @@ def _crown_cards(b: _Builder, rng, radius, thickness, count, size, flat=0.0, hol
 # ---- prototypes ---------------------------------------------------------------------------
 
 
-def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
-    """A crown prototype with its base on z = 0 and the trunk top at the origin."""
+def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy") -> Asset:
+    """A crown prototype with its base on z = 0 and the trunk top at the origin.
+
+    `cls` is "canopy" for a crown the rover drives under and "tree" for one low enough to
+    hit: the two are the same geometry labelled differently, which is the whole point.
+    """
     rng = np.random.default_rng(seed * 7919 + int(radius * 10))
     b = _Builder()
     if archetype in ("coconut", "feather_palm", "fan_palm"):
         kind = {"coconut": "frond", "feather_palm": "frond_feather", "fan_palm": "fan"}[archetype]
         n = {0: 16, 1: 10}[lod] if archetype != "fan_palm" else {0: 14, 1: 8}[lod]
-        length = {"coconut": 5.4, "feather_palm": 3.2, "fan_palm": 1.6}[archetype] * radius
-        width = {"coconut": 1.3, "feather_palm": 0.9, "fan_palm": 1.6}[archetype] * radius
+        length = FROND_LENGTH[archetype] * radius
+        width = FROND_WIDTH[archetype] * radius
         for i in range(n):
             a = 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
             up = rng.uniform(0.45, 0.95) if archetype != "fan_palm" else 0.1
@@ -325,7 +376,7 @@ def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
     else:
         counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
                   "screwpine": 0}[archetype]
-        counts = int(counts * (radius / CROWN_CLASSES[archetype][1]) ** 1.2)
+        counts = int(counts * (radius / CROWN_REF[archetype]) ** 1.2)
         counts = max(18, counts // (1 if lod == 0 else 3))
         size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
                 "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
@@ -348,7 +399,7 @@ def crown(archetype: str, radius: float, lod: int, seed: int) -> Asset:
                    "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
                    "narrow": "fine"}[archetype]
             height = thickness
-    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}", "tree",
+    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}_{cls}", cls,
                   [b.primitive(texture(tex))],
                   {"archetype": archetype, "height": float(height), "radius": float(radius)})
     return asset
@@ -445,8 +496,15 @@ def scaled_model(scene, asset, group: str, x, y, z, yaw: float, height: float,
     scene.place(asset, group, x, y, z, yaw, scale=(sh, sh, sv))
 
 
+# How high a crown has to start before the rover drives under it rather than into it. The
+# rover's tallest point is the camera mast at 0.7 m; 0.4 m of margin covers the pitch of the
+# ground and a frond hanging below the crown's own base.
+CANOPY_CLEARANCE_M = 1.1
+
+
 def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, family, habit,
-               seed: int, lod: int, library: dict | None = None) -> str:
+               seed: int, lod: int, library: dict | None = None,
+               report: dict | None = None, clearance_m: float = CANOPY_CLEARANCE_M) -> str:
     """A tree of the right shape: trunk and limbs in the scene, the crown a shared prototype.
     With `library`, a scanned CC0 model is used for the archetypes that have an honest
     stand-in (see assets.PLANT_ASSETS / TREE_ASSETS); the rest keep the procedural shape.
@@ -464,6 +522,10 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             asset = got[int(rng.integers(len(got)))]     # one specimen, not the whole tray
             scaled_model(scene, asset, "trees", x, y, z, rng.uniform(0, 6.283),
                          max(float(height), 2.0), radius)
+            # A scan is one mesh: its trunk and its leaves cannot be told apart, so it stays
+            # `tree` and the whole thing is blocked. Counted, so world.json says how many.
+            if report is not None:
+                report["scan_not_split"] = report.get("scan_not_split", 0) + 1
             return arch
     rng = np.random.default_rng(seed)
     palm = arch in ("coconut", "feather_palm", "fan_palm")
@@ -480,19 +542,31 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             pts, radii = [pts[0], pts[-1]], [radii[0], radii[-1]]
         v, f = trunk_tube([p + np.array([x, y, z]) for p in pts], radii, 10 if not lod else 5)
         mesh.add([tuple(r) for r in v], [list(r) for r in f])
+    # The crown sits on the trunk top, so where that is says whether the rover goes under it.
+    crown_cls = "canopy" if float(top[2]) >= clearance_m else "tree"
+    if report is not None:
+        key_r = "crown_overhead" if crown_cls == "canopy" else "crown_within_reach"
+        report[key_r] = report.get(key_r, 0) + 1
     if palm:
-        key = (arch, 1.0, lod, seed % 2)
+        key = (arch, 1.0, lod, seed % 2, crown_cls)
         if key not in cache:
-            cache[key] = crown(arch, 1.0, lod, seed % 2)
-        s = min(max(radius / 3.0, 0.7), 1.4)
+            cache[key] = crown(arch, 1.0, lod, seed % 2, crown_cls)
+        # The prototype's fronds are FROND_LENGTH long at radius 1.0, so dividing by that
+        # makes the crown the radius the survey measured. The old divisor of 3.0 was not
+        # any palm's frond length: a 15 m coconut took the fallback radius of height x 0.3
+        # and hit the upper clamp, giving a crown about 2.5x the 1.9 m UH actually measures.
+        # The range covers every crown UH measures for a palm: a 0.5 m fan-palm sprout
+        # through a 7.4 m feather palm. `world` floors the radius at 0.6 m first, so the
+        # lower bound only has to clear 0.6 / the shortest frond length.
+        s = min(max(radius / FROND_LENGTH[arch], 0.15), 2.6)
         scene.place(cache[key], "trees", x + top[0], y + top[1], z + top[2], rng.uniform(0, 6.283),
                     scale=s)
         return arch
     classes = CROWN_CLASSES[arch]
     cls = min(classes, key=lambda c: abs(c - radius))
-    key = (arch, cls, lod, seed % 2)
+    key = (arch, cls, lod, seed % 2, crown_cls)
     if key not in cache:
-        cache[key] = crown(arch, cls, lod, seed % 2)
+        cache[key] = crown(arch, cls, lod, seed % 2, crown_cls)
     asset = cache[key]
     sh = min(max(radius / cls, 0.6), 1.5)
     sv = min(max((height - top[2]) / max(asset.meta["height"], 0.5), 0.55), 1.7)
@@ -512,7 +586,10 @@ SCAN_SCALE_BAND = (0.6, 1.4)
 
 
 def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
-                       library: dict | None = None) -> None:
+                       library: dict | None = None, radius: float | None = None) -> str:
+    """Place one ground-cover plant. With `radius` -- a canopy the survey measured -- the
+    prototype is scaled to that width instead of jittered; returns "measured", "clamped"
+    or "jittered" so the build can say which it did."""
     if library:
         from .assets import stand_ins, variants
 
@@ -523,11 +600,25 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
             asset = got[int(rng.integers(len(got)))]
             want = height / max(float(asset.size[2]), 1e-3)
             if SCAN_SCALE_BAND[0] <= want <= SCAN_SCALE_BAND[1]:
-                scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283), height)
-                return
+                # The scan carries the measured width too, when the survey gives one;
+                # `scaled_model` keeps it in proportion so it stays a plant.
+                scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283),
+                             height, radius)
+                return "scan_measured" if radius else "scan"
     key = (kind, lod, seed % 3)
     if key not in cache:
         cache[key] = shrub(kind, lod, seed % 3)
     rng = np.random.default_rng(seed)
-    s = rng.uniform(0.8, 1.35)
-    scene.place(cache[key], "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))
+    asset = cache[key]
+    how = "jittered"
+    if radius:
+        # The prototype is about a metre across; scale it so it is as wide as the survey
+        # measured, rather than at a random size near its drawn one.
+        own = max(float(asset.size[0]), float(asset.size[1])) / 2.0
+        want = float(radius) / max(own, 1e-3)
+        s = min(max(want, PLANT_SCALE_BAND[0]), PLANT_SCALE_BAND[1])
+        how = "measured" if s == want else "clamped"
+    else:
+        s = rng.uniform(0.8, 1.35)
+    scene.place(asset, "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))
+    return how

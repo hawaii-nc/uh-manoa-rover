@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -120,6 +121,8 @@ class RoutePlanner:
             return False
         if self._too_narrow(data) or self._no_curb_cut(data) or self._unverified(data):
             return False
+        if self._walled_in(data):
+            return False
         return abs(data["slope"]) <= self.params.max_slope
 
     def _too_narrow(self, data: dict) -> bool:
@@ -136,6 +139,20 @@ class RoutePlanner:
         return bool(self.params.require_curb_cut and data["kind"] == "crosswalk"
                     and data.get("curb_cut") is False)
 
+    def _walled_in(self, data: dict) -> bool:
+        """Under a building whose own photograph shows a walled ground floor.
+
+        UH's land-cover survey draws walking surface under a good deal of the campus --
+        breezeways, arcades, ground floors standing on piers -- and it is right that the
+        pavement is there. Whether the rover can get through is a separate question that only
+        a photograph of the ground floor answers, and `corridors: enclosed` is a photograph
+        answering "no". Only that answer is refused: a stretch under a building nobody has
+        photographed records `passage: unknown` and stays usable, because this project does
+        not read an absence of evidence as a no.
+        """
+        return bool(data.get("passage") == "enclosed"
+                    and not self.params.allow_enclosed_passages)
+
     def why_impassable(self, data: dict) -> str | None:
         if data["closed"]:
             return f"closed ({data['closed_reason']})"
@@ -147,6 +164,9 @@ class RoutePlanner:
             return f"too narrow ({data['width']:.1f} m < {self.params.min_width_m:.1f} m)"
         if self._no_curb_cut(data):
             return "no curb cut"
+        if self._walled_in(data):
+            where = data.get("passage_building")
+            return "no way through" + (f" ({where})" if where else "")
         if abs(data["slope"]) > self.params.max_slope:
             return f"too steep ({abs(data['slope']):.0%} > {self.params.max_slope:.1%})"
         return None
@@ -422,3 +442,92 @@ def landmark_goals(site, planner: RoutePlanner, within_m: float = 4.0) -> dict[s
         near = planner.access_nodes(building_polygon(building), within_m) if building else []
         out[key] = near or [node]
     return out
+
+
+# A crossing is worth walking if confirming it shortens a real trip. Two candidate lines
+# 3 m apart across the same road are the same walk, so they are reported once: the surveyed
+# walkway each side of a road produces a ladder of near-identical crossings and a checklist
+# of 868 of them is no use to anybody. 8 m is a judgement, not a measurement -- it is about
+# the width of one crossing, so two lines that close together are the same piece of kerb.
+SAME_CROSSING_M = 8.0
+
+# Walking a crossing costs the owner a trip across campus, so it has to buy more than a
+# couple of metres. 10 m is a judgement about their time, not a measurement; `--min-saves`
+# overrides it. Without it, a crossing that cuts a 10.2 m detour to 10.0 m lands on the
+# checklist beside the one that cuts 1279 m to 198 m.
+WORTH_WALKING_M = 10.0
+
+
+def crossings_to_walk(planner: RoutePlanner, srcs, dsts, limit: int = 10,
+                      cluster_m: float = SAME_CROSSING_M,
+                      min_saves_m: float = WORTH_WALKING_M) -> list[dict]:
+    """Every unverified crossing that would shorten this trip, and by how much.
+
+    This is not the question `connecting_options` answers. That one names the crossings
+    that would *join* two pieces of the map, and returns nothing once the two ends are
+    connected at all. They can be connected and still want a crossing: Campus Center and
+    the School of Architecture face each other 198 m apart across Campus Rd and are 1279 m
+    apart around it, so `connecting_options` is empty and the trip is still six times
+    longer than it should be. Nothing in the project was saying that out loud.
+
+    One Dijkstra out from each end over the passable network, then each candidate priced at
+    `to_src[u] + its length + to_dst[v]`. That is exact for adding one crossing and costs
+    two shortest-path runs instead of one per candidate.
+
+    Each row says what evidence is already there, so the walk has something to check:
+    `evidence` is what the data found at the two landings, `curb_cut` is None when nobody
+    has established either way. Confirming one means walking it and writing it into
+    `sites/<site>/crossings.yaml` -- not setting a flag here.
+    """
+    import networkx as nx
+
+    g = planner.graph.g
+    srcs = [srcs] if isinstance(srcs, str) else list(srcs)
+    dsts = [dsts] if isinstance(dsts, str) else list(dsts)
+    passable = nx.Graph()
+    passable.add_nodes_from(g)
+    for u, v, d in g.edges(data=True):
+        if planner.passable(d):
+            passable.add_edge(u, v, w=d["length"])
+    here = [n for n in srcs if n in passable]
+    there = [n for n in dsts if n in passable]
+    if not here or not there:
+        return []
+    to_src = nx.multi_source_dijkstra_path_length(passable, here, weight="w")
+    to_dst = nx.multi_source_dijkstra_path_length(passable, there, weight="w")
+    now = min((to_src[n] for n in there if n in to_src), default=None)
+
+    rows = []
+    for u, v, d in g.edges(data=True):
+        if planner.why_impassable(d) != "unverified crossing":
+            continue
+        through = min(to_src.get(u, math.inf) + d["length"] + to_dst.get(v, math.inf),
+                      to_src.get(v, math.inf) + d["length"] + to_dst.get(u, math.inf))
+        if not math.isfinite(through):
+            continue
+        if now is not None and now - through < min_saves_m:
+            continue                      # the long way round is not meaningfully worse
+        a, b = planner.graph.xy(u), planner.graph.xy(v)
+        rows.append({"from": a, "to": b,
+                     "mid": ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0),
+                     "length_m": round(d["length"], 2),
+                     "road": d.get("road"),
+                     "evidence": [e for e in (d.get("evidence") or "").split(", ") if e],
+                     "curb_cut": d.get("curb_cut"),
+                     "route_m": round(through, 1),
+                     "detour_m": None if now is None else round(now, 1),
+                     "saves_m": None if now is None else round(now - through, 1)})
+
+    # One walk per piece of kerb: keep the best row of each cluster and count the rest.
+    rows.sort(key=lambda r: r["route_m"])
+    kept: list[dict] = []
+    for r in rows:
+        for k in kept:
+            if k["road"] == r["road"] and math.dist(k["mid"], r["mid"]) <= cluster_m:
+                k["also_here"] += 1
+                break
+        else:
+            kept.append({**r, "also_here": 0})
+    for k in kept:
+        k.pop("mid", None)
+    return kept[:limit]

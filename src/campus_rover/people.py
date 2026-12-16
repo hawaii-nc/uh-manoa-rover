@@ -100,8 +100,12 @@ def convert(checkout: Path, folder: Path, only=None, force: bool = False,
             made[glb.stem] = glb
             progress(f"{glb.stem:<36}{info['faces']:>5} faces, "
                      f"{info['size_xyz_m'][2]:.2f} m tall, {info['bytes'] // 1024:>4} kB")
+    # The record says what the folder holds, not what this run happened to ask for: with
+    # `--only` the old version rewrote the manifest with that one avatar and dropped the
+    # provenance of every model already converted beside it.
+    held = sorted(g.stem for g in out.glob("person_*.glb") if g.stat().st_size)
     (out / "people.json").write_text(json.dumps(
-        {"models": sorted(made), **LICENCE, "max_faces": MAX_FACES,
+        {"models": held, **LICENCE, "max_faces": MAX_FACES,
          "texture_px": TEXTURE_PX, "poses": {k: v[1] for k, v in POSES.items()}}, indent=1))
     built = to_assets(made, Path(folder), progress=progress)
     return {"made": sorted(made), "built": built, "missing": missing, "folder": str(out)}

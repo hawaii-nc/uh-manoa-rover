@@ -19,6 +19,11 @@ import yaml
 WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none"}
 SHADING = {"none", "fins", "eyebrows", "lanai"}
 GROUND_FLOORS = {"solid", "arcade", "storefront"}
+# Which way a wall faces, as a photograph with a north arrow reads it. The site CRS is
+# metric with +Y north (UH: EPSG:32604), so each is a unit vector in the site frame.
+BEARINGS = {"n": (0.0, 1.0), "ne": (0.7071, 0.7071), "e": (1.0, 0.0), "se": (0.7071, -0.7071),
+            "s": (0.0, -1.0), "sw": (-0.7071, -0.7071), "w": (-1.0, 0.0),
+            "nw": (-0.7071, 0.7071)}
 CONFIDENCE = {"low", "medium", "high"}
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
@@ -42,6 +47,17 @@ class Style:
     solid: bool = True                 # False = an open area (courts, amphitheatre): not built
     corridors: str | None = None       # "open" (galleries, balconies) or "enclosed", from a photo
                                        # or plan; None = unknown, so a floor plan is not used
+    walkway_under: str | None = None   # "open" or "blocked": does UH's surveyed walking surface
+                                       # inside this footprint run under an open ground level
+                                       # (piers, a portico, an undercroft)? From a photo only.
+    # Which faces a photograph shows standing open at the ground, and how far in the
+    # opening runs. `walkway_under: open` says the ground is open somewhere; these say
+    # where, which is the one thing neither the plan nor the lidar can be made to give.
+    # A face is a compass bearing off a photograph with a north arrow; the depth is
+    # metres measured from the same photograph, and left out it falls back to one
+    # structural bay, which is itself an assumption named in `twin/config.py`.
+    open_ground_faces: list[str] = field(default_factory=list)
+    open_ground_depth_m: float | None = None
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
@@ -59,6 +75,18 @@ class Style:
         check(self.confidence in CONFIDENCE, f"confidence must be one of {sorted(CONFIDENCE)}")
         check(self.corridors in (None, "open", "enclosed"),
               "corridors must be open, enclosed or left out")
+        check(self.walkway_under in (None, "open", "blocked"),
+              "walkway_under must be open, blocked or left out")
+        faces = list(self.open_ground_faces or [])
+        check(all(f in BEARINGS for f in faces),
+              f"open_ground_faces must be bearings from {sorted(BEARINGS)}")
+        check(len(set(faces)) == len(faces), "open_ground_faces repeats a bearing")
+        check(not faces or self.walkway_under == "open",
+              "open_ground_faces says where the ground is open, so the sheet has to say"
+              " that it is: set walkway_under: open, from a photograph")
+        check(self.open_ground_depth_m is None
+              or (faces and 1.0 <= float(self.open_ground_depth_m) <= 20.0),
+              "open_ground_depth_m must be 1-20 m, and only with open_ground_faces")
         check(self.floors is None or 1 <= self.floors <= 60, "floors must be 1-60")
         check(1.0 <= self.bay_m <= 12.0, "bay_m must be 1-12 m")
         check(0.1 <= self.window_ratio <= 0.95, "window_ratio must be 0.1-0.95")
@@ -67,6 +95,23 @@ class Style:
             if key == "roof" and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
+
+    def ground_passage(self) -> str | None:
+        """Can UH's surveyed walking surface run under this building? "open", "enclosed", None.
+
+        `corridors` answers a different question -- whether the circulation *above* is open
+        to the air -- and the two can both be true: the Art Building has enclosed galleries
+        over a wing standing on piers with its ground level open right through, and Kennedy
+        Theatre has its lobby behind glass under a portico anyone walks across. Where a
+        photograph has settled the ground separately, `walkway_under` is the answer; where it
+        has not, an open corridor still means an open ground floor, which is how this was read
+        before the field existed.
+        """
+        if self.walkway_under == "open":
+            return "open"
+        if self.walkway_under == "blocked":
+            return "enclosed"
+        return self.corridors
 
     @classmethod
     def from_dict(cls, data: dict) -> Style:

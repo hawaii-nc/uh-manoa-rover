@@ -5,7 +5,7 @@ import math
 import networkx as nx
 import numpy as np
 import pytest
-from shapely.geometry import box
+from shapely.geometry import LineString, box
 
 from campus_rover.graph import CampusGraph
 from campus_rover.lidar import Rasters
@@ -20,6 +20,7 @@ from campus_rover.schedule import WeekTime
 from campus_rover.site import PlannerParams
 from campus_rover.traversal import (
     BLOCKED,
+    CODE,
     CONDITIONAL,
     TRAVERSABLE,
     UNKNOWN_CODE,
@@ -86,6 +87,53 @@ def test_a_wall_is_never_bridged_by_gap_healing():
                                                                       graph.xy(v)[0])
                    for u, v in graph.g.edges)           # no edge runs across the wall
     assert rep.gap_links == 0                                              # a wall is not grass
+
+
+def test_a_gap_link_says_how_long_the_hole_under_it_really_is():
+    """The planner uses a gap link like any other walkway, a stronger claim than it makes for
+    a `candidate` crossing it refuses outright, so each one records the hole it crosses and
+    what is behind it. The hole is measured on surveyed surface, not on the distance between
+    the two nodes: a skeleton ends a metre or so inside the polygon it came from, so on UH 22
+    of the 28 links -- nodes 1.4 to 8.3 m apart -- cross no unmapped ground at all and are
+    repairing the skeleton, not the survey."""
+    # a 0.8 m neck between two wide pieces: the width rule keeps the neck off the skeleton,
+    # so the pieces come apart and the repair joins them again over ground that is surveyed
+    # walkable the whole way. Nothing crosses unmapped ground, so there is nothing to go and
+    # look at, and the hole reads zero however far apart the two nodes ended up.
+    pinched = {"walkway": [box(10, 10, 40, 13), box(40, 11.1, 42.0, 11.9),
+                           box(42, 10, 80, 13)]}
+    graph, rep = build_walk_graph(pinched, ground(), BBOX)
+    gaps = [d for _, _, d in graph.g.edges(data=True) if d.get("gap")]
+    assert rep.gap_evidence == {"on_surface": 1}, rep.gap_evidence
+    assert gaps[0]["gap_bare_m"] == 0.0 and gaps[0]["length"] > 2.0
+
+    # 8 m apart with an OpenStreetMap footway drawn along the line
+    by = {"walkway": [box(10, 10, 40, 13), box(48, 10, 80, 13)]}
+    seg = [{"coords": [(38, 11.5), (50, 11.5)], "class": "footway", "subclass": None}]
+    _, rep = build_walk_graph(by, ground(), BBOX, segments=seg)
+    assert rep.gap_evidence == {"footway": 1}, rep.gap_evidence
+
+    # the same break with nothing drawn along it
+    graph, rep = build_walk_graph(by, ground(), BBOX)
+    assert rep.gap_evidence == {"none": 1}
+    gaps = [d for _, _, d in graph.g.edges(data=True) if d.get("gap")]
+    assert [d["gap_evidence"] for d in gaps] == ["none"]
+    assert gaps[0]["gap_bare_m"] > 5.0, gaps[0]           # the 8 m hole, less the skeleton inset
+
+    # a road segment is not a way for people on foot
+    road = [{"coords": [(38, 11.5), (50, 11.5)], "class": "service", "subclass": None}]
+    _, rep = build_walk_graph(by, ground(), BBOX, segments=road)
+    assert rep.gap_evidence == {"none": 1}
+
+    # a hole shorter than `gap_seam_m` over nothing mapped is read as a seam in the survey
+    near = {"walkway": [box(10, 10, 40, 13), box(42, 10, 80, 13)]}
+    _, rep = build_walk_graph(near, ground(), BBOX)
+    assert rep.gap_evidence == {"seam": 1}, rep.gap_evidence
+
+    # and a line over mapped lawn says so
+    over = {"walkway": [box(10, 10, 40, 13), box(46, 10, 80, 13)], "grass": [box(40, 5, 46, 18)]}
+    _, rep = build_walk_graph(over, ground(), BBOX)
+    assert rep.gap_evidence == {"over_grass": 1}, rep.gap_evidence
 
 
 def test_breaks_over_grass_are_bridged_but_flagged_and_roads_are_not():
@@ -351,3 +399,326 @@ def test_curb_reveal_reads_a_real_step_and_a_flat_control():
     assert abs(out["control_road_minus_road"]["median_m"]) < 0.01
     flat = curb_reveal(np.zeros((n, n)), valid, 0.0, 0.0, res, curbs, road, walk)
     assert abs(flat["sidewalk_minus_road"]["median_m"]) < 0.01
+
+
+# ---- the slope rule, shared by the planner and the camera labels --------------------------
+
+
+def test_a_steep_walkway_is_not_as_drivable_as_a_flat_one():
+    from campus_rover.traversal import Limits, level_of, level_on_slope
+
+    assert level_of("walkway") == TRAVERSABLE          # the class table alone says nothing
+    lim = Limits()
+    assert level_on_slope("walkway", 0.02, lim) == TRAVERSABLE
+    assert level_on_slope("walkway", lim.free_slope + 0.001, lim) == CONDITIONAL
+    assert level_on_slope("walkway", lim.blocked_slope + 0.001, lim) == BLOCKED
+    # a conditional surface only has the one threshold left to cross
+    assert level_on_slope("grass", lim.free_slope + 0.001, lim) == CONDITIONAL
+    assert level_on_slope("grass", lim.blocked_slope + 0.001, lim) == BLOCKED
+
+
+def test_the_grade_never_moves_something_that_is_not_a_surface():
+    from campus_rover.traversal import GROUND_SURFACES, LEVELS, level_of, level_on_slope
+
+    # a gate is conditional and vertical: read as a grade it would be blocked everywhere
+    assert "gate" not in GROUND_SURFACES
+    assert level_on_slope("gate", 9.0) == level_of("gate") == CONDITIONAL
+    for cls in LEVELS:
+        if cls not in GROUND_SURFACES:
+            assert level_on_slope(cls, 9.0) == level_of(cls), cls
+
+
+def test_the_grade_never_makes_blocked_ground_drivable():
+    from campus_rover.traversal import LEVELS, level_of, level_on_slope
+
+    # "dynamic" and "overhead" are not on the ladder at all: neither is a surface, so the
+    # grade cannot move them. They are checked as fixed points instead.
+    order = {BLOCKED: 0, CONDITIONAL: 1, TRAVERSABLE: 2, "dynamic": 3, "overhead": 4}
+    for cls in LEVELS:
+        for slope in (0.0, 0.05, 0.1, 0.3, 3.0):
+            assert order[level_on_slope(cls, slope)] <= order[level_of(cls)], (cls, slope)
+    assert level_on_slope("stairs", 0.0) == BLOCKED
+
+
+def test_the_raster_and_the_label_rule_agree_cell_for_cell():
+    """The planner grades a raster, the camera grades a mesh. One rule, so one answer."""
+    from campus_rover.traversal import CODE, Limits, build_traversability, level_on_slope
+
+    res, n = 0.5, 160
+    bbox = (0.0, 0.0, n * res, n * res)
+    rows = cols = n
+    xs = (np.arange(cols) + 0.5) * res
+    dtm = np.tile(0.0016 * xs ** 2, (rows, 1))        # a hillside that steepens eastward
+    nan = np.full((rows, cols), np.nan)
+    rasters = Rasters(0.0, 0.0, res, dtm, nan, nan.copy(), np.full((rows, cols), np.inf),
+                      np.ones((rows, cols), dtype=np.uint16))
+    walk = box(4.0, 4.0, 76.0, 76.0)
+    grid = build_traversability([(walk, "walkway", None)], rasters, bbox, res=res)
+    lim, level, slope = Limits(), grid["level"], grid["slope"]
+    inside = grid["cls"] == grid["names"].index("walkway")
+    assert inside.sum() > 1000
+    want = np.array([CODE[level_on_slope("walkway", float(s), lim)] for s in slope[inside]])
+    assert (want == level[inside]).all()
+    assert set(np.unique(level[inside])) == {CODE[BLOCKED], CODE[CONDITIONAL],
+                                             CODE[TRAVERSABLE]}
+
+
+def test_a_tree_is_a_trunk_the_rover_goes_round_and_a_crown_it_drives_under():
+    """Both were `tree` and both were blocked, which nothing else in the project agreed with:
+    physics collides with the bark and not the leaves, and the raster blocks the trunk disc
+    and leaves the ground under the crown traversable."""
+    from campus_rover.physics import collision_for
+    from campus_rover.traversal import OVERHEAD, level_of
+
+    assert level_of("tree") == BLOCKED and level_of("canopy") == OVERHEAD
+    assert collision_for("tree", "bark") and not collision_for("tree", "leaves_0")
+    assert not collision_for("canopy", "leaves_0")
+
+
+def test_a_crown_high_enough_is_its_own_class_and_a_low_one_is_not():
+    from campus_rover.meshkit import Scene
+    from campus_rover.vegetation import CANOPY_CLEARANCE_M, place_tree
+
+    def crown_classes(height):
+        scene, cache, report = Scene(), {}, {}
+        place_tree(scene, cache, 0.0, 0.0, 0.0, height, 2.0, 0.3, "Monkeypod", "Fabaceae",
+                   "Tree", seed=1, lod=0, report=report)
+        placed = {scene.assets[i.asset].cls for i in scene.instances}
+        drawn = {cls for (_, cls, _), m in scene.parts.items() if m.count}
+        return placed, drawn, report
+
+    placed, drawn, report = crown_classes(14.0)             # a full-grown tree
+    assert placed == {"canopy"} and drawn == {"tree"}       # crown overhead, trunk drawn
+    assert report == {"crown_overhead": 1}
+    placed, drawn, report = crown_classes(2.0)              # a sapling the rover would hit
+    assert placed == {"tree"} and report == {"crown_within_reach": 1}
+    assert CANOPY_CLEARANCE_M > 0.7, "the rover's camera mast is 0.7 m up"
+
+
+def test_the_two_crown_classes_do_not_share_a_cached_prototype():
+    """One cache, two classes: a key that ignored the class would hand the second tree the
+    first one's label."""
+    from campus_rover.meshkit import Scene
+    from campus_rover.vegetation import place_tree
+
+    scene, cache, report = Scene(), {}, {}
+    for n, h in enumerate((14.0, 2.0, 16.0, 2.2)):
+        place_tree(scene, cache, 10.0 * n, 0.0, 0.0, h, 2.0, 0.3, "Monkeypod", "Fabaceae",
+                   "Tree", seed=1, lod=0, report=report)
+    assert report == {"crown_overhead": 2, "crown_within_reach": 2}
+    by_cls = {}
+    for i in scene.instances:
+        by_cls.setdefault(scene.assets[i.asset].cls, set()).add(i.asset)
+    assert set(by_cls) == {"canopy", "tree"}
+    assert not (by_cls["canopy"] & by_cls["tree"]), "one prototype cannot be both"
+
+
+# ---- a building footprint is an outline, not a wall ---------------------------------------
+
+
+def _with_buildings(walk_box, bld_box, standing_m, open_corridors=(), ground=True):
+    """A walkway under a building footprint, with the lidar told what stands there."""
+    res, n = 0.5, 160
+    bbox = (0.0, 0.0, n * res, n * res)
+    nan = np.full((n, n), np.nan)
+    dtm = np.zeros((n, n))
+    bldg = nan.copy()
+    if standing_m is not None:
+        bldg[:] = standing_m
+    rasters = Rasters(0.0, 0.0, res, dtm, bldg, nan.copy(), np.full((n, n), np.inf),
+                      np.full((n, n), 1 if ground else 0, dtype=np.uint16))
+    return build_traversability([(walk_box, "walkway", None)], rasters, bbox, [bld_box],
+                                res=res, open_corridor_polys=list(open_corridors))
+
+
+def test_a_coarse_footprint_does_not_take_away_surveyed_walkway():
+    """Where the lidar finds nothing standing and its pulses reached the ground, the outline
+    is simply wider than the building -- the massing refuses to draw one there for the same
+    reason, so the raster must not block the walkway UH surveyed."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 20)
+    grid = _with_buildings(walk, bld, standing_m=None)
+    walkway = grid["cls"] == grid["names"].index("walkway")
+    building = grid["cls"] == grid["names"].index("building")
+    assert not building.any(), "nothing stands there, so nothing is a building"
+    assert (grid["level"][walkway] == CODE[TRAVERSABLE]).all()
+    assert grid["surveyed_surface_kept_m2"] > 400
+
+
+def test_a_building_the_lidar_can_see_still_blocks_the_walkway_under_it():
+    grid = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=9.0)
+    building = grid["cls"] == grid["names"].index("building")
+    assert building.any() and (grid["level"][building] == CODE[BLOCKED]).all()
+    assert grid["surveyed_surface_kept_m2"] == 0.0
+
+
+def test_a_photograph_of_an_open_ground_floor_keeps_the_walkway_under_it():
+    """`corridors: open` is a reading off UH's own photograph. Blocking the walkway anyway
+    would be turning evidence into "no", which the project rules forbid."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)   # the footprint runs past the walkway
+    shut = _with_buildings(walk, bld, standing_m=9.0)
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])
+    assert open_["surveyed_surface_kept_m2"] > shut["surveyed_surface_kept_m2"] == 0.0
+    walkway = open_["cls"] == open_["names"].index("walkway")
+    assert (open_["level"][walkway] == CODE[TRAVERSABLE]).all()
+    # and only where UH surveyed a surface: the rest of the footprint stays a building
+    assert (open_["cls"] == open_["names"].index("building")).any()
+
+
+def test_no_lidar_under_a_footprint_is_not_a_reason_to_open_it():
+    """No ground returns means the pulses never got there, not that the outline is wrong."""
+    grid = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=None,
+                           ground=False)
+    assert grid["surveyed_surface_kept_m2"] == 0.0
+
+
+def test_the_build_reports_which_evidence_handed_each_square_metre_back():
+    """One total hides which evidence did the work, and the two reasons overlap -- a
+    photographed-open building with no lidar roof is in both -- so the build has to report
+    the candidate area and each reason rather than let a docstring carry stale figures."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)
+    shut = _with_buildings(walk, bld, standing_m=9.0)["surveyed_surface_m2"]
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])["surveyed_surface_m2"]
+    # the same survey is under the same footprint either way; only the reasons differ
+    assert shut["surveyed_under_a_footprint"] == open_["surveyed_under_a_footprint"] > 0
+    assert shut["no_building_standing"] == open_["no_building_standing"] == 0.0
+    assert open_["photographed_open"] > 0 == shut["photographed_open"]
+    # neither reason can hand back more than UH actually surveyed under the footprint
+    for split in (shut, open_):
+        for reason in ("no_building_standing", "photographed_open"):
+            assert split[reason] <= split["surveyed_under_a_footprint"]
+
+
+def test_the_grid_says_cell_by_cell_which_evidence_handed_one_back():
+    """A total is not enough to read a disagreement with. The 3D world opens a ground floor
+    photographed open only one structural bay in from the walls a photograph read -- a named
+    assumption -- while the raster hands back every cell UH surveyed under the footprint, so
+    a wall drawn where the raster has walkway is usually that assumption and not a fault.
+    `handed_back` is what lets the audit say so instead of leaving it to be argued about."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 30)
+    shut = _with_buildings(walk, bld, standing_m=9.0)
+    open_ = _with_buildings(walk, bld, standing_m=9.0, open_corridors=[bld])
+    assert not shut["handed_back"].any(), "nothing handed back, nothing to mark"
+    assert set(np.unique(open_["handed_back"])) == {0, 2}          # 2 = photographed open
+    handed = open_["handed_back"] == 2
+    assert (open_["cls"][handed] == open_["names"].index("walkway")).all()
+    assert (open_["level"][handed] == CODE[TRAVERSABLE]).all()
+    assert handed.sum() * 0.25 == pytest.approx(open_["surveyed_surface_kept_m2"], abs=0.5)
+
+    # nothing standing on it reads 1, and a cell both reasons reach reads 3
+    both = _with_buildings(box(4, 4, 76, 20), box(40, 4, 76, 20), standing_m=None,
+                           open_corridors=[box(40, 4, 76, 20)])
+    assert set(np.unique(both["handed_back"])) == {0, 3}
+
+
+def test_a_cell_can_be_handed_back_by_both_reasons_at_once():
+    """A building whose photograph says `corridors: open` and which the lidar finds nothing
+    standing on is counted under both reasons, so their sum overshoots the area kept."""
+    walk, bld = box(4, 4, 76, 20), box(40, 4, 76, 20)
+    grid = _with_buildings(walk, bld, standing_m=None, open_corridors=[bld])
+    split = grid["surveyed_surface_m2"]
+    both = split["no_building_standing"] + split["photographed_open"]
+    assert both > grid["surveyed_surface_kept_m2"] == split["no_building_standing"] > 0
+
+
+def test_the_build_measures_the_grade_it_reads_on_ground_that_is_built_flat():
+    """15 % of UH's walkway reads steeper than the rover's limit. Whether that is the campus
+    or the lidar cannot be argued from the number itself, so the build reads the same grade
+    on ground that is built flat -- a tennis or basketball court, flat to about 1 % -- and
+    prints it as the floor under every other grade figure. On the campus it is 0.6 % median
+    and 1.2 % of cells over the limit, against 3.0 % and 14.5 % on the walkway."""
+    flat = ground(slope_x=0.0, bbox=(0, 0, 40, 40))
+    features = [(box(0, 0, 40, 40), "walkway", None), (box(4, 4, 20, 20), "sports_court", None)]
+    grid = build_traversability(features, flat, (0, 0, 40, 40), res=0.5)
+    control = grid["grade_on_flat_ground"]
+    assert control["on"] == "sports_court"
+    assert control["m2"] == pytest.approx(256.0, rel=0.1)   # 16 m square, to a cell
+    assert control["median_grade"] == pytest.approx(0.0, abs=0.001)
+    assert control["over_free_slope"] == 0.0
+
+    # on ground that really does fall, the control says so rather than reading zero
+    tilted = build_traversability(features, ground(slope_x=0.2, bbox=(0, 0, 40, 40)),
+                                 (0, 0, 40, 40), res=0.5)
+    assert tilted["grade_on_flat_ground"]["over_free_slope"] == 1.0
+
+    # and nothing surveyed as built-flat ground: no control to print rather than a made-up one
+    bare = build_traversability([(box(0, 0, 40, 40), "walkway", None)], flat, (0, 0, 40, 40),
+                                res=0.5)
+    assert bare["grade_on_flat_ground"] is None
+
+
+def test_a_segment_is_walked_cell_by_cell_without_skipping_one():
+    """The grid walk under a thin barrier: every cell a segment passes through, in order,
+    each sharing an edge with the next. A diagonal that jumped a corner would leave a hole
+    in a curb."""
+    from campus_rover.traversal import _cells_on
+
+    assert _cells_on(0.5, 0.5, 0.5, 0.5) == [(0, 0)]                 # a point
+    assert _cells_on(0.5, 0.5, 3.5, 0.5) == [(0, 0), (1, 0), (2, 0), (3, 0)]
+    for a, b in [((0.1, 0.1), (7.9, 4.3)), ((7.9, 4.3), (0.1, 0.1)), ((2.5, 9.5), (9.5, 2.5)),
+                 ((0.0, 0.0), (5.0, 5.0)), ((1.2, 8.7), (8.7, 1.2))]:
+        cells = _cells_on(*a, *b)
+        assert cells[0] == (math.floor(a[0]), math.floor(a[1]))
+        assert cells[-1] == (math.floor(b[0]), math.floor(b[1]))
+        for (i, j), (k, m) in zip(cells[:-1], cells[1:], strict=True):
+            assert abs(i - k) + abs(j - m) == 1, f"{a}->{b} jumped from {(i, j)} to {(k, m)}"
+
+
+def test_a_curb_narrower_than_a_cell_is_still_drawn_as_one_unbroken_line():
+    """The reason the thin classes are drawn by the cells they touch. Asked which cells a
+    0.15 m curb covers the centre of, a grid answers with a dashed line, and a route can be
+    planned straight through a dash. On this campus that was 1,552 breaks at 0.5 m cells."""
+    from scipy import ndimage
+
+    rasters = ground(bbox=(0, 0, 40, 40))
+    for x1, y1 in [(40.0, 20.15), (40.0, 32.0), (28.0, 40.0)]:      # along, and two diagonals
+        curb = LineString([(0, 20), (x1, y1)]).buffer(0.075, cap_style=2)
+        features = [(box(0, 0, 40, 40), "walkway", None), (curb, "curb", None)]
+        grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+        thin = grid["thin_barrier_m2"]
+        assert thin["broken"] == 0 and thin["vanished"] == 0, thin
+        assert thin["whole"] == thin["pieces"] >= 1, thin
+        # and the line really does separate the walkway: no 4-connected way round it
+        _, parts = ndimage.label(grid["level"] != CODE[BLOCKED])
+        assert parts == 2, f"a curb from (0, 20) to {(x1, y1)} left {parts} piece(s), not 2"
+
+
+def test_a_cell_a_barrier_only_clips_is_named_with_the_surface_under_it():
+    """A 0.15 m curb across a 0.5 m cell blocks the cell, because the rover cannot cross the
+    curb, but four fifths of that cell is the walkway it crosses. The grid says which cells
+    those are and what is under them, so the audit can tell this apart from the camera and
+    the planner really disagreeing."""
+    rasters = ground(bbox=(0, 0, 40, 40))
+    features = [(box(0, 0, 40, 40), "walkway", None), (box(0, 20.1, 40, 20.25), "curb", None)]
+    grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+    clipped, under = grid["clipped"], grid["clipped_under"]
+    names = grid["names"]
+    assert clipped.any(), "a curb inside one row of cells clips them"
+    assert {names[c] for c in np.unique(under[clipped])} == {"walkway"}
+    # every clipped cell is a barrier cell, and the row it is in is the row the curb is in
+    assert {names[c] for c in np.unique(grid["cls"][clipped])} == {"curb"}
+    assert set(np.unique(np.nonzero(clipped)[0])) == {40}            # y 20.0-20.5 at 0.5 m
+    assert grid["thin_barrier_m2"]["only_clipped"] == pytest.approx(float(clipped.sum()) * 0.25)
+
+
+def test_the_build_says_how_much_wider_its_thin_barriers_are_than_the_survey():
+    """A curb UH surveys at 0.15 m cannot be stamped narrower than a cell. That is the
+    safe direction, but it is an error and the build reports it rather than hiding it."""
+    from campus_rover.traversal import build_traversability
+
+    rasters = ground(bbox=(0, 0, 40, 40))
+    # 40 m of curb, 0.2 m wide, across a lawn: 8 m2 surveyed
+    features = [(box(0, 0, 40, 40), "grass", None), (box(0, 20, 40, 20.2), "curb", None)]
+    grid = build_traversability(features, rasters, (0, 0, 40, 40), res=0.5)
+    thin = grid["thin_barrier_m2"]
+    assert thin["surveyed"] == pytest.approx(8.0, abs=0.5)
+    assert thin["stamped"] >= 15.0, thin           # at least one whole row of cells
+    assert thin["wider_by"] >= 2.0
+    assert thin["res_m"] == 0.5
+
+    finer = build_traversability(features, rasters, (0, 0, 40, 40), res=0.25)
+    assert finer["thin_barrier_m2"]["wider_by"] < thin["wider_by"], "a finer grid is closer"
+
+    # nothing thin surveyed: nothing to report
+    plain = build_traversability([(box(0, 0, 40, 40), "grass", None)], rasters,
+                                 (0, 0, 40, 40), res=0.5)
+    assert plain["thin_barrier_m2"]["wider_by"] is None

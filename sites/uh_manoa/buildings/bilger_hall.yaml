@@ -12,10 +12,15 @@ window_ratio: 0.7
 shading: eyebrows
 ground_floor: solid
 confidence: high
-notes: '1951. Cream concrete with long dark window bands and no interior corridors. Floor plans show 3 floors.
-  Corridors: enclosed (photo 1126_01 shows circulation inside, with the glazing in the outside wall plane.)'
+notes: '1951. Cream concrete with long dark window bands and no interior corridors. Floor plans show 3
+  floors. Corridors: enclosed (photo 1126_01 shows circulation inside, with the glazing in the outside
+  wall plane.) Walkway under: open. Photo 1126_01 shows a deep entrance recess cut through the base between
+  two piers, open to the air at the front, with the paved walk and a ramp and handrails running into it
+  and doors set back inside. UH''s survey draws 11 m of walkway through this footprint, 8 m under a roof
+  the lidar measures 13.6 m up, which is it.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1126_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1126.pdf
 corridors: enclosed
+walkway_under: open

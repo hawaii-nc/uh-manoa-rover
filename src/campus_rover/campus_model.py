@@ -39,6 +39,10 @@ ROLES = {
     "building",
     "construction",
     "tree",
+    "plant",          # a surveyed plant that is not a tree: shrub, ground cover, fern
+    "building_tag",   # says something about a building already mapped: use, PV, LEED
+    "plant_tag",      # says something about a plant already surveyed: native, lei, ...
+    "region",         # a named area the site sits in, recorded but not built
     "prop",
     "accessible_entrance",
     "crowd_source",
@@ -48,10 +52,16 @@ ROLES = {
 
 NAME_FIELDS = ["name", "bldg_name", "building_name", "buildingname", "label", "title", "facility"]
 FLOORS_FIELDS = ["floors", "num_floors", "numfloors", "stories", "levels", "building_levels"]
+# Measured attributes a tree survey may publish, by the field each one is read from.
+# UH's arboretum layer gives the crown as `CANOPY_DIAMETER_M`, a diameter in metres;
+# other surveys publish a canopy area instead, so both are read and either is used.
 TREE_FIELDS = {
-    "height_m": "height_m", "trunk_diameter_m": "dbh_m", "canopy_radius_m": "canopyarea_m2",
+    "height_m": "height_m", "trunk_diameter_m": "dbh_m",
+    "canopy_diameter_m": "canopy_diameter_m", "canopy_area_m2": "canopyarea_m2",
     "habit": "plhabit", "family": "family", "status": "status",
+    "uhcp_id": "uhcp_id",          # UH's own specimen id, which the tag layers join on
 }
+NUMERIC_TREE_FIELDS = ("height_m", "trunk_diameter_m", "canopy_diameter_m", "canopy_area_m2")
 SPECIES_FIELDS = ["common_name", "commonname", "species", "sci_name", "scientific_name", "name"]
 
 
@@ -71,6 +81,9 @@ class LayerSpec:
     default_height_m: float = 10.0
     species_field: str | None = None
     prop_class: str | None = None
+    tag: str | None = None            # building_tag: the attribute this layer contributes
+    tag_field: str | None = None      # the field to read it from; absent means True
+    tag_key: str | None = None        # the field to join on; absent means PROP_NUM
     zone: str | None = None
     radius_m: float = 40.0
     windows: list[dict] = field(default_factory=list)
@@ -127,11 +140,20 @@ class CampusModel:
     buildings: list[Building] = field(default_factory=list)
     closures: list[Area] = field(default_factory=list)
     trees: list[PointFeature] = field(default_factory=list)
+    plants: list[PointFeature] = field(default_factory=list)
     props: list[PointFeature] = field(default_factory=list)
     entrances: list[PointFeature] = field(default_factory=list)
     crowd_sources: list[CrowdSource] = field(default_factory=list)
     gcps: list[PointFeature] = field(default_factory=list)
     vehicle_spawns: list[PointFeature] = field(default_factory=list)
+    # What UH's own overlays say about a building it has already mapped, by PROP_NUM:
+    # which are student or faculty housing, which carry PV, which are LEED rated.
+    building_tags: dict[str, dict] = field(default_factory=dict)
+    # What UH's plant overlays say about a specimen it has already surveyed, by UHCP_ID:
+    # native, canoe, lei, medicinal, comestible, IUCN-listed, dedicated, exceptional.
+    plant_tags: dict[str, list[str]] = field(default_factory=dict)
+    # Named areas the site sits in, kept as rings so a build can say which ones it covers.
+    regions: list[Area] = field(default_factory=list)
     missing_layers: list[str] = field(default_factory=list)
 
     # ---- queries -----------------------------------------------------------------
@@ -271,6 +293,44 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
         name = _pick(props, spec.name_field, NAME_FIELDS)
         name = str(name).strip() if name not in (None, "") else None
 
+        if spec.role == "region":
+            label = _pick(props, spec.name_field, NAME_FIELDS) or props.get("ILIAINA")
+            for rings in _polygons(geom):
+                model.regions.append(
+                    Area(rings=rings, reason=str(label).strip() if label else spec.key,
+                         layer=spec.key))
+            continue
+
+        if spec.role == "plant_tag":
+            # The same specimens as the arboretum layer, re-published under a heading.
+            # Keep the heading against UH's id for the plant, not another copy of it.
+            for key in ("UHCP_ID", "uhcp_id"):
+                if props.get(key):
+                    tags = model.plant_tags.setdefault(str(props[key]), [])
+                    label = spec.tag or spec.key
+                    if label not in tags:
+                        tags.append(label)
+                    break
+            continue
+
+        if spec.role == "building_tag":
+            # These overlays redraw buildings the main layer already has, to say something
+            # about them. Join on the building number and keep the attribute, not a second
+            # copy of the footprint.
+            # Most of these overlays carry the building number. The LEED one does not:
+            # it identifies a building by the abbreviation printed on the map, so the
+            # join key is named by the layer and `world` looks a building up by either.
+            number = (props.get(spec.tag_key) if spec.tag_key
+                      else props.get("PROP_NUM") or props.get("prop_num"))
+            if not number:
+                continue
+            value = True if spec.tag_field is None else props.get(spec.tag_field)
+            if value in (None, "", "N"):
+                continue
+            model.building_tags.setdefault(str(number), {})[spec.tag or spec.key] = (
+                True if value is True else str(value).strip())
+            continue
+
         if spec.role == "building":
             for rings in _polygons(geom):
                 model.buildings.append(
@@ -286,13 +346,18 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
         else:
             cls = {
                 "tree": "tree",
+                "plant": "plant",
                 "prop": spec.prop_class or spec.key,
                 "accessible_entrance": spec.prop_class or "entrance",
                 "gcp": "gcp",
-                "vehicle_spawn": "vehicle_spawn",
+                # `prop_class` names what parks here: a car stall and a moped bay are
+                # both spawns, but only one of them is a car.
+                "vehicle_spawn": spec.prop_class or "vehicle_spawn",
             }[spec.role]
             extra = {}
-            if spec.role == "tree":
+            if spec.role in ("tree", "plant"):
+                # The same survey, read the same way: UH publishes its trees and its
+                # shrubs, ground cover and ferns on one layer with one set of fields.
                 species = _pick(props, spec.species_field, SPECIES_FIELDS)
                 if species:
                     extra["species"] = str(species)
@@ -301,15 +366,25 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
                 for out_key, src in TREE_FIELDS.items():
                     value = lower.get(src)
                     if value not in (None, "", "None"):
-                        extra[out_key] = _number(value) if out_key.endswith("_m") else str(value)
-                if extra.get("canopy_radius_m"):  # the source field is an area in m²
-                    extra["canopy_radius_m"] = math.sqrt(extra["canopy_radius_m"] / math.pi)
+                        extra[out_key] = (_number(value) if out_key in NUMERIC_TREE_FIELDS
+                                          else str(value))
+                # One crown radius, from whichever measurement the survey carries. A
+                # diameter is halved; an area is the radius of the circle of that area.
+                diameter = extra.pop("canopy_diameter_m", None)
+                area = extra.pop("canopy_area_m2", None)
+                if diameter:
+                    extra["canopy_radius_m"] = diameter / 2.0
+                    extra["canopy_source"] = "measured_diameter"
+                elif area:
+                    extra["canopy_radius_m"] = math.sqrt(area / math.pi)
+                    extra["canopy_source"] = "measured_area"
             if spec.role == "prop":
                 for key in ("TYPE", "Type"):
                     if props.get(key) not in (None, ""):
                         extra["type"] = str(props[key]).strip().lower()
             target = {
                 "tree": model.trees,
+                "plant": model.plants,
                 "prop": model.props,
                 "accessible_entrance": model.entrances,
                 "gcp": model.gcps,

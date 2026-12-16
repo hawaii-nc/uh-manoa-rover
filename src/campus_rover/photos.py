@@ -44,7 +44,8 @@ def fetch(numbers, site_root, force: bool = False,          # pragma: no cover -
     UH numbers a building's photographs from 01 upwards with no gaps, so the first 404
     ends that building: there is no point asking for 04 when 02 was not there.
     """
-    import requests
+    import urllib.error
+    import urllib.request
 
     dest = folder(site_root)
     dest.mkdir(parents=True, exist_ok=True)
@@ -57,13 +58,16 @@ def fetch(numbers, site_root, force: bool = False,          # pragma: no cover -
             if out.exists() and out.stat().st_size and not force:
                 kept.append(shot)
                 continue
+            req = urllib.request.Request(
+                url(number, shot), headers={"User-Agent": "campus-rover/0.1"})
             try:
-                r = requests.get(url(number, shot), timeout=TIMEOUT_S)
-            except Exception:
+                with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
+                    data = resp.read()
+            except (urllib.error.HTTPError, OSError):
                 break
-            if r.status_code != 200 or not r.content:
+            if not data:
                 break
-            out.write_bytes(r.content)
+            out.write_bytes(data)
             kept.append(shot)
             time.sleep(pause_s)
         if kept:

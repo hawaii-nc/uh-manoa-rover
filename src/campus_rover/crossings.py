@@ -6,7 +6,9 @@ knows. From that this module finds every place where walkable ground faces walka
 across a road and sorts them by evidence:
 
 - `confirmed`  you checked it on the ground (`sites/<site>/crossings.yaml`)
-- `marked`     OpenStreetMap / Overture draws a crosswalk there
+- `marked`     a crosswalk is drawn there by OpenStreetMap / Overture, or surveyed as a
+               painted footprint by the state DOT (the stronger of the two: a polygon says
+               how wide the paint is and exactly where it sits)
 - `supported`  UH maps a ramp or a gap in the curb on both sides: curbs are only dropped where
                people are meant to cross
 - `candidate`  the two sides line up across the road, nothing more. Never used to make a route.
@@ -37,6 +39,11 @@ class CrossingParams:
     ramp_radius_m: float = 3.0      # a mapped ramp this close to an end is a curb ramp
     curb_gap_m: float = 1.5         # no mapped curb within this of an end is a gap in the curb
     marked_radius_m: float = 4.0    # a marked crosswalk this close to the middle backs it
+    # ASSUMPTION: how far outside a surveyed paint footprint a crossing's middle may
+    # sit and still be that crossing. Kept tight on purpose -- at an intersection the
+    # arms' footprints are metres apart, and a loose radius would let a crossing claim
+    # the paint of the arm beside it. 1 m covers geometry slop, not a second arm.
+    surveyed_pad_m: float = 1.0
     merge_m: float = 3.0            # crossings closer than this, and parallel, are one
     ends_snap_m: float = 2.0        # a confirmed crossing's ends must be this close to the walk
 
@@ -52,6 +59,11 @@ class Crossing:
     curb_cut_b: bool | None = None
     road: str | None = None
     note: str | None = None
+    # Set from a surveyed crosswalk footprint, when one covers this crossing. The width is
+    # measured off the survey, so the paint can be drawn where the paint really is instead
+    # of at the assumed width in `ground.add_crosswalk_paint`.
+    surveyed: bool = False
+    paint_width_m: float | None = None
 
     @property
     def curb_cut(self) -> bool | None:
@@ -71,7 +83,9 @@ class Crossing:
                 "length_m": round(self.length_m, 1), "tier": self.tier,
                 "evidence": list(self.evidence), "curb_cut": self.curb_cut,
                 "curb_cut_ends": [self.curb_cut_a, self.curb_cut_b], "road": self.road,
-                "note": self.note}
+                "note": self.note, "surveyed": self.surveyed,
+                "paint_width_m": (None if self.paint_width_m is None
+                                  else round(self.paint_width_m, 2))}
 
 
 def _unit(dx: float, dy: float):
@@ -105,11 +119,12 @@ def edge_samples(walk, road, params: CrossingParams):
 
 
 def detect_crossings(walk, road, curbs=None, ramps=None, marked=(), road_lines=(),
-                     params: CrossingParams | None = None) -> list[Crossing]:
+                     params: CrossingParams | None = None, surveyed=()) -> list[Crossing]:
     """Every place the walkable surface `walk` faces itself across the `road` polygon.
 
     curbs, ramps: shapely geometry of the mapped curbs and ramps (or None).
     marked: coordinate lists of crosswalks drawn by OpenStreetMap / Overture.
+    surveyed: polygons of crosswalk paint from an official survey (HDOT).
     road_lines: [(name, LineString)] for naming the street a crossing goes over."""
     import shapely
     from shapely.geometry import LineString
@@ -121,6 +136,12 @@ def detect_crossings(walk, road, curbs=None, ramps=None, marked=(), road_lines=(
     shapely.prepare(road)
     road_grown = road.buffer(0.3)
     shapely.prepare(road_grown)
+    # The far-side test below asks whether a point just past the landing is still
+    # walkable. That slack does not depend on the sample, so grow the surface once:
+    # buffering a campus-sized MultiPolygon per sample is what used to make this run
+    # for hours on the real site.
+    walk_grown = walk.buffer(0.05)
+    shapely.prepare(walk_grown)
     found: list[Crossing] = []
     for p, (dx, dy) in edge_samples(walk, road, params):
         start = (p[0] + dx * 0.6, p[1] + dy * 0.6)
@@ -142,12 +163,12 @@ def detect_crossings(walk, road, curbs=None, ramps=None, marked=(), road_lines=(
         if mid_line.intersection(road_grown).length < params.on_road_share * mid_line.length:
             continue
         # the far side must be walkable ground we are walking onto, not a grazing edge
-        if not shapely.contains_xy(walk.buffer(0.05), q[0] + dx * 0.5, q[1] + dy * 0.5):
+        if not shapely.contains_xy(walk_grown, q[0] + dx * 0.5, q[1] + dy * 0.5):
             continue
         found.append(Crossing(tuple(p), (q[0], q[1]), float(length), "candidate"))
     merged = _merge(found, params)
     for c in merged:
-        _grade_evidence(c, curbs, ramps, marked, road_lines, params)
+        _grade_evidence(c, curbs, ramps, marked, road_lines, params, surveyed)
     return sorted(merged, key=lambda c: (TIERS.index(c.tier), c.length_m))
 
 
@@ -166,8 +187,42 @@ def _merge(found: list[Crossing], params: CrossingParams) -> list[Crossing]:
     return kept
 
 
-def _grade_evidence(c: Crossing, curbs, ramps, marked, road_lines, p: CrossingParams) -> None:
-    """Fill in the evidence and the tier."""
+def paint_width(poly, direction) -> float | None:
+    """How wide the surveyed paint is, across the direction of travel.
+
+    The footprint is a near-rectangle. Its minimum rotated rectangle gives two side
+    vectors; the width is the length of the one more perpendicular to `direction`, which
+    is the way the rover walks across. Measured, not assumed.
+    """
+    try:
+        rect = poly.minimum_rotated_rectangle
+        coords = list(rect.exterior.coords)[:4]
+    except (AttributeError, ValueError):
+        return None
+    if len(coords) < 4:
+        return None
+    dx, dy = _unit(direction[0], direction[1])
+    best = None
+    for (x0, y0), (x1, y1) in ((coords[0], coords[1]), (coords[1], coords[2])):
+        side = (x1 - x0, y1 - y0)
+        length = math.hypot(*side)
+        if length < 1e-9:
+            continue
+        ux, uy = side[0] / length, side[1] / length
+        across = abs(ux * dx + uy * dy)          # 0 = fully across the walking direction
+        if best is None or across < best[0]:
+            best = (across, length)
+    return None if best is None else float(best[1])
+
+
+def _grade_evidence(c: Crossing, curbs, ramps, marked, road_lines, p: CrossingParams,
+                    surveyed=()) -> None:
+    """Fill in the evidence and the tier.
+
+    `surveyed` holds polygons of crosswalk paint from an official survey. A crossing
+    whose middle falls on one of them is `marked` on the strength of the survey, and
+    carries the measured width of the paint.
+    """
     from shapely.geometry import LineString, Point
 
     for end, attr in ((c.a, "curb_cut_a"), (c.b, "curb_cut_b")):
@@ -179,6 +234,15 @@ def _grade_evidence(c: Crossing, curbs, ramps, marked, road_lines, p: CrossingPa
             setattr(c, attr, True)
             c.evidence.append("curb gap")
     mid = Point(c.mid)
+    for poly in surveyed:
+        if poly is None or poly.is_empty or poly.distance(mid) > p.surveyed_pad_m:
+            continue
+        c.surveyed = True
+        c.evidence.append("surveyed crosswalk")
+        width = paint_width(poly, (c.b[0] - c.a[0], c.b[1] - c.a[1]))
+        if width and 1.2 <= width <= 12.0:
+            c.paint_width_m = width
+        break
     for coords in marked:
         if len(coords) >= 2 and LineString(coords).distance(mid) <= p.marked_radius_m:
             c.evidence.append("marked crosswalk")
@@ -186,7 +250,7 @@ def _grade_evidence(c: Crossing, curbs, ramps, marked, road_lines, p: CrossingPa
     if road_lines:
         name, _ = min(road_lines, key=lambda nl: nl[1].distance(mid))
         c.road = name
-    if "marked crosswalk" in c.evidence:
+    if c.surveyed or "marked crosswalk" in c.evidence:
         c.tier = "marked"
     elif c.curb_cut_a and c.curb_cut_b:
         c.tier = "supported"

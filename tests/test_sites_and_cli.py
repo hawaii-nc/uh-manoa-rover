@@ -132,3 +132,58 @@ def test_cli_scan_saved_page(tmp_path, capsys):
     assert main(["scan-saved-page", str(tmp_path / "page.html"), str(folder)]) == 0
     out = capsys.readouterr().out
     assert "0123456789abcdef0123456789abcdef" in out and "FeatureServer/0" in out
+
+
+def test_every_third_party_import_is_a_declared_dependency():
+    """A module the code imports but `pyproject.toml` does not name.
+
+    `pip install -e ".[dev,world-data]"` is the documented setup, so an import that
+    nothing declares only works where some other package happened to drag it in.
+    OpenCV was like that: eight `twin` modules imported `cv2`, no extra asked for it,
+    and `build-twin` would have died on a clean machine.
+    """
+    import ast
+    import pathlib
+    import sys
+
+    import tomllib
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    cfg = tomllib.loads((root / "pyproject.toml").read_text())
+    declared = set(cfg["project"].get("dependencies", []))
+    for extra in cfg["project"].get("optional-dependencies", {}).values():
+        declared |= set(extra)
+    # "opencv-python-headless>=4.9" -> "opencv-python-headless", "laspy[lazrs]" -> "laspy"
+    names = {r.split(">")[0].split("=")[0].split("[")[0].strip().lower() for r in declared}
+
+    # The import name differs from the distribution name for these.
+    supplies = {"cv2": "opencv-python-headless", "skimage": "scikit-image",
+                "PIL": "pillow", "yaml": "pyyaml", "fitz": "pymupdf",
+                "pxr": "usd-core", "mapbox_earcut": "mapbox-earcut",
+                "mpl_toolkits": "matplotlib"}
+    # `bpy`, `bmesh` and `mathutils` ship inside Blender, which `fetch-people` and the
+    # twin's Blender stages ask the user to install themselves (see CLAUDE.md); numpy
+    # comes with every extra that needs it.
+    exempt = {"campus_rover", "bpy", "bmesh", "mathutils", "numpy"}
+
+    src = root / "src" / "campus_rover"
+    missing = {}
+    for path in sorted(src.rglob("*.py")):
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                mods = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                mods = [node.module] if node.module and node.level == 0 else []
+            else:
+                continue
+            for mod in mods:
+                top = mod.split(".")[0]
+                if top in sys.stdlib_module_names or top in exempt:
+                    continue
+                dist = supplies.get(top, top).lower()
+                if dist not in names:
+                    missing.setdefault(dist, set()).add(path.relative_to(src).as_posix())
+
+    assert not missing, "imported but not declared in pyproject.toml: " + "; ".join(
+        f"{d} ({', '.join(sorted(f))})" for d, f in sorted(missing.items()))
