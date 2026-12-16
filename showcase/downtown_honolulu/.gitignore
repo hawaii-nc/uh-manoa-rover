@@ -1,0 +1,7 @@
+# big or third-party files stay local; rebuild with the scripts (see README.md)
+assets/
+people/
+rover/*.gltf
+rover/*.blend
+renders/raw/
+renders/*.log
