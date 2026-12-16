@@ -65,8 +65,16 @@ NOTES = {
     "camera_retainer_left": "The same part as camera_retainer_front.",
     "camera_retainer_right": "The same part as camera_retainer_front.",
     "camera_retainer_rear": "The same part as camera_retainer_front.",
-    "strip_jetson_a": "Flat. M3 nuts slide into the channel underneath.",
-    "strip_jetson_b": "Flat.",
+    "agx_tray": "Base down, no supports. PETG. 4x M5 through the bay floor beside tile T2 on the right (drill the "
+                "floor to the tray's holes), nylon nuts underneath. Two 20 mm hook-and-loop straps, 450 mm or longer: "
+                "each over the kit near one end, down its two plain sides, through the slots and under the base in "
+                "its groove.",
+    "hub_bracket": "Roof plate down, the cradle up; supports only under the window's top edge. PETG. Hold it under "
+                   "the hood roof in the rib cell left of the middle rib, drill the roof through its 4 holes (3.4 "
+                   "mm), 4x M3 x 10 from outside with washers and a dab of silicone, nuts inside. The hub lies in the "
+                   "cradle, ports out of the open side; 2 cable ties, each through a slot in the back wall just over "
+                   "the hub, over the hub, down its port side and under the floor.",
+    "strip_5v_hub": "Flat, the same as strip_12v. M3 nuts slide into the channel underneath.",
 }
 
 
@@ -159,9 +167,12 @@ def main():
         stl = os.path.join(a.dest, m["name"] + ".stl")
         export_stl(s, stl, tolerance=0.02, angular_tolerance=0.1)
         three_mf = write_3mf(s, os.path.join(a.dest, m["name"] + ".3mf"))
-        # PETG at 4 walls + 20 % infill. These parts are mostly walls, so they print almost solid: the slicer
-        # (slice_v6.py) puts them at 0.81 to 0.96 of solid. Support comes on top: see print/slice_report.json.
-        grams = s.volume / 1000 * 1.27 * 0.9
+        # PETG (1.27 g/cm3) at 4 walls + 20 % infill: taken as solid within 1.2 mm of the surface (about the walls
+        # and the top and bottom layers) and 20 % filled inside, so a thick flat base counts mostly as infill.
+        # Against the slicer (slice_v6.py) this is 0.96 to 1.2 of each part's own filament (2026-12-16).
+        # Support comes on top: see print/slice_report.json.
+        shell = min(s.volume, s.area * 1.2)
+        grams = (shell + 0.2 * (s.volume - shell)) / 1000 * 1.27
         rows.append({"part": m["name"], "size_mm": [round(bb.size.X, 1), round(bb.size.Y, 1), round(bb.size.Z, 1)],
                      "fits_220_bed": fits["220"] is not None, "fits_256_bed": fits["256"] is not None,
                      "est_g": round(grams), "3mf": three_mf, "notes": note.strip()})

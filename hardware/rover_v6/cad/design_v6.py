@@ -1,8 +1,9 @@
-"""Campus Rover v6: Jetson Orin Nano, four RealSense D435i, goBILDA 5203 rear drive, no Raspberry Pi, no phone.
+"""Campus Rover v6: Jetson AGX Xavier, four RealSense D435i, goBILDA 5203 rear drive, no Raspberry Pi, no phone.
 
 v6 keeps v5.1 (bay grid, adjustable battery cradle, printed body and hood, drive arms) and changes:
 
-- Compute: an NVIDIA Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
+- Compute (v6.1): an NVIDIA Jetson AGX Xavier developer kit replaces the Raspberry Pi 5 (v6 drew an Orin Nano). It
+  runs perception and navigation. A powered 4-port USB hub under the hood roof takes the four cameras.
 - Cameras: four Intel RealSense D435i, one in each of the two front corners (aimed 70 deg out, to the sides), one in the middle of
   the hood front and one in the middle of the hood's rear wall. They replace the four Logitech C270 webcams.
 - Drive (v6.1): two goBILDA 5203 Yellow Jacket gearmotors (99.5:1, 60 rpm at 12 V) replace the RobStride RS00s, run
@@ -75,18 +76,48 @@ LIP = 1.5                             # front lips: cover the plug room and 2 mm
 LENS_R = 4.5                          # view volume: from a strip this far round the lens centres
 TRIPOD_D = 6.8                        # 1/4-20 clearance
 
-# ---------------------------------------------------------------- compute
-JETSON = (100.0, 79.0, 21.0)          # x, y, z. NVIDIA: 100 x 79 x 21 mm, the height incl. feet, carrier board,
-                                      # module and heatsink (NVIDIA's user guide, as quoted on its forum)
-JETSON_CLEAR = 35.0                   # kept free above the board (assembly_checks_v6.py), so a taller fan fits
-JETSON_MODULE = (69.6, 45.0)          # Jetson Orin Nano module: 260-pin SO-DIMM size (NVIDIA module data sheet)
-JETSON_HOLES = (86.0, 58.0)           # ASSUMED, not published by NVIDIA (only in the carrier design files). It is the
-                                      # Jetson Nano kit's pattern, and cases are sold to fit the Nano, Xavier NX and
-                                      # Orin Nano kits alike. Measure the board: the slot strips take any spacing
-JETSON_X0, JETSON_Y0 = 86.0, 10.0     # board corner on tile T3, where the Pi 5 was. The I/O edge (DC jack,
-                                      # 4x USB-A, RJ45, DP) faces +y, where the bay is open up to the shock tower
-JETSON_STANDOFF = 6.0
-JETSON_Z0 = TILE_TOP + STRIP_T + JETSON_STANDOFF
+# ---------------------------------------------------------------- compute (v6.1: Jetson AGX Xavier developer kit)
+AGX = (105.0, 105.0, 65.0)            # x, y, z. NVIDIA's spec page: 105 x 105 x 65 mm, the whole kit (carrier board,
+                                      # module and its heatsink and fan)
+AGX_BASE_H = 22.0                     # ASSUMED: the carrier board's housing, under the module's heatsink
+AGX_FAN_D = 60.0                      # ASSUMED: the fan opening in the middle of the top
+AGX_X0, AGX_Y0 = -104.0, -208.5       # on the bay floor beside tile T2, right side: the mirror of the 12 V converter's
+                                      # tray, between the deck posts at x -118 and 48. Tile T3 has no 105 x 105 left
+AGX_TRAY_T = 5.0                      # printed tray: 5 mm base with a 2 mm groove underneath for each strap
+AGX_TRAY_END = 12.0                   # tray margin at each end (x) for the M5 screws
+AGX_POST_H = 25.0                     # corner posts above the base, 0.5 mm clear of the kit
+AGX_STRAPS = (17.0, 88.0)             # strap centres from the kit's -x face: 20 mm hook-and-loop straps over the top
+                                      # near each end, clear of the fan, down the kit's two plain faces (+-y)
+AGX_Z0 = 153.1 + AGX_TRAY_T           # 153.1: the top of the bay floor (floor_CR)
+JETSON_CLEAR = 35.0                   # kept free above the kit for the fan's intake (assembly_checks_v6.py)
+# The connectors. NVIDIA's layout page could not be read from here, so the face each is on and where it sits along
+# it are ASSUMED (from photos of the kit); that the kit has a DC jack, HDMI, RJ45, an eSATAp port that takes a USB-A
+# plug, two USB-C (J512, J513) and a micro-USB is from NVIDIA's user guide. Most of them on the rear face, turned to
+# +x where the bay is open to the front deck post; the flashing USB-C (J512) and the buttons on the front face (-x).
+# (name, centre along the face from its -y end, centre above the kit's base, width, height); standard sizes
+AGX_IO_REAR = (("dc_jack", 13.0, 10.0, 9.0, 11.0), ("hdmi", 28.0, 9.0, 15.0, 6.0), ("rj45", 47.0, 11.0, 16.0, 13.5),
+               ("esatap_usb_a", 66.0, 10.0, 15.0, 9.0), ("usb_c_j513", 81.0, 8.0, 9.0, 3.3),
+               ("micro_usb", 92.0, 8.0, 8.0, 3.0))
+AGX_IO_FRONT = (("usb_c_j512", 30.0, 8.0, 9.0, 3.3), ("buttons", 70.0, 12.0, 30.0, 5.0))
+AGX_USED = ("dc_jack", "esatap_usb_a", "usb_c_j513")   # 12 V in, the gamepad's receiver, the hub's cable
+REG5_DY = 27.0                        # the hub's 5 V regulator, a Pololu D42V55F5 (the D42V55F12's family and size),
+                                      # sits this far +y of the 12 V one on tile T3, on a copy of its slot strip
+
+# ---------------------------------------------------------------- USB hub (v6.1): the AGX has 3 USB ports, the rover 5
+USB_HUB = (42.0, 87.0, 21.0)          # x, y, z as placed (long side along y). ASSUMED: a UK retailer's size for
+                                      # RSHTECH's powered 4-port USB 3.0 hub (3.43 x 1.65 x 0.83 in); listings disagree
+USB_HUB_X0, USB_HUB_Y0 = -21.0, 16.0  # in the middle of the hood roof (hood_ML), between its ribs at x -40 and +40
+USB_HUB_PORTS = (15.0, 34.0, 53.0, 72.0)   # ASSUMED: the 4 USB-A along the +x side (toward the three front cameras),
+                                      # from the -y end; the upstream port and the 5 V jack on the -y end
+ROOF_Z = 550.8                        # underside of the hood roof's 1.2 mm skin over hood_ML (measured on the v5.1 part)
+RIB_Z = 515.8                         # bottom of hood_ML's 36 mm ribs: at x -40, +40 and the edges, y 0 and 118
+USB_HUB_PORT_Z = RIB_Z - 6.0          # the ports' centre: the plugs (8 mm tall) pass under the ribs
+USB_HUB_Z0 = USB_HUB_PORT_Z - USB_HUB[2] / 2   # the hub's underside, ports at half its height (ASSUMED)
+USB_HUB_PLATE = (-33.0, 33.0, 6.0, 114.0)   # x0, x1, y0, y1 of the bracket's roof plate, inside the rib cell
+USB_HUB_PLATE_T = 3.0
+USB_HUB_WALL = 3.0                    # the cradle: floor, back wall (-x) and end walls (+-y), 0.5 mm round the hub
+USB_HUB_BOLTS = ((-29.0, 10.0), (29.0, 10.0), (-29.0, 110.0), (29.0, 110.0))   # 4x M3 through the roof, nuts inside
+USB_HUB_TIES = (USB_HUB_Y0 + 4.0, USB_HUB_Y0 + 83.0)   # 2 cable ties round the hub and the floor, beside the ports
 
 
 # ---------------------------------------------------------------- helpers
@@ -172,7 +203,7 @@ def depth_plug():
 
 
 def plug_cable_start():
-    """Where the cable leaves the plug (camera frame): the start of the USB run to the Jetson."""
+    """Where the cable leaves the plug (camera frame): the start of the USB run to the hub."""
     return (DEPTH_USB_X - PLUG_HEAD[3] - 15.0, -DEPTH[0] / 2 - PLUG_HEAD[0] / 2, 0.0)
 
 
@@ -552,56 +583,117 @@ def hood_rear_cut():
     return pod_cut(o, yaw, tilt) + box(REAR_SKIN_IN, REAR_RIB_TO, -3.5, 3.5, bb.min.Z - 0.5, bb.max.Z + 0.5)
 
 
-# ---------------------------------------------------------------- Jetson Orin Nano developer kit
-# The I/O row on the +y edge, left to right seen from +y: DC jack, DisplayPort, 2x USB-A, 2x USB-A, RJ45, USB-C.
-# Connector sizes are the standard ones for each kind; where they sit along the edge is ASSUMED from NVIDIA's photos
-# (NVIDIA's drawing could not be read from here). (name, centre from the board's -x end, width, height, depth)
-JETSON_IO = (("dc_jack", 7.0, 9.0, 11.0, 14.0), ("displayport", 23.0, 19.0, 7.0, 15.0),
-             ("usb_a_2x", 43.0, 14.5, 15.6, 17.0), ("usb_a_2x", 60.0, 14.5, 15.6, 17.0),
-             ("rj45", 78.0, 16.0, 13.5, 21.0), ("usb_c", 93.0, 9.0, 3.3, 7.5))
-JETSON_FEET = 2.0                     # ASSUMED: NVIDIA's 21 mm includes feet; the rover stands it on standoffs
+# ---------------------------------------------------------------- Jetson AGX Xavier developer kit (v6.1)
+def _face_box(x_face, outward, y0, c, zc, w, h, depth=14.0, proud=1.0):
+    """A connector on a face at x = x_face (outward +1 or -1): `depth` into the kit, `proud` out of it."""
+    xa, xb = sorted((x_face - outward * depth, x_face + outward * proud))
+    return box(xa, xb, y0 + c - w / 2, y0 + c + w / 2, zc - h / 2, zc + h / 2)
 
 
-def jetson_orin_nano():
-    """NVIDIA Jetson Orin Nano developer kit: carrier board with its four holes, the I/O connectors on the +y edge,
-    the module under its heatsink and fan, and the 40-pin header along the -y edge (ASSUMED place)."""
-    x0, y0, z0 = JETSON_X0, JETSON_Y0, JETSON_Z0
-    lx, ly, lz = JETSON
-    top = z0 + lz - JETSON_FEET                                            # heatsink top
-    j = box(x0, x0 + lx, y0, y0 + ly, z0, z0 + 1.6)                        # carrier board
-    for x, y in jetson_holes():
-        j -= cyl_z(x, y, 1.6, z0 - 1, z0 + 3)
-    zb = z0 + 1.6
-    for _, xc, w, h, d in JETSON_IO:                                       # connectors, 1 mm past the edge
-        j += box(x0 + xc - w / 2, x0 + xc + w / 2, y0 + ly + 1 - d, y0 + ly + 1, zb, zb + h)
-    mx, my = JETSON_MODULE
-    xm, ym = x0 + (lx - mx) / 2, y0 + 8.0                                  # module, 4 mm over the board
-    j += box(xm, xm + mx, ym, ym + my, zb + 4.0, zb + 5.2)
-    j += box(xm + 2, xm + mx - 2, ym - 1.5, ym + 5.0, zb, zb + 4.5)                # its SO-DIMM socket
-    hs = box(xm, xm + mx, ym, ym + my, zb + 5.2, top - 4.0)                # heatsink: base and fins along y
-    for k in range(9):
-        xf = xm + 5.0 + k * (mx - 10.0) / 8
-        hs -= box(xf - 2.2, xf + 2.2, ym - 1, ym + my + 1, zb + 8.0, top)
+def jetson_agx_xavier():
+    """NVIDIA Jetson AGX Xavier developer kit: the carrier board's housing, the module's heatsink over it with fins
+    along x (ASSUMED) and the fan in the middle of the top, the connectors on the rear (+x) and front (-x) faces."""
+    x0, y0, z0 = AGX_X0, AGX_Y0, AGX_Z0
+    lx, ly, lz = AGX
+    zb, top = z0 + AGX_BASE_H, z0 + lz
+    j = box(x0, x0 + lx, y0, y0 + ly, z0, zb)                              # carrier housing
+    hs = box(x0, x0 + lx, y0, y0 + ly, zb, top)                            # heatsink
+    for k in range(14):                                                    # fins along x
+        yf = y0 + 5.5 + k * (ly - 11.0) / 13
+        hs -= box(x0 - 1, x0 + lx + 1, yf - 1.6, yf + 1.6, zb + 8.0, top + 1)
+    fc = (x0 + lx / 2, y0 + ly / 2)
+    hs -= cyl_z(*fc, AGX_FAN_D / 2, top - 14.0, top + 1)                   # fan in its opening
+    hs += cyl_z(*fc, AGX_FAN_D / 2 - 1.5, top - 14.0, top - 4.0) - cyl_z(*fc, 12.0, top - 5.0, top - 3.0)
     j += hs
-    fc = (xm + mx / 2, ym + my / 2)                                        # fan, 40 x 40 on the fins
-    j += box(fc[0] - 20, fc[0] + 20, fc[1] - 20, fc[1] + 20, top - 4.0, top) - cyl_z(*fc, 18.5, top - 3.5, top + 1)
-    j += cyl_z(*fc, 8.0, top - 4.0, top - 0.5)
-    j += box(x0 + lx / 2 - 25.4, x0 + lx / 2 + 25.4, y0 + 1.5, y0 + 6.6, zb, zb + 8.5)   # 40-pin header
+    for _, c, zc, w, h in AGX_IO_REAR:
+        j += _face_box(x0 + lx, 1, y0, c, z0 + zc, w, h)
+    for _, c, zc, w, h in AGX_IO_FRONT:
+        j += _face_box(x0, -1, y0, c, z0 + zc, w, h)
     return j
 
 
-def jetson_holes():
-    hx, hy = JETSON_HOLES
-    xc, yc = JETSON_X0 + JETSON[0] / 2, JETSON_Y0 + JETSON[1] / 2
-    return [(xc + sx * hx / 2, yc + sy * hy / 2) for sx in (-1, 1) for sy in (-1, 1)]
+def agx_io(face="rear"):
+    """(name, centre point on the face) of each connector, for the plug and cable checks."""
+    rows = AGX_IO_REAR if face == "rear" else AGX_IO_FRONT
+    xf = AGX_X0 + AGX[0] if face == "rear" else AGX_X0
+    return [(n, (xf, AGX_Y0 + c, AGX_Z0 + zc), w, h) for n, c, zc, w, h in rows]
 
 
-def jetson_strips():
-    """Two slot strips along x under the two hole rows (the v5 universal strips)."""
-    hx, hy = JETSON_HOLES
-    xc, yc = JETSON_X0 + JETSON[0] / 2, JETSON_Y0 + JETSON[1] / 2
-    x0, x1 = xc - hx / 2 - 10, xc + hx / 2 + 10
-    return {"strip_jetson_a": slot_strip(x0, x1, yc - hy / 2), "strip_jetson_b": slot_strip(x0, x1, yc + hy / 2)}
+def agx_tray():
+    """Printed tray for the AGX: a 5 mm base on the bay floor, an L post at each corner 0.5 mm clear of the kit, 4x M5
+    through the floor in the end margins (nylon nuts underneath), and for each strap a slot at both of the kit's
+    plain faces and a 2 mm groove under the base between them: the strap goes over the kit, down both faces and
+    under the base, so it holds the kit to the tray."""
+    lx, ly, _ = AGX
+    x0, y0, z0 = AGX_X0, AGX_Y0, 153.1
+    e, c, w = AGX_TRAY_END, 0.5, 2.5
+    zt = z0 + AGX_TRAY_T
+    t = box(x0 - e, x0 + lx + e, y0 - c - w, y0 + ly + c + w, z0, zt)
+    for sx in (-1, 1):                                                       # posts: an L at each corner
+        xo = (x0 - c - w, x0 - c) if sx < 0 else (x0 + lx + c, x0 + lx + c + w)        # outside the x face
+        xa = (x0 - c - w, x0 + 5.0) if sx < 0 else (x0 + lx - 5.0, x0 + lx + c + w)    # 5 mm along the y face
+        for sy in (-1, 1):
+            yo = (y0 - c - w, y0 - c) if sy < 0 else (y0 + ly + c, y0 + ly + c + w)
+            ya = (y0 - c - w, y0 + 5.0) if sy < 0 else (y0 + ly - 5.0, y0 + ly + c + w)
+            t += box(*xo, *ya, zt, zt + AGX_POST_H) + box(*xa, *yo, zt, zt + AGX_POST_H)
+    for xs in AGX_STRAPS:
+        xa, xb = x0 + xs - 11.0, x0 + xs + 11.0
+        t -= box(xa, xb, y0 - c - w - 1, y0 + ly + c + w + 1, z0 - 1, z0 + 2.0)   # groove under the base
+        for ya, yb in ((y0 - 2.0, y0 + 1.0), (y0 + ly - 1.0, y0 + ly + 2.0)):       # slots at the two faces
+            t -= box(xa, xb, ya, yb, z0 - 1, zt + 1)
+    for xs in (x0 - e / 2, x0 + lx + e / 2):
+        for ys in (y0 + 35.0, y0 + ly - 35.0):
+            t -= cyl_z(xs, ys, 2.75, z0 - 1, zt + 1)                            # M5
+    return t
+
+
+def usb_hub():
+    """Powered 4-port USB 3.0 hub, lying on its base in the cradle: the 4 USB-A on its +x side, a switch by each port
+    on the top, the upstream port and the 5 V jack on the -y end (all ASSUMED; check yours)."""
+    lx, ly, lz = USB_HUB
+    x0, y0, z0 = USB_HUB_X0, USB_HUB_Y0, USB_HUB_Z0
+    z1, zm = z0 + lz, USB_HUB_PORT_Z
+    h = box(x0, x0 + lx, y0, y0 + ly, z0, z1)
+    for yc in USB_HUB_PORTS:
+        h -= box(x0 + lx - 9.0, x0 + lx + 1, y0 + yc - 6.25, y0 + yc + 6.25, zm - 2.6, zm + 2.6)   # USB-A socket
+        h += box(x0 + lx - 16.0, x0 + lx - 10.0, y0 + yc - 3.0, y0 + yc + 3.0, z1, z1 + 1.5)       # its switch
+    h -= box(x0 + 10.0, x0 + 19.0, y0 - 1, y0 + 7.0, zm - 1.65, zm + 1.65)                         # upstream
+    h -= cyl_y(x0 + 30.0, zm, 3.2, y0 - 1, y0 + 9.0)                                              # 5 V jack
+    return h
+
+
+def hub_bracket():
+    """Printed hanger for the hub: a plate bolted under the hood roof (4x M3 through the 1.2 mm skin, a washer and a
+    dab of silicone outside, a nut inside; drill the roof through the plate's holes) and a cradle hanging from it,
+    the floor, the back wall and the two end walls round the hub, open on the ports' side. A window in the -y end
+    wall for the upstream cable and the 5 V plug. Two cable ties keep it in: each goes through a slot in the back
+    wall just over the hub, over the hub, down its port side and under the floor."""
+    zt, zp = ROOF_Z, ROOF_Z - USB_HUB_PLATE_T
+    xa, xb, ya, yb = USB_HUB_PLATE
+    lx, ly, lz = USB_HUB
+    x0, y0, z0 = USB_HUB_X0, USB_HUB_Y0, USB_HUB_Z0
+    c, w = 0.5, USB_HUB_WALL
+    zf = z0 - w                                                              # under the floor
+    b = box(xa, xb, ya, yb, zp, zt)
+    b += box(x0 - c - w, x0 + lx, y0 - c - w, y0 + ly + c + w, zf, z0)        # floor
+    b += box(x0 - c - w, x0 - c, y0 - c - w, y0 + ly + c + w, zf, zp)        # back wall
+    for ya_, yb_ in ((y0 - c - w, y0 - c), (y0 + ly + c, y0 + ly + c + w)):  # end walls
+        b += box(x0 - c - w, x0 + lx, ya_, yb_, zf, zp)
+    b -= box(x0 + 4.0, x0 + 36.0, y0 - c - w - 1, y0 - c + 1, z0 + 2.0, z0 + lz - 2.0)    # the -y window
+    for ty in USB_HUB_TIES:  # a slot through the back wall just over the hub, for each tie: up the back wall's outside,
+        # through the slot, over the hub, down its port side, under the floor
+        b -= box(x0 - c - w - 1, x0 - c + 1, ty - 2.25, ty + 2.25, z0 + lz + 0.5, z0 + lz + 3.0)
+    for x, y in USB_HUB_BOLTS:
+        b -= cyl_z(x, y, 1.7, zp - 1, zt + 1)
+    return b
+
+
+def hub_ports():
+    """(port, its centre on the hub) for the cable runs: the four USB-A on the +x side, the upstream port, the 5 V jack."""
+    lx, _, _ = USB_HUB
+    x0, y0, zm = USB_HUB_X0, USB_HUB_Y0, USB_HUB_PORT_Z
+    out = [(f"usb_a_{k + 1}", (x0 + lx, y0 + yc, zm)) for k, yc in enumerate(USB_HUB_PORTS)]
+    return out + [("upstream", (x0 + 14.5, y0, zm)), ("power", (x0 + 30.0, y0, zm))]
 
 
 # ---------------------------------------------------------------- rear drive: goBILDA 5203 Yellow Jacket (v6.1)
@@ -903,7 +995,8 @@ if __name__ == "__main__":
                   ("hood front cut L", hood_front_cut(1)), ("hood rear cut", hood_rear_cut()),
                   ("rear back plate", rear_back_plate()), ("usb plug left", usb_plug("left")),
                   ("depth_cam_front", end_camera(1)), ("depth_cam_rear", end_camera(-1)),
-                  ("jetson", jetson_orin_nano()), ("gobilda_5203_left", gobilda_5203(1)),
+                  ("jetson", jetson_agx_xavier()), ("agx_tray", agx_tray()),
+                  ("usb_hub", usb_hub()), ("hub_bracket", hub_bracket()), ("gobilda_5203_left", gobilda_5203(1)),
                   ("gobilda_5203_right", gobilda_5203(-1)), ("motor_mount_left", motor_mount(1)),
                   ("sonic_hub_left", sonic_hub(1)), ("hyper_hub_left", hyper_hub(1)), ("hub_screw", hub_screws(1)[0]),
                   ("roboclaw", roboclaw()), ("vclamp", vclamp()), ("ddr", ddr_120c_12()), ("ddr_tray", ddr_tray())):

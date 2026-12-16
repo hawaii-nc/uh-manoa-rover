@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 
 V6 = Path(__file__).resolve().parents[1] / "hardware" / "rover_v6"
-GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_stereo_",
-        "hood_pod_", "pololu_d42v55f5", "t265", "rs00", "canable", "strip_can", "can_terminator",
-        "hex_adapter_", "collar_in_")
+GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub_4port", "usb_hub_bracket",
+        "hood_stereo_", "hood_pod_", "pololu_d42v55f5_pi", "t265", "rs00", "canable", "strip_can",
+        "can_terminator", "hex_adapter_", "collar_in_", "jetson_orin_nano", "strip_jetson_")
 CAMERAS = ("depth_cam_front", "depth_cam_left", "depth_cam_right", "depth_cam_rear")
 PODS = ("end_pod_front", "corner_pod_left", "corner_pod_right", "end_pod_rear")
 PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_rear")
@@ -26,7 +26,8 @@ RETAINERS = ("camera_retainer_front", "camera_retainer_left", "camera_retainer_r
              "camera_retainer_rear")
 NEW = CAMERAS + PLUGS + RETAINERS + (
     "end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left", "corner_pod_right",
-    "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
+    "jetson_agx_xavier", "agx_tray", "usb_hub", "hub_bracket", "pololu_d42v55f5_hub",
+    "strip_5v_hub",
     "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
     "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right",
     "roboclaw_2x15a", "vclamp", "ddr_120c_12", "ddr_tray")
@@ -111,6 +112,11 @@ def test_bought_parts_are_drawn_from_their_makers_sizes(parts):
                  "gland_servo_right"):
         g = parts[name]
         assert g["max"][1] - g["min"][1] == pytest.approx(24.0, abs=0.2)  # PG13.5 hex, 24 AF
+    agx = size("jetson_agx_xavier")  # NVIDIA: 105 x 105 x 65 mm, plus connectors 1 mm proud
+    assert agx[1] == pytest.approx(105.0, abs=0.1) and agx[2] == pytest.approx(65.0, abs=0.1)
+    assert agx[0] == pytest.approx(107.0, abs=0.1)
+    reg5, reg12 = size("pololu_d42v55f5_hub"), size("pololu_d42v55f12_jetson")
+    assert reg5 == pytest.approx(reg12, abs=0.01)  # the same board family and size
     rc, vc, ddr = size("roboclaw_2x15a"), size("vclamp"), size("ddr_120c_12")
     assert sorted(rc[:2]) == pytest.approx([53.3, 73.7], abs=0.2)  # 2.1 x 2.9 in
     assert sorted(vc[:2]) == pytest.approx([37.0, 47.9], abs=0.2)  # 1.455 x 1.885 in
@@ -201,7 +207,42 @@ def test_pods_clamp_4_mm_of_hood_and_every_bolt_is_reachable():
     assert {c["camera"] for c in a["depth_cameras"]} == set(CAMERAS)
     assert all(v["push_in"] == "free" for v in a["pods_push_in"].values())
     assert set(a["pods_push_in"]) == set(PODS)
-    assert all(r <= 2.0 for r in a["usb_cable_run_m"]["runs"].values())  # 2 m C-to-A cables
+    runs = a["usb_cable_run_m"]
+    assert set(runs["runs"]) == set(CAMERAS)
+    # the cameras' own 1 m cables reach the hub
+    assert all(r * 1.1 <= 1.0 for r in runs["runs"].values())
+    assert len(set(runs["ports"].values())) == 4
+    assert runs["hub_to_jetson"] * 1.1 <= 2.0  # one 2 m cable over the hinge
+
+
+def test_the_agx_xavier_sits_in_its_tray_with_room_for_its_plugs_and_fan(parts):
+    """The AGX kit is 105 mm square and 65 mm tall: it sits in a printed tray on the bay floor
+    beside tile T2, under the tote, with room for a plug at each rear connector."""
+    j = json.loads((V6 / "assembly_checks.json").read_text())["jetson"]
+    assert j["kit"] == "Jetson AGX Xavier developer kit"
+    assert all(v == {} for v in j["rear_plug_room_45mm_blocked_by"].values())
+    assert set(j["used_connectors"]) <= set(j["rear_plug_room_45mm_blocked_by"])
+    assert j["lift_out"] == "free for 150 mm (tote out)"
+    assert j["gap_above_to_tote_mm"] >= j["clear_wanted_mm"]
+    tray, kit = parts["agx_tray"], parts["jetson_agx_xavier"]
+    assert tray["printed"] and tray["new_in_v6"] and not kit["printed"]
+    assert tray["min"][2] == pytest.approx(153.1, abs=0.05)  # on the bay floor
+
+
+def test_the_usb_hub_hangs_under_the_hood_roof_and_moves_with_the_lid(parts):
+    """The AGX has two USB-C and one USB-A, so the four cameras share a powered hub. It hangs
+    between the hood roof's ribs, ports below them, on the lid: each camera cable stays on the
+    lid and only the hub's cable and its 5 V lead cross the hinge."""
+    a = json.loads((V6 / "assembly_checks.json").read_text())
+    hub = a["usb_hub"]
+    assert all(v == {} for v in hub["usb_a_plug_room_40mm_blocked_by"].values())
+    assert len(hub["usb_a_plug_room_40mm_blocked_by"]) == 4
+    assert hub["plug_top_below_ribs_mm"] >= 1.0
+    assert hub["gap_to_tote_mm"] > 5
+    assert parts["hub_bracket"]["printed"] and not parts["usb_hub"]["printed"]
+    c = json.loads((V6 / "checks.json").read_text())
+    assert "USB hub" in c["lid_swing"]["checked"]
+    assert a["usb_cable_run_m"]["five_volt_lead_to_hub"] * 1.1 <= 2.0
 
 
 def test_every_pod_has_room_for_a_right_angle_usb_c_plug(parts):
@@ -260,8 +301,8 @@ def test_slice_report_covers_the_print_files_and_agrees_with_the_mass_estimate()
     assert set(rows) == set(table)
     for name, r in rows.items():
         assert r["part_g"] + r["support_g"] == pytest.approx(r["filament_g"], abs=0.2)
-        # est_g is make_files' rough figure before slicing (volume x 0.9, as if nearly solid);
-        # a part with a broad flat base prints lighter (ddr_tray: 3 mm base, 17 % under it)
+        # est_g is make_files' rough figure before slicing: solid within 1.2 mm of the surface,
+        # 20 % filled inside
         assert table[name]["est_g"] == pytest.approx(r["part_g"], rel=0.25)
     total = sum(r["filament_g"] for r in rows.values())
     assert report["total"]["filament_g"] == pytest.approx(total, abs=0.5)
@@ -290,7 +331,8 @@ def test_wiring_diagram_is_valid_svg(tmp_path, monkeypatch):
     _load("wiring_v6").main()
     root = ET.parse(tmp_path / "wiring_v6.svg").getroot()
     text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
-    assert "Jetson Orin Nano" in text and "Raspberry" not in text
+    assert "Jetson AGX Xavier" in text and "Raspberry" not in text and "Orin Nano" not in text
+    assert "D42V55F5" in text and "hub" in text
     assert "RoboClaw 2x15A" in text and "D435i" in text
     assert "T265" not in text and "CANable" not in text and "RS00" not in text
 
@@ -301,13 +343,14 @@ def test_review_parts_list_puts_every_part_in_one_row_with_its_source(parts):
     names = [n for r in rows for n in r["parts"]]
     assert sorted(names) == sorted(parts)
     src = {s: {n for r in rows if r["src"] == s for n in r["parts"]} for s in bom.SOURCES}
-    have = {"jetson_orin_nano", "gobilda_5203_left", "gobilda_5203_right"}
-    assert src["have"] == set(CAMERAS) | have
+    have = {"jetson_agx_xavier", "gobilda_5203_left", "gobilda_5203_right"}
+    assert src["have"] == set(CAMERAS) | set(PLUGS) | have  # the plugs stand for the owner's cables
     printed = {p["part"] for p in json.loads((V6 / "print" / "print_parts.json").read_text())}
     assert src["print"] == printed
     for n in NEW:  # every new part is owned, bought or printed, never "already on the rover"
         assert n not in src["rover"], n
-    assert {"roboclaw_2x15a", "vclamp", "ddr_120c_12"} <= src["buy"]
+    bought = {"roboclaw_2x15a", "vclamp", "ddr_120c_12", "usb_hub", "pololu_d42v55f5_hub"}
+    assert bought <= src["buy"]
     assert len({(r["src"], r["key"]) for r in rows}) == len(rows)
     assert all(len(row) == 3 and row[0] >= 1 for row in bom.NOT_MODELLED)
     assert bom.base_name("strap_loop_0L") == "strap_loop" and bom.base_name("hood_ML") == "hood"

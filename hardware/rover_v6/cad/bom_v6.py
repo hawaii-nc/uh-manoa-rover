@@ -2,7 +2,7 @@
 
 Every part in parts.json falls in one row, and every row has one source:
 
-    have   the owner has it (the Jetson kit, the four D435i, the two 5203s)
+    have   the owner has it (the Jetson AGX Xavier kit, the four D435i and their USB-C cables, the two 5203s)
     buy    to buy (BUILD_GUIDE.md, section 1b; prices as read on the sellers' pages on 2026-12-15)
     print  to print for v6.1 (BUILD_GUIDE.md, section 1c; print/print_parts.json)
     rover  already on a v5.1 rover, kept as it is
@@ -15,16 +15,21 @@ SOURCES = ("have", "buy", "print", "rover")
 
 # (pattern on the part name, row key, label, source, note). First match wins.
 RULES = [
-    (r"jetson_orin_nano$", "jetson", "Jetson Orin Nano developer kit", "have", ""),
+    (r"jetson_agx_xavier$", "jetson", "Jetson AGX Xavier developer kit", "have", "on its tray, right of tile T2"),
     (r"depth_cam_", "d435i", "Intel RealSense D435i", "have", "front, both front corners, rear"),
-    (r"usb_c_plug_", "usb_cable", "USB 3 cable, right-angle USB-C to USB-A, 2 m", "buy",
-     "about $8 each. The camera end must be a 90 deg plug with the cable going back; drawn as its head"),
+    (r"usb_c_plug_", "usb_cable", "USB-C cable, camera to hub", "have",
+     "your own; each camera is under 1 m from the hub. Drawn as a right-angle plug's head, which the pods leave "
+     "room for: a straight plug needs about 20 mm more"),
+    (r"usb_hub$", "usb_hub", "Powered 4-port USB 3.0 hub, 5 V DC in", "buy",
+     "about $40, e.g. RSHTECH, with a switch per port; its size is ASSUMED: the cradle takes 42 x 87 x 21 mm"),
+    (r"pololu_d42v55f5_hub$", "d42v55f5", "Pololu D42V55F5, 5 V for the USB hub", "buy",
+     "$47.95 (#5571); the v5.1 rover's Pi regulator, if you still have it"),
     (r"gobilda_5203_", "motor", "goBILDA 5203-2402-0100 motor, 60 rpm", "have", "one per rear wheel"),
     (r"roboclaw_2x15a$", "roboclaw", "RoboClaw 2x15A motor controller", "buy",
      "$99.95, on backorder at Pololu: order it first"),
     (r"vclamp$", "vclamp", "Basicmicro VClamp", "buy", "$19.95, with a 6.8 Ω 50 W brake resistor"),
     (r"pololu_d42v55f12_", "d42v55f12", "Pololu D42V55F12, 12 V for the Jetson", "buy",
-     "$47.95; replaces the D42V55F5"),
+     "$47.95; in the v5.1 D42V55F5's place"),
     (r"ddr_120c_12$", "ddr", "Mean Well DDR-120C-12, 48 V to 12 V for the motors", "buy", "about $69"),
     (r"sonic_hub_", "sonic_hub", "goBILDA Sonic Hub, 8 mm REX bore", "buy", "$7.99 each, on the motor shaft"),
     (r"hyper_hub_", "hyper_hub", "goBILDA Hyper Hub, 1/2 in hex bore", "buy", "$7.99 each, on the wheel shaft"),
@@ -41,12 +46,15 @@ RULES = [
      "0.6 h and 9 g each, all four the same; closes the back of a camera housing with 2x M3 x 12"),
     (r"motor_mount_", "motor_mount", "5203 motor mount", "print", "5 walls, 40 % infill: it carries the torque"),
     (r"ddr_tray$", "ddr_tray", "Converter tray", "print", "2.6 h, flat"),
-    (r"strip_(jetson|roboclaw|vclamp)_", "strip_v61", "Slot strip for the Jetson, RoboClaw or VClamp", "print",
-     "about 0.5 h each, flat"),
+    (r"agx_tray$", "agx_tray", "AGX Xavier tray", "print", "flat; two hook-and-loop straps hold the kit"),
+    (r"hub_bracket$", "hub_bracket", "USB hub cradle, under the hood roof", "print", "4x M3 through the roof"),
+    (r"strip_(roboclaw_|vclamp_|5v_hub)", "strip_v61", "Slot strip for the RoboClaw, VClamp or 5 V regulator",
+     "print", "about 0.5 h each, flat"),
     (r"shaft_(left|right)$", "shaft", "1/2 in hex wheel shaft", "rover", "shorten each by 15 mm at its inner end"),
     (r"tote_\d", "tote", "Tote, 544 x 376 x 226 mm", "rover", "the model's shape is a placeholder"),
     (r"battery_48v_", "battery", "48 V battery", "rover", "drawn at an example size"),
-    (r"fuse_jetson_", "fuse_jetson", "Fuse, 3 A 58 V", "rover", "now feeds the Jetson's 12 V regulator"),
+    (r"fuse_jetson_", "fuse_jetson", "Fuse, 3 A 58 V", "rover",
+     "now feeds both regulators: 12 V for the Jetson, 5 V for the hub (about 1.3 A together)"),
 ]
 
 LABELS = {  # labels for the rows of parts kept from v5.1; anything else is named after its part
@@ -83,13 +91,19 @@ LABELS = {  # labels for the rows of parts kept from v5.1; anything else is name
 
 # Bought in section 1b but not drawn in the model. (qty, label, note)
 NOT_MODELLED = [
-    (1, "SSD for the Jetson", "M.2 2280 NVMe, 256 GB or more, about $40, unless yours already has one"),
+    (1, "SSD for the Jetson", "M.2 2280 NVMe, 1 TB, about $157, before the scan (the AGX has 32 GB built in)"),
+    (1, "USB 3 cable, hub to Jetson, 2 m", "about $12; the run is about 1.5 m, over the lid hinge"),
+    (1, "Gamepad with its own USB receiver", "Logitech F710, $39.99; the AGX has no Bluetooth"),
+    (2, "Hook-and-loop strap, 20 mm wide, 450 mm or longer", "hold the AGX in its tray"),
+    (1, "Two-core wire, 18 AWG, 2 m", "the hub's 5 V lead from its regulator, over the lid hinge"),
     (2, "goBILDA encoder breakout cable 3801-0919-0300", "$3.99 each; JST XH to jumper sockets"),
     (4, "3.5 mm bullet connector", "to the 5203's power leads; about $8 a pack"),
     (1, "6.8 Ω 50 W brake resistor", "for the VClamp; Ohmite HS50-6R8-J or TE THS506R8J, about $7"),
     (1, "5 A 58 V MINI blade fuse + inline holder", "the converter's input"),
-    (1, "DC barrel plug pigtail, 5.5 x 2.5 mm", "the Jetson's power; about $3"),
-    (4, "Cable tie, 3.6 mm wide or narrower", "one per camera: through the retainer's lug and round the USB cable"),
+    (1, "DC barrel plug pigtail, 5.5 x 2.5 mm", "the Jetson's 12 V; about $3. Check the plug against your kit's "
+     "adapter"),
+    (6, "Cable tie, 3.6 mm wide or narrower", "one per camera through the retainer's lug and round the USB cable, "
+     "two round the hub"),
     (1, "Screws, nuts, standoffs and resistors", "the rest of the list in BUILD_GUIDE.md, section 1b"),
 ]
 

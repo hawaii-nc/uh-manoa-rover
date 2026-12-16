@@ -11,7 +11,9 @@ replaced by four RealSense D435i, each in its own USB 3 port.
 v6.1: the RS00 CAN motors, the CANable and the CAN terminator are gone. Two goBILDA 5203 (12 V) run from a
 RoboClaw 2x15A on the Jetson's header UART; a Mean Well DDR-120C-12 makes their 12 V from the switched 48 V (W2),
 so the E-stop still cuts the drive, and a VClamp with a brake resistor takes the regenerated energy the converter
-cannot.
+cannot. The Jetson is now an AGX Xavier developer kit, the same 12 V into its DC jack. It has two USB-C ports and one
+USB-A (on its eSATAp port), so the four D435i go through a powered 4-port USB 3.0 hub under the hood roof, one cable
+to the Jetson; a Pololu D42V55F5 on the same 3 A fuse as the D42V55F12 powers the hub.
 """
 import os
 import sys
@@ -58,22 +60,22 @@ block(1060, 250, 250, 105, "WAGO 221-415  W2", ["+48 V SWITCHED", "dead while E-
 block(1060, 50, 250, 140, "Pololu D42V55F12  (12 V)", ["IN  <- W1 via 3 A 58 V fuse", "12 V, 4.5 A continuous",
                                                        "OUT -> Jetson DC jack", "OUT -> E-stop NC-A (SSR control)"],
       fill="#f4ecf7")
-block(1380, 30, 590, 330, "Jetson Orin Nano dev kit", [
-    "DC jack 5.5 x 2.5 mm  <- 12 V (the jack takes 9-20 V)",
+block(1380, 30, 590, 330, "Jetson AGX Xavier dev kit", [
+    "DC jack <- 12 V (the kit takes 9-20 V); 30 W mode or less",
     "pin 1  3.3 V -> PCA9685 VCC, BNO085 VIN, 3 pull-ups",
     "pin 2  5 V -> 74AHCT125 VCC;  pin 4  5 V -> bay fan",
-    "pin 3  SDA / pin 5  SCL -> PCA9685 + BNO085 (I2C bus 7)",
-    "pin 11 <- E-stop NC-B  (pressed / broken = 1)",
-    "pin 13 <- left bumper NC;   pin 15 <- right bumper NC",
+    "pin 3  SDA / pin 5  SCL -> PCA9685 + BNO085 (I2C bus 8)",
+    "pin 11 <- E-stop NC-B;  13 <- left, 15 <- right bumper NC",
+    "  (check 11, 13, 15 are GPIO with jetson-io first)",
     "pins 6, 9, 14, 20  GND",
     "pin 8 TXD -> RoboClaw S1;  pin 10 RXD <- S2 via 1k/2k divider",
-    "USB-A 1, 2 -> D435i front, rear;  3, 4 -> D435i left, right",
-    "header pins are 3.3 V: never feed 5 V into them",
-    "no USB hub: the four ports are all that is used"], fill="#eaf2fb")
+    "USB-C (J513) <- the hub's cable: all four D435i",
+    "USB-A (eSATAp port) <- the gamepad's receiver; no Bluetooth",
+    "header pins are 3.3 V: never feed 5 V into them"], fill="#eaf2fb")
 block(30, 430, 300, 130, "E-stop (hood, kept)", ["NC-A: 12 V -> SSR 3 (+)", "NC-B: Jetson pin 11 -> GND",
                                                  "(2 NC contact blocks, as in v5)", "pressed: motors + servos off"],
       fill="#fdecea")
-block(380, 430, 300, 130, "WAGO 221-415  W3  GND", ["battery -, SSR 4, 3 regulators,", "motor harness -, charge -",
+block(380, 430, 300, 130, "WAGO 221-415  W3  GND", ["battery -, SSR 4, 4 regulators,", "motor harness -, charge -",
                                                     "(Jetson GND via the DC jack)"], fill="#f2f2f2")
 block(1060, 430, 250, 115, "2x D42V55F7 (7.5 V)", ["IN <- W2 via 5 A 58 V fuse", "OUT 7.5 V -> servo L, R",
                                                           "(one regulator per servo)"], fill="#fdf2f8")
@@ -83,7 +85,7 @@ block(1700, 430, 270, 130, "74AHCT125 (kept)", ["VCC 5 V (pin 2), 1OE + 2OE -> G
                                                 "2Y -> right servo signal"], fill="#eef7ee")
 block(1380, 610, 280, 110, "MKS HBL380 servos x2", ["power: its own 7.5 V regulator", "signal: 74AHCT125 (5 V)",
                                                     "ground common with the Jetson"], fill="#fdf2f8")
-block(1700, 610, 270, 110, "BNO085 IMU (kept)", ["VIN 3.3 V, GND", "SDA/SCL on I2C bus 7 (0x4A)"], fill="#eef7ee")
+block(1700, 610, 270, 110, "BNO085 IMU (kept)", ["VIN 3.3 V, GND", "SDA/SCL on I2C bus 8 (0x4A)"], fill="#eef7ee")
 block(30, 760, 320, 150, "goBILDA 5203 x2 (rear wheels)", ["5203-2402-0100: 12 V, 60 rpm",
                                                            "9.2 A stall, 0.25 A no load",
                                                            "motor: 2 leads; encoder: 4 pins", "(+5 V, GND, A, B), 2786 / wheel turn",
@@ -101,10 +103,14 @@ block(700, 590, 300, 125, "Mean Well DDR-120C-12", ["IN  <- W2 (+48 V switched),
 block(1380, 760, 280, 130, "3x 10 kohm pull-ups", ["pin 11, 13, 15 each to 3.3 V", "(pin 17), at the header",
                                                    "switches pull the pin to GND", "Jetson.GPIO: no pull_up_down"],
       fill="#eef7ee")
-block(1700, 760, 270, 150, "4x RealSense D435i", ["USB 3, one port each, no hub",
-                                                  "front + rear: USB-A 1, 2", "left + right: USB-A 3, 4",
-                                                  "C-to-A cables <= 2 m, strain-", "relieved at the hood hinge"],
+block(1700, 760, 270, 110, "4x RealSense D435i", ["USB 3 into the hub, on the lid", "your own USB-C cables:",
+                                                  "each run is under 1 m"], fill="#eaf2fb")
+block(1700, 890, 270, 125, "USB 3 hub, powered", ["under the hood roof (lid side)", "5 V jack <- D42V55F5",
+                                                            "upstream -> Jetson USB-C", "2 m cable over the hinge"],
       fill="#eaf2fb")
+block(1700, 1040, 270, 125, "Pololu D42V55F5  (5 V)", ["IN <- W1, the same 3 A fuse", "5 V, 6 A -> the hub's jack",
+                                                      "(its adapter's plug, cut off)", "18 AWG pair over the hinge"],
+      fill="#f4ecf7")
 block(1380, 935, 280, 80, "Bumper roller switches x2", ["NC to GND, other side to", "pin 13 (left) / pin 15 (right)"],
       fill="#eef7ee")
 
@@ -146,7 +152,11 @@ wire([(420, 800), (350, 800)], C["mot"], "M1, M2", (362, 792), width=4)
 wire([(420, 860), (350, 860)], C["sig"], "encoders", (356, 852), width=2)
 wire([(600, 760), (600, 735), (1355, 735), (1355, 345), (1380, 345)], C["uart"], "UART 3.3 V (pins 8, 10, GND)",
      (1060, 728), width=3)
-wire([(1835, 760), (1835, 740), (1985, 740), (1985, 300), (1970, 300)], C["usb"], "USB 3 x4", (1900, 734), width=3)
+wire([(1835, 870), (1835, 890)], C["usb"], "USB 3 x4", (1842, 884), width=3)
+wire([(1970, 905), (1985, 905), (1985, 300), (1970, 300)], C["usb"], width=3)
+wire([(1835, 1040), (1835, 1015)], C["v5"], "5 V", (1842, 1032), width=3)
+wire([(1040, 100), (1040, 16), (1992, 16), (1992, 1100), (1970, 1100)], C["b48"],
+     "48 V from the 3 A fuse to the D42V55F5", (1060, 12), width=2)
 # ---------------- signals
 wire([(1660, 490), (1700, 490)], C["sig"], "PWM", (1664, 482), width=2)
 wire([(1760, 560), (1760, 590), (1560, 590), (1560, 610)], C["sig"], "servo signals (5 V)", (1580, 583), width=2)
@@ -159,7 +169,7 @@ lx, ly = 30, 980
 out.append(f'<text x="{lx}" y="{ly}" font-size="18" font-weight="700">Wire colours</text>')
 for i, (k, t) in enumerate([("b48", "+48 V always on (battery, after key + main fuse)"),
                             ("sw48", "+48 V switched by the SSR (E-stop)"), ("gnd", "ground (one star point: WAGO W3)"),
-                            ("v12", "12 V (Jetson, SSR control)"), ("v5", "5 V from the Jetson header"),
+                            ("v12", "12 V (Jetson, SSR control)"), ("v5", "5 V (Jetson header; the hub's regulator)"),
                             ("v33", "3.3 V from the Jetson header"), ("v75", "7.5 V servo power"),
                             ("uart", "UART, Jetson <-> RoboClaw"), ("mot", "motor leads"),
                             ("sig", "signals (I2C, PWM, switches, encoders)"), ("usb", "USB")]):
@@ -173,9 +183,9 @@ notes = ["Rules",
          "4. RoboClaw: set limits (4.5 A), serial timeout (0.2 s) and encoders in Motion Studio before driving.",
          "5. The SSR cuts only motors and servos. The Jetson stays on, reads the E-stop on pin 11, logs it.",
          "6. Header GPIO is 3.3 V. Switch inputs: pull-up to 3.3 V, switch to GND.",
-         "7. Jetson 12 V: up to 25 W + 4 D435i (~3.5 W each, ASSUMED: measure) = ~3.4 A of the 4.5 A.",
+         "7. Jetson 12 V: the AGX at 30 W mode, about 3 A of the 4.5 A. The D435i (~3.5 W each) are on the hub's 5 V.",
          "8. Motor 12 V comes from W2, so the E-stop cuts it. Over 14.4 V the converter latches off: pull the key.",
-         "9. Different board? Keep its job (9-20 V for the Jetson, 7.5 V servos, 12 V motors, 3.3 V UART + I2C)."]
+         "9. Different board? Keep its job (9-20 V Jetson, 5 V hub, 7.5 V servos, 12 V motors, 3.3 V UART + I2C)."]
 for i, t in enumerate(notes):
     out.append(f'<text x="560" y="{ly + i * 26}" font-size="{18 if i == 0 else 15}" '
                f'font-weight="{700 if i == 0 else 400}">{esc(t)}</text>')
@@ -183,7 +193,7 @@ for i, t in enumerate(notes):
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
        f'font-family="DejaVu Sans, Arial, sans-serif"><rect width="{W}" height="{H}" fill="#ffffff"/>'
        '<text x="30" y="40" font-size="22" font-weight="700">Campus Rover v6.1 wiring '
-       '(5203 rear drive on a RoboClaw, 48 V, Jetson Orin Nano, 4x RealSense D435i)</text>' + "".join(out) + "</svg>")
+       '(5203 drive, RoboClaw, 48 V, Jetson AGX Xavier, 4x D435i on a USB hub)</text>' + "".join(out) + "</svg>")
 
 
 def main():

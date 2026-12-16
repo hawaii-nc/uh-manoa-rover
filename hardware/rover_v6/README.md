@@ -2,16 +2,16 @@
 
 v6.1 is v5.1 with new compute, new cameras and a new rear drive:
 
-- **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It runs perception and navigation.
+- **Compute:** a Jetson AGX Xavier developer kit replaces the Raspberry Pi 5. It runs perception and navigation, strapped into a printed tray on the bay floor.
 - **Cameras:** four Intel RealSense D435i, all looking 8° down:
   - one in the middle of the hood front, in the old stereo-bar opening;
   - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
 
-  Together they replace the four webcams, their pods and the USB hub. Each is held twice in its pod, by its 1/4-20 screw and by a printed retainer over its back, so none can drop out with the lid open.
+  Together they replace the four webcams and their pods. They plug into a powered USB 3 hub hung under the hood roof, so only the hub's cable and its 5 V lead cross the lid hinge; the v5.1 regulator that fed the Pi now feeds the hub. Each camera is held twice in its pod, by its 1/4-20 screw and by a printed retainer over its back, so none can drop out with the lid open.
 - **Rear drive:** two goBILDA 5203-2402-0100 Yellow Jacket motors (12 V, 60 rpm) replace the RobStride RS00s, on a RoboClaw 2x15A that the Jetson drives over its serial port. A Mean Well DDR-120C-12 makes their 12 V from the switched 48 V, so the E-stop still cuts the drive. They drive the rover with a large torque margin, but its top speed is 0.47 m/s (`BUILD_GUIDE.md`, section 5).
 
-The phone was already gone in v5. The Pi, its 5 V regulator and its strips are removed. v6.0's T265, CAN bus and CANable are gone.
+The phone was already gone in v5. The Pi and its strips are removed; its 5 V regulator moves over to power the hub. v6.0's T265, CAN bus and CANable are gone.
 
 The model no longer lives in Onshape. **The master is the FreeCAD file `model/campus_rover_v6.FCStd`.** FreeCAD is free (LGPL) and runs on Windows, macOS and Linux. The Python scripts in `cad/` rebuild the v6 parts, run the checks and write the print files.
 
@@ -21,16 +21,16 @@ Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit
 
 | Path | What |
 |---|---|
-| `model/campus_rover_v6.FCStd` | The whole rover: 252 parts in 9 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
+| `model/campus_rover_v6.FCStd` | The whole rover: 255 parts in 9 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
 | `print/` | Print files for the parts that are new or changed in v6: STL and 3MF, already in print orientation. `print_parts.json` lists each part's size, bed fit and mass; `slice_report.json` the slicer's filament, support and time |
 | `parts.json` | Every part: group, printed or bought, size and position, and whether it is new in v6 |
 | `checks.json` | Results of the checks: overlaps, lid swing, wheel travel with the motors on the arms, camera views, the drive's coupling, overall size |
 | `drive_check.json` | Can the 5203s drive the rover: speed, torque and current on the flat, up the steepest slope and over lips, against the other 5203 ratios |
-| `assembly_checks.json` | Can it be put together: tool reach, camera insertion, bolt grip, clearances, USB cable runs |
+| `assembly_checks.json` | Can it be put together: tool reach, camera insertion, bolt grip, clearances, the Jetson's and the hub's plugs, USB cable runs |
 | `REVIEW.md` | Design review: what holds up, what should change, and how much work it is to print and build |
 | `images/` | Renders, camera coverage, wiring diagram (`wiring_v6.svg` / `.png`) |
 | `BUILD_GUIDE.md` | The build guide |
-| `cad/design_v6.py` | The v6 parts, set by parameters: camera pods, the motor mounts and hubs, the board strips and the converter tray, and the bought parts drawn from their makers' sizes. Every number says where it came from; `ASSUMED` marks the ones nobody has measured yet |
+| `cad/design_v6.py` | The v6 parts, set by parameters: camera pods, the motor mounts and hubs, the board strips, the converter and Jetson trays, the hub cradle, and the bought parts drawn from their makers' sizes. Every number says where it came from; `ASSUMED` marks the ones nobody has measured yet |
 | `cad/drive_check_v6.py` | The drive check (`drive_check.json`). Standard library only |
 | `cad/assemble_v6.py` | Builds v6 from a named model (the FreeCAD file, or the v5.1 STEP it was first made from). Runs the checks, writes the STEP, `parts.json` and meshes |
 | `cad/to_freecad.py` | Writes the FreeCAD file from `assemble_v6.py`'s output |
@@ -151,7 +151,8 @@ You need Python 3.10 or newer, and FreeCAD for step 3. Run the commands from `ha
 1. Edit the numbers at the top of `cad/design_v6.py`. For example:
    - `DEPTH` for the depth camera's size
    - `CORNER_YAW` for how far out the corner cameras aim, `END_TILT` for the front and rear cameras' tilt
-   - `JETSON_HOLES` for the board's hole spacing
+   - `AGX`, `AGX_X0`, `AGX_IO_REAR` for the Jetson's size, place and connectors (its tray follows)
+   - `USB_HUB`, `USB_HUB_PORTS` for the hub's size and ports (its cradle follows)
    - `ROBOCLAW_XY`, `VCLAMP_XY`, `DDR_XY` for where the motor boards sit
    - `GB_FACE_Y`, `HUB_Y0`, `SHAFT_Y0` for the motor, its hubs and where the wheel shaft starts
 2. Run steps 2 to 4 again.
@@ -164,6 +165,6 @@ The scripts also need `hardware/rover_v5/cad/` (shared helpers) and `src/campus_
 
 ## Where v6 came from
 
-v6 was built from the v5.1 assembly exported from Onshape as a named STEP. The STEP is not in git because it holds vendor models (the RobStride RS00, Onshape's standard bearings and screws). v6.0 replaced the RS00 with a model drawn from RobStride's published sizes; v6.1 takes it out. In the FreeCAD file the bought parts are models drawn in `cad/design_v6.py` from the makers' published sizes: the D435i, the Jetson kit, the goBILDA 5203s and hubs, the RoboClaw, VClamp and DDR-120C-12, the PG13.5 glands and the roller lever switches. goBILDA's own CAD was only measured, not copied. The bearings and screws are plain outside-size models. `BUILD_GUIDE.md` (section 5) lists the sources and what is still assumed.
+v6 was built from the v5.1 assembly exported from Onshape as a named STEP. The STEP is not in git because it holds vendor models (the RobStride RS00, Onshape's standard bearings and screws). v6.0 replaced the RS00 with a model drawn from RobStride's published sizes; v6.1 takes it out. In the FreeCAD file the bought parts are models drawn in `cad/design_v6.py` from the makers' published sizes: the D435i, the Jetson AGX Xavier kit, the USB hub, the goBILDA 5203s and hubs, the RoboClaw, VClamp and DDR-120C-12, the PG13.5 glands and the roller lever switches. goBILDA's own CAD was only measured, not copied. The bearings and screws are plain outside-size models. `BUILD_GUIDE.md` (section 5) lists the sources and what is still assumed.
 
 The Onshape-only sources that are not in this repo elsewhere (the v4.4 FeatureScript and the v4 Python scripts) are kept in `hardware/onshape_archive/`.

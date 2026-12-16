@@ -483,17 +483,56 @@
   "note": "the clamp screws turn with the wheel: roll the rover until each faces down, then reach it from below with the rover on its side"
  },
  "jetson": {
-  "usb_plug_room_45mm_blocked_by": {},
+  "kit": "Jetson AGX Xavier developer kit",
+  "used_connectors": [
+   "dc_jack",
+   "esatap_usb_a",
+   "usb_c_j513"
+  ],
+  "rear_plug_room_45mm_blocked_by": {
+   "dc_jack": {},
+   "hdmi": {},
+   "rj45": {},
+   "esatap_usb_a": {},
+   "usb_c_j513": {},
+   "micro_usb": {}
+  },
+  "front_face_free_mm": {
+   "usb_c_j512": 20,
+   "buttons": 10
+  },
   "lift_out": "free for 150 mm (tote out)",
-  "gap_above_to_tote_mm": 71.9
+  "gap_above_to_tote_mm": 38.9,
+  "clear_wanted_mm": 35.0,
+  "note": "which face each connector is on is ASSUMED (design_v6.AGX_IO_REAR); the front face's USB-C (J512) is the flashing port: lift the kit out of its tray to reach it"
+ },
+ "usb_hub": {
+  "usb_a_plug_room_40mm_blocked_by": {
+   "usb_a_1": {},
+   "usb_a_2": {},
+   "usb_a_3": {},
+   "usb_a_4": {}
+  },
+  "plug_top_below_ribs_mm": 2.0,
+  "gap_to_tote_mm": 8.3,
+  "note": "the hub's size and where its ports are is ASSUMED (design_v6.USB_HUB); the cradle is open on the ports' side and takes a hub up to 42 x 87 x 21 mm"
  },
  "usb_cable_run_m": {
   "runs": {
-   "depth_cam_front": 1.72,
-   "depth_cam_left": 1.63,
-   "depth_cam_right": 1.77,
-   "depth_cam_rear": 1.06
+   "depth_cam_right": 0.47,
+   "depth_cam_front": 0.43,
+   "depth_cam_rear": 0.44,
+   "depth_cam_left": 0.42
   },
-  "note": "routed along the hood roof and the tub wall, plus a 150 mm loop at the hinge; add 10 % for ties and bends"
+  "ports": {
+   "depth_cam_right": "usb_a_1",
+   "depth_cam_front": "usb_a_2",
+   "depth_cam_rear": "usb_a_3",
+   "depth_cam_left": "usb_a_4"
+  },
+  "hub_to_jetson": 1.27,
+  "five_volt_lead_to_hub": 1.39,
+  "twelve_volt_lead_to_jetson": 0.33,
+  "note": "cameras to the hub along the hood roof; the hub's cable and its 5 V lead over the lid hinge with a 150 mm loop, down the tub wall, under the deck beams; add 10 % for ties and bends"
  }
 }

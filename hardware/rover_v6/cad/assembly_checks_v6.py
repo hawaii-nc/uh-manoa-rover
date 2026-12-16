@@ -220,36 +220,87 @@ def main():
                          "note": "the clamp screws turn with the wheel: roll the rover until each faces down, "
                                  "then reach it from below with the rover on its side"}
 
-    # --- Jetson: room for USB plugs on the I/O edge, and lifting it out with the tote out
-    j = p["jetson_orin_nano"]
+    # --- Jetson AGX Xavier: room for a plug at each connector, lifting it out of its tray, the gap above it
+    j = p["jetson_agx_xavier"]
     jb = j.bounding_box()
-    plugs = Solid.make_box(jb.size.X - 8, 45, 20).translate((jb.min.X + 4, jb.max.Y, jb.min.Z + 1.6))
+    tote = p["tote_544x376x226 (buy, placeholder)"].bounding_box()
     others = {n: s for n, s in p.items() if n not in A.LID and not n.startswith(("tote_", "jetson_"))}
+    plug_room = {}
+    for name, (xf, yc, zc), w, h in D.agx_io("rear"):                     # a plug body 4 mm bigger than the socket
+        room = Solid.make_box(45, w + 4, h + 4).translate((xf + 1, yc - (w + 4) / 2, zc - (h + 4) / 2))
+        plug_room[name] = hits(room, others)
+    front = {}
+    for name, (xf, yc, zc), w, h in D.agx_io("front"):
+        free = 0
+        for mm in range(5, 65, 5):
+            room = Solid.make_box(mm, w + 4, h + 4).translate((xf - 1 - mm, yc - (w + 4) / 2, zc - (h + 4) / 2))
+            if hits(room, others):
+                break
+            free = mm
+        front[name] = free
     lift = None
     for mm in range(10, 160, 10):
         h = hits(j.translate((0, 0, mm)), others)
         if h:
             lift = {"blocked_at_mm": mm, "by": h}
             break
-    res["jetson"] = {"usb_plug_room_45mm_blocked_by": hits(plugs, others),
+    res["jetson"] = {"kit": "Jetson AGX Xavier developer kit", "used_connectors": list(D.AGX_USED),
+                     "rear_plug_room_45mm_blocked_by": plug_room, "front_face_free_mm": front,
                      "lift_out": lift or "free for 150 mm (tote out)",
-                     "gap_above_to_tote_mm": round(p["tote_544x376x226 (buy, placeholder)"].bounding_box().min.Z
-                                                   - jb.max.Z, 1)}
+                     "gap_above_to_tote_mm": round(tote.min.Z - jb.max.Z, 1), "clear_wanted_mm": D.JETSON_CLEAR,
+                     "note": "which face each connector is on is ASSUMED (design_v6.AGX_IO_REAR); the front face's "
+                             "USB-C (J512) is the flashing port: lift the kit out of its tray to reach it"}
 
-    # --- USB cable runs: camera -> along the hood -> hinge (with a 150 mm loop) -> down and forward to the Jetson
+    # --- USB hub, hanging from the hood roof: room for a USB-A plug at each port under the ribs, gap to the tote
+    hub = {n: s for n, s in p.items() if n not in ("usb_hub", "hub_bracket")}
+    ports = D.hub_ports()
+    port_room = {}
+    for name, (x, y, z) in ports[:4]:
+        room = Solid.make_box(40, 16, 8).translate((x + 1, y - 8, z - 4))     # a USB-A plug body, 40 mm out
+        port_room[name] = hits(room, hub)
+    res["usb_hub"] = {"usb_a_plug_room_40mm_blocked_by": port_room,
+                      "plug_top_below_ribs_mm": round(D.RIB_Z - (D.USB_HUB_PORT_Z + 4.0), 1),
+                      "gap_to_tote_mm": round(p["hub_bracket"].bounding_box().min.Z - tote.max.Z, 1),
+                      "note": "the hub's size and where its ports are is ASSUMED (design_v6.USB_HUB); the cradle "
+                              "is open on the ports' side and takes a hub up to 42 x 87 x 21 mm"}
+
+    # --- cable runs. Each camera to the hub, under the hood roof (no hinge to cross): the cameras' own 1 m cables.
+    # The hub to the Jetson and the 5 V lead to the hub cross the hinge with a 150 mm loop. Add 10 % for ties and bends.
     hx, hz = A.LID_HINGE
-    jet = Vector((jb.min.X + jb.max.X) / 2, jb.max.Y, jb.min.Z + 10)
+    top = 500.0                                           # under the hood ribs, over the tote
+
+    def run(path, loop=0.0):
+        return round((sum((b - a).length for a, b in zip(path, path[1:])) + loop) / 1000, 2)
+
     runs = {}
-    plug = D.plug_cable_start()                           # where the cable leaves the right-angle plug
-    for name, o, yaw, tilt in A.camera_poses():
+    plug = D.plug_cable_start()                           # where the cable leaves the camera's plug
+    cams = sorted(A.camera_poses(), key=lambda c: (c[1] + cam_dir(c[2], c[3], plug)).Y)
+    for (name, o, yaw, tilt), (port, (px, py, pz)) in zip(cams, ports[:4]):
         start = o + cam_dir(yaw, tilt, plug)
-        top = 500.0                                       # under the hood roof, over the tote
-        path = [start, Vector(start.X, start.Y, top), Vector(hx + 40, start.Y, top), Vector(hx + 40, 150, hz),
-                Vector(hx + 40, 150, 200), Vector(jet.X, 150, 200), jet]
-        length = sum((b - a).length for a, b in zip(path, path[1:])) + 150
-        runs[name] = round(length / 1000, 2)
-    res["usb_cable_run_m"] = {"runs": runs, "note": "routed along the hood roof and the tub wall, plus a 150 mm "
-                                                    "loop at the hinge; add 10 % for ties and bends"}
+        path = [start, Vector(start.X, start.Y, top), Vector(px + 30, start.Y, top), Vector(px + 30, py, top),
+                Vector(px + 30, py, pz), Vector(px, py, pz)]
+        runs[name] = {"port": port, "m": run(path)}
+    ux, uy, uz = ports[4][1]
+    _, (jx, jy, jz), _, _ = next(c for c in D.agx_io("rear") if c[0] == "usb_c_j513")
+    up = [Vector(ux, uy, uz), Vector(ux, uy - 30, uz), Vector(ux, uy - 30, top), Vector(hx + 40, uy - 30, top),
+          Vector(hx + 40, jy, hz), Vector(hx + 40, jy, 235), Vector(jx + 40, jy, 235), Vector(jx + 40, jy, jz),
+          Vector(jx, jy, jz)]
+    reg = p["pololu_d42v55f5_hub"].bounding_box()
+    vx, vy, vz = ports[5][1]
+    five = [Vector(reg.center().X, reg.center().Y, reg.max.Z), Vector(reg.center().X, reg.center().Y, 235),
+            Vector(hx + 40, reg.center().Y, 235), Vector(hx + 40, reg.center().Y, hz), Vector(hx + 40, vy - 30, top),
+            Vector(vx, vy - 30, top), Vector(vx, vy - 30, vz), Vector(vx, vy, vz)]
+    r12 = p["pololu_d42v55f12_jetson"].bounding_box()
+    _, (dx, dy, dz), _, _ = next(c for c in D.agx_io("rear") if c[0] == "dc_jack")
+    dc = [Vector(r12.center().X, r12.center().Y, r12.max.Z), Vector(dx + 40, r12.center().Y, r12.max.Z),
+          Vector(dx + 40, dy, dz), Vector(dx, dy, dz)]
+    res["usb_cable_run_m"] = {"runs": {k: v["m"] for k, v in runs.items()},
+                              "ports": {k: v["port"] for k, v in runs.items()},
+                              "hub_to_jetson": run(up, 150), "five_volt_lead_to_hub": run(five, 150),
+                              "twelve_volt_lead_to_jetson": run(dc),
+                              "note": "cameras to the hub along the hood roof; the hub's cable and its 5 V lead over "
+                                      "the lid hinge with a 150 mm loop, down the tub wall, under the deck beams; "
+                                      "add 10 % for ties and bends"}
 
     out = os.path.join(a.dest, "assembly_checks.json")
     json.dump(res, open(out, "w"), indent=1)

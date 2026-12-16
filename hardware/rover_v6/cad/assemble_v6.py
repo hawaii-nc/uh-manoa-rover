@@ -47,7 +47,8 @@ REMOVE = {
     "hood_stereo_pod", "hood_stereo_back_cap",                # C270 stereo bar
     "hood_stereo_back_plate",                                 # its back plate: the front pod has its own M3s and pad
     "hood_pod_left", "hood_pod_right", "hood_pod_cap_left", "hood_pod_cap_right",   # C270 corner pods
-    "usb_hub_4port", "usb_hub_bracket",                       # the Jetson has 4 USB-A ports: the 4 cameras
+    "usb_hub_4port", "usb_hub_bracket",                       # v5.1's hub on the tub wall: v6.1's is under the hood
+    "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",   # v6.1: the AGX Xavier replaces v6's Orin Nano
 }
 RENAME = {"pololu_d42v55f5_pi": "pololu_d42v55f12_jetson",   # same board family and footprint, 12 V out
           "fuse_pi_3A_58V": "fuse_jetson_3A_58V",
@@ -57,7 +58,7 @@ PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_
 RETAINERS = ("camera_retainer_front", "camera_retainer_left", "camera_retainer_right", "camera_retainer_rear")
 V6_PARTS = ("end_pod_front", "end_pod_rear", "depth_cam_front", "depth_cam_rear", "hood_rear_back_plate",
             "corner_pod_left", "corner_pod_right", "depth_cam_left", "depth_cam_right") + PLUGS + RETAINERS + (
-            "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
+            "jetson_agx_xavier", "agx_tray", "usb_hub", "hub_bracket", "pololu_d42v55f5_hub", "strip_5v_hub",
             "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
             "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right") + HUB_SCREWS + (
             "roboclaw_2x15a", "vclamp", "ddr_120c_12", "ddr_tray",
@@ -67,9 +68,10 @@ LID = ("hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL", "hood_RR", "hood_h
        "hood_estop_backer", "keeper_left", "keeper_right", "estop_button",
        "estop_contact_block", "estop_contact_block_2", "end_pod_front", "end_pod_rear", "hood_rear_back_plate",
        "corner_pod_left", "corner_pod_right", "depth_cam_front", "depth_cam_rear", "depth_cam_left",
-       "depth_cam_right") + PLUGS + RETAINERS
+       "depth_cam_right", "usb_hub", "hub_bracket") + PLUGS + RETAINERS
 LID_MOVERS = ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left", "corner_pod_right",
-              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right") + PLUGS + RETAINERS
+              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right",
+              "usb_hub", "hub_bracket") + PLUGS + RETAINERS
 # The left drive arm and everything on it, for the suspension sweep (v5.1: wheel travel -4..+20 mm)
 ARM_LEFT = ("drive_arm_left", "gobilda_5203_left", "motor_mount_left", "sonic_hub_left", "hyper_hub_left",
             "shaft_left", "bearing_in_left", "bearing_out_left", "collar_out_left", "hex_spacer_in_left",
@@ -90,8 +92,9 @@ GROUPS = [  # (group, colour, name prefixes) - first match wins
     ("v6.1 motor power", "#1d4f91", ("roboclaw_", "vclamp")),
     ("v6.1 motor power", "#7d8a96", ("ddr_120c_12",)),
     ("v6.1 motor power", "#e8833a", ("ddr_tray", "strip_roboclaw_", "strip_vclamp_")),
-    ("v6 compute", "#2f6b3a", ("jetson_orin_nano",)),
-    ("v6 compute", "#e8833a", ("strip_jetson_",)),
+    ("v6 compute", "#2f6b3a", ("jetson_agx_xavier",)),
+    ("v6 compute", "#3b3f45", ("usb_hub",)),
+    ("v6 compute", "#e8833a", ("agx_tray", "hub_bracket", "strip_5v_hub")),
     ("body", "#dcdcd4", ("tub_", "hood_", "floor_", "hinge_tub_", "keeper_", "latch_body_", "inlet_", "fender_rear_",
                          "charge_socket_plate", "fan_plate", "tote_guide_", "bumper_block_")),
     ("bay", "#7fb2d9", ("tile_T", "batt_stop_", "strap_loop_", "strap_", "strip_")),
@@ -115,7 +118,7 @@ PRINTED = ("end_pod_", "corner_pod_", "camera_retainer_", "strip_", "tub_", "hoo
            "hood_RR", "hood_hinge_", "hinge_tub_", "hood_rear_back_plate",
            "hood_estop_backer", "floor_", "tote_guide_", "bumper_block_", "inlet_", "charge_socket_plate", "fan_plate",
            "drive_arm_", "wheel_insert_", "tile_T", "batt_stop_", "strap_loop_", "deck_post_", "shock_tower_",
-           "motor_mount_", "ddr_tray", "hex_spacer_", "c_hub_", "knuckle_", "pivot_bracket_", "pivot_hub", "rod_support_", "fender_rear_")
+           "motor_mount_", "ddr_tray", "agx_tray", "hub_bracket", "hex_spacer_", "c_hub_", "knuckle_", "pivot_bracket_", "pivot_hub", "rod_support_", "fender_rear_")
 
 
 def group_of(name):
@@ -264,7 +267,8 @@ def to_v6(parts):
         p[n] = one_solid(p[n] & box(-400, 0, y0, y1, 0, 200), n)
         log.append(f"{n}: cut to {p[n].bounding_box().size.Y:.1f} mm (was {before:.1f}), starts at y {sgn * D.SHAFT_Y0:+.1f}")
     new = {"end_pod_front": D.end_pod(1), "end_pod_rear": D.end_pod(-1), "depth_cam_front": D.end_camera(1),
-           "depth_cam_rear": D.end_camera(-1), "jetson_orin_nano": D.jetson_orin_nano(),
+           "depth_cam_rear": D.end_camera(-1), "jetson_agx_xavier": D.jetson_agx_xavier(), "agx_tray": D.agx_tray(),
+           "usb_hub": D.usb_hub(), "hub_bracket": D.hub_bracket(),
            "hood_rear_back_plate": D.rear_back_plate(),
            "roboclaw_2x15a": D.roboclaw(), "vclamp": D.vclamp(), "ddr_120c_12": D.ddr_120c_12(),
            "ddr_tray": D.ddr_tray()}
@@ -279,9 +283,12 @@ def to_v6(parts):
             new[f"screw_m4_hub_{nm}_{k}"] = sc
     new.update({f"usb_c_plug_{nm}": D.usb_plug(nm) for nm in D.pod_poses()})
     new.update({f"camera_retainer_{nm}": D.retainer(nm) for nm in D.pod_poses()})
-    new.update(D.jetson_strips())
     new.update(D.board_strips())
     p.update({n: one_solid(s, n) for n, s in new.items()})
+    # the hub's 5 V regulator: a second board of the D42V55F12's family, beside it on tile T3, on a copy of its strip
+    shift = Location((0, D.REG5_DY, 0))
+    p["pololu_d42v55f5_hub"] = p["pololu_d42v55f12_jetson"].moved(shift)
+    p["strip_5v_hub"] = p["strip_12v"].moved(shift)
     log.append("added " + ", ".join(V6_PARTS))
     return p, log
 
@@ -611,7 +618,8 @@ def main():
         hits, pairs = interference(p, new)
         drawn = [h for h in hits if (h["a"], h["b"]) in V5_1_DRAWING or (h["b"], h["a"]) in V5_1_DRAWING]
         hits = [h for h in hits if h not in drawn]
-        checks["interference"] = {"checked": "every v6 part (the four D435i and their pods, the Jetson, the 5203 "
+        checks["interference"] = {"checked": "every v6 part (the four D435i and their pods, the AGX Xavier and its "
+                                             "tray, the USB hub, its bracket and its 5 V regulator, the 5203 "
                                              "motors, mounts, hubs and screws, the RoboClaw, VClamp and 12 V "
                                              "converter), the cut hood pieces and shafts, and the glands and bumper "
                                              "switches drawn here, against every part",
@@ -622,8 +630,9 @@ def main():
         print(f"interference: {len(hits)} hits in {pairs} pairs ({time.time() - t:.0f} s)")
         t = time.time()
         sw = lid_swing(p, list(LID_MOVERS))
-        checks["lid_swing"] = {"checked": "camera parts on the lid (front, corner and rear pods, cameras, USB "
-                                          "plugs and camera retainers, the rear back plate), opened 5..110 deg about the hinge pin, "
+        checks["lid_swing"] = {"checked": "parts on the lid (front, corner and rear pods, cameras, USB plugs and "
+                                          "camera retainers, the rear back plate, the USB hub and its bracket), "
+                                          "opened 5..110 deg about the hinge pin, "
                                           "against every part that stays", "hits_over_1mm3": sw}
         print(f"lid swing: {len(sw)} hits ({time.time() - t:.0f} s)")
         t = time.time()

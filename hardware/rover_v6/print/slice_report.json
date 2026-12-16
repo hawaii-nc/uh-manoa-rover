@@ -4,6 +4,14 @@
  "orientation": "as filed in print/",
  "parts": [
   {
+   "part": "agx_tray",
+   "filament_g": 51.84,
+   "support_g": 0.5,
+   "part_g": 51.3,
+   "time": "3h 24m 13s",
+   "hours": 3.4
+  },
+  {
    "part": "camera_retainer_front",
    "filament_g": 8.89,
    "support_g": 0,
@@ -116,6 +124,14 @@
    "hours": 0.7
   },
   {
+   "part": "hub_bracket",
+   "filament_g": 63.96,
+   "support_g": 1.3,
+   "part_g": 62.6,
+   "time": "3h 34m 46s",
+   "hours": 3.6
+  },
+  {
    "part": "motor_mount_left",
    "filament_g": 43.09,
    "support_g": 7.4,
@@ -132,20 +148,12 @@
    "hours": 3.2
   },
   {
-   "part": "strip_jetson_a",
-   "filament_g": 8.07,
+   "part": "strip_5v_hub",
+   "filament_g": 3.48,
    "support_g": 0,
-   "part_g": 8.1,
-   "time": "31m 39s",
-   "hours": 0.5
-  },
-  {
-   "part": "strip_jetson_b",
-   "filament_g": 8.07,
-   "support_g": 0,
-   "part_g": 8.1,
-   "time": "31m 39s",
-   "hours": 0.5
+   "part_g": 3.5,
+   "time": "16m 28s",
+   "hours": 0.3
   },
   {
    "part": "strip_roboclaw_a",
@@ -181,9 +189,9 @@
   }
  ],
  "total": {
-  "filament_g": 2161.4,
-  "support_g": 410.0,
-  "part_g": 1751.5,
-  "hours": 157.6
+  "filament_g": 2264.5,
+  "support_g": 411.8,
+  "part_g": 1852.7,
+  "hours": 163.9
  }
 }

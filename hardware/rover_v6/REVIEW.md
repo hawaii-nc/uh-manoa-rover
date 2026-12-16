@@ -2,11 +2,67 @@
 
 What was tested, what holds up, what doesn't, and how hard v6 is to make.
 
-- **The cameras held in** (2026-12-16, the first section below): how each camera fits its housing, a printed retainer screwed over its back so it can't drop out with the lid open, and a cable tie point for the USB plug.
+- **The Jetson AGX Xavier and a USB hub** (2026-12-16, the first section below): the AGX Xavier in a printed tray on the bay floor, and the four cameras on a powered USB 3 hub hung under the hood roof.
+- **The cameras held in** (2026-12-16): how each camera fits its housing, a printed retainer screwed over its back so it can't drop out with the lid open, and a cable tie point for the USB plug.
 - **Smaller pods and room for USB-C** (2026-12-15): one compact pod design for all four cameras, and a right-angle USB-C plug drawn and checked in each.
 - **Corner cameras to the sides** (2026-12-15): the two corner D435i turned from 30° to 70° out, and the four cameras run through the campus model.
 - **v6.1** (2026-12-15): four D435i and a goBILDA 5203 rear drive.
 - **Sections 0 to 4** are the v6.0 review (2026-12-13), with a T265 in the front and RobStride RS00 motors on CAN. Where they mention the T265, the CANable or the RS00, v6.1 has replaced those parts. Their checks have been run again on v6.1 (below).
+
+---
+
+## The Jetson AGX Xavier, and a USB hub under the hood (2026-12-16)
+
+The Orin Nano is replaced by a Jetson AGX Xavier developer kit, and the four D435i plug into a powered USB 3 hub with your own USB-C cables. The four right-angle cables are off the list.
+
+![the AGX Xavier in its tray](images/v6_jetson.png)
+
+![the USB hub under the hood roof](images/v6_usb_hub.png)
+
+### What changed
+
+- **The AGX Xavier sits in a tray on the bay floor.**
+  - The kit is 105 x 105 x 65 mm (NVIDIA). The Orin Nano was 100 x 79 x 21 mm on two strips on tile T3, and T3 has no 105 x 105 left.
+  - It now sits right of tile T2, between the front-right and middle-right deck posts, in `agx_tray`: a 5 mm base bolted through the floor with 4x M5, an L post at each corner, 0.5 mm clear of the kit.
+  - Two hook-and-loop straps hold it, over the top near each end, clear of the fan, and under the base through grooves and slots. No standoffs and no hole pattern to match.
+  - Its connector face (DC jack, HDMI, Ethernet, eSATAp, USB-C J513, micro-USB) looks forward. The first place left the Ethernet and eSATAp plugs 1 mm short of 45 mm against the front-right post, so the kit and tray moved 2 mm back. The tray is now 2 mm from the middle post.
+- **The hub hangs under the hood roof, on the lid with the cameras.**
+  - `hub_bracket` bolts through the roof with 4x M3, in the rib cell just left of the middle rib. Its cradle holds a hub up to 42 x 87 x 21 mm, ports forward, 6 mm below the ribs' bottoms, so the plugs pass under the ribs.
+  - Each camera's cable now runs 0.42 to 0.47 m along the roof and stays on the lid, so the cameras' own 1 m cables reach. Before, all four crossed the hinge, 1.06 to 1.77 m, and needed 2 m cables.
+  - Only two cables cross the hinge now: the hub's USB 3 cable to the Jetson (1.27 m) and its 5 V lead (1.39 m).
+  - The cradle's back wall is part of the roof plate, so a tie could not go round it. Two slots just over the hub take the two ties.
+- **5 V for the hub.**
+  - The hub's own adapter is 5 V 2 A (the listing), too small for four D435i with their projectors on (about 14 W, assumed).
+  - The v5.1 D42V55F5, which fed the Pi, moves 27 mm left onto `strip_5v_hub` beside the D42V55F12 and feeds the hub. Both regulators share the 3 A fuse, about 1 A together.
+- **Wiring.**
+  - I2C on header pins 3/5 is bus 8 on the AGX Xavier (bus 7 on the Orin Nano).
+  - The hub goes to USB-C J513. The gamepad (a Logitech F710) brings its own USB receiver, in the eSATAp port, because the AGX kit has no Bluetooth.
+  - Check that pins 11, 13 and 15 are free GPIO with `jetson-io` before wiring the switches.
+- **Software.** JetPack 5 is the last release for the AGX Xavier, flashed through J512 with SDK Manager. At 12 V stay in the 30 W mode or below: MAXN has no power budget.
+
+### Checks (`checks.json`, `assembly_checks.json`)
+
+- **Overlaps:** 0 in 149 pairs, with the AGX, its tray, the hub, its cradle, the D42V55F5 and its strip.
+- **Lid swing to 110°:** 0 hits, with the hub in its cradle on the lid.
+- **Views:** all four 0 % blocked.
+- **Jetson:** all six plugs on its connector face have 45 mm of room (1 mm to spare at the Ethernet). The other face, with J512, has 20 mm to the middle post: lift the kit out to flash it. It lifts straight out with the tote out, and has 38.9 mm above it to the tote (35 mm wanted for the fan's air).
+- **Hub:** each port has 40 mm of room for a plug, the plugs' tops pass 2 mm under the ribs, and the cradle is 8.3 mm above the tote with the lid shut.
+
+### Printing
+
+| Part | Filament | of which support | Time | Bed |
+|---|---|---|---|---|
+| `agx_tray` | 52 g | 0.5 g | 3.4 h | 220 mm |
+| `hub_bracket` | 64 g | 1.3 g | 3.6 h | 220 mm |
+| `strip_5v_hub` | 3.5 g | – | 0.3 h | 220 mm |
+| `strip_jetson_a`, `_b` (gone) | −16 g | – | −1.0 h | |
+
+One set is now 23 parts, 2.26 kg (0.41 kg of it support) and 164 h, against 2.16 kg and 158 h before (`print/slice_report.json`).
+
+### Still open
+
+- **The pods are still sized for right-angle plugs.** Each leaves 18 mm past the camera's end. A straight USB-C plug, like the one on the cable that comes with a D435i, is about 35 mm, so it needs about 20 mm more. Either put a 90° USB-C adapter on each camera (Delock 65914, 26.3 x 14.15 x 14.78 mm, 10 Gbit/s; it fits the 18 mm as drawn) and keep your straight cables, or make the pods about 20 mm longer at the plug end, with their hood openings cut to match. That has not been modelled or checked.
+- **What is assumed:** which face each AGX connector is on and where along it (NVIDIA's layout page could not be reached; drawn from the user guide's photos for the plug-room check only, the tray does not depend on it); the hub's size and where its ports are (a retailer's listing; test-fit before drilling the roof); pins 11, 13, 15 as free GPIO.
 
 ---
 
@@ -448,6 +504,8 @@ All three cameras are on the hood, which hinges open. Their position relative to
 - The E-stop is fine: it cuts the drive through the SSR and leaves the Jetson running.
 
 ### 1.7 USB (check on the real board)
+
+v6.1 now puts the four cameras on a powered hub with one 5 Gbit/s link (see the top section). What follows is the v6.0 review, with the Orin Nano's own ports.
 
 The four USB-A ports on the Orin Nano developer kit share one internal hub, about 10 Gbit/s in total ([NVIDIA forum](https://forums.developer.nvidia.com/t/what-is-total-usb-bandwith-of-the-4-usb-ports/250485), [another thread](https://forums.developer.nvidia.com/t/multiple-usb-cameras-limited-to-10gb-s-total/289218)).
 

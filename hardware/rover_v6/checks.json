@@ -1,7 +1,10 @@
 {
  "source": "campus_rover_v6.FCStd",
- "parts": 252,
+ "parts": 255,
  "changes": [
+  "removed jetson_orin_nano",
+  "removed strip_jetson_a",
+  "removed strip_jetson_b",
   "gland_motor_rear_left -> PG13.5 gland (design_v6.pg13_gland)",
   "gland_motor_rear_right -> PG13.5 gland (design_v6.pg13_gland)",
   "gland_servo_left -> PG13.5 gland (design_v6.pg13_gland)",
@@ -14,11 +17,11 @@
   "hood_RR: the rear camera opening, its M3 holes and the rib notch: -4.1 cm3",
   "shaft_left: cut to 132.4 mm (was 132.4), starts at y +182.0",
   "shaft_right: cut to 132.4 mm (was 132.4), starts at y -182.0",
-  "added end_pod_front, end_pod_rear, depth_cam_front, depth_cam_rear, hood_rear_back_plate, corner_pod_left, corner_pod_right, depth_cam_left, depth_cam_right, usb_c_plug_front, usb_c_plug_left, usb_c_plug_right, usb_c_plug_rear, camera_retainer_front, camera_retainer_left, camera_retainer_right, camera_retainer_rear, jetson_orin_nano, strip_jetson_a, strip_jetson_b, gobilda_5203_left, gobilda_5203_right, motor_mount_left, motor_mount_right, sonic_hub_left, sonic_hub_right, hyper_hub_left, hyper_hub_right, screw_m4_hub_left_1, screw_m4_hub_left_2, screw_m4_hub_left_3, screw_m4_hub_left_4, screw_m4_hub_right_1, screw_m4_hub_right_2, screw_m4_hub_right_3, screw_m4_hub_right_4, roboclaw_2x15a, vclamp, ddr_120c_12, ddr_tray, strip_roboclaw_a, strip_roboclaw_b, strip_vclamp_a, strip_vclamp_b"
+  "added end_pod_front, end_pod_rear, depth_cam_front, depth_cam_rear, hood_rear_back_plate, corner_pod_left, corner_pod_right, depth_cam_left, depth_cam_right, usb_c_plug_front, usb_c_plug_left, usb_c_plug_right, usb_c_plug_rear, camera_retainer_front, camera_retainer_left, camera_retainer_right, camera_retainer_rear, jetson_agx_xavier, agx_tray, usb_hub, hub_bracket, pololu_d42v55f5_hub, strip_5v_hub, gobilda_5203_left, gobilda_5203_right, motor_mount_left, motor_mount_right, sonic_hub_left, sonic_hub_right, hyper_hub_left, hyper_hub_right, screw_m4_hub_left_1, screw_m4_hub_left_2, screw_m4_hub_left_3, screw_m4_hub_left_4, screw_m4_hub_right_1, screw_m4_hub_right_2, screw_m4_hub_right_3, screw_m4_hub_right_4, roboclaw_2x15a, vclamp, ddr_120c_12, ddr_tray, strip_roboclaw_a, strip_roboclaw_b, strip_vclamp_a, strip_vclamp_b"
  ],
  "interference": {
-  "checked": "every v6 part (the four D435i and their pods, the Jetson, the 5203 motors, mounts, hubs and screws, the RoboClaw, VClamp and 12 V converter), the cut hood pieces and shafts, and the glands and bumper switches drawn here, against every part",
-  "pairs_tested": 146,
+  "checked": "every v6 part (the four D435i and their pods, the AGX Xavier and its tray, the USB hub, its bracket and its 5 V regulator, the 5203 motors, mounts, hubs and screws, the RoboClaw, VClamp and 12 V converter), the cut hood pieces and shafts, and the glands and bumper switches drawn here, against every part",
+  "pairs_tested": 150,
   "hits_over_1mm3": [],
   "v5_1_drawing": {
    "pairs": [
@@ -37,7 +40,7 @@
   }
  },
  "lid_swing": {
-  "checked": "camera parts on the lid (front, corner and rear pods, cameras, USB plugs and camera retainers, the rear back plate), opened 5..110 deg about the hinge pin, against every part that stays",
+  "checked": "parts on the lid (front, corner and rear pods, cameras, USB plugs and camera retainers, the rear back plate, the USB hub and its bracket), opened 5..110 deg about the hinge pin, against every part that stays",
   "hits_over_1mm3": []
  },
  "suspension_sweep": {

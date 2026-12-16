@@ -2,18 +2,20 @@
 
 v6.1 keeps the v5.1 frame, body, steering, 48 V battery, bay grid and tote. Three things change:
 
-- **Compute:** a Jetson Orin Nano developer kit replaces the Raspberry Pi 5. It does perception and navigation.
-- **Cameras:** four Intel RealSense D435i replace the four webcams, their pods and the USB hub:
+- **Compute:** a Jetson AGX Xavier developer kit replaces the Raspberry Pi 5. It does perception and navigation. It sits in a printed tray on the bay floor, held by two hook-and-loop straps.
+- **Cameras:** four Intel RealSense D435i replace the four webcams and their pods:
   - one in the middle of the hood front;
   - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
+
+  They plug into a powered USB 3 hub hung under the hood roof, with your own USB-C cables. Only the hub's cable to the Jetson and its 5 V lead cross the lid hinge. The v5.1 hub on the tub wall comes out.
 - **Rear drive:** two goBILDA 5203 Yellow Jacket gear motors (5203-2402-0100: 12 V, 60 rpm) replace the RobStride RS00s. A RoboClaw 2x15A runs them from the Jetson's serial port, and a Mean Well DDR-120C-12 makes their 12 V from the switched 48 V.
 
 v6.0 had a RealSense T265 in the front middle and RS00 motors on a CAN bus with a CANable. v6.1 drops all three, so the CAN bus, its terminator and the CANable are gone too.
 
 The phone was already gone in v5. Build everything else as in the v5 guide (`../rover_v5/BUILD_GUIDE.md`). This guide covers only what changes.
 
-The bought parts in the model are drawn from their makers' published sizes, not as plain boxes: the D435i, the Jetson kit, the 5203 motors and their hubs, the RoboClaw, VClamp and converter, the PG13.5 cable glands and the bumper switches. Section 5 says where each number came from and which are still assumed. The tote is still the v5.1 placeholder box.
+The bought parts in the model are drawn from their makers' published sizes, not as plain boxes: the D435i, the Jetson AGX Xavier kit, the 5203 motors and their hubs, the RoboClaw, VClamp and converter, the PG13.5 cable glands and the bumper switches. The USB hub is drawn at a listed size, which listings disagree on. Section 5 says where each number came from and which are still assumed. The tote is still the v5.1 placeholder box.
 
 ![v6.1 overview](images/v6_overview.png)
 
@@ -21,13 +23,13 @@ The bought parts in the model are drawn from their makers' published sizes, not 
 
 | | v5.1 | v6.1 |
 |---|---|---|
-| Compute | Raspberry Pi 5 | Jetson Orin Nano developer kit (8 GB; the "Super" kit is the same board) |
-| Cameras | 4 webcams on a USB hub: a stereo pair in the hood front, one in each front corner | 4 RealSense D435i, each on its own USB 3 port: front middle, both front corners (70° out, at the sides), rear middle |
+| Compute | Raspberry Pi 5 | Jetson AGX Xavier developer kit (32 GB), strapped into a printed tray on the bay floor |
+| Cameras | 4 webcams on a USB hub: a stereo pair in the hood front, one in each front corner | 4 RealSense D435i on a powered USB 3 hub under the hood roof: front middle, both front corners (70° out, at the sides), rear middle |
 | Rear drive | 2 RobStride RS00 on CAN (48 V) | 2 goBILDA 5203-2402-0100 (12 V, 60 rpm) on a RoboClaw 2x15A, 12 V from a DDR-120C-12 |
 | Top speed | – | **0.47 m/s** on the flat, 0.44 m/s up the steepest slope the site allows (8.3 %). The site plans with 1.2 m/s (section 5) |
-| Compute power | 5 V regulator (D42V55F5) into the Pi's GPIO pins | 12 V regulator (D42V55F12, same footprint and place) into the Jetson's DC jack |
-| E-stop and bumper inputs | Pi GPIO with pull-ups in software | Jetson header pins 11, 13, 15 with 10 kΩ pull-ups on the wires (the Jetson has no software pull-ups) |
-| Printed parts new or changed | – | 22 parts (section 1c). About 2.16 kg of PETG with support, 158 h of printing. 125 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
+| Compute power | 5 V regulator (D42V55F5) into the Pi's GPIO pins | 12 V regulator (D42V55F12, in the D42V55F5's place) into the Jetson's DC jack. The D42V55F5 moves 27 mm over and powers the USB hub |
+| E-stop and bumper inputs | Pi GPIO with pull-ups in software | Jetson header pins 11, 13, 15 with 10 kΩ pull-ups on the wires (the Jetson has no software pull-ups). Check they are free GPIO on your JetPack first (section 3) |
+| Printed parts new or changed | – | 23 parts (section 1c). About 2.26 kg of PETG with support, 164 h of printing. 125 h of that is the four hood sections; the two rear ones can be cut from v5.1 sections instead |
 | Size | 756 x 714 x 570 mm | the same. The corner pods stand 18 mm (left) and 24 mm (right) out of the side walls and stay behind the hood front; the front and rear pods stand 8 mm out. All stay behind the bumper line and inside the wheel track |
 
 ---
@@ -45,28 +47,31 @@ From a v5.1 rover:
 | Raspberry Pi 5 and its two slot strips | the Jetson replaces it |
 | 4 webcams: the front stereo pair and the two corner cameras | replaced by the four D435i |
 | Stereo pod, its back cap and its back plate inside the hood front; both corner pods and their caps | replaced by the four camera pods. The front pod has its own four M3 and a pad in the reprinted hood front |
-| USB hub and its bracket | the Jetson has four USB 3 ports, one per camera |
-| Pololu D42V55F5 (5 V) | replaced by the D42V55F12 (12 V) in the same place |
+| USB hub and its bracket | a powered USB 3 hub now hangs under the hood roof, near the cameras |
+| Pololu D42V55F5 (5 V), off its strip | the D42V55F12 (12 V) takes its place. Keep it: it moves 27 mm left, onto `strip_5v_hub`, and powers the new hub |
 | The two RS00 motors, their skids, the hex adapters on their outputs and the inner shaft collars | replaced by the 5203s, their printed mounts and the two goBILDA hubs on each side |
 | The CANable, the CAN cable and its 120 Ω terminator | the RoboClaw talks to the Jetson over its serial port |
 | The two hood front sections (`hood_FL`, `hood_FR`) | reprinted: the old webcam and stereo-bar openings filled, the new corner and front camera openings cut, and a 3 mm pad inside under each pod for its nuts |
 | The two hood rear sections (`hood_RL`, `hood_RR`) | cut (or reprinted) for the rear camera's opening |
 
-From a v6.0 rover (T265 + RS00) take out the T265 and its pod, the CANable and the CAN wiring, and the RS00 drive as above. The Jetson and its strips stay. The corner pods and the hood front sections are replaced by this version's: the pods are smaller now.
+From a v6.0 rover (T265 + RS00) take out the T265 and its pod, the CANable and the CAN wiring, and the RS00 drive as above. The Orin Nano and its two strips come out too: the AGX Xavier goes in its own tray. The corner pods and the hood front sections are replaced by this version's: the pods are smaller now.
 
 **Keep:**
 - Both 1/2 in hex wheel shafts, the drive arms, bearings and hex spacers. Each shaft is **shortened by 15 mm** at its inner end (section 2, step 7).
-- The 3 A 58 V fuse: it now feeds the Jetson's regulator.
+- The 3 A 58 V fuse: it now feeds both regulators, the Jetson's 12 V and the hub's 5 V (about 1 A together).
+- The Pololu D42V55F5, for the hub (above).
 - Everything else, including the E-stop, BNO085, PCA9685, 74AHCT125, the motor floor glands and the bay fan.
 
 ### 1b. Buy
 
-You have the Jetson Orin Nano developer kit, the four D435i and the two 5203-2402-0100 motors.
+You have the Jetson AGX Xavier developer kit, the four D435i with your own USB-C cables, and the two 5203-2402-0100 motors.
 
 | Qty | Part | What must match | Example | About |
 |---|---|---|---|---|
-| 1 | SSD for the Jetson, unless yours already has one | M.2 2280 NVMe, PCIe Gen 3 or 4. **The kit comes without storage**: JetPack goes on this (or on a microSD card). **1 TB to scan the campus** (section 6): 256 GB is enough for JetPack alone, and 500 GB holds about 2 h of recording | – | ~$70 |
-| 1 | Bluetooth gamepad | works on Linux. It drives the rover by hand while it records (section 6). It pairs with the kit's own wireless card: all four USB ports go to the cameras | for example a DualShock 4 | ~$50 |
+| 1 | SSD for the Jetson | M.2 2280 NVMe (the kit's M.2 Key M slot). JetPack goes on the kit's own 32 GB eMMC, which has no room for recording: **1 TB to scan the campus** (section 6). 500 GB holds about 2 h of recording | – | ~$157 |
+| 1 | Gamepad with its own USB receiver | works on Linux. It drives the rover by hand while it records (section 6). The AGX kit has no Bluetooth, so the receiver goes in the kit's eSATAp port, which takes a USB-A plug | Logitech F710 | $39.99 |
+| 1 | Powered USB 3 hub, 4 ports | USB 3.0 (5 Gbit/s), its own 5 V DC input, **no larger than 42 x 87 x 21 mm** (the cradle), its four ports along one long side and its upstream port and DC jack in one end. Switches on top are fine. It hangs under the hood roof (step 6) | RSHTECH 4-port aluminium hub | ~$40 |
+| 1 | 5 V regulator for the hub | input ≥ 60 V, 5 V ≥ 5 A. **Keep the v5.1 rover's D42V55F5:** it was the Pi's | [Pololu D42V55F5 (#5571)](https://www.pololu.com/product/5571) | $0 if kept, else $47.95 |
 | 1 | 12 V regulator for the Jetson | input ≥ 60 V, 12 V, ≥ 3.5 A | [Pololu D42V55F12 (#5577)](https://www.pololu.com/product/5577), 12 V 4.5 A, 12–60 V in | $47.95 |
 | 1 | DC barrel plug pigtail | 5.5 x 2.5 mm, center positive, 18 AWG | – | ~$3 |
 | 2 | goBILDA Thru-Hole Sonic Hub, 8 mm REX bore | onto the 5203's 8 mm REX shaft | [goBILDA 1311-0016-4008](https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/) | $7.99 each |
@@ -75,23 +80,26 @@ You have the Jetson Orin Nano developer kit, the four D435i and the two 5203-240
 | 1 | Voltage clamp + brake resistor | clamps the 12 V bus when the motors brake | [Basicmicro VClamp](https://www.pololu.com/product/3597) + a 6.8 Ω 50 W resistor in an aluminium housing (Ohmite HS50-6R8-J or TE THS506R8J) | $19.95 + ~$7 |
 | 1 | 48 V → 12 V converter for the motors | 33.6–67.2 V in, 12 V, ≥ 9 A | [Mean Well DDR-120C-12](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF), 12 V 10 A, DIN rail | ~$69 (US distributors) |
 | 1 | 5 A 58 V MINI blade fuse + inline holder | converter input, from W2 | Littelfuse 0997 series, as the other fuses | – |
-| 4 | USB 3 cable, USB-C to A, 2 m | **a 90° (right-angle) plug at the camera end, the cable leaving toward the back of the camera.** Each pod leaves 18 mm past the camera's end for the plug's head; heads are 7 to 15 mm. A straight plug is about 35 mm, so it doesn't fit (section 5). The bend must cross the plug's flat face (sellers call it "up/down angle" for a port lying flat); the D435i's port stands on its edge, so the cable then leaves forward or back: turn the plug over for back. USB 3 (5 Gbit/s or more): many right-angle cables are USB 2.0 only. Routed over the hinge the runs are 1.1 m (rear) to 1.8 m (right corner), so the cameras' own 1 m cables are too short | – | ~$8 each |
+| 1 | USB 3 cable, hub to Jetson, 2 m | from the hub's upstream port (match its plug) to USB-C at the Jetson (port J513). USB 3, 5 Gbit/s or more. The run is 1.3 m over the hinge, 1.4 m with ties and bends | – | ~$12 |
+| 2 m | Two-core wire, 18 AWG | the hub's 5 V lead, from its regulator over the hinge (1.4 m) to a plug for the hub's DC jack: cut the plug off the hub's own adapter if it came with one | – | ~$5 |
+| 4 | 90° USB-C adapter, **only if your cables have straight plugs** | male to female, USB 3 (10 Gbit/s), the bend turning the cable back along the camera. The pods leave 18 mm past the camera's end: a straight plug is about 35 mm and doesn't fit (section 5) | Delock 65914 (26.3 x 14.15 x 14.78 mm) | – |
+| 2 | Hook-and-loop strap, 20 mm wide, 450 mm or longer | hold the AGX Xavier in its tray: each goes under the tray through its slots and over the top of the kit, one near each end, clear of the fan | – | ~$6 |
 | 2 | Encoder breakout cable | the 5203's encoder plug is a 4-pin JST XH; the RoboClaw's encoder inputs are 0.1 in header pins. The motor's own 470 mm lead plus this 300 mm cable reaches the RoboClaw | [goBILDA 3801-0919-0300](https://www.gobilda.com/encoder-breakout-cable-4-pos-jst-xh-mh-fc-to-4-x-1-pos-tjc8-mh-fc-300mm-length/) (JST XH to 4 female jumper sockets) | $3.99 each |
 | 4 | 3.5 mm bullet connector, to mate the motor leads | the 5203's power leads end in 3.5 mm bullets and the RoboClaw has screw terminals: crimp or solder these to short 16 AWG leads | – | ~$8 a pack |
 | 4 | 1/4-20 x 5/16 in screw (about 8 mm) | 3 mm pod floor + 5 mm into the camera. Never longer than the camera's thread is deep | – | – |
 | 24 | M3 x 12 socket head + nut; 40 washers | 16 for the four camera pods to the hood, 4 per pod, above and below the camera, nuts inside, a washer under the head and the nut. Each clamps the 3 mm flange and 4.2 mm of hood: the 1.2 mm skin and a 3 mm pad (front and corners) or the printed back plate (rear). 8 for the four camera retainers, 2 each, a washer under the head, the nut in the housing's boss | – | – |
-| 4 | Cable tie, 3.6 mm wide or narrower | one per camera, through the retainer's lug and round the USB cable just behind the plug | – | – |
+| 6 | Cable tie, 3.6 mm wide or narrower | one per camera, through the retainer's lug and round the USB cable just behind the plug; two round the hub and its cradle | – | – |
 | 8 | M4 x 10 socket head | 5203 face to the motor mount, 4 per motor (heads sunk in the mount) | – | – |
 | 8 | M4 x 16 socket head | Sonic Hub to Hyper Hub, 4 per side (8 mm into the Hyper Hub's thread) | – | – |
 | 10 | M3 x 18 + nut | motor mount to the drive arm's motor plate, 5 per side, in the holes the RS00 used | – | – |
-| 4 | M5 x 20 + washer + nyloc | converter tray through the bay floor | – | – |
+| 8 | M5 x 20 + washer + nyloc | the converter tray and the AGX tray through the bay floor, 4 each | – | – |
 | 3 | 10 kΩ resistor, 1/4 W | E-stop and bumper pull-ups | – | – |
 | 1 + 1 | 1 kΩ and 2 kΩ resistor | divider on the RoboClaw's TX before the Jetson's 3.3 V RX | – | – |
-| 4 | Standoff 6 mm + screws to fit the Jetson's holes (M2.5 on most boards) | – | – | – |
+| 4 | M3 x 10 + nut, 8 washers | the hub cradle to the hood roof, heads outside with a dab of silicone under each | – | – |
 | 8 | Standoff 6 mm + M3 screws | RoboClaw and VClamp on their strips | – | – |
-| 12 | M3 x 10 + nut | slot strips to the tiles, as in v5 | – | – |
+| 10 | M3 x 10 + nut | slot strips to the tiles, as in v5 | – | – |
 
-No longer needed from the v5 or v6.0 lists: the D42V55F5, the RS00s, the CANable and the T265.
+No longer needed from the v5 or v6.0 lists: the RS00s, the CANable, the T265, the four 2 m right-angle USB cables (each camera is now under 0.5 m from the hub, so your own cables reach; a straight plug still needs the adapter above), and the Orin Nano's strips and standoffs. The v5.1 D42V55F5 stays, for the hub.
 
 Prices without ~ were read on the seller's page on 2026-12-15; ~ is a listing or an estimate. If you want 0.90 m/s instead of 0.47 m/s (section 5), the 5203-2402-0051 is $54.99, the same price and size as the 0100.
 
@@ -111,9 +119,11 @@ Filament and time are from PrusaSlicer (`cad/slice_v6.py`, results in `print/sli
 | `camera_retainer_front` / `_left` / `_right` / `_rear` | 4 | 47 x 92 x 15 | 9 g each | 0.6 h each | **All four are the same part:** print one of each file, or four of any one. PETG, flat: the camera side on the bed, the cable tie lug up, no support. Closes the back of a camera housing (step 3) |
 | `motor_mount_left` / `motor_mount_right` | 1 + 1 | 62 x 62 x 111 | 43 g (7 g) / 44 g (8 g) | 3 h each | PETG or ASA, **5 walls, 40 % infill**: it carries the motor's torque into the arm. Counterbored face down, the cradle standing up |
 | `ddr_tray` | 1 | 149 x 112 x 13 | 49 g | 2.6 h | Flat, no support |
-| `strip_jetson_a` / `_b` | 1 + 1 | 106 x 20 x 5 | 8 g each | 0.5 h each | PETG or PLA, flat. M3 nuts slide into the channel underneath |
-| `strip_roboclaw_a` / `_b`, `strip_vclamp_a` / `_b` | 4 | 20 x 73 x 5 / 20 x 68 x 5 | 6 / 5 g each | 0.4 h each | As the Jetson strips |
-| **One set** | | | **2.16 kg (0.41 kg)** | **158 h** | |
+| `agx_tray` | 1 | 129 x 111 x 30 | 52 g (0.5 g) | 3.4 h | PETG, base down. The grooves under the base for the straps bridge without support |
+| `hub_bracket` | 1 | 66 x 108 x 55 | 64 g (1 g) | 3.6 h | PETG, the roof plate down, the cradle standing up; support only under the end window's top edge. The hub cradle (step 6) |
+| `strip_5v_hub` | 1 | 45 x 20 x 5 | 3.5 g | 0.3 h | PETG or PLA, flat. A copy of `strip_12v`, for the hub's 5 V regulator. M3 nuts slide into the channel underneath |
+| `strip_roboclaw_a` / `_b`, `strip_vclamp_a` / `_b` | 4 | 20 x 73 x 5 / 20 x 68 x 5 | 6 / 5 g each | 0.4 h each | As `strip_5v_hub` |
+| **One set** | | | **2.26 kg (0.41 kg)** | **164 h** | |
 
 **Already have v5.1 hood sections printed?**
 - `hood_RL` and `hood_RR` only lose material in v6.1, so cut the ones you have instead of reprinting them (60 h saved). Print `hood_rear_back_plate` first and use it as the template:
@@ -145,7 +155,8 @@ All four pods are the same design: the camera housing and a 3 mm flange just rou
    - The nuts sit on the 3 mm pad inside the hood. Tighten them snug.
 2. **Plug the USB cable into the camera first.**
    - The D435i's USB-C port is in the end away from its colour lens.
-   - The right-angle plug goes in the 18 mm room at that end of the housing (toward the front on the left pod, toward the back on the right), with the cable leaving backward, into the hood.
+   - The plug goes in the 18 mm room at that end of the housing (toward the front on the left pod, toward the back on the right), with the cable leaving backward, into the hood.
+   - The room takes a right-angle plug, or a 90° adapter with your straight cable in it. A straight plug alone (about 35 mm) doesn't fit.
 3. **Fit the camera.**
    - Open the lid. Slide the camera into the housing from behind until its face rests on the front lips.
    - The end stops keep it from sliding sideways.
@@ -164,7 +175,7 @@ The camera looks 70° out from straight ahead, at the side, and 8° down. The vi
 The front pod is the same part as the rear one.
 1. From outside, push the housing through the opening in the middle of the hood front until the flange lies on the skin.
 2. Fit 4x M3 x 12 through the flange and the hood front, two above the housing and two below, with washers and nuts inside on the 3 mm pad. The pod spans the seam between the two front sections, so these bolts also tie them together.
-3. Plug the right-angle USB cable into the camera, slide the camera in from behind, fit its 1/4-20 screw and its retainer and tie the cable, as in step 3. The USB end is on the right (seen from behind the rover).
+3. Plug the USB cable (right-angle, or straight in a 90° adapter) into the camera, slide the camera in from behind, fit its 1/4-20 screw and its retainer and tie the cable, as in step 3. The USB end is on the right (seen from behind the rover).
 
 The camera looks straight ahead and 8° down. Its face is 6 mm behind the hood's outer face, as in the corners.
 
@@ -179,12 +190,27 @@ The rear pod is the same part as the front one, turned round.
 
 ![rear pod from inside](images/v6_rear_pod_inside.png)
 
-### Step 6. USB cables over the hinge
-All four cameras ride on the lid, so their cables cross the hinge.
-1. Each cable leaves its plug going back into the hood. Take it up to the hood roof first, then along the inside of the hood to the hinge.
-2. Leave a loop at the hinge, then take them down into the bay to the Jetson.
-3. Open the lid all the way (it was checked to 110°) and make sure no plug pulls.
-4. Tie the cables down on both sides of the loop.
+### Step 6. The USB hub under the hood roof, and the cables
+![USB hub under the hood roof](images/v6_usb_hub.png)
+
+The cameras ride on the lid, and the hub rides with them. Only the hub's cable to the Jetson and its 5 V lead cross the hinge.
+
+1. **Cradle.** Open the lid.
+   - Hold `hub_bracket`'s plate against the underside of the roof, in the rib cell just left of the middle rib (`hood_ML`), between the two cross ribs 40 mm in front of and behind the middle. The cradle hangs below the plate, open toward the front.
+   - Mark the plate's four holes on the roof. Drill them 3.4 mm.
+   - Bolt it up with 4x M3 x 10: a washer and a dab of silicone under each head on top, a washer and a nut inside.
+2. **Hub.**
+   - Set the hub in the cradle, ports facing forward, its upstream port and DC jack at the end toward the middle rib, where the cradle's end wall has a window.
+   - Two cable ties hold it in. Each goes up the outside of the back wall, through the slot just over the hub, over the hub, down its port side and under the floor.
+   - Check your hub fits before you drill: the cradle takes up to 42 x 87 x 21 mm.
+3. **Cameras to the hub.**
+   - Each camera's cable leaves its plug going back into the hood. Take it up to the roof and along to the hub.
+   - Right corner to port 1 (nearest the middle rib), front to 2, rear to 3, left corner to 4.
+   - Each run is under 0.5 m, so the cameras' own 1 m cables reach. The plugs pass 2 mm under the roof's ribs.
+4. **Hub to the bay.**
+   - The USB 3 cable from the hub's upstream port, and the 5 V lead to its DC jack, go back along the roof to the hinge, through a 150 mm loop, down the tub wall and under the deck beams.
+   - The USB cable goes to the Jetson's USB-C port J513 (1.3 m), the 5 V lead to the D42V55F5 (1.4 m).
+5. Open the lid all the way (it was checked to 110°) and make sure nothing pulls. Tie the two cables down on both sides of the loop.
 
 ![lid open](images/v6_lid_open.png)
 
@@ -206,21 +232,24 @@ Do one side at a time. The right side is the mirror of the left.
 
 The mount and motor swing with the arm: the whole wheel travel (−4 to +20 mm) was checked with no hits. The lowest drive part is 45 mm above the ground, 41 mm with the wheel hanging.
 
-### Step 8. Jetson and motor power on the tiles
+### Step 8. Jetson, regulators and motor power in the bay
 ![bay from above](images/v6_bay.png)
 
 ![motor power](images/v6_motor_power.png)
 
-1. **Jetson.**
-   - Bolt `strip_jetson_a` and `strip_jetson_b` to tile T3, where the Pi's strips were (y = 20.5 and 78.5 mm, both running along x). Slide M3 nuts into their channels first.
-   - Measure your board's hole spacing; the model assumes 86 x 58 mm. Fit the four standoffs at those holes. The slots take any spacing along the strip.
-   - Screw the Jetson onto the standoffs with its I/O edge (DC jack, USB, Ethernet, DisplayPort) toward the left side of the rover (+y).
+1. **Jetson AGX Xavier.**
+   - Set `agx_tray` on the bay floor right of tile T2, between the front-right and middle-right deck posts, its corner posts up. Drill the floor through its four holes and bolt it down with M5 x 20, nylocs underneath.
+   - Thread the two hook-and-loop straps through the tray: each runs in its groove under the base and up through the slots on both sides.
+   - Set the kit in the tray, its connector face (DC jack, HDMI, Ethernet, eSATAp, USB-C J513) toward the front of the rover. Its other face, with USB-C J512 and the buttons, faces back.
+   - Pull each strap over the top of the kit, one near each end, clear of the fan, and close it.
+   - To flash JetPack (section 4) undo the straps and lift the kit out: J512 is the flashing port, and the middle-right post is only 20 mm behind it, too close for a USB-C plug and its cable.
 2. **12 V regulator for the Jetson.** Mount the D42V55F12 on `strip_12v`, where the D42V55F5 was (it has the same footprint).
-3. **RoboClaw.** Bolt `strip_roboclaw_a` and `_b` to tile T2 ahead of the battery's front stop, both running along y, at x = 4.3 and 70.4 mm. Fit the RoboClaw on 6 mm standoffs with its long side along the rover, between the fuses and the IMU.
-4. **VClamp.** Bolt `strip_vclamp_a` and `_b` to tile T2 left of the battery stop (x = −29.7 and −0.3 mm) and fit the VClamp on 6 mm standoffs. Mount the brake resistor on metal (the frame), not on a printed part: it gets hot.
-5. **12 V converter.** Drill the bay floor beside tile T2 to the tray's four holes and bolt `ddr_tray` down with M5 x 20, nylocs underneath. Lay the DDR-120C-12 in it on its side, DIN clip toward the tub wall, and strap it in through the end slots, clear of its terminals.
+3. **5 V regulator for the hub.** Bolt `strip_5v_hub` to tile T3 27 mm left of `strip_12v`, parallel to it, M3 nuts in its channel first. Mount the D42V55F5 from v5.1 on it.
+4. **RoboClaw.** Bolt `strip_roboclaw_a` and `_b` to tile T2 ahead of the battery's front stop, both running along y, at x = 4.3 and 70.4 mm. Fit the RoboClaw on 6 mm standoffs with its long side along the rover, between the fuses and the IMU.
+5. **VClamp.** Bolt `strip_vclamp_a` and `_b` to tile T2 left of the battery stop (x = −29.7 and −0.3 mm) and fit the VClamp on 6 mm standoffs. Mount the brake resistor on metal (the frame), not on a printed part: it gets hot.
+6. **12 V converter.** Drill the bay floor beside tile T2 to the tray's four holes and bolt `ddr_tray` down with M5 x 20, nylocs underneath. Lay the DDR-120C-12 in it on its side, DIN clip toward the tub wall, and strap it in through the end slots, clear of its terminals.
 
-![Jetson on its strips](images/v6_jetson.png)
+![the AGX Xavier in its tray](images/v6_jetson.png)
 
 ---
 
@@ -230,10 +259,11 @@ The mount and motor swing with the arm: the whole wheel travel (−4 to +20 mm) 
 
 The battery side is the same as v5 (`../rover_v5/BUILD_GUIDE.md`, section 4: steps 1–3, 6–8). What changes is below. Keep the XT90-S key **pulled** the whole time.
 
-1. **Jetson power.**
-   - W1 → 3 A 58 V fuse → D42V55F12 VIN. GND → W3.
-   - 12 V out → the barrel plug pigtail (center positive) → the Jetson's DC jack, 18 AWG.
-   - The jack takes 9–20 V.
+1. **Jetson and hub power.**
+   - W1 → 3 A 58 V fuse → D42V55F12 VIN and D42V55F5 VIN: one fuse feeds both, about 1 A together. GND of both → W3.
+   - D42V55F12 12 V out → the barrel plug pigtail (5.5 x 2.5 mm, center positive) → the Jetson's DC jack, 18 AWG.
+   - The jack takes 9–20 V. At 12 V keep the kit in its 30 W mode or below (section 4, step 2).
+   - D42V55F5 5 V out → the 18 AWG two-core lead over the hinge → the hub's DC jack. Check the hub's polarity on its adapter first (most are center positive).
 2. **SSR control.**
    - 12 V (from the D42V55F12 output) → E-stop NC-A → SSR terminal 3 (+). SSR 4 (−) → W3.
    - The D1D12's control input takes 3.5–32 V, so 12 V is fine.
@@ -251,27 +281,29 @@ The battery side is the same as v5 (`../rover_v5/BUILD_GUIDE.md`, section 4: ste
    - RoboClaw GND → a Jetson header GND pin.
 7. **Logic (Jetson 40-pin header).** The pins are numbered as on a Pi.
    - Pin 1 (3.3 V) → PCA9685 VCC and BNO085 VIN.
-   - Pin 3 (SDA) and pin 5 (SCL) → both boards. This is I2C bus 7 on the Jetson.
+   - Pin 3 (SDA) and pin 5 (SCL) → both boards. This is I2C bus 8 on the AGX Xavier.
    - Pin 2 (5 V) → 74AHCT125 VCC. Pin 4 (5 V) → bay fan +. GND on pins 6, 9, 14, 20.
    - PCA9685 → 74AHCT125 → servo signals, exactly as v5.
    - Do **not** connect the PCA9685's V+ terminal.
 8. **Switches, with pull-ups.** Each switch is wired NC to GND, as in v5.
+   - First check that pins 11, 13 and 15 are plain GPIO on your JetPack, with `sudo /opt/nvidia/jetson-io/jetson-io.py`: none must be given to another function.
    - E-stop NC-B → pin 11. Left bumper NC → pin 13. Right bumper NC → pin 15.
    - **Add a 10 kΩ resistor from each of pins 11, 13, 15 to 3.3 V (pin 17).** The Jetson's header has no pull-ups you can turn on in software.
    - Pressed, or a broken wire, reads 1, so the rover stops.
    - The header pins are 3.3 V only: never connect 5 V to them.
 9. **USB.**
-   - Front D435i → USB-A port 1. Rear → port 2.
-   - Left corner → port 3. Right corner → port 4.
-   - No hub. The four ports share one hub inside the Jetson kit. Check the speeds after the first boot (section 4, step 6).
+   - Each D435i → a port on the hub, with its own USB-C cable: right corner → port 1 (nearest the middle rib), front → 2, rear → 3, left corner → 4.
+   - Hub upstream → the Jetson's USB-C port J513, with the 2 m USB 3 cable.
+   - The gamepad's receiver → the Jetson's eSATAp port, which takes a USB-A plug.
+   - The four cameras share the hub's one 5 Gbit/s link. Check the speeds after the first boot (section 4, step 6).
 
-**12 V budgets:**
+**Power budgets:**
 
 | Supply | Load | Power |
 |---|---|---|
-| D42V55F12 (4.5 A) | Jetson in its 25 W mode | up to about 25 W |
-| | 4 D435i, from the Jetson's USB ports | about 14 W (3.5 W each, assumed: measure) |
-| | **Total** | **about 39 W, about 3.3 A at 12 V** |
+| D42V55F12 (4.5 A) | Jetson AGX Xavier in its 30 W mode | up to about 30 W, 2.5 A at 12 V |
+| D42V55F5 | the hub and the 4 D435i it powers | about 14 W (3.5 W a camera, assumed: measure), 2.8 A at 5 V |
+| 3 A fuse, 48 V | both regulators | about 48 W, 1 A at 48 V (1.2 A at a flat 40 V battery) |
 | DDR-120C-12 (10 A) | two 5203s, at most the RoboClaw's 4.5 A limit each | 9 A at most. Cruising on the flat 0.9 A, up 8.3 % about 2 A (`drive_check.json`) |
 
 ---
@@ -281,17 +313,18 @@ The battery side is the same as v5 (`../rover_v5/BUILD_GUIDE.md`, section 4: ste
 The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The Pi's EEPROM step and v6.0's CAN step are gone. New:
 
 1. **JetPack.**
-   - Flash JetPack 6 to the Jetson's microSD card or NVMe, following NVIDIA's [Getting Started guide](https://developer.nvidia.com/embedded/learn/get-started-jetson-orin-nano-devkit).
-   - An older kit needs its firmware updated before a JetPack 6 card will boot. The guide covers this.
+   - JetPack 5 is the last release for the AGX Xavier (JetPack 6 is for Orin only). Flash it to the kit's built-in eMMC with NVIDIA's SDK Manager, from an Ubuntu PC, following NVIDIA's [Getting Started guide](https://developer.nvidia.com/embedded/learn/get-started-jetson-agx-xavier-devkit).
+   - The PC connects to the USB-C port J512, on the kit's back face, with the kit in recovery mode. Lift the kit out of its tray to reach it (step 8).
+   - Then format the SSD and mount it for the recordings.
 2. **Power mode.**
-   - Start in the 15 W mode. Pick it in the power menu at the top right of the desktop, or with `sudo nvpmodel -m <id>`. The ids differ between JetPack versions: `/etc/nvpmodel.conf` lists them.
+   - Start in the 15 W mode. **Never use MAXN on this supply:** it has no power budget and can draw more than the 54 W the D42V55F12 gives (4.5 A at 12 V). Pick the mode in the power menu at the top right of the desktop, or with `sudo nvpmodel -m <id>`. The ids differ between JetPack versions: `/etc/nvpmodel.conf` lists them.
    - Check the mode it is in:
 
      ```bash
      sudo nvpmodel -q
      ```
 
-   - Run `tegrastats` while it works, with the lid shut, and watch the temperatures before you go up to 25 W.
+   - Run `tegrastats` while it works, with the lid shut, and watch the temperatures before you go up to 30 W.
 3. **RoboClaw, with the wheels off the ground.**
    - Connect it to a laptop by USB and open Basicmicro's Motion Studio.
    - Set: packet serial mode, 38400 baud, address 0x80; quadrature encoders on both channels; **maximum current 4.5 A per channel**; a serial timeout of 0.2 s, so the motors stop if the Jetson stops talking.
@@ -303,7 +336,7 @@ The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The P
    - I2C should show 40 (PCA9685) and 4a (BNO085):
 
      ```bash
-     sudo i2cdetect -y -r 7
+     sudo i2cdetect -y -r 8
      ```
 
    - Read pins 11, 13 and 15 with Jetson.GPIO in BOARD numbering. Each reads 0 when closed and 1 when pressed. Unplug one switch: its pin must read 1.
@@ -315,11 +348,12 @@ The battery-side checks are the same as v5, section 5, steps 1, 2, 4 to 8. The P
      rs-enumerate-devices -s
      ```
 
-   - Check that each runs at USB 3 speed: `lsusb -t` must show `5000M` on all four.
-   - Start all four at 848 x 480, 30 fps, depth and colour: about 0.4 Gbit/s each, 1.6 Gbit/s together, well inside the 10 Gbit/s the four ports share. Leave them streaming for ten minutes with the IR projectors on. If a camera drops out or comes up at `480M`, suspect the ports' power first: put two cameras on a powered USB 3 hub and try again.
+   - Check that each runs at USB 3 speed: `lsusb -t` must show the hub at `5000M` on the Jetson's port and all four cameras at `5000M` under it.
+   - Start all four at 848 x 480, 30 fps, depth and colour: about 0.4 Gbit/s each, 1.6 Gbit/s together, inside the 5 Gbit/s of the hub's link to the Jetson. Leave them streaming for ten minutes with the IR projectors on.
+   - If a camera drops out or comes up at `480M`: measure the hub's 5 V at its jack with all four streaming (it must stay above 4.75 V), then swap that camera's cable, then try it on another hub port.
    - Write down each camera's serial number and where it sits. The rig in `sites/uh_manoa/camera.yaml` names them `front`, `left`, `right` and `rear`, so the software can tell them apart by serial number rather than by the order they come up in.
    - With the corners aimed 70° out, only the front camera sees straight ahead. The drive software must stop the rover when the front camera, or any camera, stops sending frames.
-7. **Shutting down.** Pulling the XT90-S key cuts the Jetson off with no warning, which can corrupt its card. Run `sudo poweroff` first and wait for the fan to stop. The E-stop doesn't need this: it cuts the drive and leaves the Jetson running.
+7. **Shutting down.** Pulling the XT90-S key cuts the Jetson off with no warning, which can corrupt its storage. Run `sudo poweroff` first and wait for the fan to stop. The E-stop doesn't need this: it cuts the drive and leaves the Jetson running.
 
 ---
 
@@ -350,14 +384,14 @@ What it assumes (`ASSUMED` in the script): the rover weighs 25 kg with a load, 5
 
 `cad/assemble_v6.py`, results in `checks.json`:
 
-- **No overlaps:** every v6 part, the four re-cut hood sections, both shortened shafts and the bought parts drawn to their real shape (5203s, hubs and screws, RoboClaw, VClamp, converter, glands, bumper switches, and a right-angle USB-C plug in each camera) against every part of the rover: 146 pairs, 0 overlaps over 1 mm³. One overlap remains, and it is in v5.1's drawing, not on the rover: v5.1 draws the left shaft turned 15° from its two bearings' hex bores, so the hex corners cross the bores (72 mm³ each). On the rover the bearings' inner races turn to meet the shaft.
-- **Lid swing:** the lid opened from 5° to 110° in 5° steps with all four pods, their cameras, plugs and retainers and the rear back plate on it: 0 hits.
+- **No overlaps:** every v6 part, the four re-cut hood sections, both shortened shafts and the bought parts drawn to their real shape (5203s, hubs and screws, RoboClaw, VClamp, converter, the AGX Xavier, the USB hub, the D42V55F5, glands, bumper switches, and a right-angle USB-C plug in each camera) against every part of the rover: 149 pairs, 0 overlaps over 1 mm³. One overlap remains, and it is in v5.1's drawing, not on the rover: v5.1 draws the left shaft turned 15° from its two bearings' hex bores, so the hex corners cross the bores (72 mm³ each). On the rover the bearings' inner races turn to meet the shaft.
+- **Lid swing:** the lid opened from 5° to 110° in 5° steps with all four pods, their cameras, plugs and retainers, the rear back plate, and the USB hub in its cradle on it: 0 hits.
 - **Wheel travel:** each motor, its mount, hubs and hub screws turned with the arm through the whole travel (−4 to +20 mm, as v5.1): 0 hits. The lowest point is 41 mm above the ground.
 - **Camera views:** rays cast from each lens over its field of view, against the whole rover: 0 % blocked for all four. Each sees the ground from 0.56 m out from the body.
 - **Coupling:** 8 mm of the REX shaft in the Sonic Hub, 19 mm of hex in the Hyper Hub, 0.5 mm between the two shafts' ends. The two motors are 65 mm apart in the middle.
 - **Size:** the corner pods stand 17.7 mm (left) and 23.5 mm (right) out of the side walls and nothing at the front; the front and rear pods 8 mm. The overall size is unchanged.
 - **Print size:** every part fits a 220 mm bed except the four hood sections, which need 256 mm (230 x 245 x 201).
-- **Round trip:** the model rebuilt from the committed FreeCAD file gives the same 252 parts.
+- **Round trip:** the model rebuilt from the committed FreeCAD file gives the same 255 parts.
 
 Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.json`), with a 10 mm cylinder for a nut driver and an 8 mm one for a key:
 
@@ -366,8 +400,9 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **Camera retainers:** with the retainer on and the 1/4-20 out, a camera can move at most 0.2 mm back, 0.19 mm forward, 0.3 mm up or down and 0.74 mm along its length, so either hold alone keeps it in with the lid open. Each retainer's two M3 heads are reachable with a key from behind and both nuts slide into their slots, with the lid open; the plate is 2 mm from the USB-C plug and 18.5 mm or more from the tote with the lid shut. An M3 x 12 takes the 3 mm plate, 0.2 mm gap, 3.5 mm of boss and the 2.4 mm nut with 1.5 mm to spare.
 - **Pods:** each of the four pushes in from outside, the retainer's bosses through the notches in the opening. All 16 M3 clamp the 3 mm flange and 4.2 mm of hood (1.2 mm skin + 3 mm pad, or + the 3 mm back plate at the rear), so an M3 x 12 with a washer and a nut ends about 2 mm past the nut; every head is reachable with a key from outside and every nut with a nut driver inside.
 - **Drive:** the five M3 screws on each mount are reachable with a key from the arm's outer face; the hubs' clamp screws are reachable from below.
-- **Jetson:** its plugs have 45 mm of room, it lifts straight out once the tote is out, and it has 72 mm clear above it to the tote.
-- **USB cable runs:** front 1.72 m, left 1.63 m, right 1.77 m, rear 1.06 m, hinge loop included. Add 10 % for ties and bends: route the right corner's cable short, or give it a 3 m cable.
+- **Jetson:** each of the six plugs on its connector face has 45 mm of room in front of it, past the front-right deck post by 1 mm at the tightest (Ethernet). The face with J512 has 20 mm to the middle-right post, so lift the kit out to flash it. It lifts straight out once the tote is out, and has 38.9 mm clear above it to the tote (35 mm wanted for the fan's air).
+- **USB hub:** each of its four ports has 40 mm of room for a USB-C to USB-A plug, and the plugs' tops pass 2 mm under the roof's ribs. The cradle hangs 8.3 mm above the tote with the lid shut.
+- **Cable runs:** camera to hub 0.42 m (left) to 0.47 m (right), along the roof. Hub to Jetson 1.27 m and the hub's 5 V lead 1.39 m, over the hinge with a 150 mm loop and under the deck beams. The Jetson's 12 V lead 0.33 m. Add 10 % for ties and bends: the cameras' own 1 m cables reach, and a 2 m cable to the Jetson.
 
 ### What the cameras cover
 
@@ -411,10 +446,12 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **Mean Well DDR-120C-12:** 33.6–67.2 V in, 12 V 10 A out (15 A for 3 s), output adjustable 9–14 V, over-voltage shutdown at 14.4–16.8 V that stays off until the input is cut, 32 x 125.2 x 102 mm, DIN rail ([Mean Well data sheet](https://www.meanwell.com/Upload/PDF/DDR-120/DDR-120-SPEC.PDF)).
 - **RealSense D435i:** the D435's body (90 x 25 x 25 mm) with an IMU inside. The rounded ends, the lenses' places along the face, the depth origin 4.3 mm behind the face, the 1/4-20 thread 14.9 mm behind the face, 2x M3 on the back 45 mm apart and the USB-C port in the end away from the colour lens: measured from RealSense's own camera description for ROS ([`realsense2_description`](https://github.com/IntelRealSense/realsense-ros/tree/ros2-master/realsense2_description), Apache-2.0; its files are not copied here) and checked against Intel's D400 datasheet sizes. Depth field 87 x 58° (Intel). Nearest depth from Intel's tuning guide: MinZ = focal length (px) x 50 mm baseline / 126, about 0.18 m at 848 x 480.
 - **Right-angle USB-C plugs:** Lindy's 90° USB-C cables give their heads as 6.5 x 23.7 x 10.9 mm and 7 x 24 x 6.8 mm; Delock's 90° USB-C adapter 65914 (10 Gbit/s) is 26.3 x 14.15 x 14.78 mm (the makers' listings). The pods are checked with a 15 x 15 mm head standing out of the port, larger than all three. A straight USB-C plug is about 35 mm (RealSense's own plug model).
-- **Jetson Orin Nano developer kit:** 100 x 79 x 21 mm (NVIDIA). The module is a 69.6 x 45 mm SO-DIMM card under a heatsink and fan. DC jack 9–20 V (NVIDIA's carrier board specification, as quoted on NVIDIA's forum). The 40-pin header follows NVIDIA's pinout: I2C on pins 3/5 is bus 7, the UART on pins 8/10. The four USB-A ports share one hub ([NVIDIA's hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html)).
+- **Jetson AGX Xavier developer kit:** 105 x 105 x 65 mm, the whole kit (NVIDIA's product page). Its connectors: a DC jack, HDMI, Ethernet, eSATAp (which takes a USB-A plug), USB-C J513 and micro-USB on one face, USB-C J512 (the flashing port) and the buttons on the other ([NVIDIA's developer kit user guide](https://developer.download.nvidia.com/embedded/L4T/r32-3-1_Release_v1.0/jetson_agx_xavier_developer_kit_user_guide.pdf); [eSATAp as USB-A](https://app4mcracecardocs.readthedocs.io/en/latest/app4mc-racecar-components/agx.html)). DC jack 9–20 V, a 5.5 x 2.5 mm plug, 5 A on its input rail (NVIDIA's forum: [input power](https://forums.developer.nvidia.com/t/jetson-agx-xavier-devloper-kit-input-power/200528), [powering the kit](https://forums.developer.nvidia.com/t/powering-jetson-agx-xavier-developer-kit/120131)). The 40-pin header: I2C on pins 3/5 is bus 8, the UART on pins 8/10 ([JetsonHacks' pinout](https://jetsonhacks.com/nvidia-jetson-agx-xavier-gpio-header-pinout/)).
+- **USB hub:** 3.43 x 1.65 x 0.83 in (87 x 42 x 21 mm) for the RSHTECH 4-port aluminium hub with its 5 V adapter ([a retailer's listing](https://www.ypc.co.uk/product/rshtech-powered-usb-hub-aluminum-4-port-usb-3-0-hub-with-5v-2a-power-supply-and-individual-on-off-switch-black/)). Other listings give other sizes.
+- **Hood roof ribs:** measured on the v5.1 hood model: cross ribs at 40 mm and 113–115 mm either side of the middle, the middle rib, a rib 118 mm left of it, all ending 35 mm under the roof.
 - **PG13.5 cable gland:** 21 mm panel hole, 6–12 mm cable, 27 mm above the panel, 9 mm thread (Hammond 1427NCG series data sheet).
 - **Bumper switch:** a subminiature hinge-roller lever switch, 19.8 x 10.2 x 6.4 mm body with 2x Ø2.35 holes 9.5 mm apart (Omron SS series data sheet; v5.1's block had the same size).
-- **Pololu D42V55F12:** 12 V, 4.5 A continuous, 12–60 V input ([Pololu #5577](https://www.pololu.com/product/5577)).
+- **Pololu D42V55F12:** 12 V, 4.5 A continuous, 12–60 V input ([Pololu #5577](https://www.pololu.com/product/5577)). The D42V55F5 (#5571) is the same board size, so `strip_5v_hub` is a copy of `strip_12v`.
 - **Hood, body, drive arms and shafts:** the v5.1 model, and before it `rover_v4.py` (in `../onshape_archive/`).
 
 ### Assumptions (not measured)
@@ -425,13 +462,15 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **DDR-120C-12 terminals:** drawn at the two ends of the case. Check your unit before you set the tray's strap.
 - **D435i details the published model doesn't give:** how deep the 1/4-20 thread goes (5 mm assumed, so keep the screw at 8 mm) and the right-angle plug's size (drawn as a 15 x 15 mm head standing out of the port, assumed: larger than the three plugs listed above; check yours at the test-fit). The checks give the view 3° more than the 87 x 58° field all round so the openings never clip it.
 - **D435i power:** about 3.5 W each, for the 12 V budget. Measure it, and watch for drop-outs with all four streaming (section 4, step 6).
-- **Jetson mounting holes:** 86 x 58 mm. NVIDIA publishes the pattern only in the carrier board's design files. The Orin Nano kit has the Jetson Nano kit's outline and cases are sold to fit both, which points to the same pattern, but measure your board.
-- **Jetson connectors:** the order and places of the plugs along the I/O edge and the 40-pin header's place are assumed. They are drawn for clearance checks only.
+- **AGX Xavier details:** its base housing (22 mm tall) and fan opening (60 mm) are assumed. NVIDIA's layout page could not be reached, so which face each connector is on and where along it is taken from the user guide's photos and drawn for clearance checks only. The tray holds the kit by its outline, so no hole pattern is needed.
+- **AGX Xavier header pins 11, 13, 15:** taken to be free GPIO, as on the other Jetson kits. Check with `jetson-io` (section 3, step 8).
+- **USB hub:** its size (42 x 87 x 21 mm), its ports along one long side 19 mm apart, and its upstream port and DC jack in one end, from the listing's photos. Check your hub fits the cradle before you drill the roof.
+- **Hub power:** about 3.5 W a camera, 14 W in all, from the D42V55F5. The hub's own adapter is 5 V 2 A, too small for four D435i with their projectors on.
 - **PG13.5 gland hex:** 24 mm across flats (not in the data sheet extract).
 - **Bumper switch make:** v5.1 drew a plain block and named no make. The model is an Omron SS-class roller lever; check that yours has the same 9.5 mm hole spacing.
 - **Tote and battery:** both as in v5.1. The tote is still a placeholder box.
-- **Jetson height:** 35 mm is kept clear above the board, more than NVIDIA's 21 mm, so a taller fan fits.
-- **Heat:** the Jetson sits in the closed bay under the tote. Watch `tegrastats` on a warm day before relying on the 25 W mode.
+- **Jetson air:** 35 mm is kept clear above the kit's fan, for air.
+- **Heat:** the Jetson sits in the closed bay under the tote. Watch `tegrastats` on a warm day before relying on the 30 W mode.
 
 ---
 
@@ -441,12 +480,12 @@ The first job for v6.1 is to drive it by hand with the four cameras recording, a
 
 | Stage | Parts | Prints | Done when |
 |---|---|---|---|
-| 1. Bench | the drive electronics, hubs, filament, a 1 TB SSD, the gamepad and one USB cable to test-fit | `hood_FL`, `hood_FR` (65 h) | the four cameras stream together for 30 min (section 4, step 6); the test cable fits and runs at USB 3; one motor is tuned (section 4, step 3); the gamepad pairs; a 10-minute recording is measured |
-| 2. Drive it, hood off | the standoffs, resistors, barrel pigtail and the drive's screws | the motor mounts, `ddr_tray` and the board strips (11 h) | it drives on the gamepad, and stops when the drive button is let go, when the gamepad is switched off, and on the E-stop |
-| 3. Cameras on | the other three USB cables, the pod and retainer screws, the cable ties | the pods, retainers, back plate and rear hood sections (81 h, or 21 h if you cut v5.1 rear sections) | all four stream on the rover for 30 min with the lid shut |
+| 1. Bench | the drive electronics, goBILDA hubs, filament, a 1 TB SSD, the gamepad, the USB hub and its cable | `hood_FL`, `hood_FR` (65 h) | the four cameras stream together through the hub for 30 min, the hub on the D42V55F5 (section 4, step 6); one motor is tuned (section 4, step 3); the gamepad drives a test script; a 10-minute recording is measured |
+| 2. Drive it, hood off | the standoffs, resistors, barrel pigtail, straps and the drive's screws | the motor mounts, `ddr_tray`, `agx_tray` and the board strips 14 h | it drives on the gamepad, and stops when the drive button is let go, when the gamepad is switched off, and on the E-stop |
+| 3. Cameras on | the pod, retainer and cradle screws, the cable ties, the 5 V lead | the pods, retainers, back plate, hub cradle and rear hood sections 85 h, or 25 h if you cut v5.1 rear sections | all four stream on the rover for 30 min with the lid shut |
 | 4. Scan | a calibration board, an Ethernet cable, spares | – | a loop is recorded, copied off and played back |
 
-**Driving by hand.** All four USB-A ports go to the cameras, so the gamepad connects by Bluetooth, through the kit's M.2 wireless card. NVIDIA's [hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html) shows the card fitted; that it carries Bluetooth comes from sellers' listings, so check that `bluetoothctl list` shows a controller. If it doesn't, a powered USB 3 hub (the one in section 4, step 6) takes a USB Bluetooth adapter. The drive software must stop the wheels when the drive button is let go or the gamepad's link drops. The RoboClaw's 0.2 s serial timeout (section 4, step 3) stops them if the software itself stops.
+**Driving by hand.** The AGX kit has no Bluetooth, so the gamepad (a Logitech F710) brings its own USB receiver, in the kit's eSATAp port. The cameras have the hub. The drive software must stop the wheels when the drive button is let go or the gamepad's link drops. The RoboClaw's 0.2 s serial timeout (section 4, step 3) stops them if the software itself stops.
 
 **What a session holds.** Four cameras at 15 fps, depth at 848 x 480 and 2 bytes a pixel, colour at 640 x 360 as JPEG (about 60 KB a frame, assumed), come to about 53 MB/s, 190 GB an hour. That is worked out from the stream sizes, not measured; the bench recording test measures yours.
 
@@ -454,7 +493,7 @@ The first job for v6.1 is to drive it by hand with the four cameras recording, a
 |---|---|
 | Recording on a 1 TB SSD, after about 60 GB for JetPack and the software | 4.5 h |
 | Recording on a 500 GB SSD | 2 h |
-| Battery: about 60 W (section 3's 39 W for the Jetson and cameras, 11 W for the motors cruising on the flat, converter losses) from the v5 guide's 480 Wh pack | 7 h (estimate) |
+| Battery: about 65 W (section 3's 48 W for the Jetson, hub and cameras, 11 W for the motors cruising on the flat, converter losses) from the v5 guide's 480 Wh pack | 7 h (estimate) |
 | Copying a session off over the kit's gigabit Ethernet | 30 min per 200 GB |
 
 At the 0.45 m/s planning speed an hour covers 1.6 km, and 15 fps puts a frame every 3 cm. 6 fps, a frame every 7.5 cm, cuts the recording to about 75 GB an hour. Driving every walkway on the UH network once (40.8 km) is about 25 h, about 5 TB at 15 fps. The 60 rpm motors suit scanning: at half the speed, a frame moves half as far while it is exposed.
