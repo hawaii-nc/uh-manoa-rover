@@ -1,0 +1,288 @@
+[
+ {
+  "part": "camera_retainer_front",
+  "size_mm": [
+   47.0,
+   92.0,
+   15.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 10,
+  "3mf": true,
+  "notes": "All four retainers are the same part: print four of any one file. Flat, the camera side on the bed, the cable tie lug up; no supports. PETG. It closes the back of a camera housing once the camera is in: 2x M3 x 12 with washers into the nuts in the housing's two bosses. A cable tie through the lug's slot and round the USB cable, just behind the plug."
+ },
+ {
+  "part": "camera_retainer_left",
+  "size_mm": [
+   47.0,
+   92.0,
+   15.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 10,
+  "3mf": true,
+  "notes": "The same part as camera_retainer_front."
+ },
+ {
+  "part": "camera_retainer_rear",
+  "size_mm": [
+   47.0,
+   92.0,
+   15.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 10,
+  "3mf": true,
+  "notes": "The same part as camera_retainer_front."
+ },
+ {
+  "part": "camera_retainer_right",
+  "size_mm": [
+   47.0,
+   92.0,
+   15.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 10,
+  "3mf": true,
+  "notes": "The same part as camera_retainer_front."
+ },
+ {
+  "part": "corner_pod_left",
+  "size_mm": [
+   60.0,
+   123.0,
+   37.3
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 50,
+  "3mf": true,
+  "notes": "Prints face down: the visor's front edge on the bed, the open back up; support under the flange. PETG or ASA, 4 walls. 4x M3 x 12 with washers, nuts inside on the hood's 3 mm pad; the camera's 1/4-20 screw goes up through the floor; an M3 nut in each of the two bosses at the housing's back for the retainer."
+ },
+ {
+  "part": "corner_pod_right",
+  "size_mm": [
+   60.0,
+   123.0,
+   37.3
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 50,
+  "3mf": true,
+  "notes": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, toward the front on the left pod and toward the back on the right. Same settings."
+ },
+ {
+  "part": "ddr_tray",
+  "size_mm": [
+   149.2,
+   111.5,
+   13.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 59,
+  "3mf": true,
+  "notes": "Base down, no supports. PETG. 4x M5 through the bay floor beside tile T2 (drill the floor to the tray's holes), nylon nuts underneath; one 20 mm hook-and-loop strap through the end slots over the converter, clear of its terminals."
+ },
+ {
+  "part": "end_pod_front",
+  "size_mm": [
+   60.0,
+   123.0,
+   37.3
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 48,
+  "3mf": true,
+  "notes": "Prints face down: the visor's front edge on the bed, the open back up; a little support under the flange. PETG or ASA, 4 walls. 4x M3 x 12 through the flange and the hood front's 3 mm pad, washers and nuts inside; the D435i on its 1/4-20 screw up through the housing floor. Slide an M3 nut into each of the two bosses at the housing's back for camera_retainer_front."
+ },
+ {
+  "part": "end_pod_rear",
+  "size_mm": [
+   60.0,
+   123.0,
+   37.3
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 48,
+  "3mf": true,
+  "notes": "The same shape as end_pod_front turned 180 deg about z: print two of either file. 4x M3 x 12 through the rear wall and hood_rear_back_plate."
+ },
+ {
+  "part": "hood_FL",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 330,
+  "3mf": true,
+  "notes": "v5.1 hood front-left section, reprinted: the old webcam and stereo-bar openings filled, a 3 mm pad inside the skin under each pod's flange, the corner and front camera openings (each with two small notches the pod's retainer bosses pass through) and their M3 holes. Same settings as the other hood sections. The model has 1 closed internal cavity(ies); the print file fills it."
+ },
+ {
+  "part": "hood_FR",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 334,
+  "3mf": true,
+  "notes": "Mirror of hood_FL. The model has 1 closed internal cavity(ies); the print file fills it."
+ },
+ {
+  "part": "hood_RL",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 315,
+  "3mf": true,
+  "notes": "v5.1 hood rear-left section with half the rear camera opening, two of the M3 holes and half the rib notch. Same settings as the other hood sections."
+ },
+ {
+  "part": "hood_RR",
+  "size_mm": [
+   230.0,
+   245.0,
+   201.0
+  ],
+  "fits_220_bed": false,
+  "fits_256_bed": true,
+  "est_g": 312,
+  "3mf": true,
+  "notes": "Mirror of hood_RL."
+ },
+ {
+  "part": "hood_rear_back_plate",
+  "size_mm": [
+   61.0,
+   123.0,
+   3.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 11,
+  "3mf": true,
+  "notes": "Flat on its face, no supports. PETG or ASA. A 3 mm frame the shape of the pod's flange: inside the rear wall it takes the 4x M3 nuts and ties hood_RL and hood_RR together across the notch in their middle rib. It is also the template for cutting the opening, with the two small notches the pod's retainer bosses pass through."
+ },
+ {
+  "part": "motor_mount_left",
+  "size_mm": [
+   62.0,
+   62.0,
+   111.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 41,
+  "3mf": true,
+  "notes": "Counterbored face down (the face against the arm), the cradle standing up. PETG or ASA, 5 walls, 40 % infill: it carries the motor's torque into the arm. A little support in the cable tie slots (about 8 g). Fit the motor first with 4x M4 x 10 from this face, then 5x M3 x 18 from the arm's outer face into the nuts in the pockets."
+ },
+ {
+  "part": "motor_mount_right",
+  "size_mm": [
+   62.0,
+   62.0,
+   111.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 41,
+  "3mf": true,
+  "notes": "Mirror of motor_mount_left."
+ },
+ {
+  "part": "strip_jetson_a",
+  "size_mm": [
+   106.0,
+   20.0,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 9,
+  "3mf": true,
+  "notes": "Flat. M3 nuts slide into the channel underneath."
+ },
+ {
+  "part": "strip_jetson_b",
+  "size_mm": [
+   106.0,
+   20.0,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 9,
+  "3mf": true,
+  "notes": "Flat."
+ },
+ {
+  "part": "strip_roboclaw_a",
+  "size_mm": [
+   20.0,
+   73.3,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat. M3 nuts slide into the channel underneath (all four board strips)."
+ },
+ {
+  "part": "strip_roboclaw_b",
+  "size_mm": [
+   20.0,
+   73.3,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat."
+ },
+ {
+  "part": "strip_vclamp_a",
+  "size_mm": [
+   20.0,
+   67.9,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat."
+ },
+ {
+  "part": "strip_vclamp_b",
+  "size_mm": [
+   20.0,
+   67.9,
+   5.0
+  ],
+  "fits_220_bed": true,
+  "fits_256_bed": true,
+  "est_g": 6,
+  "3mf": true,
+  "notes": "Flat."
+ }
+]

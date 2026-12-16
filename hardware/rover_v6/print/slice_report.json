@@ -1,0 +1,189 @@
+{
+ "slicer": "PrusaSlicer-2.7.2+UNKNOWN based on Slic3r (with GUI support)",
+ "profile": "slice_petg.ini",
+ "orientation": "as filed in print/",
+ "parts": [
+  {
+   "part": "camera_retainer_front",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "35m 57s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_left",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "36m 6s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_rear",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "35m 57s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_right",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "36m 6s",
+   "hours": 0.6
+  },
+  {
+   "part": "corner_pod_left",
+   "filament_g": 65.63,
+   "support_g": 11.3,
+   "part_g": 54.3,
+   "time": "4h 56m 18s",
+   "hours": 4.9
+  },
+  {
+   "part": "corner_pod_right",
+   "filament_g": 67.57,
+   "support_g": 13.8,
+   "part_g": 53.8,
+   "time": "5h 11m 1s",
+   "hours": 5.2
+  },
+  {
+   "part": "ddr_tray",
+   "filament_g": 49.08,
+   "support_g": 0,
+   "part_g": 49.1,
+   "time": "2h 36m 25s",
+   "hours": 2.6
+  },
+  {
+   "part": "end_pod_front",
+   "filament_g": 59.55,
+   "support_g": 8.1,
+   "part_g": 51.5,
+   "time": "4h 6m 19s",
+   "hours": 4.1
+  },
+  {
+   "part": "end_pod_rear",
+   "filament_g": 59.5,
+   "support_g": 8.1,
+   "part_g": 51.4,
+   "time": "4h 6m 27s",
+   "hours": 4.1
+  },
+  {
+   "part": "hood_FL",
+   "filament_g": 434.44,
+   "support_g": 92.5,
+   "part_g": 341.9,
+   "time": "1d 8h 17m 28s",
+   "hours": 32.3
+  },
+  {
+   "part": "hood_FR",
+   "filament_g": 444.69,
+   "support_g": 97.9,
+   "part_g": 346.7,
+   "time": "1d 8h 30m 29s",
+   "hours": 32.5
+  },
+  {
+   "part": "hood_RL",
+   "filament_g": 403.23,
+   "support_g": 79.2,
+   "part_g": 324.0,
+   "time": "1d 6h 2m 0s",
+   "hours": 30.0
+  },
+  {
+   "part": "hood_RR",
+   "filament_g": 406.51,
+   "support_g": 83.6,
+   "part_g": 323.0,
+   "time": "1d 5h 52m 56s",
+   "hours": 29.9
+  },
+  {
+   "part": "hood_rear_back_plate",
+   "filament_g": 10.69,
+   "support_g": 0,
+   "part_g": 10.7,
+   "time": "40m 36s",
+   "hours": 0.7
+  },
+  {
+   "part": "motor_mount_left",
+   "filament_g": 43.09,
+   "support_g": 7.4,
+   "part_g": 35.7,
+   "time": "3h 6m 25s",
+   "hours": 3.1
+  },
+  {
+   "part": "motor_mount_right",
+   "filament_g": 43.78,
+   "support_g": 8.1,
+   "part_g": 35.6,
+   "time": "3h 10m 41s",
+   "hours": 3.2
+  },
+  {
+   "part": "strip_jetson_a",
+   "filament_g": 8.07,
+   "support_g": 0,
+   "part_g": 8.1,
+   "time": "31m 39s",
+   "hours": 0.5
+  },
+  {
+   "part": "strip_jetson_b",
+   "filament_g": 8.07,
+   "support_g": 0,
+   "part_g": 8.1,
+   "time": "31m 39s",
+   "hours": 0.5
+  },
+  {
+   "part": "strip_roboclaw_a",
+   "filament_g": 5.69,
+   "support_g": 0,
+   "part_g": 5.7,
+   "time": "24m 1s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_roboclaw_b",
+   "filament_g": 5.69,
+   "support_g": 0,
+   "part_g": 5.7,
+   "time": "24m 1s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_vclamp_a",
+   "filament_g": 5.28,
+   "support_g": 0,
+   "part_g": 5.3,
+   "time": "22m 32s",
+   "hours": 0.4
+  },
+  {
+   "part": "strip_vclamp_b",
+   "filament_g": 5.28,
+   "support_g": 0,
+   "part_g": 5.3,
+   "time": "22m 32s",
+   "hours": 0.4
+  }
+ ],
+ "total": {
+  "filament_g": 2161.4,
+  "support_g": 410.0,
+  "part_g": 1751.5,
+  "hours": 157.6
+ }
+}

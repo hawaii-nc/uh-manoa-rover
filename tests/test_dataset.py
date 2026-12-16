@@ -313,7 +313,9 @@ def test_a_small_dataset_is_drawn_in_a_browser(tmp_path, monkeypatch):
     sem = np.asarray(Image.open(tmp_path / "d" / "frames" / "00000_sem.png"))
     assert set(np.unique(sem).tolist()) <= {int(k) for k in classes["sem"]}
     trav = np.asarray(Image.open(tmp_path / "d" / "frames" / "00000_trav.png"))
-    assert set(np.unique(trav).tolist()) <= {0, 1, 2, 3, 255}
+    from campus_rover.traversal import DYNAMIC_CODE, OVERHEAD_CODE
+
+    assert set(np.unique(trav).tolist()) <= {0, 1, 2, DYNAMIC_CODE, OVERHEAD_CODE, 255}
     assert (tmp_path / "d" / "README.md").exists()
 
     # The auditor against a set the browser really drew. Every unit test above checks one

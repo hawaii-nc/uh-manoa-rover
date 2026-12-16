@@ -91,3 +91,50 @@ def test_what_is_still_a_guess_is_marked_as_one(tmp_path):
     build_rover(tmp_path / "weighed.usda", weighed)
     stage2 = Usd.Stage.Open(str(tmp_path / "weighed.usda"))
     assert stage2.GetPrimAtPath("/Rover").GetAttribute("campus:massMeasured").Get() is True
+
+
+def test_the_rig_cameras_sit_and_look_where_the_cad_puts_them(tmp_path):
+    """Each camera of `camera.yaml`'s rig is a prim on the rover, at its place and aim."""
+    pytest.importorskip("pxr")
+    from pathlib import Path
+
+    from pxr import Gf, Usd, UsdGeom
+
+    from campus_rover.dataset import CameraSpec
+    from campus_rover.rig import mounts
+
+    root = Path(__file__).resolve().parents[1]
+    camera = CameraSpec.load(root / "sites" / "uh_manoa" / "camera.yaml")
+    spec = RoverSpec()
+    report = build_rover(tmp_path / "rover.usda", spec, camera=camera)
+    stage = Usd.Stage.Open(str(tmp_path / "rover.usda"))
+    rig = mounts(camera)
+    assert [c["name"] for c in report["camera"]] == [m.name for m in rig]
+    mid_x = spec.rear_axle_x_m + spec.wheelbase_m / 2.0
+    for m in rig:
+        cam = stage.GetPrimAtPath(f"/Rover/Cameras/{m.name}")
+        assert cam.IsA(UsdGeom.Camera)
+        xf = UsdGeom.Xformable(cam).ComputeLocalToWorldTransform(0)
+        pos = xf.ExtractTranslation()
+        assert (pos[0], pos[1], pos[2]) == pytest.approx(
+            (mid_x + m.forward_m, m.left_m, m.height_m), abs=1e-6)
+        look = xf.TransformDir(Gf.Vec3d(0, 0, -1)).GetNormalized()     # a USD camera looks -Z
+        up = xf.TransformDir(Gf.Vec3d(0, 1, 0)).GetNormalized()
+        yaw = math.degrees(math.atan2(look[1], look[0]))
+        assert (yaw - m.yaw_deg + 180) % 360 - 180 == pytest.approx(0, abs=1e-4), m.name
+        assert math.degrees(math.asin(look[2])) == pytest.approx(m.tilt_deg, abs=1e-4)
+        assert up[2] > 0.95                                            # level, not rolled
+
+
+def test_a_single_camera_faces_the_rover_front(tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Gf, Usd, UsdGeom
+
+    from campus_rover.dataset import CameraSpec
+
+    camera = CameraSpec(height_m=0.7, tilt_deg=-5.0)
+    build_rover(tmp_path / "rover.usda", RoverSpec(), camera=camera)
+    stage = Usd.Stage.Open(str(tmp_path / "rover.usda"))
+    xf = UsdGeom.Xformable(stage.GetPrimAtPath("/Rover/Camera")).ComputeLocalToWorldTransform(0)
+    look = xf.TransformDir(Gf.Vec3d(0, 0, -1)).GetNormalized()
+    assert look[0] > 0.99 and look[2] == pytest.approx(math.sin(math.radians(-5.0)), abs=1e-6)

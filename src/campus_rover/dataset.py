@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import base64
 import concurrent.futures
+import contextlib
 import functools
 import http.server
 import io
@@ -72,6 +73,15 @@ class CameraSpec:
     lens: LensSpec = field(default_factory=LensSpec)
     placeholder: bool = True
     note: str = ""
+    # Cameras on the rover (`rig.Mount`: name, forward_m, left_m, height_m, yaw_deg, tilt_deg).
+    # Empty means one camera, `height_m` up and `tilt_deg`, at the middle of the rover.
+    rig: list = field(default_factory=list)
+    # The depth stream where it differs from the image above (a RealSense draws depth wider than
+    # colour). `campus-rover sim-rig` checks what the rover sees with it.
+    depth_hfov_deg: float | None = None
+    depth_width: int | None = None
+    depth_height: int | None = None
+    label: str = ""
 
     @classmethod
     def load(cls, path: Path | None) -> CameraSpec:
@@ -410,6 +420,24 @@ def _page_for(pw, explorer_dir: Path, camera: CameraSpec, spec: DatasetSpec):
     return server, browser, page
 
 
+@contextlib.contextmanager
+def explorer_page(explorer_dir: Path, width: int, height: int):  # pragma: no cover - browser
+    """The explorer page of a built folder, served locally and opened in headless Chromium with
+    its own draw loop stopped. Yields the Playwright page once `window.__dataset` is ready."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:
+        raise SystemExit("this drives a browser: pip install playwright") from e
+    with sync_playwright() as pw:
+        server, browser, page = _page_for(pw, explorer_dir, CameraSpec(width=width, height=height),
+                                          DatasetSpec())
+        try:
+            yield page
+        finally:
+            browser.close()
+            server.shutdown()
+
+
 def frame_rng(seed: int, index: int):
     """The random draws for one frame, from its own number.
 
@@ -425,11 +453,14 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
     from PIL import Image
     from playwright.sync_api import sync_playwright
 
+    from .rig import mount_view, mounts
+
     explorer_dir, out_dir = Path(job["explorer_dir"]), Path(job["out_dir"])
     camera, spec, places = job["camera"], job["spec"], job["places"]
     ox, oy, oz = job["origin"]
     tag = job["tag"]
     rows, skipped = [], 0
+    rig = mounts(camera)
     ss = spec.supersample
     # A barrel-distorted corner is fed by a ray that lands outside the pinhole frame, so
     # every pass is drawn on a wider sensor at the same focal length and warped down to
@@ -458,59 +489,71 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
                     "wet": bool(rng.random() < spec.wet_share[int(cloud)]),
                     "exposure": float(rng.uniform(*spec.exposure)),
                     "agents": bool(rng.random() < spec.people_share)}
-            placed = page.evaluate("(a) => window.__dataset.setView(a)", {
-                "x": pose["x"], "z": pose["z"], "yaw": pose["yaw"], "pitch": pose["pitch"],
-                "eye": pose["eye"], "hfov": pad["hfov_deg"], "aspect": aspect})
-            if not placed:
-                skipped += 1
+            # the body's rock (pitch and height error) is shared by every camera on it
+            rock = pose["pitch"] - math.radians(camera.tilt_deg)
+            lift = pose["eye"] - camera.height_m
+            foot = page.evaluate("(a) => window.__dataset.groundAt(a.x, a.z)",
+                                 {"x": pose["x"], "z": pose["z"]})
+            if foot is None:
+                skipped += len(rig)
                 continue
             page.evaluate("(l) => window.__dataset.setLook(l)", look)
-            page.evaluate("() => window.__dataset.pass('real')")
-            drawn = png_array(page.evaluate(
-                f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, {ss})"))
-            if maps_rgb is None:
-                shrunk = Image.fromarray(drawn)
-            else:
-                # Distort at the supersampled size, then shrink: warping the small image
-                # would alias the corners, where the lens moves pixels furthest.
-                shrunk = Image.fromarray(np.clip(
-                    warp_bilinear(drawn.astype(np.float32), maps_rgb), 0, 255).astype(np.uint8))
-            rgb = shrunk.resize((camera.width, camera.height), Image.LANCZOS)
-            passes = {}
-            for kind in ("sem", "trav", "depth"):
-                page.evaluate(f"() => window.__dataset.pass('{kind}')")
-                raw = png_array(page.evaluate(
-                    f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, 1)"))
-                passes[kind] = raw if maps_lbl is None else warp_nearest(raw, maps_lbl)
-            page.evaluate("() => window.__dataset.pass('real')")
-            sem, trav = passes["sem"][..., 0], passes["trav"][..., 0]
-            depth = decode_depth_mm(passes["depth"])
-            near = depth[(depth < 65535)]
-            if near.size == 0 or np.median(near) < 300:
-                skipped += 1                       # pressed against a wall or inside a crown
-                continue
-            # The lens darkens the corners, then the sensor adds its own grain on top.
-            arr = np.asarray(rgb).astype(np.float32) * vignette[..., None]
-            arr = add_noise(arr, lens, rng)
-            fid = f"{n:05d}"
-            Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
-                out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
-            Image.fromarray(sem.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_sem.png")
-            Image.fromarray(trav.astype(np.uint8)).save(out_dir / "frames" / f"{fid}_trav.png")
-            Image.fromarray(depth.astype(np.uint16)).save(out_dir / "frames" / f"{fid}_depth.png")
-            rows.append({
-                "id": fid, "place": sample["place"], "split": places[sample["place"]],
-                "site_xy": [round(ox + placed["x"], 2), round(oy - placed["z"], 2)],
-                "ground_m": round(placed["foot"] + oz, 2),
-                "yaw_deg": round(math.degrees(pose["yaw"]), 2),
-                "pitch_deg": round(math.degrees(pose["pitch"]), 2),
-                "camera_height_m": round(pose["eye"], 3),
-                "route_heading_error_deg": round(-pose["yaw_error_deg"], 2),
-                "route_side_offset_m": round(-pose["side_m"], 3),
-                "route_s_m": round(sample["s"], 1), **look,
-                "classes": class_fractions(sem, names),
-                "traversable_share": round(float((trav == 2).mean()), 4),
-                "blocked_share": round(float((trav == 0).mean()), 4)})
+            for mount in rig:
+                view = mount_view(pose["x"], pose["z"], pose["yaw"], mount)
+                placed = page.evaluate("(a) => window.__dataset.setView(a)", {
+                    **view, "pitch": view["pitch"] + rock, "eye": view["eye"] + lift,
+                    "foot": foot, "hfov": pad["hfov_deg"], "aspect": aspect})
+                if not placed:
+                    skipped += 1
+                    continue
+                page.evaluate("() => window.__dataset.pass('real')")
+                drawn = png_array(page.evaluate(
+                    f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, {ss})"))
+                if maps_rgb is None:
+                    shrunk = Image.fromarray(drawn)
+                else:
+                    # Distort at the supersampled size, then shrink: warping the small image
+                    # would alias the corners, where the lens moves pixels furthest.
+                    shrunk = Image.fromarray(np.clip(
+                        warp_bilinear(drawn.astype(np.float32), maps_rgb), 0, 255).astype(np.uint8))
+                rgb = shrunk.resize((camera.width, camera.height), Image.LANCZOS)
+                passes = {}
+                for kind in ("sem", "trav", "depth"):
+                    page.evaluate(f"() => window.__dataset.pass('{kind}')")
+                    raw = png_array(page.evaluate(
+                        f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, 1)"))
+                    passes[kind] = raw if maps_lbl is None else warp_nearest(raw, maps_lbl)
+                page.evaluate("() => window.__dataset.pass('real')")
+                sem, trav = passes["sem"][..., 0], passes["trav"][..., 0]
+                depth = decode_depth_mm(passes["depth"])
+                near = depth[(depth < 65535)]
+                if near.size == 0 or np.median(near) < 300:
+                    skipped += 1                       # pressed against a wall or inside a crown
+                    continue
+                # The lens darkens the corners, then the sensor adds its own grain on top.
+                arr = np.asarray(rgb).astype(np.float32) * vignette[..., None]
+                arr = add_noise(arr, lens, rng)
+                fid = f"{n:05d}" if not camera.rig else f"{n:05d}_{mount.name}"
+                Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(
+                    out_dir / "frames" / f"{fid}_rgb.jpg", quality=spec.jpeg_quality)
+                frames = out_dir / "frames"
+                Image.fromarray(sem.astype(np.uint8)).save(frames / f"{fid}_sem.png")
+                Image.fromarray(trav.astype(np.uint8)).save(frames / f"{fid}_trav.png")
+                Image.fromarray(depth.astype(np.uint16)).save(frames / f"{fid}_depth.png")
+                rows.append({
+                    "id": fid, "camera": mount.name, "place": sample["place"],
+                    "split": places[sample["place"]],
+                    "site_xy": [round(ox + placed["x"], 2), round(oy - placed["z"], 2)],
+                    "ground_m": round(placed["foot"] + oz, 2),
+                    "yaw_deg": round(math.degrees(view["yaw"]), 2),
+                    "pitch_deg": round(math.degrees(view["pitch"] + rock), 2),
+                    "camera_height_m": round(view["eye"] + lift, 3),
+                    "route_heading_error_deg": round(-pose["yaw_error_deg"], 2),
+                    "route_side_offset_m": round(-pose["side_m"], 3),
+                    "route_s_m": round(sample["s"], 1), **look,
+                    "classes": class_fractions(sem, names),
+                    "traversable_share": round(float((trav == 2).mean()), 4),
+                    "blocked_share": round(float((trav == 0).mean()), 4)})
             if (done + 1) % 5 == 0 or done + 1 == len(job["frames"]):
                 print(f"  {tag} {done + 1}/{len(job['frames'])} ({len(rows)} kept)", flush=True)
         browser.close()
@@ -543,7 +586,8 @@ def worker_count(asked: int, frames: int) -> int:
 def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: DatasetSpec,
                   progress=print) -> dict:  # pragma: no cover - browser
     """Draw the dataset from a built explorer folder (`campus-rover build-explorer`, not
-    `--hosted`). Returns the summary written to `dataset.json`."""
+    `--hosted`). Returns the summary written to `dataset.json`. With a camera rig every
+    position is drawn from each camera on the rover (frame `<n>_<camera>`)."""
     try:
         import playwright.sync_api  # noqa: F401
     except ImportError as e:

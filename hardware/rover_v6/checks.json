@@ -1,0 +1,228 @@
+{
+ "source": "campus_rover_v6.FCStd",
+ "parts": 252,
+ "changes": [
+  "gland_motor_rear_left -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_motor_rear_right -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_servo_left -> PG13.5 gland (design_v6.pg13_gland)",
+  "gland_servo_right -> PG13.5 gland (design_v6.pg13_gland)",
+  "roller_switch_left -> roller_switch_left, roller lever micro switch (design_v6.micro_switch)",
+  "roller_switch_right -> roller_switch_right, roller lever micro switch (design_v6.micro_switch)",
+  "hood_FL: v5.1's webcam and stereo-bar openings filled, 3 mm pads inside the skin under the corner and front pods, then their openings and M3 holes: +17.5 cm3",
+  "hood_FR: v5.1's webcam and stereo-bar openings filled, 3 mm pads inside the skin under the corner and front pods, then their openings and M3 holes: +21.2 cm3",
+  "hood_RL: the rear camera opening, its M3 holes and the rib notch: -4.8 cm3",
+  "hood_RR: the rear camera opening, its M3 holes and the rib notch: -4.1 cm3",
+  "shaft_left: cut to 132.4 mm (was 132.4), starts at y +182.0",
+  "shaft_right: cut to 132.4 mm (was 132.4), starts at y -182.0",
+  "added end_pod_front, end_pod_rear, depth_cam_front, depth_cam_rear, hood_rear_back_plate, corner_pod_left, corner_pod_right, depth_cam_left, depth_cam_right, usb_c_plug_front, usb_c_plug_left, usb_c_plug_right, usb_c_plug_rear, camera_retainer_front, camera_retainer_left, camera_retainer_right, camera_retainer_rear, jetson_orin_nano, strip_jetson_a, strip_jetson_b, gobilda_5203_left, gobilda_5203_right, motor_mount_left, motor_mount_right, sonic_hub_left, sonic_hub_right, hyper_hub_left, hyper_hub_right, screw_m4_hub_left_1, screw_m4_hub_left_2, screw_m4_hub_left_3, screw_m4_hub_left_4, screw_m4_hub_right_1, screw_m4_hub_right_2, screw_m4_hub_right_3, screw_m4_hub_right_4, roboclaw_2x15a, vclamp, ddr_120c_12, ddr_tray, strip_roboclaw_a, strip_roboclaw_b, strip_vclamp_a, strip_vclamp_b"
+ ],
+ "interference": {
+  "checked": "every v6 part (the four D435i and their pods, the Jetson, the 5203 motors, mounts, hubs and screws, the RoboClaw, VClamp and 12 V converter), the cut hood pieces and shafts, and the glands and bumper switches drawn here, against every part",
+  "pairs_tested": 146,
+  "hits_over_1mm3": [],
+  "v5_1_drawing": {
+   "pairs": [
+    {
+     "a": "shaft_left",
+     "b": "bearing_in_left",
+     "mm3": 72.4
+    },
+    {
+     "a": "shaft_left",
+     "b": "bearing_out_left",
+     "mm3": 72.4
+    }
+   ],
+   "why": "v5.1 draws the left 1/2 in hex shaft turned 15 deg from its flanged bearings' hex bore; the inner races turn to meet the shaft, so it is not a clash on the rover"
+  }
+ },
+ "lid_swing": {
+  "checked": "camera parts on the lid (front, corner and rear pods, cameras, USB plugs and camera retainers, the rear back plate), opened 5..110 deg about the hinge pin, against every part that stays",
+  "hits_over_1mm3": []
+ },
+ "suspension_sweep": {
+  "checked": "the 5203, its mount, hubs and hub screws on the left arm, turned with the arm for wheel travel -4..+20 mm (v5.1), against every part that does not move with the arm",
+  "movers": [
+   "gobilda_5203_left",
+   "motor_mount_left",
+   "sonic_hub_left",
+   "hyper_hub_left",
+   "screw_m4_hub_left_1",
+   "screw_m4_hub_left_2",
+   "screw_m4_hub_left_3",
+   "screw_m4_hub_left_4"
+  ],
+  "rows": [
+   {
+    "wheel_travel_mm": -4,
+    "arm_rotation_deg": 3.31,
+    "lowest_point_z": 41.2
+   },
+   {
+    "wheel_travel_mm": 0,
+    "arm_rotation_deg": 0.0,
+    "lowest_point_z": 45.2
+   },
+   {
+    "wheel_travel_mm": 4,
+    "arm_rotation_deg": -3.24,
+    "lowest_point_z": 49.2
+   },
+   {
+    "wheel_travel_mm": 8,
+    "arm_rotation_deg": -6.43,
+    "lowest_point_z": 53.2
+   },
+   {
+    "wheel_travel_mm": 12,
+    "arm_rotation_deg": -9.57,
+    "lowest_point_z": 57.2
+   },
+   {
+    "wheel_travel_mm": 16,
+    "arm_rotation_deg": -12.68,
+    "lowest_point_z": 61.2
+   },
+   {
+    "wheel_travel_mm": 20,
+    "arm_rotation_deg": -15.77,
+    "lowest_point_z": 65.2
+   }
+  ],
+  "hits": []
+ },
+ "camera_views": [
+  {
+   "camera": "depth_cam_front",
+   "rays": 1953,
+   "blocked_pct": 0.0,
+   "blocked_by": {},
+   "nearest_ground_seen_from_body_mm": 561.0
+  },
+  {
+   "camera": "depth_cam_left",
+   "rays": 1953,
+   "blocked_pct": 0.0,
+   "blocked_by": {},
+   "nearest_ground_seen_from_body_mm": 561.0
+  },
+  {
+   "camera": "depth_cam_right",
+   "rays": 1953,
+   "blocked_pct": 0.0,
+   "blocked_by": {},
+   "nearest_ground_seen_from_body_mm": 561.0
+  },
+  {
+   "camera": "depth_cam_rear",
+   "rays": 1953,
+   "blocked_pct": 0.0,
+   "blocked_by": {},
+   "nearest_ground_seen_from_body_mm": 561.0
+  }
+ ],
+ "cameras": [
+  {
+   "name": "front",
+   "forward_m": 0.339,
+   "left_m": 0.0,
+   "height_m": 0.45,
+   "yaw_deg": 0.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "left",
+   "forward_m": 0.271,
+   "left_m": 0.233,
+   "height_m": 0.45,
+   "yaw_deg": 70.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "right",
+   "forward_m": 0.271,
+   "left_m": -0.233,
+   "height_m": 0.45,
+   "yaw_deg": -70.0,
+   "tilt_deg": -8.0
+  },
+  {
+   "name": "rear",
+   "forward_m": -0.339,
+   "left_m": 0.0,
+   "height_m": 0.45,
+   "yaw_deg": 180.0,
+   "tilt_deg": -8.0
+  }
+ ],
+ "overall_mm": {
+  "x": [
+   -384.0,
+   372.0
+  ],
+  "y": [
+   -357.2,
+   357.2
+  ],
+  "z": [
+   0.0,
+   570.0
+  ]
+ },
+ "corner_pod_stands_out_mm": {
+  "front_left": -7.6,
+  "front_right": -23.6,
+  "side_left": 17.7,
+  "side_right": 23.5,
+  "inside_bumper_line_x": 372.0,
+  "inside_wheel_track_y": 347.8
+ },
+ "end_pod_stands_out_mm": {
+  "front": 8.0,
+  "rear": 8.0
+ },
+ "drive": {
+  "along_y_left": {
+   "gobilda_5203_left": [
+    32.8,
+    181.5
+   ],
+   "motor_mount_left": [
+    54.1,
+    165.0
+   ],
+   "drive_arm_left": [
+    165.0,
+    252.0
+   ],
+   "sonic_hub_left": [
+    171.2,
+    181.2
+   ],
+   "hyper_hub_left": [
+    181.2,
+    201.2
+   ],
+   "shaft_left": [
+    182.0,
+    314.4
+   ],
+   "hex_spacer_in_left": [
+    201.2,
+    204.4
+   ],
+   "bearing_in_left": [
+    204.4,
+    213.9
+   ]
+  },
+  "motor_face_y": 158.0,
+  "rex_tip_y": 181.5,
+  "hex_shaft_starts_y": 182.0,
+  "hex_engagement_in_hyper_hub_mm": 19.2,
+  "rex_engagement_in_sonic_hub_mm": 8.0,
+  "gap_between_the_motors_mm": 65.5,
+  "lowest_drive_part_z": 45.2,
+  "shaft_length_mm": 132.4
+ }
+}

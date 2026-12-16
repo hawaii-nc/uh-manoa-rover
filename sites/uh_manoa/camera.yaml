@@ -1,22 +1,46 @@
-# The rover's camera, used by `campus-rover build-dataset`.
+# The rover's cameras, used by `campus-rover build-dataset`, `campus-rover sim-rig` and
+# `campus-rover build-isaac`.
 #
-# PLACEHOLDER VALUES: nobody has measured the real rover yet. Replace them with the real
-# numbers, set `placeholder: false`, and build the dataset again: a model trained on these
-# values expects a camera that does not exist.
-height_m: 0.7            # lens above the ground
-tilt_deg: 0.0            # + looks up
-hfov_deg: 90.0           # horizontal field of view
+# Rover v6.1 (hardware/rover_v6): four Intel RealSense D435i. Where each one sits comes from the
+# CAD (`camera_rig` in hardware/rover_v6/cad/design_v6.py, written to
+# hardware/rover_v6/checks.json as `cameras`; tests/test_rig.py keeps this file equal to it):
+# the centre of its face in meters from the rover's middle (half way between the axles),
+# forward, to the left and up from the ground; yaw + turns left, tilt + looks up. The two corner
+# cameras aim 70 deg out, at the sides (hardware/rover_v6/REVIEW.md 1.1).
+#
+# As designed, not yet measured on a built rover. Measure the built one and put its numbers here.
+#
+# The image build-dataset draws is the D435i's colour stream, 69 x 42 deg (Intel's data sheet)
+# at 640 x 360; its depth labels are depth aligned to that image. sim-rig checks what the rover
+# sees with the depth stream: 87 x 58 deg at 848 x 480.
+height_m: 0.45           # the front camera, for tools that place one camera (build-isaac)
+tilt_deg: -8.0
+hfov_deg: 69.0
 width: 640
-height: 480
-# Errors a real rover makes on the path (the camera is moved by a random amount within these):
+height: 360
+depth_hfov_deg: 87.0
+depth_width: 848
+depth_height: 480
+# Errors a real rover makes on the path (the rover is moved by a random amount within these;
+# every camera on it moves with it). Guesses, not measured:
 height_jitter_m: 0.04
 tilt_jitter_deg: 3.0
 yaw_jitter_deg: 20.0     # heading error against the route
 lateral_jitter_m: 0.5    # sideways error on the path
-# The lens and the sensor, also PLACEHOLDERS: plausible for a cheap wide-angle module, not
-# measurements. k1/k2 are the OpenCV radial coefficients and are written into every frame's
-# intrinsics, so cv2.undistort with them undoes exactly what the build did. Measuring them
-# is a chequerboard, twenty photographs and one call to cv2.calibrateCamera.
+placeholder: false
+note: "Rover v6.1, four RealSense D435i as designed in hardware/rover_v6 (not yet measured)."
+label: corners at 70 deg
+rig:
+  - {name: front, forward_m: 0.339, left_m: 0.0, height_m: 0.45, yaw_deg: 0, tilt_deg: -8}
+  - {name: left, forward_m: 0.271, left_m: 0.233, height_m: 0.45, yaw_deg: 70, tilt_deg: -8}
+  - {name: right, forward_m: 0.271, left_m: -0.233, height_m: 0.45, yaw_deg: -70, tilt_deg: -8}
+  - {name: rear, forward_m: -0.339, left_m: 0.0, height_m: 0.45, yaw_deg: 180, tilt_deg: -8}
+# The lens and the sensor are still PLACEHOLDERS: the numbers are the earlier stand-in for a
+# cheap wide-angle module, not the D435i's. Each D435i carries its own factory calibration:
+# `rs-enumerate-devices -c` prints the colour stream's intrinsics and distortion, and those
+# go here. k1/k2 are the OpenCV radial coefficients and are written into every frame's
+# intrinsics, so cv2.undistort with them undoes exactly what the build did. Until they are
+# replaced, `lens.placeholder` keeps the dataset README's placeholder warning on.
 lens:
   k1: -0.28              # barrel; negative is barrel in the OpenCV sense
   k2: 0.09
@@ -25,5 +49,3 @@ lens:
   read_noise: 1.4        # 8-bit levels, signal-independent
   shot_noise: 0.9        # 8-bit levels at mid-grey; grows as sqrt(signal)
   placeholder: true
-placeholder: true
-note: "Placeholder camera, not the real rover."

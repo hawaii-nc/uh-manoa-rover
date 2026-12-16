@@ -1295,9 +1295,11 @@ function makeDatasetApi() {
                                         graded: graded(c) })),
     slopeRule: () => ({ free_slope: FREE_SLOPE, blocked_slope: BLOCK_SLOPE,
                         surfaces: [...SURFACE].sort() }),
-    setView({ x, z, yaw, pitch, eye, hfov, aspect }) {
+    // `foot`: the ground height the rover stands on, when the camera is not at its middle (a rig)
+    setView({ x, z, yaw, pitch, eye, hfov, aspect, foot }) {
       setMode('rover');
       if (!stand(x, z, yaw, pitch)) return false;
+      if (foot != null) state.foot = foot;
       state.eye = eye; placeCamera();
       camera.fov = 2 * Math.atan(Math.tan(hfov * Math.PI / 360) / aspect) * 180 / Math.PI;
       camera.aspect = aspect; camera.near = 0.05; camera.updateProjectionMatrix();
@@ -1330,6 +1332,14 @@ function makeDatasetApi() {
         const as = kind === 'trav' && graded(cls) ? 'slope' : kind;
         m.material = made(m.userData.real, as, kind === 'sem' ? id[cls] : kind === 'trav' ? base : 0);
       }
+    },
+    groundAt(x, z) { const g = groundAt(x, z); return g ? g.y : null; },
+    // the camera of the last setView: position, and the matrices that map the world to its image
+    // (column-major, as three.js keeps them), for checking what it saw
+    cameraNow(w, h) {
+      camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+      return { world: [...camera.matrixWorld.elements], view: [...camera.matrixWorldInverse.elements],
+        proj: [...camera.projectionMatrix.elements], pos: camera.position.toArray() };
     },
     render(w, h, ratio = 1) {        // draws and returns the canvas as a PNG data URL
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
