@@ -15,7 +15,7 @@ The phone was already gone in v5. The Pi, its 5 V regulator and its strips are r
 
 The model no longer lives in Onshape. **The master is the FreeCAD file `model/campus_rover_v6.FCStd`.** FreeCAD is free (LGPL) and runs on Windows, macOS and Linux. The Python scripts in `cad/` rebuild the v6 parts, run the checks and write the print files.
 
-Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit, the wiring, and the first power-up on the Jetson.
+Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit, the wiring, the first power-up on the Jetson, and the four stages to a first campus scan (section 6).
 
 ![v6 overview](images/v6_overview.png)
 

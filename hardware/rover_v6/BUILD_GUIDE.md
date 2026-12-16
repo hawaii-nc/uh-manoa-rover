@@ -65,7 +65,8 @@ You have the Jetson Orin Nano developer kit, the four D435i and the two 5203-240
 
 | Qty | Part | What must match | Example | About |
 |---|---|---|---|---|
-| 1 | SSD for the Jetson, unless yours already has one | M.2 2280 NVMe, PCIe Gen 3 or 4, 256 GB or more. **The kit comes without storage**: JetPack goes on this (or on a microSD card) | – | ~$40 |
+| 1 | SSD for the Jetson, unless yours already has one | M.2 2280 NVMe, PCIe Gen 3 or 4. **The kit comes without storage**: JetPack goes on this (or on a microSD card). **1 TB to scan the campus** (section 6): 256 GB is enough for JetPack alone, and 500 GB holds about 2 h of recording | – | ~$70 |
+| 1 | Bluetooth gamepad | works on Linux. It drives the rover by hand while it records (section 6). It pairs with the kit's own wireless card: all four USB ports go to the cameras | for example a DualShock 4 | ~$50 |
 | 1 | 12 V regulator for the Jetson | input ≥ 60 V, 12 V, ≥ 3.5 A | [Pololu D42V55F12 (#5577)](https://www.pololu.com/product/5577), 12 V 4.5 A, 12–60 V in | $47.95 |
 | 1 | DC barrel plug pigtail | 5.5 x 2.5 mm, center positive, 18 AWG | – | ~$3 |
 | 2 | goBILDA Thru-Hole Sonic Hub, 8 mm REX bore | onto the 5203's 8 mm REX shaft | [goBILDA 1311-0016-4008](https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/) | $7.99 each |
@@ -431,3 +432,36 @@ Checked for assembly (`cad/assembly_checks_v6.py`, results in `assembly_checks.j
 - **Tote and battery:** both as in v5.1. The tote is still a placeholder box.
 - **Jetson height:** 35 mm is kept clear above the board, more than NVIDIA's 21 mm, so a taller fan fits.
 - **Heat:** the Jetson sits in the closed bay under the tote. Watch `tegrastats` on a warm day before relying on the 25 W mode.
+
+---
+
+## 6. Driving it and scanning the campus
+
+The first job for v6.1 is to drive it by hand with the four cameras recording, and scan the campus. Build it in four stages, each ending in a check, so a test that fails costs only that stage's parts. The shopping list follows the same stages.
+
+| Stage | Parts | Prints | Done when |
+|---|---|---|---|
+| 1. Bench | the drive electronics, hubs, filament, a 1 TB SSD, the gamepad and one USB cable to test-fit | `hood_FL`, `hood_FR` (65 h) | the four cameras stream together for 30 min (section 4, step 6); the test cable fits and runs at USB 3; one motor is tuned (section 4, step 3); the gamepad pairs; a 10-minute recording is measured |
+| 2. Drive it, hood off | the standoffs, resistors, barrel pigtail and the drive's screws | the motor mounts, `ddr_tray` and the board strips (11 h) | it drives on the gamepad, and stops when the drive button is let go, when the gamepad is switched off, and on the E-stop |
+| 3. Cameras on | the other three USB cables, the pod and retainer screws, the cable ties | the pods, retainers, back plate and rear hood sections (81 h, or 21 h if you cut v5.1 rear sections) | all four stream on the rover for 30 min with the lid shut |
+| 4. Scan | a calibration board, an Ethernet cable, spares | – | a loop is recorded, copied off and played back |
+
+**Driving by hand.** All four USB-A ports go to the cameras, so the gamepad connects by Bluetooth, through the kit's M.2 wireless card. NVIDIA's [hardware layout](https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html) shows the card fitted; that it carries Bluetooth comes from sellers' listings, so check that `bluetoothctl list` shows a controller. If it doesn't, a powered USB 3 hub (the one in section 4, step 6) takes a USB Bluetooth adapter. The drive software must stop the wheels when the drive button is let go or the gamepad's link drops. The RoboClaw's 0.2 s serial timeout (section 4, step 3) stops them if the software itself stops.
+
+**What a session holds.** Four cameras at 15 fps, depth at 848 x 480 and 2 bytes a pixel, colour at 640 x 360 as JPEG (about 60 KB a frame, assumed), come to about 53 MB/s, 190 GB an hour. That is worked out from the stream sizes, not measured; the bench recording test measures yours.
+
+| | About |
+|---|---|
+| Recording on a 1 TB SSD, after about 60 GB for JetPack and the software | 4.5 h |
+| Recording on a 500 GB SSD | 2 h |
+| Battery: about 60 W (section 3's 39 W for the Jetson and cameras, 11 W for the motors cruising on the flat, converter losses) from the v5 guide's 480 Wh pack | 7 h (estimate) |
+| Copying a session off over the kit's gigabit Ethernet | 30 min per 200 GB |
+
+At the 0.45 m/s planning speed an hour covers 1.6 km, and 15 fps puts a frame every 3 cm. 6 fps, a frame every 7.5 cm, cuts the recording to about 75 GB an hour. Driving every walkway on the UH network once (40.8 km) is about 25 h, about 5 TB at 15 fps. The 60 rpm motors suit scanning: at half the speed, a frame moves half as far while it is exposed.
+
+**Before the first scan:**
+
+1. Read each camera's factory calibration with `rs-enumerate-devices -c` and keep it with the camera's serial number. Its colour lens numbers go under `lens:` in `sites/uh_manoa/camera.yaml`, in place of the placeholders there.
+2. Measure where each camera sits and points on the built rover, with a tape and a calibration board (a ChArUco pattern printed on a flat board), and put the numbers in the `rig` of `camera.yaml` in place of the CAD's.
+3. Drive a 10-minute loop, record it, copy it off and play it back with all four cameras.
+4. Ask UH whether recording on campus walkways needs permission: the cameras record people.
