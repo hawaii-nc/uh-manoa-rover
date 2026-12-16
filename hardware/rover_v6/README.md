@@ -8,7 +8,7 @@ v6.1 is v5.1 with new compute, new cameras and a new rear drive:
   - one in each front corner, aimed 70° out to watch the sides;
   - one in the middle of the hood's rear wall, looking straight back.
 
-  Together they replace the four webcams, their pods and the USB hub.
+  Together they replace the four webcams, their pods and the USB hub. Each is held twice in its pod, by its 1/4-20 screw and by a printed retainer over its back, so none can drop out with the lid open.
 - **Rear drive:** two goBILDA 5203-2402-0100 Yellow Jacket motors (12 V, 60 rpm) replace the RobStride RS00s, on a RoboClaw 2x15A that the Jetson drives over its serial port. A Mean Well DDR-120C-12 makes their 12 V from the switched 48 V, so the E-stop still cuts the drive. They drive the rover with a large torque margin, but its top speed is 0.47 m/s (`BUILD_GUIDE.md`, section 5).
 
 The phone was already gone in v5. The Pi, its 5 V regulator and its strips are removed. v6.0's T265, CAN bus and CANable are gone.
@@ -21,7 +21,7 @@ Start with `BUILD_GUIDE.md`: what changes from v5.1, parts to buy, print and fit
 
 | Path | What |
 |---|---|
-| `model/campus_rover_v6.FCStd` | The whole rover: 245 parts in 9 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
+| `model/campus_rover_v6.FCStd` | The whole rover: 252 parts in 9 groups, each named and coloured. Open it in FreeCAD 1.0 or newer |
 | `print/` | Print files for the parts that are new or changed in v6: STL and 3MF, already in print orientation. `print_parts.json` lists each part's size, bed fit and mass; `slice_report.json` the slicer's filament, support and time |
 | `parts.json` | Every part: group, printed or bought, size and position, and whether it is new in v6 |
 | `checks.json` | Results of the checks: overlaps, lid swing, wheel travel with the motors on the arms, camera views, the drive's coupling, overall size |

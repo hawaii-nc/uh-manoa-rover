@@ -22,12 +22,14 @@ BEDS = {"220": (220.0, 220.0, 250.0), "256": (256.0, 256.0, 256.0)}   # common b
 NOTES = {
     "end_pod_front": "Prints face down: the visor's front edge on the bed, the open back up; a little support "
                      "under the flange. PETG or ASA, 4 walls. 4x M3 x 12 through the flange and the hood front's 3 mm pad, "
-                     "washers and nuts inside; the D435i on its 1/4-20 screw up through the housing floor.",
+                     "washers and nuts inside; the D435i on its 1/4-20 screw up through the housing floor. Slide an "
+                     "M3 nut into each of the two bosses at the housing's back for camera_retainer_front.",
     "end_pod_rear": "The same shape as end_pod_front turned 180 deg about z: print two of either file. 4x M3 x 12 "
                     "through the rear wall and hood_rear_back_plate.",
     "hood_rear_back_plate": "Flat on its face, no supports. PETG or ASA. A 3 mm frame the shape of the pod's flange: "
                             "inside the rear wall it takes the 4x M3 nuts and ties hood_RL and hood_RR together "
-                            "across the notch in their middle rib. It is also the template for cutting the opening.",
+                            "across the notch in their middle rib. It is also the template for cutting the opening, with "
+                            "the two small notches the pod's retainer bosses pass through.",
     "hood_RL": "v5.1 hood rear-left section with half the rear camera opening, two of the M3 holes and half the rib "
                "notch. Same settings as the other hood sections.",
     "hood_RR": "Mirror of hood_RL.",
@@ -46,13 +48,23 @@ NOTES = {
     "strip_vclamp_b": "Flat.",
     "corner_pod_left": "Prints face down: the visor's front edge on the bed, the open back up; support under the "
                        "flange. PETG or ASA, 4 walls. 4x M3 x 12 with washers, nuts inside on the hood's 3 mm pad; "
-                       "the camera's 1/4-20 screw goes up through the floor.",
+                       "the camera's 1/4-20 screw goes up through the floor; an M3 nut in each of the two bosses at "
+                       "the housing's back for the retainer.",
     "corner_pod_right": "Not a mirror of the left pod: the USB plug room is at the camera's right end in both, "
                         "toward the front on the left pod and toward the back on the right. Same settings.",
     "hood_FL": "v5.1 hood front-left section, reprinted: the old webcam and stereo-bar openings filled, a 3 mm pad "
-               "inside the skin under each pod's flange, the corner and front camera openings and their M3 holes. "
+               "inside the skin under each pod's flange, the corner and front camera openings (each with two "
+               "small notches the pod's retainer bosses pass through) and their M3 holes. "
                "Same settings as the other hood sections.",
     "hood_FR": "Mirror of hood_FL.",
+    "camera_retainer_front": "All four retainers are the same part: print four of any one file. Flat, the camera "
+                             "side on the bed, the cable tie lug up; no supports. PETG. It closes the back of a camera "
+                             "housing once the camera is in: 2x M3 x 12 with washers into the nuts in the housing's "
+                             "two bosses. A cable tie through the lug's slot and round the USB cable, just behind the "
+                             "plug.",
+    "camera_retainer_left": "The same part as camera_retainer_front.",
+    "camera_retainer_right": "The same part as camera_retainer_front.",
+    "camera_retainer_rear": "The same part as camera_retainer_front.",
     "strip_jetson_a": "Flat. M3 nuts slide into the channel underneath.",
     "strip_jetson_b": "Flat.",
 }

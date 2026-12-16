@@ -774,6 +774,78 @@
   "vol_cm3": 109.32
  },
  {
+  "name": "camera_retainer_front",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   298.3,
+   -43.0,
+   430.2
+  ],
+  "max": [
+   317.3,
+   49.0,
+   477.2
+  ],
+  "vol_cm3": 8.61
+ },
+ {
+  "name": "camera_retainer_left",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   214.2,
+   179.8,
+   430.2
+  ],
+  "max": [
+   303.2,
+   228.0,
+   477.2
+  ],
+  "vol_cm3": 8.61
+ },
+ {
+  "name": "camera_retainer_rear",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   -317.3,
+   -49.0,
+   430.2
+  ],
+  "max": [
+   -298.3,
+   43.0,
+   477.2
+  ],
+  "vol_cm3": 8.61
+ },
+ {
+  "name": "camera_retainer_right",
+  "group": "v6 cameras",
+  "color": "#e8833a",
+  "printed": true,
+  "new_in_v6": true,
+  "min": [
+   216.2,
+   -226.0,
+   430.2
+  ],
+  "max": [
+   308.8,
+   -187.7,
+   477.2
+  ],
+  "vol_cm3": 8.61
+ },
+ {
   "name": "charge_socket",
   "group": "power and electronics",
   "color": "#4b8b5a",
@@ -861,7 +933,7 @@
    262.7,
    483.0
   ],
-  "vol_cm3": 42.15
+  "vol_cm3": 43.69
  },
  {
   "name": "corner_pod_right",
@@ -879,7 +951,7 @@
    -190.6,
    482.0
   ],
-  "vol_cm3": 41.89
+  "vol_cm3": 43.44
  },
  {
   "name": "ddr_120c_12",
@@ -1176,7 +1248,7 @@
   "printed": true,
   "new_in_v6": true,
   "min": [
-   312.0,
+   310.7,
    -70.0,
    418.6
   ],
@@ -1185,7 +1257,7 @@
    53.0,
    479.5
   ],
-  "vol_cm3": 40.75
+  "vol_cm3": 42.29
  },
  {
   "name": "end_pod_rear",
@@ -1199,11 +1271,11 @@
    418.6
   ],
   "max": [
-   -312.0,
+   -310.7,
    70.0,
    479.5
   ],
-  "vol_cm3": 40.75
+  "vol_cm3": 42.29
  },
  {
   "name": "estop_button",
@@ -1761,7 +1833,7 @@
    245.0,
    552.0
   ],
-  "vol_cm3": 288.15
+  "vol_cm3": 287.02
  },
  {
   "name": "hood_FR",
@@ -1779,7 +1851,7 @@
    0.0,
    552.0
   ],
-  "vol_cm3": 291.82
+  "vol_cm3": 290.69
  },
  {
   "name": "hood_ML",
@@ -1833,7 +1905,7 @@
    245.0,
    552.0
   ],
-  "vol_cm3": 275.48
+  "vol_cm3": 275.37
  },
  {
   "name": "hood_RR",
@@ -1851,7 +1923,7 @@
    0.0,
    552.0
   ],
-  "vol_cm3": 273.29
+  "vol_cm3": 273.18
  },
  {
   "name": "hood_estop_backer",
@@ -1923,7 +1995,7 @@
    70.0,
    480.0
   ],
-  "vol_cm3": 10.55
+  "vol_cm3": 10.02
  },
  {
   "name": "hyper_hub_left",

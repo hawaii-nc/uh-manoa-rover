@@ -4,20 +4,52 @@
  "orientation": "as filed in print/",
  "parts": [
   {
+   "part": "camera_retainer_front",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "35m 57s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_left",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "36m 6s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_rear",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "35m 57s",
+   "hours": 0.6
+  },
+  {
+   "part": "camera_retainer_right",
+   "filament_g": 8.89,
+   "support_g": 0,
+   "part_g": 8.9,
+   "time": "36m 6s",
+   "hours": 0.6
+  },
+  {
    "part": "corner_pod_left",
-   "filament_g": 63.52,
+   "filament_g": 65.63,
    "support_g": 11.3,
-   "part_g": 52.2,
-   "time": "4h 39m 36s",
-   "hours": 4.7
+   "part_g": 54.3,
+   "time": "4h 56m 18s",
+   "hours": 4.9
   },
   {
    "part": "corner_pod_right",
-   "filament_g": 65.5,
+   "filament_g": 67.57,
    "support_g": 13.8,
-   "part_g": 51.7,
-   "time": "4h 54m 8s",
-   "hours": 4.9
+   "part_g": 53.8,
+   "time": "5h 11m 1s",
+   "hours": 5.2
   },
   {
    "part": "ddr_tray",
@@ -29,58 +61,58 @@
   },
   {
    "part": "end_pod_front",
-   "filament_g": 57.44,
-   "support_g": 8.0,
-   "part_g": 49.4,
-   "time": "3h 49m 13s",
-   "hours": 3.8
+   "filament_g": 59.55,
+   "support_g": 8.1,
+   "part_g": 51.5,
+   "time": "4h 6m 19s",
+   "hours": 4.1
   },
   {
    "part": "end_pod_rear",
-   "filament_g": 57.39,
-   "support_g": 8.0,
-   "part_g": 49.4,
-   "time": "3h 49m 15s",
-   "hours": 3.8
+   "filament_g": 59.5,
+   "support_g": 8.1,
+   "part_g": 51.4,
+   "time": "4h 6m 27s",
+   "hours": 4.1
   },
   {
    "part": "hood_FL",
-   "filament_g": 435.61,
-   "support_g": 92.6,
-   "part_g": 343.0,
-   "time": "1d 8h 6m 51s",
-   "hours": 32.1
+   "filament_g": 434.44,
+   "support_g": 92.5,
+   "part_g": 341.9,
+   "time": "1d 8h 17m 28s",
+   "hours": 32.3
   },
   {
    "part": "hood_FR",
-   "filament_g": 447.54,
-   "support_g": 100.3,
-   "part_g": 347.2,
-   "time": "1d 8h 39m 15s",
-   "hours": 32.7
+   "filament_g": 444.69,
+   "support_g": 97.9,
+   "part_g": 346.7,
+   "time": "1d 8h 30m 29s",
+   "hours": 32.5
   },
   {
    "part": "hood_RL",
-   "filament_g": 403.35,
+   "filament_g": 403.23,
    "support_g": 79.2,
-   "part_g": 324.1,
-   "time": "1d 6h 0m 6s",
+   "part_g": 324.0,
+   "time": "1d 6h 2m 0s",
    "hours": 30.0
   },
   {
    "part": "hood_RR",
-   "filament_g": 407.33,
-   "support_g": 84.2,
-   "part_g": 323.1,
-   "time": "1d 5h 54m 1s",
+   "filament_g": 406.51,
+   "support_g": 83.6,
+   "part_g": 323.0,
+   "time": "1d 5h 52m 56s",
    "hours": 29.9
   },
   {
    "part": "hood_rear_back_plate",
-   "filament_g": 11.1,
+   "filament_g": 10.69,
    "support_g": 0,
-   "part_g": 11.1,
-   "time": "41m 18s",
+   "part_g": 10.7,
+   "time": "40m 36s",
    "hours": 0.7
   },
   {
@@ -149,9 +181,9 @@
   }
  ],
  "total": {
-  "filament_g": 2122.8,
-  "support_g": 412.9,
-  "part_g": 1709.8,
-  "hours": 154.1
+  "filament_g": 2161.4,
+  "support_g": 410.0,
+  "part_g": 1751.5,
+  "hours": 157.6
  }
 }

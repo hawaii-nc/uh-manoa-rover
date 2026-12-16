@@ -302,7 +302,7 @@
    "usb_c_plug_gap_to_pod_mm": 1.0,
    "usb_c_plug_gap_to_tote_mm": 19.6,
    "gap_to_tote_mm": 41.0,
-   "pod_gap_to_tote_mm": 40.0
+   "pod_gap_to_tote_mm": 38.7
   },
   {
    "camera": "depth_cam_left",
@@ -332,7 +332,7 @@
    "usb_c_plug_gap_to_pod_mm": 1.0,
    "usb_c_plug_gap_to_tote_mm": 19.6,
    "gap_to_tote_mm": 41.0,
-   "pod_gap_to_tote_mm": 40.0
+   "pod_gap_to_tote_mm": 38.7
   }
  ],
  "usb_c_plug": {
@@ -355,6 +355,81 @@
   },
   "end_pod_rear": {
    "push_in": "free"
+  }
+ },
+ "camera_retainers": {
+  "camera_play_mm": {
+   "forward": 0.19,
+   "backward": 0.2,
+   "toward_usb_end": 0.74,
+   "away_from_usb_end": 0.74,
+   "up": 0.3,
+   "down": 0.3
+  },
+  "note": "with the retainer on and the 1/4-20 out, a camera can move no further than this; either one alone keeps it in its housing with the lid open",
+  "tools_note": "the hex key (40 mm behind each head) and the nut (12 mm out of its slot) checked with the lid open, against the lid's own parts",
+  "screw_mm_needed": 10.6,
+  "pods": {
+   "camera_retainer_front": {
+    "screws": [
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     },
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     }
+    ],
+    "gap_to_usb_c_plug_mm": 2.0,
+    "gap_to_tote_mm": 26.3,
+    "gap_to_hood_mm": 20.8
+   },
+   "camera_retainer_left": {
+    "screws": [
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     },
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     }
+    ],
+    "gap_to_usb_c_plug_mm": 2.0,
+    "gap_to_tote_mm": 18.5,
+    "gap_to_hood_mm": 12.8
+   },
+   "camera_retainer_right": {
+    "screws": [
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     },
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     }
+    ],
+    "gap_to_usb_c_plug_mm": 2.0,
+    "gap_to_tote_mm": 18.5,
+    "gap_to_hood_mm": 11.2
+   },
+   "camera_retainer_rear": {
+    "screws": [
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     },
+     {
+      "hex_key_blocked_by": {},
+      "nut_slides_in_blocked_by": {}
+     }
+    ],
+    "gap_to_usb_c_plug_mm": 2.0,
+    "gap_to_tote_mm": 26.3,
+    "gap_to_hood_mm": 18.0
+   }
   }
  },
  "drive_5203": {

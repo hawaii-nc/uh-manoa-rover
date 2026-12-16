@@ -2,10 +2,96 @@
 
 What was tested, what holds up, what doesn't, and how hard v6 is to make.
 
-- **Smaller pods and room for USB-C** (2026-12-15, the first section below): one compact pod design for all four cameras, and a right-angle USB-C plug drawn and checked in each.
+- **The cameras held in** (2026-12-16, the first section below): how each camera fits its housing, a printed retainer screwed over its back so it can't drop out with the lid open, and a cable tie point for the USB plug.
+- **Smaller pods and room for USB-C** (2026-12-15): one compact pod design for all four cameras, and a right-angle USB-C plug drawn and checked in each.
 - **Corner cameras to the sides** (2026-12-15): the two corner D435i turned from 30° to 70° out, and the four cameras run through the campus model.
 - **v6.1** (2026-12-15): four D435i and a goBILDA 5203 rear drive.
 - **Sections 0 to 4** are the v6.0 review (2026-12-13), with a T265 in the front and RobStride RS00 motors on CAN. Where they mention the T265, the CANable or the RS00, v6.1 has replaced those parts. Their checks have been run again on v6.1 (below).
+
+---
+
+## The cameras held in: a retainer over each camera's back (2026-12-16)
+
+Asked: check how the cameras fit; they look as if they could fall out, so fasten them properly.
+
+**Short version.**
+- **How a camera sat until now:**
+  - It slid into its housing from behind until its face rested on the two front lips, with 0.3 mm clear above and below.
+  - The end stops kept it from sliding sideways, and one 1/4-20 screw up through the floor held it.
+  - The back was open, so the camera could go in and the cable and air could get out.
+- **Why that was not enough:**
+  - With the lid open, the front and corner cameras face up. If the 1/4-20 worked loose, the camera would drop out of the back.
+  - The screw is short on purpose (5/16 in): the D435i's thread is shallow (5 mm, assumed), so it can't be made longer.
+  - Nothing took a pull on the USB cable off the plug.
+- **Now each camera is held twice.** A printed `camera_retainer` (the same part for all four) is screwed over the camera's back with 2x M3 x 12, into nuts in two bosses on the housing.
+  - With the retainer on and the 1/4-20 out, a camera can move at most **0.2 mm back**, 0.19 mm forward, 0.3 mm up or down, and 0.74 mm along its length.
+  - So either hold alone keeps the camera in its housing.
+- **The USB plug:** a cable tie goes through a slot in a lug on the retainer and round the USB cable just behind the plug. A tug on the cable then pulls on the retainer, not on the camera's port.
+- **The hood:** each pod opening now has a notch, 11 x 8 mm, in its top edge and one in its bottom edge. The bosses pass through them when the pod is pushed in from outside, and the flange covers them.
+- **Checks:**
+  - 0 overlaps in 146 pairs. The lid still swings to 110°.
+  - Every pod still pushes in, and every camera slides out once its retainer is off.
+  - Every retainer screw and nut can be reached with the lid open.
+
+### The retainer
+
+![retainers from inside](images/v6_corner_pod_inside.png)
+
+- **Plate:** 3 mm thick, 0.2 mm behind the camera's back, over the housing's back edge.
+  - A 28 x 14 mm window in the middle lets the camera's back breathe.
+  - It stops 2 mm short of the camera's USB end, where the plug's head is: 2.0 mm from the plug.
+- **Bosses:** two on the housing, one on top and one underneath, 22 mm either side of the middle.
+  - Set diagonally apart, so two screws hold the whole plate.
+  - The bottom one is clear of the 1/4-20 and the key that drives it, which are under the middle.
+  - Each takes an M3 along the camera's axis, and a nut pushed into a slot from outside the housing.
+  - Their front faces slope at 45°, so the pods still print face down without support under them.
+- **Screw length:** the 3 mm plate, the 0.2 mm gap, 3.5 mm of boss before the nut and the 2.4 mm nut need 9.1 mm.
+  - An M3 x 12 with a washer under its head ends about 2.4 mm past the nut, so it is the same screw as the pods'.
+- **Lug:** 12 mm out of the plate's back at the USB end, with a 4.5 x 2.0 mm slot for a cable tie 3.6 mm wide or narrower.
+- **Room round it:**
+  - With the lid shut, a retainer is 18.5 mm (corners) and 26.3 mm (front and rear) from the tote.
+  - It is 11 mm or more from the hood.
+
+### How the camera fits (measured in the model)
+
+| | |
+|---|---|
+| Face on the front lips; housing walls above and below | 0.3 mm clear each side |
+| Camera to the housing at its closest | 0.14 mm |
+| Camera to the retainer | 0.2 mm |
+| Along its length | 0.74 mm each way before the end stops |
+| USB-C plug to the housing / to the retainer | 1.0 mm / 2.0 mm |
+
+The camera is not clamped: nothing presses on its case. The retainer only closes the gap behind it.
+
+### Checks (`checks.json`, `assembly_checks.json`)
+
+- **Overlaps:** 0 in 146 pairs, with the four retainers, plugs and cameras drawn in.
+- **Lid swing to 110°:** 0 hits, the retainers included.
+- **Views:** all four 0 % blocked. The retainers are behind the cameras.
+- **Camera play:** found by moving the camera in six directions against its housing and retainer, with the 1/4-20 out, until they touch (0.5 mm³). Numbers as above.
+- **Retainer screws:** with the lid open:
+  - A 40 mm hex key fits behind each of the 8 heads.
+  - The path for each nut, 12 mm out of its slot, is clear.
+  - With the lid shut the key would reach the tote. The retainers go on with the lid open, as the pods' nuts and the 1/4-20s do.
+- **Fitting:**
+  - All four pods push in from outside, the bosses through the notches.
+  - The 16 pod bolts are 11.5 mm or more from a notch's edge, so their washers bear on whole pad.
+  - Every camera slides out backward 120 mm once its retainer is off.
+- **Pods' size:** unchanged. The corner pods stand 17.7 mm and 23.5 mm out of the side walls, the end pods 8 mm.
+
+### Printing and parts
+
+| | Before | Now |
+|---|---|---|
+| Corner pods | 64 g (11 g support), 4.7 h / 66 g (14 g), 4.9 h | 66 g (11 g), 4.9 h / 68 g (14 g), 5.2 h |
+| Front and rear pods | 57 g (8 g), 3.8 h each | 60 g (8 g), 4.1 h each |
+| `camera_retainer` x 4 | – | 9 g, 0.6 h each, no support |
+| One set | 18 parts, 2.12 kg, 154 h | **22 parts, 2.16 kg (0.41 kg of it support), 158 h** |
+| M3 x 12 | 16, with 32 washers and 16 nuts | **24, with 40 washers and 24 nuts** (8 for the retainers) |
+| Cable ties | – | **4**, 3.6 mm wide or narrower |
+
+The rear opening, if you cut your v5.1 rear sections, gets the same two notches: `hood_rear_back_plate` has them, so mark round it as before (build guide, section 1c).
 
 ---
 

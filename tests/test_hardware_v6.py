@@ -22,11 +22,14 @@ GONE = ("raspberry_pi", "cam_front_", "cam_left", "cam_right", "usb_hub", "hood_
 CAMERAS = ("depth_cam_front", "depth_cam_left", "depth_cam_right", "depth_cam_rear")
 PODS = ("end_pod_front", "corner_pod_left", "corner_pod_right", "end_pod_rear")
 PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_rear")
-NEW = CAMERAS + PLUGS + ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left",
-                 "corner_pod_right", "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
-                 "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
-                 "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right",
-                 "roboclaw_2x15a", "vclamp", "ddr_120c_12", "ddr_tray")
+RETAINERS = ("camera_retainer_front", "camera_retainer_left", "camera_retainer_right",
+             "camera_retainer_rear")
+NEW = CAMERAS + PLUGS + RETAINERS + (
+    "end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left", "corner_pod_right",
+    "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
+    "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
+    "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right",
+    "roboclaw_2x15a", "vclamp", "ddr_120c_12", "ddr_tray")
 
 
 def _load(name):
@@ -214,6 +217,28 @@ def test_every_pod_has_room_for_a_right_angle_usb_c_plug(parts):
         assert parts[n]["new_in_v6"] and not parts[n]["printed"]
     c = json.loads((V6 / "checks.json").read_text())
     assert "USB plugs" in c["lid_swing"]["checked"]
+
+
+def test_every_camera_is_held_by_a_retainer_as_well_as_its_tripod_screw(parts):
+    """The housing's back is open so the camera slides in. With the lid open the front and corner
+    cameras face up, so a retainer screwed over the back keeps each one in with the 1/4-20 loose."""
+    a = json.loads((V6 / "assembly_checks.json").read_text())
+    r = a["camera_retainers"]
+    play = r["camera_play_mm"]
+    assert set(play) == {"forward", "backward", "toward_usb_end", "away_from_usb_end", "up", "down"}
+    assert all(v is not None and v < 1.0 for v in play.values())  # boxed in every way
+    assert play["backward"] <= 0.3
+    assert r["screw_mm_needed"] <= 12 - 0.5  # M3 x 12 with a washer under the head
+    assert set(r["pods"]) == set(RETAINERS)
+    for ret in r["pods"].values():
+        assert len(ret["screws"]) == 2
+        for screw in ret["screws"]:
+            assert screw["hex_key_blocked_by"] == {}
+            assert screw["nut_slides_in_blocked_by"] == {}
+        assert ret["gap_to_usb_c_plug_mm"] >= 1.0
+        assert ret["gap_to_tote_mm"] > 5
+    for n in RETAINERS:
+        assert parts[n]["printed"] and parts[n]["new_in_v6"]
 
 
 def test_pods_are_small_frames_round_the_camera(parts):

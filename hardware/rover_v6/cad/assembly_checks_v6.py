@@ -72,6 +72,51 @@ def min_gap(a, b):
     return round(d.Value(), 1)
 
 
+def camera_play():
+    """How far a camera can move each way in its housing with the retainer on (the 1/4-20 left out): the same in
+    all four pods, so worked out once in the camera's frame."""
+    held = D._housing_local() + D._retainer_local()
+    cam = D.depth_body()
+
+    def play(v):
+        lo, hi = 0.0, 3.0
+        if overlap(cam.translate(v * hi), held) < 0.5:
+            return None
+        for _ in range(12):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if overlap(cam.translate(v * mid), held) < 0.5 else (lo, mid)
+        return round(lo, 2)
+    return {nm: play(Vector(*v)) for nm, v in (("forward", (1, 0, 0)), ("backward", (-1, 0, 0)),
+                                               ("toward_usb_end", (0, -1, 0)), ("away_from_usb_end", (0, 1, 0)),
+                                               ("up", (0, 0, 1)), ("down", (0, 0, -1)))}
+
+
+def retainer_checks(p, lid, tote, pods):
+    """Per pod: a hex key on each retainer screw from behind, the nut sliding into its boss from outside, the screw
+    length, and the retainer's gaps to the plug, the tote and the hood. The retainer goes on with the lid open, so
+    the key and the nut are checked against the lid's own parts, as the tripod screw and the pod nuts are."""
+    out = {"camera_play_mm": camera_play(),
+           "note": "with the retainer on and the 1/4-20 out, a camera can move no further than this; either one "
+                   "alone keeps it in its housing with the lid open",
+           "tools_note": "the hex key (40 mm behind each head) and the nut (12 mm out of its slot) checked with "
+                         "the lid open, against the lid's own parts",
+           "screw_mm_needed": round(D.RET_T + D.RET_GAP + D.RET_NUT_AT + D.M3_NUT[1] + 1.5, 1), "pods": {}}
+    for nm, (o, yaw, tilt) in D.pod_poses().items():
+        ret, plug = f"camera_retainer_{nm}", f"usb_c_plug_{nm}"
+        screws = []
+        for (head, d), up in zip(D.retainer_screws(nm), (1, -1)):
+            nut_at = head + d * (D.RET_T + D.RET_GAP + D.RET_NUT_AT + D.M3_NUT[1] / 2)
+            slide = cam_dir(yaw, tilt, (0, 0, up))
+            screws.append({"hex_key_blocked_by": hits(rod(head - d * 3.0, -d, 40, KEY_R), lid),
+                           "nut_slides_in_blocked_by": hits(rod(nut_at + slide * 1.0, slide, 12, 3.2), lid,
+                                                            skip=(pods[nm],))})
+        hood = {k: v for k, v in lid.items() if k.startswith("hood_")}
+        out["pods"][ret] = {"screws": screws, "gap_to_usb_c_plug_mm": min_gap(p[ret], p[plug]),
+                            "gap_to_tote_mm": min_gap(p[ret], tote),
+                            "gap_to_hood_mm": min(min_gap(p[ret], s) for s in hood.values())}
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--src", default=os.path.join(WORK, "out"))
@@ -91,7 +136,7 @@ def main():
             beside = pt + n * 10 + cam_dir(yaw, tilt, (0, 0, 3.2))      # beside the hole, under the washer
             stack = {}
             for k, s in lid.items():
-                if k.startswith(("depth_cam_", "usb_c_plug_")):
+                if k.startswith(("depth_cam_", "usb_c_plug_", "camera_retainer_")):
                     continue
                 mm = material_along(beside, -n, 30, s)
                 if mm > 0.2:
@@ -112,11 +157,11 @@ def main():
     tote = p["tote_544x376x226 (buy, placeholder)"]
     for nm, o, yaw, tilt in A.camera_poses():
         key_ = nm.replace("depth_cam_", "")
-        pod, plug_part = pods[key_], f"usb_c_plug_{key_}"
+        pod, plug_part, ret = pods[key_], f"usb_c_plug_{key_}", f"camera_retainer_{key_}"
         back = cam_dir(yaw, tilt, (-1, 0, 0))
         free = None
-        for mm in range(5, 125, 5):
-            h = hits(p[nm].translate(back * mm), lid, skip=(nm, plug_part))
+        for mm in range(5, 125, 5):                                     # the retainer comes off first
+            h = hits(p[nm].translate(back * mm), lid, skip=(nm, plug_part, ret))
             if h:
                 free = {"blocked_after_mm": mm, "by": h}
                 break
@@ -144,12 +189,16 @@ def main():
         out = cam_dir(yaw, tilt, (1, 0, 0))
         push = None
         for mm in range(40, 0, -5):
-            h = hits(p[pod].translate(out * mm), lid, skip=(pod, f"depth_cam_{nm}", f"usb_c_plug_{nm}"))
+            h = hits(p[pod].translate(out * mm), lid, skip=(pod, f"depth_cam_{nm}", f"usb_c_plug_{nm}",
+                                                            f"camera_retainer_{nm}"))
             if h:
                 push = {"pushed_in_to_mm": mm, "blocked_by": h}
                 break
         ends[pod] = {"push_in": push or "free"}
     res["pods_push_in"] = ends
+
+    # --- the camera retainers: how far a camera can move in its housing, the two M3 into the bosses' nuts
+    res["camera_retainers"] = retainer_checks(p, lid, tote, pods)
 
     # --- 5203 drive (left; the right mirrors): the 5 M3 into the motor mount from the arm's outboard face, the
     # hubs' clamp screws from below with the wheel on

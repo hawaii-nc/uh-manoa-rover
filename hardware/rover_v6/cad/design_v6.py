@@ -210,7 +210,120 @@ def _housing_local():
         box(-D, -D + 4, L / 2 - r, y1, -H / 2 - 0.3, -H / 2 + 4)
     s += stops - stadium_x(L + 0.6, H + 0.6, -D - 1, 1)
     s -= cyl_z(-DEPTH_TRIPOD, 0, TRIPOD_D / 2, -H / 2 - WALL - 1, -H / 2 + 1)        # 1/4-20 from below
+    for yb, up in zip(RET_BOSS_Y, (1, -1)):                                          # the retainer's two bosses
+        s += _retainer_boss(yb, up)
+    for yb, up in zip(RET_BOSS_Y, (1, -1)):
+        s -= _retainer_boss_cut(yb, up)
     return s
+
+
+# ---------------------------------------------------------------- camera retainer (the same in all four pods)
+# The camera goes in from behind, its face against the front lips, and the 1/4-20 from below holds it. With the lid
+# open the front and corner cameras face up, so with that screw loose a camera would drop out of the open back. The
+# retainer closes the back: a printed 3 mm plate RET_GAP behind the camera, screwed to two bosses on the housing (one
+# on top, one underneath, diagonally apart), each with an M3 x 12 into a nut slid into the boss. Either the tripod
+# screw or the retainer alone keeps the camera in its housing. A lug at the plate's USB end takes a cable tie round
+# the USB cable just behind the plug, so a pull on the cable doesn't lever the plug in its port.
+RET_T = 3.0                           # plate thickness
+RET_GAP = 0.2                         # camera back to plate: all the camera can move backward
+RET_BOSS = (9.0, 9.0, 8.0)            # a boss: along the camera's axis from the housing's back edge, wide, tall.
+                                      # Its front face slopes at 45 deg, so it prints (face down) without support
+RET_BOSS_Y = (-22.0, 22.0)            # top boss, bottom boss (camera y). The bottom one is clear of the 1/4-20's
+                                      # head and the key that drives it (under the middle)
+RET_HOLE_Z = 4.2                      # the screw's axis this far outside the housing's wall
+RET_NUT_AT = 3.5                      # the nut slot starts this far into the boss from its back face
+M3_NUT = (5.5, 2.4)                   # ISO 4032 M3 nut: across flats, thickness
+RET_Y0 = -DEPTH[0] / 2 + 2.0          # the plate stops 2 mm short of the camera's USB end: the plug's head is there
+RET_LUG = (12.0, 6.0, 12.0)           # cable tie lug: out of the plate's back, wide (from RET_Y0), tall
+TIE_SLOT = (4.5, 2.0)                 # a slot through the lug for a 3.6 mm cable tie (along the camera's axis, wide)
+RET_WINDOW = (28.0, 14.0)             # an opening in the plate's middle, so the camera's back still breathes
+
+
+def _prism_xz(pts, y0, y1):
+    """A prism from y0 to y1 whose section in the x-z plane is the polygon pts [(x, z), ...]."""
+    face = Face(Wire.make_polygon([Vector(x, y0, z) for x, z in pts], close=True))
+    return extrude(face, amount=y1 - y0, dir=(0, 1, 0))
+
+
+def _retainer_boss(yb, up):
+    """A boss on the housing's top (up +1) or bottom (-1) wall at its back edge, camera frame."""
+    D, H = DEPTH[2], DEPTH[1]
+    hh = H / 2 + WALL
+    deep, wide, tall = RET_BOSS
+    pts = [(-D - RET_GAP, hh - 0.5), (-D + deep + tall + 0.5, hh - 0.5), (-D + deep, hh + tall), (-D - RET_GAP, hh + tall)]
+    pts = [(x, up * z) for x, z in pts]
+    return _prism_xz(pts, yb - wide / 2, yb + wide / 2)
+
+
+def _retainer_boss_cut(yb, up):
+    """The M3 hole along the camera's axis through a boss, and the slot the nut slides into from outside."""
+    D, H = DEPTH[2], DEPTH[1]
+    hh = H / 2 + WALL
+    deep, wide, tall = RET_BOSS
+    zh = up * (hh + RET_HOLE_Z)
+    af, t = M3_NUT
+    corners = af / math.cos(math.radians(30))
+    hole = cyl_x(-D - RET_GAP - 1, -D + deep + 0.5, yb, zh, POD_BOLT_D / 2)
+    z_in, z_out = sorted((zh - up * (corners / 2 + 0.2), up * (hh + tall + 1)))
+    slot = box(-D + RET_NUT_AT, -D + RET_NUT_AT + t + 0.3, yb - (af + 0.4) / 2, yb + (af + 0.4) / 2, z_in, z_out)
+    return hole + slot
+
+
+def _boss_pass(grow=1.0):
+    """Room in the hood for the two bosses to pass through when the pod is pushed in from outside: a notch in the
+    opening's top and bottom edge at each boss, grow mm clear, along the camera's axis. Camera frame. The flange covers
+    it (POD_RIM)."""
+    D, H = DEPTH[2], DEPTH[1]
+    hh = H / 2 + WALL
+    deep, wide, tall = RET_BOSS
+    s = None
+    for yb, up in zip(RET_BOSS_Y, (1, -1)):
+        z0, z1 = sorted((0.0, up * (hh + tall + grow)))
+        b = box(-D - grow, VISOR + grow, yb - wide / 2 - grow, yb + wide / 2 + grow, z0, z1)
+        s = b if s is None else s + b
+    return s
+
+
+def retainer_screws_local():
+    """The two retainer screws: (head end on the plate's back, axis into the boss), camera frame."""
+    D, H = DEPTH[2], DEPTH[1]
+    hh = H / 2 + WALL
+    return [((-D - RET_GAP - RET_T, yb, up * (hh + RET_HOLE_Z)), (1.0, 0.0, 0.0))
+            for yb, up in zip(RET_BOSS_Y, (1, -1))]
+
+
+def _retainer_local():
+    """The retainer in the camera frame: the plate over the camera's back and the housing's back edge, a tab up to
+    each boss, the two M3 holes and the cable tie lug at the USB end."""
+    L, H, D = DEPTH
+    hh = H / 2 + WALL
+    deep, wide, tall = RET_BOSS
+    x0, x1 = -D - RET_GAP - RET_T, -D - RET_GAP
+    y1 = _pocket_span()[1] + WALL
+    s = box(x0, x1, RET_Y0, y1, -hh, hh)
+    for yb, up in zip(RET_BOSS_Y, (1, -1)):
+        z0, z1 = sorted((0.0, up * (hh + tall)))
+        s += box(x0, x1, yb - wide / 2 - 1, yb + wide / 2 + 1, z0, z1)
+    lx, lw, lt = RET_LUG
+    sl, sw = TIE_SLOT
+    lug = box(x0 - lx, x0 + 0.5, RET_Y0, RET_Y0 + lw, -lt / 2, lt / 2)
+    lug -= box(x0 - lx + 3.0, x0 - lx + 3.0 + sl, RET_Y0 + 1.8, RET_Y0 + 1.8 + sw, -lt, lt)
+    s += lug
+    s -= box(x0 - 1, x1 + 1, -RET_WINDOW[0] / 2, RET_WINDOW[0] / 2, -RET_WINDOW[1] / 2, RET_WINDOW[1] / 2)
+    for (_, y, z), _d in retainer_screws_local():
+        s -= cyl_x(x0 - 1, x1 + 1, y, z, POD_BOLT_D / 2)
+    return s
+
+
+def retainer(name):
+    """The camera retainer of a pod (name: front, left, right, rear), in the world."""
+    return place_cam(_retainer_local(), *pod_poses()[name])
+
+
+def retainer_screws(name):
+    """The retainer's two screws in the world: (point on the plate's back face, axis into the boss)."""
+    o, yaw, tilt = pod_poses()[name]
+    return [(o + cam_vec(p, yaw, tilt), cam_vec(d, yaw, tilt)) for p, d in retainer_screws_local()]
 
 
 def _pocket_local():
@@ -348,18 +461,21 @@ def pod_pad(o, yaw, tilt):
 
 
 def pod_cut(o, yaw, tilt):
-    """What comes out of the hood for a pod: room for the housing (1 mm clear all round), the camera's view, and the
-    four M3 holes."""
-    cut = place_cam(_housing_box(1.0), o, yaw, tilt) + place_cam(depth_view_local(), o, yaw, tilt)
+    """What comes out of the hood for a pod: room for the housing (1 mm clear all round) and the retainer's two
+    bosses to pass through, the camera's view, and the four M3 holes."""
+    cut = place_cam(_housing_box(1.0) + _boss_pass(1.0), o, yaw, tilt) + place_cam(depth_view_local(), o, yaw, tilt)
     for p, n in pod_bolts(o, yaw, tilt):
         cut += Solid.make_cylinder(POD_BOLT_D / 2, 12, plane=Plane(origin=p - n * 8, z_dir=n))
     return cut
 
 
 def pod_pose_of(part):
-    """The pose of the pod a part name belongs to (end_pod_front, corner_pod_left, ...), or None."""
+    """The pose of the pod a part name belongs to (end_pod_front, corner_pod_left, camera_retainer_left, ...),
+    or None."""
     for key, pre in (("front", "end_pod_front"), ("rear", "end_pod_rear"), ("left", "corner_pod_left"),
-                     ("right", "corner_pod_right")):
+                     ("right", "corner_pod_right"), ("front", "camera_retainer_front"),
+                     ("rear", "camera_retainer_rear"), ("left", "camera_retainer_left"),
+                     ("right", "camera_retainer_right")):
         if part.startswith(pre):
             return pod_poses()[key]
     return None

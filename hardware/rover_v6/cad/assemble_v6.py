@@ -54,8 +54,9 @@ RENAME = {"pololu_d42v55f5_pi": "pololu_d42v55f12_jetson",   # same board family
           "strip_5v": "strip_12v"}
 HUB_SCREWS = tuple(f"screw_m4_hub_{s}_{k}" for s in ("left", "right") for k in range(1, 5))
 PLUGS = ("usb_c_plug_front", "usb_c_plug_left", "usb_c_plug_right", "usb_c_plug_rear")
+RETAINERS = ("camera_retainer_front", "camera_retainer_left", "camera_retainer_right", "camera_retainer_rear")
 V6_PARTS = ("end_pod_front", "end_pod_rear", "depth_cam_front", "depth_cam_rear", "hood_rear_back_plate",
-            "corner_pod_left", "corner_pod_right", "depth_cam_left", "depth_cam_right") + PLUGS + (
+            "corner_pod_left", "corner_pod_right", "depth_cam_left", "depth_cam_right") + PLUGS + RETAINERS + (
             "jetson_orin_nano", "strip_jetson_a", "strip_jetson_b",
             "gobilda_5203_left", "gobilda_5203_right", "motor_mount_left", "motor_mount_right",
             "sonic_hub_left", "sonic_hub_right", "hyper_hub_left", "hyper_hub_right") + HUB_SCREWS + (
@@ -66,9 +67,9 @@ LID = ("hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL", "hood_RR", "hood_h
        "hood_estop_backer", "keeper_left", "keeper_right", "estop_button",
        "estop_contact_block", "estop_contact_block_2", "end_pod_front", "end_pod_rear", "hood_rear_back_plate",
        "corner_pod_left", "corner_pod_right", "depth_cam_front", "depth_cam_rear", "depth_cam_left",
-       "depth_cam_right") + PLUGS
+       "depth_cam_right") + PLUGS + RETAINERS
 LID_MOVERS = ("end_pod_front", "end_pod_rear", "hood_rear_back_plate", "corner_pod_left", "corner_pod_right",
-              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right") + PLUGS
+              "depth_cam_front", "depth_cam_rear", "depth_cam_left", "depth_cam_right") + PLUGS + RETAINERS
 # The left drive arm and everything on it, for the suspension sweep (v5.1: wheel travel -4..+20 mm)
 ARM_LEFT = ("drive_arm_left", "gobilda_5203_left", "motor_mount_left", "sonic_hub_left", "hyper_hub_left",
             "shaft_left", "bearing_in_left", "bearing_out_left", "collar_out_left", "hex_spacer_in_left",
@@ -79,7 +80,7 @@ LID_HINGE = (D.HINGE[0], D.HINGE[1])                         # x, z of the pin a
 
 # ---------------------------------------------------------------- groups, colours, printed parts
 GROUPS = [  # (group, colour, name prefixes) - first match wins
-    ("v6 cameras", "#e8833a", ("end_pod_", "corner_pod_")),
+    ("v6 cameras", "#e8833a", ("end_pod_", "corner_pod_", "camera_retainer_")),
     ("v6 cameras", "#b9bec5", ("depth_cam_",)),
     ("v6 cameras", "#2b2d31", ("usb_c_plug_",)),
     ("v6.1 drive", "#f2c230", ("gobilda_5203_",)),
@@ -110,7 +111,7 @@ GROUPS = [  # (group, colour, name prefixes) - first match wins
                                        "pivot_bracket_", "pivot_hub", "rod_support_")),
     ("drive and steering", "#5a5f66", ("servo_", "shock_body_")),
 ]
-PRINTED = ("end_pod_", "corner_pod_", "strip_", "tub_", "hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL",
+PRINTED = ("end_pod_", "corner_pod_", "camera_retainer_", "strip_", "tub_", "hood_FL", "hood_FR", "hood_ML", "hood_MR", "hood_RL",
            "hood_RR", "hood_hinge_", "hinge_tub_", "hood_rear_back_plate",
            "hood_estop_backer", "floor_", "tote_guide_", "bumper_block_", "inlet_", "charge_socket_plate", "fan_plate",
            "drive_arm_", "wheel_insert_", "tile_T", "batt_stop_", "strap_loop_", "deck_post_", "shock_tower_",
@@ -277,6 +278,7 @@ def to_v6(parts):
         for k, sc in enumerate(D.hub_screws(side), 1):
             new[f"screw_m4_hub_{nm}_{k}"] = sc
     new.update({f"usb_c_plug_{nm}": D.usb_plug(nm) for nm in D.pod_poses()})
+    new.update({f"camera_retainer_{nm}": D.retainer(nm) for nm in D.pod_poses()})
     new.update(D.jetson_strips())
     new.update(D.board_strips())
     p.update({n: one_solid(s, n) for n, s in new.items()})
@@ -620,8 +622,8 @@ def main():
         print(f"interference: {len(hits)} hits in {pairs} pairs ({time.time() - t:.0f} s)")
         t = time.time()
         sw = lid_swing(p, list(LID_MOVERS))
-        checks["lid_swing"] = {"checked": "camera parts on the lid (front, corner and rear pods, cameras and USB "
-                                          "plugs, the rear back plate), opened 5..110 deg about the hinge pin, "
+        checks["lid_swing"] = {"checked": "camera parts on the lid (front, corner and rear pods, cameras, USB "
+                                          "plugs and camera retainers, the rear back plate), opened 5..110 deg about the hinge pin, "
                                           "against every part that stays", "hits_over_1mm3": sw}
         print(f"lid swing: {len(sw)} hits ({time.time() - t:.0f} s)")
         t = time.time()
