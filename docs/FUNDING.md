@@ -1,0 +1,130 @@
+# Funding the v6.1 build
+
+Goal: about $600 for the v6.1 parts in `hardware/rover_v6/BUILD_GUIDE.md` section 1b. Stretch: GPU compute for training and Isaac Sim (`docs/SCOPE.md`, Phase 0 compute).
+
+Already owned and **not** in any ask: the Jetson Orin Nano kit, four RealSense D435i, two goBILDA 5203 motors, the v5.1 rover base.
+
+Where things stand (Dec 17, 2026): no funding yet, Kalo grants can't be used, no faculty sponsor or advisor yet, parts wanted as soon as possible.
+
+Drafts are in `docs/funding/`. The tracker is `docs/funding/tracker.md`. Nothing has been sent.
+
+## The short version
+
+1. **Fast, no sponsor needed:** 1517 Medici Project (at least $1,000, rolling, apply by email with a short video) and Emergent Ventures (rolling, online form, must be written by you).
+2. **Get a faculty sponsor next.** Most UH money needs one: UROP, the College of Engineering's matching funds, Space Grant. The likeliest sponsors are Dr. Matthew Siegler, who advises the Team RoSE VIP, and Dr. Trevor Sorensen, who backed AEVS as a VIP before.
+3. **With a sponsor:** UROP's spring cycle (Feb 2 to Mar 3 on UROP's page, year not shown) and the College of Engineering's matching funds through Team RoSE. Space Grant's next deadline is June 15, for fall.
+4. **Free stuff that cuts the bill:** PACE's maker program prints for free with 1 kg of filament, Koa (UH's computing cluster) is free for students, and the College of Engineering has a FabLab.
+
+## Who can receive money
+
+You asked to figure this out. Short answer: it depends on the source.
+
+- **Paid to you directly:** 1517 Medici pays by Venmo. Emergent Ventures pays individuals. No UH account needed. Personal grants can count as taxable income.
+- **Paid through UH:** UROP pays students as scholarship funds through UH. The College of Engineering's matching funds go to a student organization with a faculty adviser's approval, requested through ECUH. Space Grant funds go through the program with a mentor.
+- **The fiscal home that fits best:** Team RoSE. It is a College of Engineering VIP with Dr. Siegler as faculty advisor, and UH News says the team is supported by the College of Engineering and the Hawaiʻi Space Grant Consortium. If Dr. Siegler agrees to treat the rover as a RoSE side project, that one yes opens UROP, the matching funds and Space Grant. This is unconfirmed: Team RoSE's own status as a registered student organization wasn't found anywhere.
+- **SAPFB and ASUH** fund registered organizations and departments, but SAPFB's criteria are written around events and activities that benefit the student body, so a one-person rover is a poor fit.
+
+## Ranked sources
+
+Ranked by fit, then speed, then amount. "Sponsor" means a faculty mentor or adviser is required.
+
+| # | Source | Amount | Eligibility | Sponsor? | Deadline | What they need from you | Link |
+|---|---|---|---|---|---|---|---|
+| 1 | 1517 Medici Project | at least $1,000, no strings, paid by Venmo | high school students, college students and dropouts; teams in North America; self-directed project, not for school credit | No | rolling, none listed | an email to a 1517 team member with a 5-minute Loom video: who you are, why this project, how the money helps | [1517fund.com/medici](https://1517fund.com/medici) |
+| 2 | Emergent Ventures (Mercatus Center) | not stated | age 13 or older; no student or country limit stated | No | rolling, none listed | one online application. **Applications written with AI are not accepted** (proofreading only), so this one has to be yours | [mercatus.org/emergentventures](https://www.mercatus.org/emergentventures) |
+| 3 | UROP Entering Research and Creative Work (ERC) | up to $1,500 a semester, $3,000 for two | UH Mānoa undergraduates with little or no mentored research | Yes, a UHM faculty mentor or an approved Mentor Eligibility Petition | Spring cycle 2/2 to 3/3; Fall 9/9 to 10/10 (no year on the page). Paid the semester after you apply | application, mentor form, budget | [UROP: compare funding](https://manoa.hawaii.edu/undergrad/urop/student-funding/compare-funding-opportunities/) |
+| 4 | UROP Project Funding | up to $5,000 individual, $10,000 group | UH Mānoa undergraduates, any major | Yes, same mentor rules | same cycles as ERC; decisions about 2 months after the deadline | application (description, significance, methods, timetable, your role, bio sketch, references), itemized budget with justifications, STAR transcript, mentor form, pre-survey | [UROP Project Funding](https://manoa.hawaii.edu/undergrad/urop/student-funding/project/about/) |
+| 5 | College of Engineering matching funds (through Team RoSE) | the Dean's office covers up to 1/3 of approved expenses, $7,000 max; new organizations can get up to $1,000 without fundraising | College of Engineering student organizations | Yes, faculty adviser's name and approval | none listed | request to ECUH: organization, cost breakdown, amount requested, amount raised elsewhere, prior funding, spending date, benefit to the College, adviser approval. Student Project Grants go to the department chair | [CoE student organizations](https://manoa.hawaii.edu/engineering/students/current-students/students-organizations.php) |
+| 6 | Hawaiʻi Space Grant Consortium Trainee or Research internship | Trainee: $2,500 a semester stipend + $500 supply budget. Research: $5,000 + $1,000 supply budget | **US citizen**, full-time UH undergraduate with a declared major | Yes; usually faculty, but senior researchers at UH or elsewhere can qualify | Fall: June 15. Spring: December 1 (so spring 2027 has passed) | signed fillable PDF application, official transcripts, mentor support letter | [HSGC University Research and Trainee Internships](https://www.spacegrant.hawaii.edu/index.php/uri/) |
+| 7 | Sigma Xi Grants in Aid of Research | up to $1,000 for non-members; $500 to $2,000 for undergraduates who are members or whose advisor is | undergraduate and graduate students; membership not required | Not stated on the main page (check the application page) | Spring: March 15. Fall: October 1 | application through Sigma Xi | [sigmaxi.org GIAR](https://www.sigmaxi.org/programs/grants-in-aid-of-research) |
+
+## Non-cash help
+
+| Source | What you get | Who | Notes | Link |
+|---|---|---|---|---|
+| PACE Maker Program (Shidler) | free 3D printing for UH students, up to 1 kg of filament in a starter pack; free laser cutting with your own material | all UH System students | Bambu Lab X1 Carbon (its 256 mm bed matches what the hood sections need). 7 to 10 business days per job; whether they'll run 30+ hour prints needs asking. maker@hawaii.edu | [pace.shidler.hawaii.edu/maker](https://pace.shidler.hawaii.edu/maker/) |
+| College of Engineering FabLab | student fabrication lab, Holmes 448/449 | students | equipment and filament rules not on the page; email FabLab@hawaii.edu | [eng.hawaii.edu/fablab](https://eng.hawaii.edu/fablab) |
+| Your school 3D printer | the filament you already have access to | you | this is why filament is $0 in the ask | – |
+| Koa HPC (UH) | free accounts, equal access to the community compute | active UH faculty, staff and students | sign up through an onboarding session; GPU availability on the free partitions not stated | [Koa eligibility](https://datascience.hawaii.edu/?p=6231) |
+
+## GPU stretch goal
+
+No source found pays for a GPU workstation for an undergraduate without a sponsor.
+
+- **Koa** is the free option now (above).
+- **NVIDIA Academic Grant Program** gives GPUs or cloud hours, but only to full-time faculty, and it is "currently not accepting new applications." A future sponsor could apply. [NVIDIA AGP](https://www.nvidia.com/en-us/industries/higher-education-research/academic-grant-program/)
+- **UROP Project Funding** (up to $5,000) is the one UH source big enough to cover compute, with a mentor and a strong justification. Whether UROP allows computer purchases wasn't on the pages read; ask urop@hawaii.edu.
+- **Cloud credits** (AWS and others) weren't confirmed for undergraduates; not counted.
+
+## Looked at and ranked low
+
+| Source | Why it's low |
+|---|---|
+| SAPFB (Student Activity and Program Fee Board) | only registered organizations and departments; criteria are written for events and activities, weighed by how much of the student body benefits; the fall 2026 cycle opened March 9, 2026, so money arrives a semester later. [criteria](https://manoa.hawaii.edu/sapfb/wp-content/uploads/2019/11/SAPFB-GENERAL-CRITERIA.pdf) |
+| ASUH | funds registered organizations "at different times throughout the year"; no amounts or rules published. [RIO funding](https://manoa.hawaii.edu/studentlife/involvement/registered-independent-organizations/funding/) |
+| College of Engineering Student Project Grant (2013 announcement) | faculty submit, students can't; themes were sustainability, IT and cyber systems, and infrastructure; proposals due the third Friday of September. The page is old, so it may have changed. [announcement](https://eng.hawaii.edu/engineering-announces-student-project-grant-program) |
+| goBILDA education discount | for schools, colleges and listed competitions; college clubs and individuals not mentioned. A UH department or Team RoSE could ask. [gobilda.com/education](https://gobilda.com/education) |
+| Pololu | no education discount or donation program found; only a contact page |
+| UH Foundation crowdfunding (Hui) | campaigns are run by UH units and teams; how a student starts one isn't stated. [hui.uhfoundation.org](https://hui.uhfoundation.org) |
+| Hawaiʻi Community Foundation, Hawaiʻi Innovation, Blue Startups, state or county STEM grants | not researched in depth: no student project grant turned up in a search. Blue Startups and similar programs are startup accelerators |
+| Intel RealSense, NVIDIA Jetson programs | you already own the cameras and Jetson, so nothing to ask for |
+| GoFundMe, Experiment.com | last resort; eligibility and fees not checked |
+
+## Budget
+
+From `BUILD_GUIDE.md` section 1b. Prices without ~ were read on the seller's page on the date shown; ~ is a listing or an estimate.
+
+| Stage (section 6) | Qty | Part | Price | Read on |
+|---|---|---|---|---|
+| 1 Bench | 1 | Pololu D42V55F12 12 V regulator (#5577) | $47.95 | 2026-12-17 |
+| 1 Bench | 1 | RoboClaw 2x15A (Pololu #3683), backorders allowed, order first | $99.95 | 2026-12-17 |
+| 1 Bench | 1 | Basicmicro VClamp (Pololu #3597) | $19.95 | 2026-12-17 |
+| 1 Bench | 1 | 6.8 Ω 50 W brake resistor (Ohmite HS50-6R8-J) | ~$7 | guide estimate |
+| 1 Bench | 1 | Mean Well DDR-120C-12 48 V to 12 V converter | ~$69 | guide, US distributors |
+| 1 Bench | 2 | goBILDA 1311-0016-4008 Sonic Hub, 8 mm REX | $15.98 ($7.99 each) | 2026-12-17 |
+| 1 Bench | 2 | goBILDA 1310-0016-2500 Hyper Hub, 1/2 in hex | $15.98 ($7.99 each) | 2026-12-17 |
+| 1 Bench | 2 | goBILDA 3801-0919-0300 encoder breakout cable | $7.98 ($3.99 each) | 2026-12-15 |
+| 1 Bench | 1 pack | 3.5 mm bullet connectors | ~$8 | guide estimate |
+| 1 Bench | 1 | 1 TB M.2 2280 NVMe SSD | ~$70 | guide estimate |
+| 1 Bench | 1 | Bluetooth gamepad that works on Linux | ~$50 | guide estimate |
+| 1 Bench | 1 | USB 3 cable, USB-C to A, 2 m, right-angle at the camera (test fit) | ~$8 | guide estimate |
+| 2 Drive | 1 | DC barrel plug pigtail, 5.5 x 2.5 mm | ~$3 | guide estimate |
+| 3 Cameras | 3 | the other USB 3 right-angle cables | ~$24 | guide estimate |
+| | | **Priced parts subtotal** | **~$446.79** | |
+| 1 to 3 | – | fasteners, standoffs, resistors, cable ties, 5 A fuse and holder (section 1b rows with no price) | ~$35 | estimate |
+| 4 Scan | 1 | ChArUco calibration board | ~$20 | estimate |
+| 4 Scan | 1 | Ethernet cable | ~$8 | estimate |
+| 4 Scan | – | spares (a fifth USB cable, fuses, connectors) | ~$25 | estimate |
+| all | – | shipping to Hawaiʻi and tax | ~$60 | estimate |
+| 1 to 3 | ~2.2 kg | PETG filament (2.16 kg per the slicer report) | $0 | school printer / PACE |
+| | | **Total ask** | **~$595, rounded to $600** | |
+
+If filament has to be bought, add about $45 (estimate), for about $640.
+
+## Sources
+
+All read 2026-12-17 unless noted. Some pages were served from a cached copy; the cache date is noted where the fetch tool gave one.
+
+- UROP Project Funding about page: https://manoa.hawaii.edu/undergrad/urop/student-funding/project/about/ (cached 2026-12-16)
+- UROP compare funding opportunities: https://manoa.hawaii.edu/undergrad/urop/student-funding/compare-funding-opportunities/ (cached 2026-12-05)
+- UROP itemized budget rules: https://manoa.hawaii.edu/undergrad/urop/student-funding/budget/
+- HSGC University Research and Trainee Internships: https://www.spacegrant.hawaii.edu/index.php/uri/
+- Team RoSE VIP page (advisor Dr. Matthew Siegler): https://manoa.hawaii.edu/uh-vip/project/robotic-space-exploration-rose-vip/
+- UH News, Team RoSE record year (supported by CoE and HSGC), Aug 3, 2026: https://www.hawaii.edu/news/2026/08/03/robot-rover-team-record-year/ (cached 2026-12-08)
+- UH VIP program: https://manoa.hawaii.edu/uh-vip/ (cached 2026-11-15)
+- College of Engineering student organizations (matching funds): https://manoa.hawaii.edu/engineering/students/current-students/students-organizations.php (cached 2026-12-09)
+- College of Engineering Student Project Grant announcement: https://eng.hawaii.edu/engineering-announces-student-project-grant-program
+- SAPFB general criteria: https://manoa.hawaii.edu/sapfb/wp-content/uploads/2019/11/SAPFB-GENERAL-CRITERIA.pdf (cached 2026-12-17)
+- SAPFB home: https://manoa.hawaii.edu/sapfb/home/
+- RIO funding (ASUH, SAPFB, CCB): https://manoa.hawaii.edu/studentlife/involvement/registered-independent-organizations/funding/ (cached 2026-11-12)
+- 1517 Medici Project: https://1517fund.com/medici (cached 2026-12-17)
+- Emergent Ventures: https://www.mercatus.org/emergentventures
+- Sigma Xi GIAR: https://www.sigmaxi.org/programs/grants-in-aid-of-research (cached 2026-12-17)
+- PACE Maker Program: https://pace.shidler.hawaii.edu/maker/ (cached 2026-10-30)
+- College of Engineering FabLab: https://eng.hawaii.edu/fablab
+- Koa eligibility: https://datascience.hawaii.edu/?p=6231
+- NVIDIA Academic Grant Program: https://www.nvidia.com/en-us/industries/higher-education-research/academic-grant-program/ (cached 2026-12-17)
+- goBILDA education: https://gobilda.com/education
+- Pololu education blog: https://www.pololu.com/blog/education
+- UH Foundation Hui: https://hui.uhfoundation.org
+- Part prices: https://www.pololu.com/product/3683, https://www.pololu.com/product/5577, https://www.pololu.com/product/3597 (cached 2026-12-17), https://www.gobilda.com/1310-series-hyper-hub-1-2-hex-bore/, https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/
