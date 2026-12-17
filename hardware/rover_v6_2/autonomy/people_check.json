@@ -1,0 +1,46 @@
+{
+ "speed_by_crowding": [
+  {
+   "people_per_m2": "0-0.1",
+   "moments": 1492,
+   "median_m_s": 1.32,
+   "weidmann_m_s": 1.34,
+   "share_under_0_3_m_s": 0.038
+  },
+  {
+   "people_per_m2": "0.1-0.3",
+   "moments": 2586,
+   "median_m_s": 1.26,
+   "weidmann_m_s": 1.34,
+   "share_under_0_3_m_s": 0.012
+  },
+  {
+   "people_per_m2": "0.3-0.6",
+   "moments": 517,
+   "median_m_s": 1.05,
+   "weidmann_m_s": 1.31,
+   "share_under_0_3_m_s": 0.021
+  },
+  {
+   "people_per_m2": "0.6-1.0",
+   "moments": 388,
+   "median_m_s": 0.88,
+   "weidmann_m_s": 1.17,
+   "share_under_0_3_m_s": 0.054
+  }
+ ],
+ "median_speed_m_s": {
+  "walking": 1.19,
+  "on a phone": 0.85,
+  "wheelchair": 1.27,
+  "bike": 2.77,
+  "skateboard": 2.52
+ },
+ "nearest_stranger_m": {
+  "p1": 0.62,
+  "p5": 0.75,
+  "median": 3.17,
+  "share_touching": 0.0003
+ },
+ "share_inside_walls": 0.0
+}

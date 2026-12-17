@@ -1,0 +1,643 @@
+{
+ "date": "2026-12-16",
+ "design": "rover v6.2 (rigid rear plates)",
+ "rating": {
+  "as_drawn_kg": 10,
+  "as_drawn_condition": "steel steering stops fitted first, smooth paths, no hard one-wheel hits",
+  "after_fixes_kg": 20,
+  "proof_static_kg": 30,
+  "proof_rolling_kg": 25,
+  "max_step_mm": 13,
+  "recommended_step_mm": 6,
+  "curbs": "never"
+ },
+ "mass": {
+  "own_estimate_v6_1_kg": 23.2,
+  "used_empty_kg": 25.0,
+  "uncertainty_kg": 2
+ },
+ "wheel_loads_by_payload_kg": {
+  "0": {
+   "gross_kg": 25,
+   "front_wheel_N": 58.3,
+   "rear_wheel_N": 64.3,
+   "cg_height_mm": 209,
+   "tip_deg": {
+    "forward": 47.9,
+    "back": 45.1,
+    "side_until_stops": 41.7,
+    "side_four_wheels": 54.4
+   }
+  },
+  "10": {
+   "gross_kg": 35,
+   "front_wheel_N": 82.8,
+   "rear_wheel_N": 88.8,
+   "cg_height_mm": 252,
+   "tip_deg": {
+    "forward": 42.1,
+    "back": 40.1,
+    "side_until_stops": 34.6,
+    "side_four_wheels": 49.3
+   }
+  },
+  "20": {
+   "gross_kg": 45,
+   "front_wheel_N": 107.4,
+   "rear_wheel_N": 113.4,
+   "cg_height_mm": 276,
+   "tip_deg": {
+    "forward": 39.3,
+    "back": 37.8,
+    "side_until_stops": 31.5,
+    "side_four_wheels": 46.8
+   }
+  },
+  "30": {
+   "gross_kg": 55,
+   "front_wheel_N": 131.9,
+   "rear_wheel_N": 137.9,
+   "cg_height_mm": 291,
+   "tip_deg": {
+    "forward": 37.7,
+    "back": 36.5,
+    "side_until_stops": 29.8,
+    "side_four_wheels": 45.3
+   }
+  }
+ },
+ "bump_peaks_20kg": {
+  "front_N": {
+   "lip13": 260,
+   "drop20": 357,
+   "drop35": 503,
+   "drop100": 873
+  },
+  "rear_N_air_tyre": {
+   "lip13": 324,
+   "drop20": 459,
+   "drop35": 660,
+   "drop100": 1171
+  }
+ },
+ "material_limits_MPa": {
+  "PETG_along_layers": 34,
+  "PETG_across_layers": 23,
+  "al_6063_T5": 145,
+  "al_6061_T6": 276
+ },
+ "checks": [
+  {
+   "part": "steering horn stops (6 mm printed posts on c_hub)",
+   "load_case": "servo at full torque, 3.8 N m, on a 20 mm arm",
+   "number": 190,
+   "unit": "N",
+   "limit": 55,
+   "limit_basis": "bending strength of a 6 mm PETG post, 13 mm out",
+   "safety_factor": 0.29,
+   "verdict": "fails",
+   "fix": "Replace each post with an M5 steel screw or a 5 mm steel pin through the cradle, and cap steering travel in software short of it.",
+   "method": "computed"
+  },
+  {
+   "part": "front axle beam (2020)",
+   "load_case": "3 g bump",
+   "number": 125,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 1.16,
+   "verdict": "marginal",
+   "fix": "Fit a 2040 beam standing upright (z 65 to 105). Needs a deeper beam pocket in the pivot hub and C-hubs.",
+   "method": "computed"
+  },
+  {
+   "part": "front axle beam (2020)",
+   "load_case": "13 mm lip at 0.47 m/s (2.4 g)",
+   "number": 101,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 1.44,
+   "verdict": "marginal",
+   "fix": "Fit a 2040 beam standing upright (z 65 to 105). Needs a deeper beam pocket in the pivot hub and C-hubs.",
+   "method": "computed"
+  },
+  {
+   "part": "front axle beam (2020)",
+   "load_case": "20 mm drop off an edge (3.3 g)",
+   "number": 139,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 1.04,
+   "verdict": "marginal",
+   "fix": "Fit a 2040 beam standing upright (z 65 to 105). Needs a deeper beam pocket in the pivot hub and C-hubs.",
+   "method": "computed"
+  },
+  {
+   "part": "front axle beam (2020)",
+   "load_case": "35 mm curb drop (4.7 g)",
+   "number": 195,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 0.74,
+   "verdict": "fails",
+   "fix": "Fit a 2040 beam standing upright (z 65 to 105). Needs a deeper beam pocket in the pivot hub and C-hubs. Also keep the rule: no curbs.",
+   "method": "computed"
+  },
+  {
+   "part": "front axle beam (2020)",
+   "load_case": "one front wheel jammed, rear wheels push 136 N, plus weight",
+   "number": 101,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 1.44,
+   "verdict": "marginal",
+   "fix": "Fit a 2040 beam standing upright (z 65 to 105). Needs a deeper beam pocket in the pivot hub and C-hubs.",
+   "method": "computed"
+  },
+  {
+   "part": "pivot_hub (printed)",
+   "load_case": "one front wheel jammed, rear wheels push 136 N",
+   "number": 23.4,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet), local peak at the 4 mm pocket wall, if the two M5s carry half the twist (0.5 if they carry none)",
+   "safety_factor": 0.98,
+   "verdict": "fails",
+   "fix": "Bolt a 3 mm steel or 1/4 in aluminium plate across the front and back of the hub so the two M5s and the plates carry the twist. Stopgap: 10 mm pocket walls, 100 % infill.",
+   "method": "computed"
+  },
+  {
+   "part": "pivot_hub (printed)",
+   "load_case": "one front wheel hits hard, 300 N (estimated impact)",
+   "number": 51.6,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet), local peak, scaled from the 136 N run",
+   "safety_factor": 0.45,
+   "verdict": "fails",
+   "fix": "Bolt a metal plate across the front and back of the hub, as for the jammed wheel case.",
+   "method": "computed stress, estimated load"
+  },
+  {
+   "part": "pivot_hub (printed)",
+   "load_case": "3 g bump, straight up",
+   "number": 1.0,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet)",
+   "safety_factor": 23.0,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "c_hub (printed)",
+   "load_case": "3 g bump",
+   "number": 21.5,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet), local peak at the neck beside the kingpin ear",
+   "safety_factor": 1.07,
+   "verdict": "marginal",
+   "fix": "Print solid (100 % infill, 6 walls) and add a 6 mm fillet at the neck: about 1.5 or better. Best: a bent or bolted 3 mm steel C-bracket.",
+   "method": "computed"
+  },
+  {
+   "part": "c_hub (printed)",
+   "load_case": "35 mm curb drop (4.7 g)",
+   "number": 33.6,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet), local peak",
+   "safety_factor": 0.68,
+   "verdict": "fails",
+   "fix": "Solid print with a 6 mm fillet, or steel, and no curbs.",
+   "method": "computed"
+  },
+  {
+   "part": "steering servo (3.8 N m at 7.4 V)",
+   "load_case": "13 mm lip taken square, front wheel",
+   "number": 3.62,
+   "unit": "N m",
+   "limit": 3.8,
+   "limit_basis": "MKS HBL380 stall torque, sellers' pages",
+   "safety_factor": 1.05,
+   "verdict": "marginal",
+   "fix": "Choose a 6 N m (60 kg cm) class servo in the same 40 x 20 mm case, keep lips to 6 mm at full load, or shorten the 50 mm scrub arm.",
+   "method": "computed"
+  },
+  {
+   "part": "steering servo (3.8 N m at 7.4 V)",
+   "load_case": "turning the wheel while parked",
+   "number": 2.09,
+   "unit": "N m",
+   "limit": 3.8,
+   "limit_basis": "stall torque",
+   "safety_factor": 1.82,
+   "verdict": "marginal",
+   "fix": "Steer only while rolling (0.55 N m).",
+   "method": "computed"
+  },
+  {
+   "part": "steering servo (3.8 N m at 7.4 V)",
+   "load_case": "6 mm lip taken square",
+   "number": 2.27,
+   "unit": "N m",
+   "limit": 3.8,
+   "limit_basis": "stall torque",
+   "safety_factor": 1.67,
+   "verdict": "marginal",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "tote guides (printed, 4 mm wall)",
+   "load_case": "0.5 g sideways or braking jolt, 54 N each on two guides",
+   "number": 14.1,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet), local peak at the wall foot",
+   "safety_factor": 1.63,
+   "verdict": "marginal",
+   "fix": "Make the wall 8 mm with a gusset, or use a 40 mm steel corner bracket, and strap the tote down.",
+   "method": "computed"
+  },
+  {
+   "part": "tie beam corner brackets (T-nuts slide along the beam)",
+   "load_case": "3 g bump, 405 N pull on 2 M5 per end",
+   "number": 405,
+   "unit": "N",
+   "limit": 800,
+   "limit_basis": "about 400 N slip per M5 T-nut, one catalogue snippet",
+   "safety_factor": 1.98,
+   "verdict": "marginal",
+   "fix": "Tighten evenly, use threadlocker, recheck after the proof test.",
+   "method": "computed load, estimated limit"
+  },
+  {
+   "part": "tie beam corner brackets (T-nuts slide along the beam)",
+   "load_case": "35 mm curb drop, about 790 N pull",
+   "number": 790,
+   "unit": "N",
+   "limit": 800,
+   "limit_basis": "same",
+   "safety_factor": 1.01,
+   "verdict": "marginal",
+   "fix": "If they slip the rail leans about 0.7 deg per g; nothing breaks. A bolt through the beam end stops it.",
+   "method": "computed load, estimated limit"
+  },
+  {
+   "part": "rear drive plates, 1/4 in 6061",
+   "load_case": "3 g bump, outer plate, bearing hole pressure",
+   "number": 5,
+   "unit": "MPa",
+   "limit": 276,
+   "limit_basis": "6061-T6 yield",
+   "safety_factor": 55.2,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "rear drive plates, 1/4 in 6061",
+   "load_case": "wheel sliding sideways, plates bending",
+   "number": 6,
+   "unit": "MPa",
+   "limit": 276,
+   "limit_basis": "6061-T6 yield",
+   "safety_factor": 46.0,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "rear shaft, 1/2 in hex 7075",
+   "load_case": "3 g bump, 43.7 mm overhang",
+   "number": 70,
+   "unit": "MPa",
+   "limit": 480,
+   "limit_basis": "7075-T6 yield",
+   "safety_factor": 6.86,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "rear hex bearings (am-2986)",
+   "load_case": "3 g bump, outer bearing",
+   "number": 904,
+   "unit": "N",
+   "limit": 2220,
+   "limit_basis": "maker static rating",
+   "safety_factor": 2.46,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "rear hex bearings (am-2986)",
+   "load_case": "35 mm curb drop, air tyre",
+   "number": 1756,
+   "unit": "N",
+   "limit": 2220,
+   "limit_basis": "maker static rating",
+   "safety_factor": 1.26,
+   "verdict": "marginal",
+   "fix": "Small margin. A 100 mm drop (about 3100 N) dents them.",
+   "method": "computed"
+  },
+  {
+   "part": "rear air wheel (am-4189)",
+   "load_case": "3 g bump",
+   "number": 340,
+   "unit": "N",
+   "limit": 534,
+   "limit_basis": "maker rating, 120 lb",
+   "safety_factor": 1.57,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "rail bolts, 2 x M5 x 45 through the rail",
+   "load_case": "3 g bump, shear in each",
+   "number": 450,
+   "unit": "N",
+   "limit": 4500,
+   "limit_basis": "M5 class 8.8 shear (estimate)",
+   "safety_factor": 10.0,
+   "verdict": "ok",
+   "fix": "Torque about 4 N m with washers: the rail squashes if overtightened.",
+   "method": "computed"
+  },
+  {
+   "part": "tie beam (2020, 416 mm)",
+   "load_case": "3 g bump, straight pull",
+   "number": 2.5,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 58.0,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "long rails (2020, drilled)",
+   "load_case": "3 g bump",
+   "number": 13,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 11.15,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "cross rail at x 305 (carries the front pivot rod)",
+   "load_case": "3 g bump",
+   "number": 47,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 3.09,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "other cross rails",
+   "load_case": "3 g bump",
+   "number": 24,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 6.04,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "corner brackets, rear cross rails",
+   "load_case": "3 g bump, joint moment",
+   "number": 7,
+   "unit": "N m",
+   "limit": 22,
+   "limit_basis": "two brackets, M5 T-nut pull about 1500 N (estimate)",
+   "safety_factor": 3.14,
+   "verdict": "ok",
+   "fix": "Without the tie beam this would be about 17 N m.",
+   "method": "computed load, estimated limit"
+  },
+  {
+   "part": "deck beams (2020)",
+   "load_case": "3 g, half the load as one point mid-beam",
+   "number": 37,
+   "unit": "MPa",
+   "limit": 145,
+   "limit_basis": "6063-T5 yield, typical",
+   "safety_factor": 3.92,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "deck posts (printed)",
+   "load_case": "3 g, half the load on one beam",
+   "number": 3.4,
+   "unit": "MPa",
+   "limit": 34,
+   "limit_basis": "printed PETG along layers (Bambu PETG HF sheet)",
+   "safety_factor": 10.0,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "shock towers, now only beam seats (printed)",
+   "load_case": "3 g, half the load on one beam",
+   "number": 5.5,
+   "unit": "MPa",
+   "limit": 23,
+   "limit_basis": "printed PETG across layers (Bambu PETG HF sheet)",
+   "safety_factor": 4.18,
+   "verdict": "ok",
+   "fix": "Only while the deck beams are bolted on: they stop the towers folding inward.",
+   "method": "computed"
+  },
+  {
+   "part": "tiles T1/T2 (printed)",
+   "load_case": "3 g, 2.8 kg battery between two cross rails",
+   "number": 2.8,
+   "unit": "MPa",
+   "limit": 34,
+   "limit_basis": "printed PETG along layers (Bambu PETG HF sheet)",
+   "safety_factor": 12.14,
+   "verdict": "ok",
+   "fix": "The floor sheet under them is only about 1 mm thick: hang nothing heavy on it.",
+   "method": "computed"
+  },
+  {
+   "part": "pivot rod, 12 mm steel",
+   "load_case": "3 g bump",
+   "number": 159,
+   "unit": "MPa",
+   "limit": 250,
+   "limit_basis": "mild steel yield",
+   "safety_factor": 1.57,
+   "verdict": "ok",
+   "fix": "Buy a hardened or 1045 12 mm shaft, not soft rod.",
+   "method": "computed"
+  },
+  {
+   "part": "pivot rod, 12 mm steel",
+   "load_case": "one front wheel hits at 300 N, plus weight",
+   "number": 281,
+   "unit": "MPa",
+   "limit": 250,
+   "limit_basis": "mild steel yield",
+   "safety_factor": 0.89,
+   "verdict": "fails",
+   "fix": "Hardened 12 mm linear shaft (above 400 MPa) gives 1.4 or more.",
+   "method": "computed stress, estimated load"
+  },
+  {
+   "part": "rod supports (printed)",
+   "load_case": "one front wheel jammed, 136 N",
+   "number": 2.2,
+   "unit": "MPa",
+   "limit": 34,
+   "limit_basis": "printed PETG along layers (Bambu PETG HF sheet)",
+   "safety_factor": 15.45,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "knuckles (printed)",
+   "load_case": "one front wheel jammed, 136 N, plus weight",
+   "number": 9.3,
+   "unit": "MPa",
+   "limit": 34,
+   "limit_basis": "printed PETG along layers (Bambu PETG HF sheet)",
+   "safety_factor": 3.66,
+   "verdict": "ok",
+   "fix": "Print with 100 % infill: a triple hit (400 N) leaves only 1.2.",
+   "method": "computed"
+  },
+  {
+   "part": "kingpins, M8 screws",
+   "load_case": "3 g bump",
+   "number": 76,
+   "unit": "MPa",
+   "limit": 640,
+   "limit_basis": "class 8.8 yield",
+   "safety_factor": 8.42,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "kingpin bearings, 608",
+   "load_case": "3 g bump, end load",
+   "number": 295,
+   "unit": "N",
+   "limit": 685,
+   "limit_basis": "half the 1370 N static rating",
+   "safety_factor": 2.32,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "stub axles, 1/2-13 bolt",
+   "load_case": "3 g bump",
+   "number": 47,
+   "unit": "MPa",
+   "limit": 570,
+   "limit_basis": "grade 5 yield, rounded down",
+   "safety_factor": 12.13,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "tipping sideways",
+   "load_case": "parked on a cross slope, load centred, before the front stops touch",
+   "number": 5,
+   "unit": "% slope",
+   "limit": 61,
+   "limit_basis": "31.5 deg",
+   "safety_factor": 12.2,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "tipping sideways",
+   "load_case": "load 80 mm off centre and high",
+   "number": 5,
+   "unit": "% slope",
+   "limit": 41,
+   "limit_basis": "22.4 deg",
+   "safety_factor": 8.2,
+   "verdict": "ok",
+   "fix": "Keep heavy items low and in the middle.",
+   "method": "computed"
+  },
+  {
+   "part": "tipping forward / back",
+   "load_case": "8.3 % ramp",
+   "number": 8.3,
+   "unit": "% slope",
+   "limit": 78,
+   "limit_basis": "37.8 deg back, 39.3 deg forward",
+   "safety_factor": 9.4,
+   "verdict": "ok",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "climbing 8.3 % ramp",
+   "load_case": "rear-wheel grip needed",
+   "number": 0.2,
+   "unit": "friction",
+   "limit": 0.39,
+   "limit_basis": "wet concrete, docs placeholder",
+   "safety_factor": 1.95,
+   "verdict": "marginal",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "braking down 8.3 % at 0.5 m/s2",
+   "load_case": "rear-wheel grip needed",
+   "number": 0.24,
+   "unit": "friction",
+   "limit": 0.39,
+   "limit_basis": "wet concrete, docs placeholder",
+   "safety_factor": 1.63,
+   "verdict": "marginal",
+   "fix": "none",
+   "method": "computed"
+  },
+  {
+   "part": "braking down 15 % at 0.5 m/s2",
+   "load_case": "rear-wheel grip needed",
+   "number": 0.44,
+   "unit": "friction",
+   "limit": 0.39,
+   "limit_basis": "wet concrete, docs placeholder",
+   "safety_factor": 0.89,
+   "verdict": "fails",
+   "fix": "Stay on ramps of 10 % or less when wet.",
+   "method": "computed"
+  }
+ ]
+}

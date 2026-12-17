@@ -1,0 +1,68 @@
+{
+ "units": "mm",
+ "profile": "2020, 6 mm slot",
+ "kerf_allowed": 3.2,
+ "tolerance": {
+  "429": "+0/-0.5, the four must match within 0.3",
+  "416": "+0/-0.3",
+  "others": "+-0.5"
+ },
+ "pieces": [
+  {
+   "length": 640,
+   "qty": 2,
+   "use": "long side rails"
+  },
+  {
+   "length": 429,
+   "qty": 4,
+   "use": "cross rails, centres at x -280, -130, 60, 305"
+  },
+  {
+   "length": 360,
+   "qty": 4,
+   "use": "deck beams, centres at x -210, -130, 60, 210"
+  },
+  {
+   "length": 416,
+   "qty": 1,
+   "use": "rear tie beam, x -175 to -155, z 76 to 96"
+  }
+ ],
+ "total_pieces": 11,
+ "total_length": 4852,
+ "nesting": {
+  "1219 (48 in) or 1200, 5 bars": [
+   [
+    640,
+    416
+   ],
+   [
+    640,
+    429
+   ],
+   [
+    429,
+    360,
+    360
+   ],
+   [
+    429,
+    360,
+    360
+   ],
+   [
+    429
+   ]
+  ]
+ },
+ "note": "v6.2 front axle: the 2020 x 472 piece is replaced by a 2040 x 472. Cut the 429 alone from a bar, or use the rest of it as spare.",
+ "also_2040": [
+  {
+   "length": 472,
+   "qty": 1,
+   "use": "front axle beam, 40 mm side upright",
+   "part": "HFS5-2040-472"
+  }
+ ]
+}

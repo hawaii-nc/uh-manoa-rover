@@ -1,0 +1,1839 @@
+{
+"summary": {
+"teacher": {
+"worlds": 60,
+"arrived": 59,
+"hit_person": 0,
+"hit_thing": 0,
+"too_slow": 1,
+"bumped_by_people": 4,
+"mean_s": 55.4,
+"close_s": 0.2,
+"ms": 2.11
+},
+"plain": {
+"worlds": 60,
+"arrived": 52,
+"hit_person": 0,
+"hit_thing": 0,
+"too_slow": 8,
+"bumped_by_people": 7,
+"mean_s": 58.5,
+"close_s": 0.86,
+"ms": 5.37
+},
+"standing": {
+"worlds": 60,
+"arrived": 47,
+"hit_person": 2,
+"hit_thing": 0,
+"too_slow": 11,
+"bumped_by_people": 3,
+"mean_s": 59.8,
+"close_s": 1.07,
+"ms": 5.32
+}
+},
+"runs": [
+{
+"seed": 90000,
+"how": "teacher",
+"why": "there",
+"s": 48.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.21,
+"m": 20.7
+},
+{
+"seed": 90001,
+"how": "teacher",
+"why": "there",
+"s": 51.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.81,
+"m": 21.7
+},
+{
+"seed": 90002,
+"how": "teacher",
+"why": "there",
+"s": 51.0,
+"bumped": false,
+"close_s": 0.4,
+"ms": 1.89,
+"m": 21.2
+},
+{
+"seed": 90003,
+"how": "teacher",
+"why": "there",
+"s": 61.2,
+"bumped": false,
+"close_s": 1.2,
+"ms": 1.78,
+"m": 22.0
+},
+{
+"seed": 90004,
+"how": "teacher",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 1.22,
+"m": 22.4
+},
+{
+"seed": 90005,
+"how": "teacher",
+"why": "there",
+"s": 66.6,
+"bumped": false,
+"close_s": 0.6,
+"ms": 1.75,
+"m": 21.7
+},
+{
+"seed": 90006,
+"how": "teacher",
+"why": "there",
+"s": 47.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.3,
+"m": 20.5
+},
+{
+"seed": 90007,
+"how": "teacher",
+"why": "there",
+"s": 66.4,
+"bumped": false,
+"close_s": 0.2,
+"ms": 2.04,
+"m": 23.5
+},
+{
+"seed": 90008,
+"how": "teacher",
+"why": "there",
+"s": 52.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.99,
+"m": 21.3
+},
+{
+"seed": 90009,
+"how": "teacher",
+"why": "there",
+"s": 50.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.31,
+"m": 21.3
+},
+{
+"seed": 90010,
+"how": "teacher",
+"why": "there",
+"s": 48.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.8,
+"m": 20.9
+},
+{
+"seed": 90011,
+"how": "teacher",
+"why": "there",
+"s": 50.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.37,
+"m": 21.3
+},
+{
+"seed": 90012,
+"how": "teacher",
+"why": "there",
+"s": 59.0,
+"bumped": true,
+"close_s": 0.4,
+"ms": 2.18,
+"m": 22.1
+},
+{
+"seed": 90013,
+"how": "teacher",
+"why": "there",
+"s": 53.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.37,
+"m": 21.1
+},
+{
+"seed": 90014,
+"how": "teacher",
+"why": "there",
+"s": 48.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.0,
+"m": 20.4
+},
+{
+"seed": 90015,
+"how": "teacher",
+"why": "there",
+"s": 62.4,
+"bumped": true,
+"close_s": 0.2,
+"ms": 2.49,
+"m": 22.9
+},
+{
+"seed": 90016,
+"how": "teacher",
+"why": "there",
+"s": 53.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.07,
+"m": 21.5
+},
+{
+"seed": 90017,
+"how": "teacher",
+"why": "there",
+"s": 50.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.75,
+"m": 21.6
+},
+{
+"seed": 90018,
+"how": "teacher",
+"why": "there",
+"s": 84.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.63,
+"m": 24.3
+},
+{
+"seed": 90019,
+"how": "teacher",
+"why": "there",
+"s": 57.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.01,
+"m": 23.2
+},
+{
+"seed": 90020,
+"how": "teacher",
+"why": "there",
+"s": 53.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.66,
+"m": 21.4
+},
+{
+"seed": 90021,
+"how": "teacher",
+"why": "there",
+"s": 50.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.72,
+"m": 20.4
+},
+{
+"seed": 90022,
+"how": "teacher",
+"why": "there",
+"s": 46.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.69,
+"m": 20.2
+},
+{
+"seed": 90023,
+"how": "teacher",
+"why": "there",
+"s": 47.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.17,
+"m": 20.4
+},
+{
+"seed": 90024,
+"how": "teacher",
+"why": "there",
+"s": 50.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.42,
+"m": 21.1
+},
+{
+"seed": 90025,
+"how": "teacher",
+"why": "there",
+"s": 54.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 3.45,
+"m": 20.4
+},
+{
+"seed": 90026,
+"how": "teacher",
+"why": "there",
+"s": 58.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 2.59,
+"m": 20.9
+},
+{
+"seed": 90027,
+"how": "teacher",
+"why": "there",
+"s": 56.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.66,
+"m": 21.9
+},
+{
+"seed": 90028,
+"how": "teacher",
+"why": "there",
+"s": 64.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 2.66,
+"m": 21.2
+},
+{
+"seed": 90029,
+"how": "teacher",
+"why": "there",
+"s": 48.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.21,
+"m": 20.5
+},
+{
+"seed": 90030,
+"how": "teacher",
+"why": "there",
+"s": 46.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.72,
+"m": 20.3
+},
+{
+"seed": 90031,
+"how": "teacher",
+"why": "there",
+"s": 87.8,
+"bumped": true,
+"close_s": 1.8,
+"ms": 2.11,
+"m": 25.6
+},
+{
+"seed": 90032,
+"how": "teacher",
+"why": "there",
+"s": 64.8,
+"bumped": false,
+"close_s": 1.8,
+"ms": 1.85,
+"m": 22.1
+},
+{
+"seed": 90033,
+"how": "teacher",
+"why": "there",
+"s": 62.2,
+"bumped": false,
+"close_s": 0.8,
+"ms": 2.8,
+"m": 22.4
+},
+{
+"seed": 90034,
+"how": "teacher",
+"why": "there",
+"s": 49.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.75,
+"m": 20.5
+},
+{
+"seed": 90035,
+"how": "teacher",
+"why": "there",
+"s": 62.6,
+"bumped": true,
+"close_s": 0.4,
+"ms": 2.43,
+"m": 23.2
+},
+{
+"seed": 90036,
+"how": "teacher",
+"why": "there",
+"s": 51.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.72,
+"m": 21.6
+},
+{
+"seed": 90037,
+"how": "teacher",
+"why": "there",
+"s": 54.2,
+"bumped": false,
+"close_s": 0.4,
+"ms": 2.26,
+"m": 21.5
+},
+{
+"seed": 90038,
+"how": "teacher",
+"why": "there",
+"s": 59.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 1.95,
+"m": 21.7
+},
+{
+"seed": 90039,
+"how": "teacher",
+"why": "there",
+"s": 58.6,
+"bumped": false,
+"close_s": 1.0,
+"ms": 2.14,
+"m": 21.9
+},
+{
+"seed": 90040,
+"how": "teacher",
+"why": "there",
+"s": 53.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 1.98,
+"m": 21.8
+},
+{
+"seed": 90041,
+"how": "teacher",
+"why": "there",
+"s": 52.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.27,
+"m": 20.9
+},
+{
+"seed": 90042,
+"how": "teacher",
+"why": "there",
+"s": 56.8,
+"bumped": false,
+"close_s": 0.4,
+"ms": 1.57,
+"m": 21.5
+},
+{
+"seed": 90043,
+"how": "teacher",
+"why": "there",
+"s": 56.2,
+"bumped": false,
+"close_s": 0.2,
+"ms": 2.74,
+"m": 21.1
+},
+{
+"seed": 90044,
+"how": "teacher",
+"why": "there",
+"s": 47.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.09,
+"m": 20.4
+},
+{
+"seed": 90045,
+"how": "teacher",
+"why": "there",
+"s": 51.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.3,
+"m": 21.1
+},
+{
+"seed": 90046,
+"how": "teacher",
+"why": "there",
+"s": 54.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.52,
+"m": 21.8
+},
+{
+"seed": 90047,
+"how": "teacher",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.32,
+"m": 20.6
+},
+{
+"seed": 90048,
+"how": "teacher",
+"why": "there",
+"s": 53.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.1,
+"m": 21.2
+},
+{
+"seed": 90049,
+"how": "teacher",
+"why": "there",
+"s": 55.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.96,
+"m": 21.5
+},
+{
+"seed": 90050,
+"how": "teacher",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.03,
+"m": 21.6
+},
+{
+"seed": 90051,
+"how": "teacher",
+"why": "there",
+"s": 53.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.54,
+"m": 22.2
+},
+{
+"seed": 90052,
+"how": "teacher",
+"why": "there",
+"s": 49.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.38,
+"m": 21.0
+},
+{
+"seed": 90053,
+"how": "teacher",
+"why": "there",
+"s": 63.4,
+"bumped": false,
+"close_s": 0.2,
+"ms": 2.44,
+"m": 21.4
+},
+{
+"seed": 90054,
+"how": "teacher",
+"why": "there",
+"s": 58.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 1.89,
+"m": 20.8
+},
+{
+"seed": 90055,
+"how": "teacher",
+"why": "there",
+"s": 64.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.11,
+"m": 23.4
+},
+{
+"seed": 90056,
+"how": "teacher",
+"why": "there",
+"s": 57.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.32,
+"m": 20.8
+},
+{
+"seed": 90057,
+"how": "teacher",
+"why": "there",
+"s": 47.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.59,
+"m": 20.4
+},
+{
+"seed": 90058,
+"how": "teacher",
+"why": "there",
+"s": 50.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.61,
+"m": 21.3
+},
+{
+"seed": 90059,
+"how": "teacher",
+"why": "there",
+"s": 48.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 1.83,
+"m": 20.6
+},
+{
+"seed": 90000,
+"how": "plain",
+"why": "there",
+"s": 53.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.06,
+"m": 21.6
+},
+{
+"seed": 90001,
+"how": "plain",
+"why": "there",
+"s": 55.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.04,
+"m": 21.6
+},
+{
+"seed": 90002,
+"how": "plain",
+"why": "there",
+"s": 50.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 4.51,
+"m": 21.4
+},
+{
+"seed": 90003,
+"how": "plain",
+"why": "there",
+"s": 68.4,
+"bumped": true,
+"close_s": 1.6,
+"ms": 5.55,
+"m": 24.6
+},
+{
+"seed": 90004,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.6,
+"ms": 4.67,
+"m": 20.7
+},
+{
+"seed": 90005,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 6.0,
+"ms": 4.82,
+"m": 22.9
+},
+{
+"seed": 90006,
+"how": "plain",
+"why": "there",
+"s": 48.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.57,
+"m": 20.6
+},
+{
+"seed": 90007,
+"how": "plain",
+"why": "there",
+"s": 78.6,
+"bumped": false,
+"close_s": 4.6,
+"ms": 5.04,
+"m": 24.4
+},
+{
+"seed": 90008,
+"how": "plain",
+"why": "there",
+"s": 53.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.29,
+"m": 20.9
+},
+{
+"seed": 90009,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.83,
+"m": 0.0
+},
+{
+"seed": 90010,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.9,
+"m": 0.0
+},
+{
+"seed": 90011,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.01,
+"m": 21.1
+},
+{
+"seed": 90012,
+"how": "plain",
+"why": "there",
+"s": 67.4,
+"bumped": true,
+"close_s": 4.6,
+"ms": 5.37,
+"m": 22.4
+},
+{
+"seed": 90013,
+"how": "plain",
+"why": "there",
+"s": 60.2,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.03,
+"m": 20.6
+},
+{
+"seed": 90014,
+"how": "plain",
+"why": "there",
+"s": 51.6,
+"bumped": false,
+"close_s": 1.2,
+"ms": 5.58,
+"m": 20.9
+},
+{
+"seed": 90015,
+"how": "plain",
+"why": "there",
+"s": 64.0,
+"bumped": true,
+"close_s": 2.2,
+"ms": 5.75,
+"m": 22.8
+},
+{
+"seed": 90016,
+"how": "plain",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.63,
+"m": 21.2
+},
+{
+"seed": 90017,
+"how": "plain",
+"why": "there",
+"s": 56.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.37,
+"m": 22.4
+},
+{
+"seed": 90018,
+"how": "plain",
+"why": "there",
+"s": 55.0,
+"bumped": false,
+"close_s": 0.8,
+"ms": 5.15,
+"m": 21.2
+},
+{
+"seed": 90019,
+"how": "plain",
+"why": "there",
+"s": 62.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.54,
+"m": 23.5
+},
+{
+"seed": 90020,
+"how": "plain",
+"why": "there",
+"s": 61.0,
+"bumped": false,
+"close_s": 1.4,
+"ms": 5.71,
+"m": 22.0
+},
+{
+"seed": 90021,
+"how": "plain",
+"why": "there",
+"s": 52.4,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.26,
+"m": 20.8
+},
+{
+"seed": 90022,
+"how": "plain",
+"why": "there",
+"s": 47.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.05,
+"m": 20.3
+},
+{
+"seed": 90023,
+"how": "plain",
+"why": "there",
+"s": 49.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.44,
+"m": 20.3
+},
+{
+"seed": 90024,
+"how": "plain",
+"why": "there",
+"s": 55.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.04,
+"m": 21.3
+},
+{
+"seed": 90025,
+"how": "plain",
+"why": "there",
+"s": 53.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.66,
+"m": 20.4
+},
+{
+"seed": 90026,
+"how": "plain",
+"why": "there",
+"s": 56.2,
+"bumped": false,
+"close_s": 0.6,
+"ms": 5.41,
+"m": 20.9
+},
+{
+"seed": 90027,
+"how": "plain",
+"why": "there",
+"s": 61.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 4.98,
+"m": 22.1
+},
+{
+"seed": 90028,
+"how": "plain",
+"why": "there",
+"s": 56.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.58,
+"m": 21.0
+},
+{
+"seed": 90029,
+"how": "plain",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.7,
+"m": 20.8
+},
+{
+"seed": 90030,
+"how": "plain",
+"why": "there",
+"s": 49.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.18,
+"m": 20.5
+},
+{
+"seed": 90031,
+"how": "plain",
+"why": "there",
+"s": 69.2,
+"bumped": false,
+"close_s": 1.2,
+"ms": 5.38,
+"m": 22.1
+},
+{
+"seed": 90032,
+"how": "plain",
+"why": "there",
+"s": 63.0,
+"bumped": false,
+"close_s": 1.6,
+"ms": 5.24,
+"m": 21.8
+},
+{
+"seed": 90033,
+"how": "plain",
+"why": "there",
+"s": 81.6,
+"bumped": true,
+"close_s": 2.8,
+"ms": 4.75,
+"m": 22.9
+},
+{
+"seed": 90034,
+"how": "plain",
+"why": "there",
+"s": 57.4,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.28,
+"m": 20.6
+},
+{
+"seed": 90035,
+"how": "plain",
+"why": "there",
+"s": 62.0,
+"bumped": true,
+"close_s": 0.6,
+"ms": 6.47,
+"m": 23.0
+},
+{
+"seed": 90036,
+"how": "plain",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 6.01,
+"m": 21.7
+},
+{
+"seed": 90037,
+"how": "plain",
+"why": "there",
+"s": 56.0,
+"bumped": false,
+"close_s": 2.2,
+"ms": 5.57,
+"m": 21.2
+},
+{
+"seed": 90038,
+"how": "plain",
+"why": "there",
+"s": 76.6,
+"bumped": false,
+"close_s": 1.2,
+"ms": 5.41,
+"m": 22.2
+},
+{
+"seed": 90039,
+"how": "plain",
+"why": "there",
+"s": 63.8,
+"bumped": false,
+"close_s": 1.6,
+"ms": 5.57,
+"m": 22.3
+},
+{
+"seed": 90040,
+"how": "plain",
+"why": "there",
+"s": 53.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.37,
+"m": 21.3
+},
+{
+"seed": 90041,
+"how": "plain",
+"why": "there",
+"s": 56.2,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.61,
+"m": 21.6
+},
+{
+"seed": 90042,
+"how": "plain",
+"why": "there",
+"s": 61.0,
+"bumped": false,
+"close_s": 2.4,
+"ms": 5.3,
+"m": 21.5
+},
+{
+"seed": 90043,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": true,
+"close_s": 3.6,
+"ms": 5.04,
+"m": 17.9
+},
+{
+"seed": 90044,
+"how": "plain",
+"why": "there",
+"s": 50.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.66,
+"m": 21.2
+},
+{
+"seed": 90045,
+"how": "plain",
+"why": "there",
+"s": 54.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.61,
+"m": 21.4
+},
+{
+"seed": 90046,
+"how": "plain",
+"why": "there",
+"s": 58.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 6.7,
+"m": 21.6
+},
+{
+"seed": 90047,
+"how": "plain",
+"why": "there",
+"s": 71.8,
+"bumped": true,
+"close_s": 3.6,
+"ms": 6.62,
+"m": 23.0
+},
+{
+"seed": 90048,
+"how": "plain",
+"why": "there",
+"s": 66.0,
+"bumped": false,
+"close_s": 0.4,
+"ms": 6.3,
+"m": 24.6
+},
+{
+"seed": 90049,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 2.8,
+"ms": 4.63,
+"m": 14.0
+},
+{
+"seed": 90050,
+"how": "plain",
+"why": "there",
+"s": 60.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.96,
+"m": 22.1
+},
+{
+"seed": 90051,
+"how": "plain",
+"why": "there",
+"s": 57.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.34,
+"m": 23.6
+},
+{
+"seed": 90052,
+"how": "plain",
+"why": "there",
+"s": 55.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.55,
+"m": 21.3
+},
+{
+"seed": 90053,
+"how": "plain",
+"why": "there",
+"s": 61.8,
+"bumped": false,
+"close_s": 0.4,
+"ms": 6.28,
+"m": 21.8
+},
+{
+"seed": 90054,
+"how": "plain",
+"why": "there",
+"s": 57.0,
+"bumped": false,
+"close_s": 1.2,
+"ms": 6.11,
+"m": 20.8
+},
+{
+"seed": 90055,
+"how": "plain",
+"why": "there",
+"s": 62.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.86,
+"m": 23.7
+},
+{
+"seed": 90056,
+"how": "plain",
+"why": "there",
+"s": 56.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.8,
+"m": 21.1
+},
+{
+"seed": 90057,
+"how": "plain",
+"why": "there",
+"s": 51.8,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.42,
+"m": 20.9
+},
+{
+"seed": 90058,
+"how": "plain",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.09,
+"m": 30.4
+},
+{
+"seed": 90059,
+"how": "plain",
+"why": "there",
+"s": 50.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.84,
+"m": 20.8
+},
+{
+"seed": 90000,
+"how": "standing",
+"why": "there",
+"s": 53.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.59,
+"m": 21.6
+},
+{
+"seed": 90001,
+"how": "standing",
+"why": "there",
+"s": 56.4,
+"bumped": false,
+"close_s": 0.6,
+"ms": 5.86,
+"m": 21.6
+},
+{
+"seed": 90002,
+"how": "standing",
+"why": "there",
+"s": 51.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.59,
+"m": 21.5
+},
+{
+"seed": 90003,
+"how": "standing",
+"why": "hit a person",
+"s": 60.8,
+"bumped": false,
+"close_s": 1.0,
+"ms": 5.76,
+"m": 20.5
+},
+{
+"seed": 90004,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.11,
+"m": 21.6
+},
+{
+"seed": 90005,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 4.8,
+"ms": 5.15,
+"m": 21.5
+},
+{
+"seed": 90006,
+"how": "standing",
+"why": "there",
+"s": 49.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.19,
+"m": 20.6
+},
+{
+"seed": 90007,
+"how": "standing",
+"why": "there",
+"s": 89.6,
+"bumped": false,
+"close_s": 8.4,
+"ms": 5.62,
+"m": 27.2
+},
+{
+"seed": 90008,
+"how": "standing",
+"why": "there",
+"s": 53.0,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.35,
+"m": 21.0
+},
+{
+"seed": 90009,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.94,
+"m": 0.0
+},
+{
+"seed": 90010,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 2.75,
+"m": 0.0
+},
+{
+"seed": 90011,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.33,
+"m": 22.6
+},
+{
+"seed": 90012,
+"how": "standing",
+"why": "there",
+"s": 68.8,
+"bumped": true,
+"close_s": 3.8,
+"ms": 5.13,
+"m": 22.4
+},
+{
+"seed": 90013,
+"how": "standing",
+"why": "there",
+"s": 65.6,
+"bumped": false,
+"close_s": 0.6,
+"ms": 5.62,
+"m": 21.3
+},
+{
+"seed": 90014,
+"how": "standing",
+"why": "there",
+"s": 51.4,
+"bumped": false,
+"close_s": 3.2,
+"ms": 5.41,
+"m": 20.8
+},
+{
+"seed": 90015,
+"how": "standing",
+"why": "there",
+"s": 65.2,
+"bumped": false,
+"close_s": 1.4,
+"ms": 5.78,
+"m": 23.4
+},
+{
+"seed": 90016,
+"how": "standing",
+"why": "there",
+"s": 56.8,
+"bumped": false,
+"close_s": 0.2,
+"ms": 6.79,
+"m": 21.6
+},
+{
+"seed": 90017,
+"how": "standing",
+"why": "there",
+"s": 56.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.95,
+"m": 22.4
+},
+{
+"seed": 90018,
+"how": "standing",
+"why": "there",
+"s": 54.8,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.53,
+"m": 21.2
+},
+{
+"seed": 90019,
+"how": "standing",
+"why": "there",
+"s": 62.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.57,
+"m": 23.7
+},
+{
+"seed": 90020,
+"how": "standing",
+"why": "there",
+"s": 59.6,
+"bumped": false,
+"close_s": 0.2,
+"ms": 6.08,
+"m": 21.9
+},
+{
+"seed": 90021,
+"how": "standing",
+"why": "there",
+"s": 57.6,
+"bumped": false,
+"close_s": 1.2,
+"ms": 6.03,
+"m": 20.7
+},
+{
+"seed": 90022,
+"how": "standing",
+"why": "there",
+"s": 47.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.18,
+"m": 20.3
+},
+{
+"seed": 90023,
+"how": "standing",
+"why": "there",
+"s": 48.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.14,
+"m": 20.4
+},
+{
+"seed": 90024,
+"how": "standing",
+"why": "there",
+"s": 55.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.44,
+"m": 21.2
+},
+{
+"seed": 90025,
+"how": "standing",
+"why": "there",
+"s": 56.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.99,
+"m": 20.4
+},
+{
+"seed": 90026,
+"how": "standing",
+"why": "there",
+"s": 60.8,
+"bumped": false,
+"close_s": 1.8,
+"ms": 5.39,
+"m": 21.4
+},
+{
+"seed": 90027,
+"how": "standing",
+"why": "there",
+"s": 99.2,
+"bumped": false,
+"close_s": 1.0,
+"ms": 4.44,
+"m": 22.8
+},
+{
+"seed": 90028,
+"how": "standing",
+"why": "there",
+"s": 55.0,
+"bumped": false,
+"close_s": 0.6,
+"ms": 5.88,
+"m": 20.8
+},
+{
+"seed": 90029,
+"how": "standing",
+"why": "there",
+"s": 54.6,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.7,
+"m": 20.8
+},
+{
+"seed": 90030,
+"how": "standing",
+"why": "there",
+"s": 49.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.08,
+"m": 20.4
+},
+{
+"seed": 90031,
+"how": "standing",
+"why": "there",
+"s": 74.4,
+"bumped": true,
+"close_s": 2.4,
+"ms": 5.47,
+"m": 22.8
+},
+{
+"seed": 90032,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.8,
+"ms": 5.26,
+"m": 20.5
+},
+{
+"seed": 90033,
+"how": "standing",
+"why": "there",
+"s": 66.8,
+"bumped": false,
+"close_s": 1.2,
+"ms": 5.34,
+"m": 22.2
+},
+{
+"seed": 90034,
+"how": "standing",
+"why": "there",
+"s": 56.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.42,
+"m": 20.8
+},
+{
+"seed": 90035,
+"how": "standing",
+"why": "there",
+"s": 61.4,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.64,
+"m": 22.8
+},
+{
+"seed": 90036,
+"how": "standing",
+"why": "there",
+"s": 55.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 4.8,
+"m": 21.7
+},
+{
+"seed": 90037,
+"how": "standing",
+"why": "there",
+"s": 53.6,
+"bumped": false,
+"close_s": 2.8,
+"ms": 5.19,
+"m": 21.1
+},
+{
+"seed": 90038,
+"how": "standing",
+"why": "there",
+"s": 59.4,
+"bumped": false,
+"close_s": 0.8,
+"ms": 5.8,
+"m": 21.8
+},
+{
+"seed": 90039,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 5.0,
+"ms": 5.29,
+"m": 32.0
+},
+{
+"seed": 90040,
+"how": "standing",
+"why": "there",
+"s": 55.6,
+"bumped": false,
+"close_s": 0.6,
+"ms": 4.96,
+"m": 21.7
+},
+{
+"seed": 90041,
+"how": "standing",
+"why": "there",
+"s": 62.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.36,
+"m": 22.4
+},
+{
+"seed": 90042,
+"how": "standing",
+"why": "there",
+"s": 62.8,
+"bumped": false,
+"close_s": 3.8,
+"ms": 5.92,
+"m": 22.0
+},
+{
+"seed": 90043,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 4.8,
+"ms": 4.96,
+"m": 20.6
+},
+{
+"seed": 90044,
+"how": "standing",
+"why": "there",
+"s": 50.4,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.05,
+"m": 21.2
+},
+{
+"seed": 90045,
+"how": "standing",
+"why": "there",
+"s": 54.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.72,
+"m": 21.3
+},
+{
+"seed": 90046,
+"how": "standing",
+"why": "there",
+"s": 60.2,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.7,
+"m": 21.7
+},
+{
+"seed": 90047,
+"how": "standing",
+"why": "there",
+"s": 94.6,
+"bumped": false,
+"close_s": 0.6,
+"ms": 4.95,
+"m": 24.7
+},
+{
+"seed": 90048,
+"how": "standing",
+"why": "there",
+"s": 69.2,
+"bumped": false,
+"close_s": 0.6,
+"ms": 6.05,
+"m": 24.9
+},
+{
+"seed": 90049,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 4.4,
+"ms": 4.23,
+"m": 14.7
+},
+{
+"seed": 90050,
+"how": "standing",
+"why": "there",
+"s": 60.2,
+"bumped": false,
+"close_s": 0.8,
+"ms": 5.51,
+"m": 22.4
+},
+{
+"seed": 90051,
+"how": "standing",
+"why": "there",
+"s": 57.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.34,
+"m": 23.6
+},
+{
+"seed": 90052,
+"how": "standing",
+"why": "there",
+"s": 54.4,
+"bumped": false,
+"close_s": 0.2,
+"ms": 5.38,
+"m": 21.2
+},
+{
+"seed": 90053,
+"how": "standing",
+"why": "hit a person",
+"s": 64.6,
+"bumped": true,
+"close_s": 2.6,
+"ms": 5.66,
+"m": 20.9
+},
+{
+"seed": 90054,
+"how": "standing",
+"why": "there",
+"s": 56.6,
+"bumped": false,
+"close_s": 0.4,
+"ms": 5.27,
+"m": 20.8
+},
+{
+"seed": 90055,
+"how": "standing",
+"why": "there",
+"s": 68.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.18,
+"m": 25.7
+},
+{
+"seed": 90056,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 2.2,
+"ms": 5.33,
+"m": 20.9
+},
+{
+"seed": 90057,
+"how": "standing",
+"why": "there",
+"s": 52.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 3.87,
+"m": 20.8
+},
+{
+"seed": 90058,
+"how": "standing",
+"why": "too slow",
+"s": 140.0,
+"bumped": false,
+"close_s": 0.0,
+"ms": 4.51,
+"m": 30.4
+},
+{
+"seed": 90059,
+"how": "standing",
+"why": "there",
+"s": 48.6,
+"bumped": false,
+"close_s": 0.0,
+"ms": 5.9,
+"m": 20.7
+}
+]
+}

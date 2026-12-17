@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mānoa rover: start here</title>
+<style>
+:root{--ink:#16232a;--soft:#4d5b62;--line:#dfe4e6;--bg:#f6f7f7;--card:#fff;--accent:#f5c84c;--teal:#1d3a44}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--teal);color:#fff;padding:40px 24px 32px}
+header .in,main{max-width:1120px;margin:0 auto}
+h1{font-size:40px;line-height:1.1;margin:0 0 8px}
+header p{margin:0;max-width:760px;color:#d6e2e6}
+main{padding:24px}
+h2{font-size:24px;margin:40px 0 4px}
+h2+p{margin-top:0;color:var(--soft)}
+.note{background:#fff7dc;border:1px solid #f0dd9c;border-radius:8px;padding:12px 16px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:16px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none;transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 6px 20px rgba(0,0,0,.12);transform:translateY(-2px)}
+.card img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;border-bottom:1px solid var(--line);background:#e9ecec}
+.card .t{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card b{font-size:18px}
+.card span{color:var(--soft);font-size:15px}
+.card code{font-size:12px;color:var(--soft);margin-top:auto}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;margin-left:6px;vertical-align:2px}
+.on{background:#e3eef9;color:#1d4f80}.off{background:#e4f3e6;color:#22652c}
+.main-card{border:2px solid var(--accent)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#eef1f2;font-size:14px}
+tr:last-child td{border-bottom:0}
+td a{font-weight:600}
+a{color:#1d5f8a}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:12px}
+.pics a{display:block;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;font-size:14px}
+.pics img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.pics span{display:block;padding:6px 10px;border-top:1px solid var(--line)}
+ul{padding-left:20px}li{margin:4px 0}
+footer{color:var(--soft);font-size:14px;padding:32px 24px 48px;max-width:1120px;margin:0 auto}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Mānoa campus rover v6.2</h1>
+<p>A small rover that carries groceries across the UH Mānoa campus and finds its way with cameras. Everything to build it, as of 17 December 2026. Nothing has been bought or built yet.</p>
+</div></header>
+<main>
+
+<p class="note"><b>Unzip the whole folder before you open anything.</b> Inside Google Drive or a zip preview, these pages can't open the files next to them. Open the pages in Chrome, Safari or Edge. Pages marked <span class="tag on">needs internet</span> download their 3D viewer when they open. Everything else works offline.</p>
+
+<h2>Pages to click through</h2>
+<p>Each one opens in your web browser.</p>
+<div class="grid">
+<a class="card main-card" href="hardware/rover_v6_2/wiring_diagram.html"><img src="start_here_files/wiring.jpg" alt="Hardware and wiring map"><div class="t"><b>Hardware and wiring map <span class="tag off">offline</span></b><span>Every part, wire, pin and fuse, laid out like the real rover. Click a part or a wire to see where it goes. The Build tab wires it step by step, with a meter check after each step.</span><code>hardware/rover_v6_2/wiring_diagram.html</code></div></a>
+<a class="card main-card" href="hardware/rover_v6_2/rover_3d.html"><img src="start_here_files/rover_3d.jpg" alt="Rover in 3D"><div class="t"><b>Rover in 3D <span class="tag on">needs internet</span></b><span>The whole rover, stage by stage. Pull it apart, move the wheels on their springs, tap any part to see what it is, what it costs and what it bolts to.</span><code>hardware/rover_v6_2/rover_3d.html</code></div></a>
+<a class="card" href="hardware/rover_v6_2/PRINT_GUIDE.html"><img src="start_here_files/print.jpg" alt="Print guide"><div class="t"><b>Print guide <span class="tag off">offline</span></b><span>31 plates and 72 pieces for the Bambu printer, in build order, with the settings for each.</span><code>hardware/rover_v6_2/PRINT_GUIDE.html</code></div></a>
+<a class="card" href="hardware/rover_v6_2/driving_test.html"><img src="start_here_files/driving.jpg" alt="Driving test"><div class="t"><b>Driving test <span class="tag on">needs internet</span></b><span>The physics simulation: 102 runs over concrete, bricks, grass, gravel, ramps, lips and curbs, empty and with up to 30 kg of groceries.</span><code>hardware/rover_v6_2/driving_test.html</code></div></a>
+<a class="card" href="hardware/rover_v6_2/autonomy_test.html"><img src="start_here_files/autonomy.jpg" alt="Path planner on the campus map"><div class="t"><b>Path planner on the campus map <span class="tag off">offline</span></b><span>The path planners driving the simulated rover on UH Mānoa's walkways with people walking around it.</span><code>hardware/rover_v6_2/autonomy_test.html</code></div></a>
+<a class="card" href="docs/funding_plan/index.html"><img src="start_here_files/funding.jpg" alt="Funding plan"><div class="t"><b>Funding plan <span class="tag off">offline</span></b><span>How to pay for the parts: small fast grants now, UROP in February, and the forms to fill in.</span><code>docs/funding_plan/index.html</code></div></a>
+</div>
+
+<h2>Read and buy</h2>
+<p>The .md files are plain text. They open in any text editor, and they look formatted in VS Code or on GitHub.</p>
+<table>
+<tr><th>File</th><th>What it is</th></tr>
+<tr><td><a href="hardware/rover_v6_2/BUILD_GUIDE.md">BUILD_GUIDE.md</a></td><td>Start here to build. What the rover is, what it carries, the build order, safety, and what to check before ordering.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/ORDER_STAGE_1.md">ORDER_STAGE_1.md</a></td><td>Start here to buy. Stage 1 (the rear drive), store by store: <b>$444.95</b> before shipping, every price read on the stores' own pages, including a real SendCutSend quote for the laser-cut plates.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/PARTS_LIST.xlsx">PARTS_LIST.xlsx</a></td><td>All six stages, <b>$2,276.90</b>. Tabs: Buy list, Metal, <b>What connects to what</b>, Screws, Wood, 3D prints, Wiring, Load check.</td></tr>
+<tr><td><a href="docs/FUNDING_PLAN.md">FUNDING_PLAN.md</a></td><td>The funding plan as text, with the grant answers to copy.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/autonomy/AUTONOMY.md">AUTONOMY.md</a></td><td>How the rover can find its way, how the planners were trained and how they did.</td></tr>
+</table>
+
+<h2>Pictures</h2>
+<p>Labelled pictures of the rover. Click one to see it full size.</p>
+<div class="pics">
+<a href="hardware/rover_v6_2/images/01_whole_rover.png"><img src="hardware/rover_v6_2/images/01_whole_rover.png" alt="" loading="lazy"><span>Whole rover</span></a>
+<a href="hardware/rover_v6_2/images/02_inside.png"><img src="hardware/rover_v6_2/images/02_inside.png" alt="" loading="lazy"><span>Inside</span></a>
+<a href="hardware/rover_v6_2/images/03_rear_arm_apart.png"><img src="hardware/rover_v6_2/images/03_rear_arm_apart.png" alt="" loading="lazy"><span>Rear arm, apart</span></a>
+<a href="hardware/rover_v6_2/images/04_rear_spring_arm.png"><img src="hardware/rover_v6_2/images/04_rear_spring_arm.png" alt="" loading="lazy"><span>Rear spring arm</span></a>
+<a href="hardware/rover_v6_2/images/05_how_the_springs_move.png"><img src="hardware/rover_v6_2/images/05_how_the_springs_move.png" alt="" loading="lazy"><span>How the springs move</span></a>
+<a href="hardware/rover_v6_2/images/06_front_corner_apart.png"><img src="hardware/rover_v6_2/images/06_front_corner_apart.png" alt="" loading="lazy"><span>Front corner, apart</span></a>
+<a href="hardware/rover_v6_2/images/07_front_axle_together.png"><img src="hardware/rover_v6_2/images/07_front_axle_together.png" alt="" loading="lazy"><span>Front axle, together</span></a>
+<a href="hardware/rover_v6_2/images/08_frame.png"><img src="hardware/rover_v6_2/images/08_frame.png" alt="" loading="lazy"><span>Frame</span></a>
+<a href="hardware/rover_v6_2/images/09_electronics.png"><img src="hardware/rover_v6_2/images/09_electronics.png" alt="" loading="lazy"><span>Electronics</span></a>
+<a href="hardware/rover_v6_2/images/10_lid_open.png"><img src="hardware/rover_v6_2/images/10_lid_open.png" alt="" loading="lazy"><span>Lid open</span></a>
+<a href="hardware/rover_v6_2/images/11_hinge_and_latch.png"><img src="hardware/rover_v6_2/images/11_hinge_and_latch.png" alt="" loading="lazy"><span>Hinge and latch</span></a>
+<a href="hardware/rover_v6_2/images/12_build_order.png"><img src="hardware/rover_v6_2/images/12_build_order.png" alt="" loading="lazy"><span>Build order</span></a>
+</div>
+
+<h2>Files to make the parts</h2>
+<table>
+<tr><th>Folder</th><th>What is in it</th></tr>
+<tr><td><a href="hardware/rover_v6_2/print/">hardware/rover_v6_2/print/</a></td><td>3D printer files. <code>bambu/</code> opens in Bambu Studio, one file per plate (P01 is stage 1). <code>plates/</code> and <code>parts/</code> are plain STL files.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/laser/">hardware/rover_v6_2/laser/</a></td><td>DXF files for the laser cutter, in millimetres. <code>laser_list.json</code> says how many of each.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/wood/">hardware/rover_v6_2/wood/</a></td><td>Full-size drill template for the plywood board (print it at 100 %) and the cutting plan.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/model/">hardware/rover_v6_2/model/</a></td><td>The whole rover as one STEP file (60 MB), for FreeCAD, Fusion or Onshape.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/research/">hardware/rover_v6_2/research/</a></td><td>Where the prices, sizes and load numbers came from.</td></tr>
+<tr><td><a href="hardware/rover_v6_2/cad/">cad/</a>, <a href="hardware/rover_v6_2/sim/">sim/</a>, <a href="hardware/rover_v6_2/autonomy/">autonomy/</a></td><td>The Python that draws the rover, makes every file above, runs the physics tests and trains the planners.</td></tr>
+</table>
+
+<h2>Earlier versions</h2>
+<p>Kept for the record. Build from v6.2 above, not these.</p>
+<table>
+<tr><th>Folder</th><th>What it is</th></tr>
+<tr><td><a href="hardware/rover_v6/README.md">hardware/rover_v6/</a></td><td>v6.1: the FreeCAD model, its parts list, review and checks. v6.2 changed its motor mounts, springs, front axle, lid hinges, electronics board and battery (BUILD_GUIDE, "What changed from v6.1").</td></tr>
+<tr><td><a href="hardware/rover_v5/README.md">hardware/rover_v5/</a></td><td>v5.1: build guide, scripts and pictures.</td></tr>
+<tr><td><a href="hardware/onshape_archive/README.md">hardware/onshape_archive/</a></td><td>The v4 sources that lived in Onshape, saved so nothing was lost.</td></tr>
+</table>
+
+<h2>Still open</h2>
+<ul>
+<li><b>Which Jetson Xavier is it, NX or AGX?</b> It changes $38.46 of parts and one jumper (build guide, stage 4). The wiring map has an AGX/NX switch at the top right.</li>
+<li><b>Which four RealSense cameras are they?</b> The camera mounts are drawn for the D435i. A T265 is a different shape and will not fit.</li>
+<li><b>Two questions for Bioenno</b> before buying the battery: may it lie on its back, and what size are its terminals.</li>
+<li><b>Laser plates:</b> order the test strip first, from the same shop as the plates. ORDER_STAGE_1 explains why.</li>
+</ul>
+
+<h2>Not in this folder</h2>
+<ul>
+<li>The 4 GB working folder: the Python environments and in-between files. Everything here was made from it, and the scripts here make it again.</li>
+<li>The campus map data the path planner reads. It comes from the uh-manoa-rover code project, and UH's floor plans and building photos are never passed on.</li>
+</ul>
+
+<h2>To remake the files</h2>
+<p style="color:var(--ink)">Only needed if you change the design. Python 3.12. For <code>cad/</code>: build123d 0.14, ezdxf 1.4, xlsxwriter 3.3, openpyxl 3.1, numpy, scipy, trimesh, matplotlib, pillow. For <code>sim/</code> and <code>autonomy/</code>: mujoco 3.9, numba 0.68, torch 2.9, onnx and onnxruntime, numpy, scipy. The order to run the scripts is at the end of BUILD_GUIDE.md ("Remaking the files"). Set <code>ROVER_V6_2_WORK</code> to any empty folder first. Running the path planner on the campus also needs the uh-manoa-rover project next to this folder.</p>
+</main>
+<footer>Made 17 December 2026. Prices change: check each store's page before paying.</footer>
+</body>
+</html>

@@ -1,0 +1,462 @@
+{
+ "ride": {
+  "loaded": {
+   "front_mm_left": 22.1,
+   "rear_mm_left": 22.1,
+   "front_spring_N": 117,
+   "rear_springs_N": [
+    35,
+    95
+   ]
+  },
+  "empty": {
+   "front_mm_left": 28.0,
+   "rear_mm_left": 26.7,
+   "front_spring_N": 63,
+   "rear_springs_N": [
+    6,
+    79
+   ]
+  },
+  "rubber_touches_mm_up": {
+   "front": 16.4,
+   "rear": 18.6,
+   "full_front": 19.0,
+   "full_rear": 22.0
+  }
+ },
+ "rows": [
+  {
+   "part": "front springs",
+   "case": "wheel all the way up",
+   "number": 291.2,
+   "unit": "N",
+   "limit": 316.0,
+   "limit_is": "maker's highest load",
+   "sf": 1.09
+  },
+  {
+   "part": "rear springs",
+   "case": "wheel all the way up",
+   "number": 173.2,
+   "unit": "N",
+   "limit": 187.0,
+   "limit_is": "maker's highest load",
+   "sf": 1.08
+  },
+  {
+   "part": "front beam, 2040 upright",
+   "case": "3 g bump",
+   "number": 12.3,
+   "unit": "MPa",
+   "limit": 205.0,
+   "limit_is": "yield, 10 % added for bolt holes",
+   "sf": 16.61
+  },
+  {
+   "part": "kingpin plate, 1/4 in",
+   "case": "3 g bump",
+   "number": 28.7,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 9.63
+  },
+  {
+   "part": "kingpin bearings, side load",
+   "case": "3 g bump",
+   "number": 318.9,
+   "unit": "N",
+   "limit": 1370.0,
+   "limit_is": "static rating",
+   "sf": 4.3
+  },
+  {
+   "part": "knuckle body (print)",
+   "case": "3 g bump",
+   "number": 3.2,
+   "unit": "MPa",
+   "limit": 23.0,
+   "limit_is": "PETG across the layers, solid",
+   "sf": 7.21
+  },
+  {
+   "part": "front pivot rod, 12 mm",
+   "case": "3 g bump",
+   "number": 92.2,
+   "unit": "MPa",
+   "limit": 400.0,
+   "limit_is": "hardened shaft",
+   "sf": 4.34
+  },
+  {
+   "part": "side rail over the front spring",
+   "case": "3 g bump",
+   "number": 28.5,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield; spring to corner post or cross rail, 60 mm",
+   "sf": 5.09
+  },
+  {
+   "part": "front beam, 2040 upright",
+   "case": "35 mm curb drop",
+   "number": 19.3,
+   "unit": "MPa",
+   "limit": 205.0,
+   "limit_is": "yield, 10 % added for bolt holes",
+   "sf": 10.6
+  },
+  {
+   "part": "kingpin plate, 1/4 in",
+   "case": "35 mm curb drop",
+   "number": 44.9,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 6.15
+  },
+  {
+   "part": "kingpin bearings, side load",
+   "case": "35 mm curb drop",
+   "number": 499.6,
+   "unit": "N",
+   "limit": 1370.0,
+   "limit_is": "static rating",
+   "sf": 2.74
+  },
+  {
+   "part": "knuckle body (print)",
+   "case": "35 mm curb drop",
+   "number": 5.0,
+   "unit": "MPa",
+   "limit": 23.0,
+   "limit_is": "PETG across the layers, solid",
+   "sf": 4.6
+  },
+  {
+   "part": "front pivot rod, 12 mm",
+   "case": "35 mm curb drop",
+   "number": 144.5,
+   "unit": "MPa",
+   "limit": 400.0,
+   "limit_is": "hardened shaft",
+   "sf": 2.77
+  },
+  {
+   "part": "side rail over the front spring",
+   "case": "35 mm curb drop",
+   "number": 44.6,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield; spring to corner post or cross rail, 60 mm",
+   "sf": 3.25
+  },
+  {
+   "part": "front pivot rod, 12 mm",
+   "case": "one front wheel hits, 300 N",
+   "number": 206.4,
+   "unit": "MPa",
+   "limit": 400.0,
+   "limit_is": "hardened shaft; the axle stop takes the rest",
+   "sf": 1.94
+  },
+  {
+   "part": "axle stop, 1/4 in",
+   "case": "one front wheel hits, 300 N",
+   "number": 3.7,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 74.33
+  },
+  {
+   "part": "axle stop screws, M5 T-nuts",
+   "case": "one front wheel hits, 300 N",
+   "number": 372.3,
+   "unit": "N",
+   "limit": 1500.0,
+   "limit_is": "T-nut pull, estimate",
+   "sf": 4.03
+  },
+  {
+   "part": "guide plate, 1/4 in",
+   "case": "one front wheel hits, 300 N",
+   "number": 6.3,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 44.07
+  },
+  {
+   "part": "pillow blocks",
+   "case": "one front wheel hits, 300 N",
+   "number": 784.2,
+   "unit": "N",
+   "limit": 2400.0,
+   "limit_is": "static rating",
+   "sf": 3.06
+  },
+  {
+   "part": "pivot plate, 1/4 in",
+   "case": "one front wheel hits, 300 N",
+   "number": 7.3,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 37.77
+  },
+  {
+   "part": "stop lug on knuckle (print)",
+   "case": "servo flat out, 5.4 N m",
+   "number": 9.6,
+   "unit": "MPa",
+   "limit": 34.0,
+   "limit_is": "PETG along the layers, solid",
+   "sf": 3.55
+  },
+  {
+   "part": "steering stop screw, M5",
+   "case": "servo flat out, 5.4 N m",
+   "number": 159.7,
+   "unit": "MPa",
+   "limit": 450.0,
+   "limit_is": "A2-70 stainless yield",
+   "sf": 2.82
+  },
+  {
+   "part": "stop lug on knuckle (print)",
+   "case": "one front wheel hits, 300 N",
+   "number": 16.9,
+   "unit": "MPa",
+   "limit": 34.0,
+   "limit_is": "PETG along the layers, solid",
+   "sf": 2.01
+  },
+  {
+   "part": "steering stop screw, M5",
+   "case": "one front wheel hits, 300 N",
+   "number": 282.0,
+   "unit": "MPa",
+   "limit": 450.0,
+   "limit_is": "A2-70 stainless yield",
+   "sf": 1.6
+  },
+  {
+   "part": "servo bracket (print)",
+   "case": "servo flat out, 5.4 N m",
+   "number": 10.8,
+   "unit": "MPa",
+   "limit": 34.0,
+   "limit_is": "along the layers, solid",
+   "sf": 3.15
+  },
+  {
+   "part": "steering servo, 5.4 N m",
+   "case": "13 mm lip taken square",
+   "number": 3.6,
+   "unit": "N m",
+   "limit": 5.4,
+   "limit_is": "stall torque at 7.4 V",
+   "sf": 1.49
+  },
+  {
+   "part": "rear arm plates, 1/4 in",
+   "case": "3 g bump",
+   "number": 11.1,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 24.85
+  },
+  {
+   "part": "rear arm rod, 12 mm",
+   "case": "3 g bump",
+   "number": 28.6,
+   "unit": "MPa",
+   "limit": 400.0,
+   "limit_is": "hardened shaft",
+   "sf": 13.97
+  },
+  {
+   "part": "rear arm bushes",
+   "case": "3 g bump",
+   "number": 2.0,
+   "unit": "MPa",
+   "limit": 20.0,
+   "limit_is": "a fifth of igus G's 80 to 100 MPa static limit (estimate)",
+   "sf": 9.88
+  },
+  {
+   "part": "shaft support screws, 2 x M5",
+   "case": "3 g bump",
+   "number": 121.4,
+   "unit": "N",
+   "limit": 1500.0,
+   "limit_is": "T-nut pull, estimate",
+   "sf": 12.35
+  },
+  {
+   "part": "short rail of the rear arm",
+   "case": "3 g bump",
+   "number": 7.0,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield",
+   "sf": 20.72
+  },
+  {
+   "part": "rear hex bearings (am-2986)",
+   "case": "3 g bump",
+   "number": 950.5,
+   "unit": "N",
+   "limit": 2220.0,
+   "limit_is": "maker static rating",
+   "sf": 2.34
+  },
+  {
+   "part": "side rail at the rear arm",
+   "case": "3 g bump",
+   "number": 19.3,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield",
+   "sf": 7.52
+  },
+  {
+   "part": "rear arm plates, 1/4 in",
+   "case": "35 mm curb drop",
+   "number": 16.5,
+   "unit": "MPa",
+   "limit": 276.0,
+   "limit_is": "6061-T6 yield",
+   "sf": 16.75
+  },
+  {
+   "part": "rear arm rod, 12 mm",
+   "case": "35 mm curb drop",
+   "number": 51.7,
+   "unit": "MPa",
+   "limit": 400.0,
+   "limit_is": "hardened shaft",
+   "sf": 7.74
+  },
+  {
+   "part": "rear arm bushes",
+   "case": "35 mm curb drop",
+   "number": 3.7,
+   "unit": "MPa",
+   "limit": 20.0,
+   "limit_is": "a fifth of igus G's 80 to 100 MPa static limit (estimate)",
+   "sf": 5.47
+  },
+  {
+   "part": "shaft support screws, 2 x M5",
+   "case": "35 mm curb drop",
+   "number": 219.2,
+   "unit": "N",
+   "limit": 1500.0,
+   "limit_is": "T-nut pull, estimate",
+   "sf": 6.84
+  },
+  {
+   "part": "short rail of the rear arm",
+   "case": "35 mm curb drop",
+   "number": 12.6,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield",
+   "sf": 11.48
+  },
+  {
+   "part": "rear hex bearings (am-2986)",
+   "case": "35 mm curb drop",
+   "number": 1410.3,
+   "unit": "N",
+   "limit": 2220.0,
+   "limit_is": "maker static rating",
+   "sf": 1.57
+  },
+  {
+   "part": "side rail at the rear arm",
+   "case": "35 mm curb drop",
+   "number": 28.7,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield",
+   "sf": 5.05
+  },
+  {
+   "part": "corner post (print)",
+   "case": "3 g, half the crate on one beam",
+   "number": 3.6,
+   "unit": "MPa",
+   "limit": 34.0,
+   "limit_is": "along the layers; hinge at the rail, stiff at the beam",
+   "sf": 9.52
+  },
+  {
+   "part": "corner post screws, 2 x M5",
+   "case": "3 g, half the crate on one beam",
+   "number": 96.5,
+   "unit": "N",
+   "limit": 1500.0,
+   "limit_is": "T-nut pull, estimate",
+   "sf": 15.55
+  },
+  {
+   "part": "deck post (print)",
+   "case": "3 g, half the crate on one beam",
+   "number": 3.4,
+   "unit": "MPa",
+   "limit": 34.0,
+   "limit_is": "structure.md, unchanged part",
+   "sf": 10.0
+  },
+  {
+   "part": "deck beam, 2020",
+   "case": "3 g, half the crate as one point",
+   "number": 28.8,
+   "unit": "MPa",
+   "limit": 145.0,
+   "limit_is": "6063-T5 yield",
+   "sf": 5.03
+  },
+  {
+   "part": "battery straps, 2",
+   "case": "3 g straight up",
+   "number": 51.5,
+   "unit": "N",
+   "limit": 2224.0,
+   "limit_is": "500 lb working load each",
+   "sf": 43.18
+  },
+  {
+   "part": "wood screws in the battery strips, 8",
+   "case": "3 g straight up",
+   "number": 12.9,
+   "unit": "N",
+   "limit": 220.0,
+   "limit_is": "no. 10 x 1/2 in in plywood (estimate)",
+   "sf": 17.09
+  },
+  {
+   "part": "lid hinge screws, 4 at the body",
+   "case": "open lid pushed, 50 N at its edge",
+   "number": 83.3,
+   "unit": "N",
+   "limit": 400.0,
+   "limit_is": "12 mm washer on 4 mm of PETG (estimate)",
+   "sf": 4.8
+  },
+  {
+   "part": "lid latches, 2",
+   "case": "lid lifted by its edge, 200 N",
+   "number": 100,
+   "unit": "N",
+   "limit": 578.0,
+   "limit_is": "130 lb each, maker",
+   "sf": 5.78
+  }
+ ]
+}

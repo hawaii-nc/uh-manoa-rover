@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rover funding plan</title>
+<meta name="claude:search" content="A plan for paying for a student-built campus rover. It shows what each build stage costs, the short grant forms to send first, parts discounts, the university research fund, scholarships, a dated calendar and emails to copy. Orange and white page led by a drawing of the rover. Also called a grant list, funding roadmap or fundraising plan.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181c);--ink:light-dark(#15181c,#f1efeb);--soft:light-dark(#565c63,#aeb4bb);--line:light-dark(#d9d6d0,#343a41);--blue:light-dark(#2b5585,#9fc3ea);--red:light-dark(#b3241a,#ff8f80);--tint:light-dark(#f4f1ec,#1d2126);--or:#f08a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Semi Condensed",Barlow,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.4vw,56px)}h2{font-size:clamp(28px,3.8vw,42px)}h3{font-size:23px}
+p{margin:0;max-width:66ch}a{color:var(--blue)}
+.band{padding-block:clamp(36px,5vw,68px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.lead{margin-top:12px;color:var(--soft)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border:0;border-radius:6px;background:var(--ink);color:var(--bg);font:600 16px/1.2 Barlow,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{opacity:.86}
+
+.hero{background:var(--or);color:#15181c;padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:clamp(16px,3vw,48px);align-items:center}
+.hero p{margin-top:16px;font-size:19px}.hero img{width:100%;height:auto;max-width:560px;justify-self:end;display:block}
+.hero .btn{background:#15181c;color:#fff;margin-top:22px}.hero :focus-visible{outline-color:#15181c}
+.nums{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:24px}.nums b{display:block;font:700 40px/1 "Barlow Semi Condensed",sans-serif}
+
+nav{background:#15181c;padding-inline:max(calc(5vw - 14px),2px)}nav .scroll{display:flex;gap:4px;max-width:1240px;margin-inline:auto;overflow-x:auto;padding-inline:2px}
+nav a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:12px 14px;min-height:44px}nav a:hover{color:var(--or)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:2}}
+
+.build{background:light-dark(#fff,#e9e5de);color:#15181c;color-scheme:light}
+.st{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 18px;margin:30px 0 0;padding:0;list-style:none}
+.st img{width:100%;height:130px;object-fit:contain;object-position:center bottom;display:block}
+.st b{display:block;font:700 27px/1 "Barlow Semi Condensed",sans-serif;margin-top:12px}.st span{font-size:15px;line-height:1.3;display:block;margin-top:4px}
+.pay{display:grid;grid-template-columns:1146fr 982fr;gap:4px;margin-top:22px}
+.pay div{padding:12px 14px;font-weight:600;line-height:1.3}.pay div:first-child{background:var(--or)}.pay div:last-child{background:#2b5585;color:#fff}
+.pay small{display:block;font-size:15px;font-weight:400}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:30px}.ways p{font-size:16px;margin-top:4px}
+@media(max-width:980px){.st{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.ways{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+.g{border-top:2px solid var(--ink);padding-block:22px;display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:10px 28px;align-items:start}
+.g:first-child{margin-top:26px}.g .big{font-size:34px}.g dl{margin:10px 0 0;display:grid;grid-template-columns:8.2em minmax(0,1fr);gap:6px 12px;font-size:16px}
+.g dt{font-weight:600}.g dd{margin:0;max-width:62ch}.tag{display:inline-block;margin-top:8px;font-size:15px;font-weight:600;color:var(--red)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px;margin-top:22px}
+.kit .two{row-gap:24px;margin-top:34px}#sch{row-gap:0!important}
+.r{border-top:1px solid var(--line);padding-block:16px;font-size:16px}.r h3{font-size:20px}.r h3 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+.r strong{color:var(--blue)}.r p{margin-top:5px}
+h2+.sub,.sub{margin-top:34px;font-size:24px}code{font-size:.9em}
+
+.kit{background:var(--tint)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 40px;margin-top:26px}.cols ul,.plain{margin:10px 0 0;padding-left:1.1em}.cols li,.plain li{margin-top:7px;font-size:16px}
+
+.urop{background:#2b5585;color:#fff;color-scheme:dark}.urop a{color:#fff}.urop .lead{color:#dfe9f5}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin:28px 0;padding:0;list-style:none}
+.steps li{border-top:4px solid var(--or);padding-top:10px;font-size:16px;line-height:1.4}.steps b{display:block;font:700 24px/1.1 "Barlow Semi Condensed",sans-serif;margin-bottom:4px}
+blockquote{margin:0;font:600 clamp(22px,2.6vw,28px)/1.25 "Barlow Semi Condensed",sans-serif;max-width:40ch}
+.urop .half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;align-items:start}
+
+.cal{margin:24px 0 0;padding:0;list-style:none}
+.cal li{display:grid;grid-template-columns:11em minmax(0,1fr);gap:4px 24px;padding-block:11px;border-top:1px solid var(--line)}
+.cal b{font:700 20px/1.3 "Barlow Semi Condensed",sans-serif}.cal .hot b{color:var(--red)}.cal .past{opacity:.5}
+.cal .next{background:var(--or);color:#15181c;margin-inline:-14px;padding-inline:14px}.cal .next b{color:#15181c}
+
+.mail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 40px;margin-top:24px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 16px/1.5 Barlow,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:18px;margin:12px 0 0}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.end{background:var(--or);color:#15181c}.end a{color:#15181c}
+@media(max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr)}.hero img{max-width:380px;justify-self:center;grid-row:1}.steps,.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.two,.mail,.urop .half{grid-template-columns:minmax(0,1fr)}.g{grid-template-columns:minmax(0,1fr)}.g .btn{justify-self:start}}
+@media(max-width:560px){.st{grid-template-columns:repeat(2,minmax(0,1fr))}.steps,.cols{grid-template-columns:minmax(0,1fr)}.pay{grid-template-columns:minmax(0,1fr)}.g dl{grid-template-columns:minmax(0,1fr);gap:0}.g dd{margin-bottom:8px}.cal li{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+
+<header class="hero"><div class="in">
+<div><h1>Five short forms now, then the big one in February</h1>
+<p>Small grants can buy the half of the rover that rolls and steers. UROP, the university's fund for undergraduate projects, can pay for the rest.</p>
+<div class="nums"><div><b>$2,262</b>parts left to buy</div><div><b>about $2,900</b>to ask for, with shipping</div></div>
+<a class="btn" href="#forms">See the five forms</a></div>
+<img src="img/rover.png" width="1153" height="1070" alt="Drawing of the finished rover: a closed grey body with cameras on the front and side, a red stop button on top and four wheels">
+</div></header>
+
+<nav aria-label="Sections"><div class="scroll"><a href="#money">The money</a><a href="#forms">Apply now</a><a href="#kit">Answer kit</a><a href="#parts">Cheaper parts</a><a href="#urop">UROP</a><a href="#school">Scholarships</a><a href="#dates">Dates</a><a href="#mail">Emails</a></div></nav>
+
+<section class="band build" id="money"><div class="in">
+<h2>Every yes builds the next piece</h2>
+<p class="lead" style="color:#565c63">Printing and plywood are free at the Fab Lab. The motors, Jetson computer and cameras are yours already. This is what is left.</p>
+<ol class="st" id="st"></ol>
+<div class="pay"><div>Small grants: stages 1 to 3, $1,274.38<small>It stands, rolls and steers by hand</small></div><div>UROP: stages 4 to 6, $987.54<small>Power, electronics, body, lid</small></div></div>
+<div class="ways">
+<div><h3>One small grant and free rails</h3><p>$1,000 plus the MISUMI parts covers stages 1 to 3 except about $12, before shipping.</p></div>
+<div><h3>Two small grants and free rails</h3><p>$2,000 plus the MISUMI parts just covers every part, with 16 cents to spare, before shipping. You would not need UROP for parts.</p></div>
+<div><h3>One small grant and UROP</h3><p>Enough for everything, shipping too. UROP can also pay you $16 an hour for your time.</p></div>
+</div>
+<p style="margin-top:26px;font-size:16px">The parts list leaves out shipping to Hawaii and tax, and $453 of it is estimated prices. None of the stores publishes a price for shipping to Hawaii. The step from $2,262 to $2,900 is my guess to cover that plus broken parts. Get real shipping quotes before you send anyone a budget. Also ask the Fab Lab early if free printing covers this much: 5.2 kg of PETG plastic and about 229 hours.</p>
+</div></section>
+
+<section class="band" id="forms"><div class="in">
+<h2>Send these five first</h2>
+<p class="lead">No grades, no letters, no share of anything you make. I opened every form on December 16, 2026 and they were all taking entries. Each one is a long shot by itself, so send all five.</p>
+<div id="first"></div>
+<h3 class="sub">Then these, if you have the energy</h3>
+<div class="two" id="more"></div>
+</div></section>
+
+<section class="band kit" id="kit"><div class="in">
+<h2>Make the answers once, use them everywhere</h2>
+<p class="lead">These are facts, not finished sentences. Awesome Foundation asks for your own words, and Emergent Ventures tests for AI writing and rejects it. Talk it out loud, then type what you said.</p>
+<div class="cols">
+<div><h3>True things you can say</h3><ul>
+<li>It has four wheels and a spring on each one, and it finds its way with cameras only.</li>
+<li>It is designed to carry 20 kg (44 lb) of groceries at a slow walk, about 1 mph.</li>
+<li>It learns from computer-made pictures of campus, built from real UH and state map data.</li>
+<li>The design and parts list are done. Motors, computer and cameras are paid for.</li>
+<li>Printing and wood are free on campus, so the money goes to parts.</li>
+<li>It is not built yet, and you will ask UH before it drives on campus. Say both.</li></ul></div>
+<div><h3>A 60 second video</h3><ul>
+<li><b>0 to 10:</b> who you are and what it does.</li>
+<li><b>10 to 30:</b> turn the 3D model around and open the lid. Use <code>rover_3d.html</code>.</li>
+<li><b>30 to 45:</b> what you already have. Hold up a camera and a motor.</li>
+<li><b>45 to 60:</b> the exact parts this money buys.</li>
+<li>Cactus Capital needs this one. For 1517, take up to 5 minutes and add why you care.</li></ul></div>
+<div><h3>Pictures to attach</h3><ul>
+<li><code>01_whole_rover.png</code>, what it looks like</li>
+<li><code>10_lid_open.png</code>, where the groceries go</li>
+<li><code>12_build_order.png</code>, what the money builds</li>
+<li><code>09_electronics.png</code>, what is inside</li>
+<li>One real photo of you with the parts. It shows that this is happening.</li>
+<li>All of them are in <code>hardware/rover_v6_2/images</code>.</li></ul></div>
+</div>
+<div class="two"><div><h3>The question that wins or loses Awesome Foundation</h3>
+<p style="margin-top:8px">Who does this help? "I want a robot" is weak. Who on campus has a hard time carrying groceries? Could you share which paths have no stairs, so wheelchair users can use that too? Only promise what you will really do.</p></div>
+<div><h3>If more than one says yes</h3>
+<p style="margin-top:8px">Two grants cannot pay for the same part. That is why the first three forms ask for different stages. Tell the second one right away and ask to move its money to the next unpaid stage.</p></div></div>
+</div></section>
+
+<section class="band" id="parts"><div class="in">
+<h2>Get the parts cheaper</h2>
+<p class="lead">About $512 of your list is aluminium: $262.08 of rails and rods, and about $250 of laser-cut plates.</p>
+<div class="two" id="cheap"></div>
+</div></section>
+
+<section class="band urop" id="urop"><div class="in">
+<h2>UROP: up to $5,000, and you are who it is for</h2>
+<p class="lead">$10,000 if you apply as a group of 2 to 10. Find a professor first. That step takes the longest, and without their form you cannot apply.</p>
+<ol class="steps">
+<li><b>Now to January</b>Email a professor and show them the design.</li>
+<li><b>February 2</b>The form opens.</li>
+<li><b>March 3, 5 pm</b>The form closes. Your professor's form is due too.</li>
+<li><b>Late April</b>You hear back by early May.</li>
+<li><b>Summer or fall</b>The money arrives. You pick which.</li></ol>
+<div class="half">
+<div><h3>Sell it as a question, not a robot</h3><blockquote style="margin-top:12px">Can a rover that learned only from computer-made pictures of campus stay on safe paths on the real campus, using only cameras?</blockquote>
+<p style="margin-top:12px">You can measure it: count how many times a person has to take over between Holmes Hall and Campus Center.</p></div>
+<div><h3>Rules that can trip you up</h3><ul class="plain">
+<li>It will not pay for anything you bought before the money arrived. Ask for the stages that are still unpaid.</li>
+<li>List every other grant you have.</li>
+<li>You cannot graduate before the project ends.</li>
+<li>It arrives as a scholarship, so it can change your financial aid.</li></ul>
+<a class="btn" style="background:var(--or);color:#15181c;margin-top:18px" href="https://manoa.hawaii.edu/undergrad/urop/student-funding/project/about/">Read the UROP page</a></div>
+<div><h3>Who to ask</h3><p style="margin-top:8px">Start with the faculty sponsor in your project notes, if they are still on board. If not: <b>Huaijin Chen</b> in Information and Computer Sciences works on robots that see, and <a href="https://www.hawaii.edu/news/2026/03/31/google-backs-ai-robotics/">Google gave that lab $50,000 in March 2026</a>. <b>Zhuoyuan Song</b> in Mechanical Engineering works on <a href="https://www.hawaii.edu/news/2021/01/13/grant-advance-mobile-robot-technology/">robots that drive themselves</a>.</p></div>
+<div><h3>No professor by March?</h3><p style="margin-top:8px">Keep going with the small grants. Two of them plus the MISUMI parts just cover the whole list, before shipping.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in">
+<h2>More money from school and science groups</h2>
+<div class="two" id="uh"></div>
+</div></section>
+
+<section class="band kit" id="school"><div class="in">
+<h2>Scholarships that free up your own money</h2>
+<p class="lead">These pay for school, not parts. Tell Financial Aid about every award, because <a href="https://manoa.hawaii.edu/fas/financial-aid-policies/receiving-additional-assistance/">aid and scholarships together cannot go over your cost of attendance</a>. Ask finaid@hawaii.edu before you accept.</p>
+<div class="two" id="sch"></div>
+</div></section>
+
+<section class="band" id="dates"><div class="in">
+<h2>Dates to put in your phone</h2>
+<ol class="cal" id="cal"></ol>
+</div></section>
+
+<section class="band kit" id="mail"><div class="in">
+<h2>Two emails to copy</h2>
+<p class="lead">Fill in the parts in brackets and change the wording so it sounds like you.</p>
+<div class="mail">
+<div><div class="mh"><h3>To a professor</h3><button class="btn" type="button" data-c="m1">Copy</button></div><pre id="m1">Subject: Would you mentor a UROP project on a camera-only campus rover?
+
+Aloha Dr. [name],
+
+I am a [year, major] at Mānoa. I am building a small rover that carries groceries across campus and finds its way with cameras only. So far I have a 3D model of campus built from UH and state map data, a set of training pictures made from it, and a finished design with a parts list. The computer, cameras and two motors are already paid for.
+
+I want to test if a rover trained only on computer-made pictures can stay on safe paths on the real campus. I plan to apply for UROP Project funding, due March 3, for about $[amount] in parts. It needs a faculty mentor to send in a form.
+
+Could I show you the design for 15 minutes in January?
+
+Mahalo,
+[name]</pre></div>
+<div><div class="mh"><h3>To a parts company</h3><button class="btn" type="button" data-c="m2">Copy</button></div><pre id="m2">Subject: Student rover at the University of Hawaiʻi, parts request
+
+Hello,
+
+I am a student at the University of Hawaiʻi at Mānoa building a four-wheel campus rover. The design is finished and I am buying parts now. I would like to use these from you:
+
+[part number, how many]
+
+Do you offer samples, a student discount or a sponsorship for this? I can send the design, put your logo on the rover, and share photos and test results. Shipping is to Honolulu.
+
+Thank you,
+[name]</pre></div>
+</div></div></section>
+
+<section class="band end"><div class="in">
+<h2>Do not waste time on these</h2>
+<div class="cols">
+<div><h3>Closed right now</h3><p style="margin-top:8px;font-size:16px">Lists online still say these are open. Their own pages say no: <a href="https://sologrants.com/">Solo Grants</a> (paused, but they keep your form on file), <a href="https://fund.hackunited.org/">Hack United</a>, <a href="https://trelis.com/trelis-ai-grants/">Trelis AI</a> (back in 2027), and <a href="https://www.nvidia.com/en-us/industries/higher-education-research/academic-grant-program/">NVIDIA</a> (professors only).</p></div>
+<div><h3>Not for you</h3><p style="margin-top:8px;font-size:16px">Magnificent Grants makes you drop out. <a href="https://venturewell.org/membership/venturewell-member-list/">VentureWell</a> needs a member school, and UH is not on the list. ASUH club money pays for events, not parts.</p></div>
+<div><h3>Stay safe</h3><p style="margin-top:8px;font-size:16px">A real grant never charges you to apply. Do not give bank details until someone has said yes and you have checked who they are. Grant money can be taxed, so keep every receipt.</p></div>
+</div></div></section>
+
+<script>{
+const $=i=>document.getElementById(i);
+$('st').innerHTML=[['$444.95','Rear drive'],['$255.36','Frame and rear springs'],['$574.07','Front axle and steering'],['$771.11','Floor, power, electronics'],['$66.76','Deck and body'],['$149.67','Lid, cameras, crate']].map((s,i)=>`<li><img src="img/stage${i+1}.png" alt=""><b>${s[0]}</b><span>Stage ${i+1}. ${s[1]}</span></li>`).join('');
+
+$('first').innerHTML=[
+['$1,000','Awesome Foundation, Oahu','https://www.awesomefoundation.org/en/submissions/new?chapter=oahu','Best fit','Three short answers: the project (2,000 characters), how you will use the money (500) and about you (500). Up to 5 pictures.','Stages 1 and 2: $700.31, and the rest for shipping and tax.','Hawaii projects only, nothing for a business. They pick about once a month. Your own words, not AI.'],
+['$100 to $1,000','Narisetti Grants','https://forms.fillout.com/t/qJrg6SH4L3us','23 or younger','One page of short boxes: what you are building, a budget, your hardest problem right now, and a LinkedIn or X link.','Stage 3: $574.07 plus shipping.','Only for hardware and robots, and only for one person. You confirm it is not surveillance tech, so say the cameras are for steering, not for watching people.'],
+['$1,000','Cactus Capital','https://airtable.com/appzrX9Rs1Kh0I1lE/pagNbwJTQPcUP2boA/form','Students only','Your idea in under 15 words, what the money buys, and a video under 60 seconds.','Stage 4: $771.11 plus shipping.','The video link has to open for them, so use YouTube or a shared Drive file. They have funded a robot hand before.'],
+['$2,000','Inflection Grants','https://edgecity.notion.site/354d45cdfc59804480eecf3ed847633c','Under 25','One page of short questions. The big ones: what $2,000 lets you do that you cannot do now, and what done looks like in 4 to 8 weeks.','Most of stages 1 to 4 ($2,045.49 before shipping). It rolls, steers and has power.','They want unusual ideas. Lead with a robot that learns campus before it ever goes there. Promise something you can finish in 8 weeks.'],
+['$1,000 or more','1517 Medici','https://1517fund.com/medici','Not for class projects','A video of up to 5 minutes by email, or the short contact form on the page. The form says students hear back within two weeks.','Whichever stage is still unpaid.','If you get class credit or a grade for the rover, skip this one.']
+].map(g=>`<article class="g"><div><div class="big">${g[0]}</div><span class="tag">${g[3]}</span></div><div><h3>${g[1]}</h3><dl><dt>The form</dt><dd>${g[4]}</dd><dt>Ask for</dt><dd>${g[5]}</dd><dt>Watch out</dt><dd>${g[6]}</dd></dl></div><a class="btn" href="${g[2]}" aria-label="Open the form for ${g[1]}">Open form</a></article>`).join('');
+
+const row=a=>a.map(r=>`<article class="r"><h3>${r[2]?`<a href="${r[2]}">${r[0]}</a>`:r[0]}</h3><p><strong>${r[1]}</strong></p><p>${r[3]}</p></article>`).join('');
+$('more').innerHTML=row([
+['Compound Reverie Grants','$500 to $7,500, any time','https://compound.vc/grants','Three short questions. Robotics is on their list of things they like. Not for starting a company. You only hear back if they are interested.'],
+['EVM Capital','$100 to $600, sometimes $1,000, any time','https://www.evm.capital/tracks.html','They say the form takes 2 minutes and the answer 1 to 2 weeks, with a call. Pick Common Track, not the crypto one. The form page opens, but its questions would not load for me.'],
+['Afore Grants','$1,000, 21 or younger, any time','https://grants.afore.vc/','A 10 minute form. It comes with 12 weeks of online mentoring and is meant for future founders. They suggest 15 hours a week, and the page still shows October to December dates, so ask when the next one starts.'],
+['Pollination Project','Up to $500, opens January 1','https://thepollinationproject.org/apply/','For projects that help a community, not schoolwork. You need one person who knows your work as a reference. Answer in 6 to 12 weeks.'],
+['Awesome Foundation, Disability','$1,000, usually open the 1st to 10th of the month','https://www.awesomefoundation.org/en/submissions/new?chapter=disability','Only if you really build this for disabled people, such as a map of paths with no stairs. If you apply here and to Oahu, tell both.'],
+['Emergent Ventures','No set amount, any time','https://www.mercatus.org/emergent-ventures','A longer written proposal. Save it for after the short ones. You get one try per project, and AI writing is rejected.']]);
+
+$('cheap').innerHTML=row([
+['MISUMI sponsorship','Up to $500 of free parts, by January 31','https://us.misumi-ec.com/service/promotion/misumi-university-program/','This could pay for all the rails and rods. Make a company account with your hawaii.edu email. If they say no, students still get 30% off, about $79 here. Allow 2 weeks for it to start.'],
+['PCBWay for students','Half off metal parts, up to $200, all year','https://www.pcbway.com/project/sponsor/future-innovators-program.html','Get a price for the laser-cut plates first, then apply with that quote and proof you are a student. Shipping and import tax are not covered, so compare the full price to Honolulu with SendCutSend.'],
+['SendCutSend sponsorship','Money off laser cutting, January 1 to March 10','https://sendcutsend.com/stem-sponsorships/','They say yes to 10 to 15% of the people who ask.'],
+['Mechanical Engineering shop, Holmes 348','Ask if they can cut the plates','','Send them the files in <code>hardware/rover_v6_2/laser</code>. If they can do it, that is up to $250 off. The hobby laser at the RISE maker space cannot cut this metal.'],
+['igus and goBILDA','Small discounts, any time','https://www.igus.com/yesprogram','igus gives students free or cheaper plastic sleeves ($21 here). goBILDA has a <a href="https://gobilda.com/education">school discount</a> on about $34 of parts. One email each.'],
+['Check your drawer','Up to $134','','Skip the $70 drive if your Jetson has one. Skip $38.46 of parts if it is a Xavier NX. The $5.98 Home Depot hinges save $25.58, but you drill the holes to match.']]);
+
+$('uh').innerHTML=row([
+['UROP Mentoring Grant','Up to $5,000 for summer, by January 22','https://manoa.hawaii.edu/undergrad/urop/for-mentor/faculty-mentoring-grant/','Your professor applies, not you. Only realistic if one is already on board. You cannot hold it and UROP Project money in the same summer.'],
+['ASUH Research Award','Up to $1,500','https://www.asuhmanoa.com/research-award','For full-time undergraduates. You pay first and get paid back, and you apply 4 weeks before you spend. The spring date is not posted, so email asuhuaa@hawaii.edu.'],
+['Sigma Xi research grant','Up to $1,000, by March 15','https://www.sigmaxi.org/programs/grants-in-aid-of-research','A science honor society. It needs a professor too, and most of the money is kept for members and their students, so ask if yours is one.'],
+['Hawaii Space Grant','$5,000 a semester, by June 15 for fall','https://www.spacegrant.hawaii.edu/URI%20Page/uri.html','Plus up to $1,000 for supplies and travel. US citizens, full-time, with a mentor. It must fit NASA goals. Driving without GPS should, but ask hsgc@higp.hawaii.edu.'],
+['College of Engineering','Amount not published','https://www.hawaii.edu/news/2026/04/21/engineering-26th-annual-banquet/','Money from the spring banquet goes to the student projects shown there. Ask how a project gets a table in 2027.'],
+['UH Venture Competition','$10,000, $5,000 or $2,500, sign up by February 12, 9 am','https://pace.shidler.hawaii.edu/uhvc/','Only if you want a business, and it takes the whole semester. Ask pace@hawaii.edu if you can enter before you put time in.']]);
+
+$('sch').innerHTML=row([
+['Hawaii Community Foundation','One form, 300+ funds, by February 1, 4 pm','https://www.hawaiicommunityfoundation.org/students','For Hawaii residents with financial need and a 2.0 GPA. You need your processed 2027-28 FAFSA, which can take weeks, so file it now. They ask UH students to sign up with a non-UH email.'],
+['STAR, UH Foundation','Many awards, by February 15','https://uhfoundation.org/scholarships/for-students','The main one for Mānoa students.'],
+['UH System Common Application','Many awards, by March 1, 4 pm','https://uhfoundation.org/scholarships/for-students','One form for awards across all UH campuses.'],
+['ACEC Hawaii','Up to $2,000, January 1 to March 13','https://bigfuture.collegeboard.org/scholarships/acec-hawaii-scholarship','For Hawaii residents in engineering who plan to work here, sophomore year and up. Essay needed.'],
+['ASUH Scholarship','Up to $5,000','https://www.asuhmanoa.com/scholarships','The spring date is not posted yet.'],
+['E.E. Black','Engineering majors','https://manoa.hawaii.edu/engineering/students/scholarships.php','It closed May 1 in 2026. The 2027 date is not posted yet.']]);
+
+const cal=[['2026-12-23','This week','Film the 60 second video. Send the five forms. Email a professor. Open the MISUMI account. File your FAFSA.',1],
+['2027-01-01','January 1','Pollination Project, SendCutSend and ACEC Hawaii open. Email ASUH for the spring date.'],
+['2027-01-22','January 22','UROP Mentoring Grant, if your professor is in.'],
+['2027-01-31','January 31','MISUMI sponsorship closes.',1],
+['2027-02-01','February 1, 4 pm','Hawaii Community Foundation scholarships close.',1],
+['2027-02-02','February 2','UROP opens.'],
+['2027-02-12','February 12, 9 am','UH Venture Competition sign-up closes, if you want it.'],
+['2027-02-15','February 15','STAR scholarships close.'],
+['2027-03-01','March 1, 4 pm','UH Common Application closes.'],
+['2027-03-03','March 3, 5 pm','UROP closes.',1],
+['2027-03-10','March 10','SendCutSend sponsorship closes.'],
+['2027-03-13','March 13','ACEC Hawaii scholarship closes.'],
+['2027-03-15','March 15','Sigma Xi research grant closes.'],
+['2027-06-15','June 15','Hawaii Space Grant closes, for fall.']];
+const d=new Date(),t=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),nx=cal.findIndex(c=>c[0]>=t);
+$('cal').innerHTML=cal.map((c,i)=>`<li class="${i===nx?'next':c[0]<t?'past':c[3]?'hot':''}"><b>${c[1]}</b><span>${c[2]}</span></li>`).join('');
+
+for(const b of document.querySelectorAll('[data-c]'))b.onclick=async()=>{const p=$(b.dataset.c);try{await navigator.clipboard.writeText(p.textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren(p);b.textContent='Selected, now copy'}setTimeout(()=>b.textContent='Copy',2500)};
+}</script>
+</body></html>

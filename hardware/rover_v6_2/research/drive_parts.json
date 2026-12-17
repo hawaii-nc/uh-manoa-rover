@@ -1,0 +1,511 @@
+[
+ {
+  "item": "Gear motor (owned, 2)",
+  "spec": "12 V, 60 rpm, 99.5:1, 133.2 kg.cm stall, 9.2 A stall, 0.25 A no load, encoder 2786.2 counts per output turn, 486 g",
+  "part_number": "5203-2402-0100",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-99-5-1-ratio-24mm-length-8mm-rex-shaft-60-rpm-3-3-5v-encoder/",
+  "unit_price_usd": 54.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "face_holes": "4x M4x0.7",
+   "face_hole_square": 16,
+   "face_thread_depth": 10,
+   "shaft_across_flats": 7,
+   "shaft_across_corners": 8,
+   "shaft_past_face": 23.5,
+   "shaft_end_thread": "M4x0.7 x 10 deep",
+   "gearbox_dia": 36,
+   "gearbox_length": 50.3,
+   "motor_dia_max": 37.5,
+   "body_length": 125.1,
+   "face_recess_dia_scaled": 17,
+   "proud_pilot_boss": null
+  },
+  "notes": "No raised pilot: only the 4 screws locate it. No radial or axial shaft load is published. Encoder plug 4 pin JST XH (VCC, GND, A, B), 3.3 to 5 V. Power leads 18 AWG, 470 mm, 3.5 mm bullets."
+ },
+ {
+  "item": "Shaft coupler, CHOSEN (2)",
+  "spec": "One piece Hyper Coupler, 1/2 in hex to 8 mm REX, two M4 pinch bolts each end, 54 g",
+  "part_number": "4007-2500-4008",
+  "seller": "goBILDA (also ServoCity)",
+  "url": "https://www.gobilda.com/4007-series-hyper-coupler-1-2-hex-bore-to-8mm-rex-bore/",
+  "unit_price_usd": 12.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "od_scaled": 30,
+   "body_length_scaled": 30,
+   "overall_length_scaled": 31.2,
+   "lip_od_hex_end_scaled": 18.3,
+   "lip_od_rex_end_scaled": 10.7,
+   "pinch_screw_from_body_end_scaled": 5.3,
+   "bore_depth_each_assumed": 15
+  },
+  "notes": "Sizes are SCALED from the maker drawing, +-0.3 mm, because the drawing prints no numbers. Use the maker STEP before cutting metal: https://www.gobilda.com/content/step_files/4007-2500-4008.zip . No torque rating published."
+ },
+ {
+  "item": "Coupler alternative, part 1",
+  "spec": "Hyper Hub, 1/2 in hex bore, 25 g",
+  "part_number": "1310-0016-2500",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/1310-series-hyper-hub-1-2-hex-bore/",
+  "unit_price_usd": 7.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "od": 27,
+   "length": 20,
+   "hole_square": 16,
+   "threads": "M4"
+  },
+  "notes": "Not chosen. Sizes from the v6 guide, which took them from goBILDA models."
+ },
+ {
+  "item": "Coupler alternative, part 2",
+  "spec": "Thru-Hole Sonic Hub, 8 mm REX bore, 14 g",
+  "part_number": "1311-0016-4008",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/1311-series-thru-hole-sonic-hub-8mm-rex-bore/",
+  "unit_price_usd": 7.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "body": "32 x 25.4 x 8",
+   "boss": "dia 14 x 2",
+   "hole_square": 16
+  },
+  "notes": "Not chosen. Join to the Hyper Hub with M4 x 16 (about 8 mm in the thread). The pair is longer than the one-piece part."
+ },
+ {
+  "item": "Flanged hex bearing, CHOSEN (6 + 2 spare)",
+  "spec": "FR8ZZ-HexHD, 1/2 in hex bore, shielded, 3110 N dynamic, 2220 N static",
+  "part_number": "am-2986",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/1-2-in-hex-id-1-125-in-od-shielded-flanged-bearing-fr8zz-hexhd",
+  "unit_price_usd": 4.0,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {
+   "od": "28.575 to 28.588",
+   "flange_od": 31.12,
+   "flange_thickness": 1.6,
+   "total_width": 7.95,
+   "body_past_flange": 6.35,
+   "inner_race_od": 18.06,
+   "outer_race_id": 26.04,
+   "hex_bore": "12.70 to 12.75"
+  },
+  "notes": "Two per side in the plates, one per wheel in the outer pocket."
+ },
+ {
+  "item": "Flanged hex bearing, backup",
+  "spec": "1/2 in hex, 1.125 in OD, 4 pack",
+  "part_number": "REV-21-1915-PK4",
+  "seller": "REV Robotics",
+  "url": "https://revrobotics.com/rev-21-1915",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "page says in stock",
+  "dims_mm": {
+   "od": 28.575
+  },
+  "notes": "Only a family range of $5 to $13 was shown."
+ },
+ {
+  "item": "Wheel shaft, CHOSEN (2)",
+  "spec": "1/2 in rounded hex, 5.0 in, 7075 aluminium, ends tapped #10-32",
+  "part_number": "REV-21-2817",
+  "seller": "REV Robotics",
+  "url": "https://www.revrobotics.com/.5in-Rounded-Hex-Shafts/",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "page says in stock",
+  "dims_mm": {
+   "length": 127,
+   "across_flats": 12.7,
+   "corner_circle": 13.75,
+   "end_thread": "#10-32 x 12.7 deep"
+  },
+  "notes": "Family range $3.25 to $27.00; price of this length not shown. No cutting. 4.0 in is REV-21-2815, 6.0 in is REV-21-2819."
+ },
+ {
+  "item": "Hex shaft spacer (2 + spares)",
+  "spec": "1/2 in hex, acetal plastic, 0.13 in long",
+  "part_number": "REV-21-2004",
+  "seller": "REV Robotics",
+  "url": "https://www.revrobotics.com/frc/motion/bearings-shafts-spacers/",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "not confirmed for this length",
+  "dims_mm": {
+   "length": 3.2,
+   "od": 18.3,
+   "across_flats": 12.7
+  },
+  "notes": "Family price shown as $2.75 on one page and $4.50 to $12.00 on another. Other lengths: 2003 = 1.6, 2005 = 6.4, 2006 = 12.7 mm."
+ },
+ {
+  "item": "Shaft collar, outer end, CHOSEN (2)",
+  "spec": "Thin 1/2 in hex clamp collar, 6061, 4-40 screw",
+  "part_number": "am-1635",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/1-2-in-hex-collar-clamps",
+  "unit_price_usd": 5.5,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {
+   "width": 6.35,
+   "od_from_search_snippet": 31.75
+  },
+  "notes": "Add a #10-32 screw and large washer in the shaft end as a second stop."
+ },
+ {
+  "item": "Shaft collar, heavy",
+  "spec": "HD 1/2 in hex clamp collar, 10-32 screw",
+  "part_number": "am-1526",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/1-2-in-hex-collar-clamps",
+  "unit_price_usd": 4.9,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {
+   "width": 12.7,
+   "od_from_search_snippet": 31.75
+  },
+  "notes": "For the backup wheel."
+ },
+ {
+  "item": "Rear wheel, FIRST CHOICE (2)",
+  "spec": "6 in air-filled rubber wheel kit, rated 120 lb (54 kg), 35 psi maximum",
+  "part_number": "am-4189",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/6-in-pneumatic-wheel-kit",
+  "unit_price_usd": 37.0,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {
+   "od_scaled": 152.4,
+   "tyre": "150 x 50",
+   "tread_width": 35.3,
+   "hub_width": 55.6,
+   "through_bore": 24.4,
+   "bearing_pocket": "dia 28.575 x 10.0 deep, both sides",
+   "bolt_holes": "6x dia 5.1 on 47.625 circle",
+   "nut_pocket_depth": 7.95
+  },
+  "notes": "Needs assembly. Bearings and bolts not included."
+ },
+ {
+  "item": "Hex hub for first-choice wheel (2)",
+  "spec": "Bolt-on metal hub, 1/2 in hex",
+  "part_number": "am-4124",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/andymark-hubs",
+  "unit_price_usd": 9.8,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {
+   "total_length": 25.4,
+   "flange_od": 58.7,
+   "flange_thickness": 4.76,
+   "sticks_out_of_wheel": 7.94,
+   "barrel_dia": 22.35,
+   "bolt_holes": "6x dia 5.1 on 47.625 circle"
+  },
+  "notes": "12x #10-32 x 2-1/2 in bolts with nylocs for two wheels. 2-1/4 in is too short for a nyloc. Keep threadlocker off the polycarbonate wheel."
+ },
+ {
+  "item": "Spare inner tube (2)",
+  "spec": "6 in pneumatic wheel inner tube",
+  "part_number": "am-2475",
+  "seller": "AndyMark",
+  "url": "https://andymark.com/products/6-in-pneumatic-wheel-inner-tube",
+  "unit_price_usd": 8.6,
+  "price_seen": true,
+  "stock": "available",
+  "dims_mm": {},
+  "notes": "Flats are the main risk of the first choice."
+ },
+ {
+  "item": "Rear wheel, BACKUP (2)",
+  "spec": "ION Traction Wheel 6 in, TPR tread on glass-filled nylon, 340 g, 1/2 in hex adapter included",
+  "part_number": "REV-21-2426",
+  "seller": "REV Robotics",
+  "url": "https://revrobotics.com/ION-Traction-Wheels",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "page says in stock",
+  "dims_mm": {
+   "od": 152.4,
+   "tread_width": 36.5,
+   "hub_length": 38.2,
+   "hub_flange_dia": 34.9
+  },
+  "notes": "Family range $6.50 to $18.00. NO load rating published. The hex adapter is moulded plastic. Held by collars or spacers on both sides."
+ },
+ {
+  "item": "Six laser-cut plates",
+  "spec": "6061-T6, 0.250 in, about 96 x 97 mm (motor plate 96 x 82)",
+  "part_number": "custom",
+  "seller": "SendCutSend",
+  "url": "https://sendcutsend.com/materials/6061-aluminum",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "made to order",
+  "dims_mm": {
+   "thickness": 6.35,
+   "cut_tolerance": 0.13,
+   "min_hole_50pct_rule": 3.2,
+   "bearing_bore_to_draw": 28.55
+  },
+  "notes": "ESTIMATE $60 to $110 for six. No published price. Ships to Hawaii per its shipping policy."
+ },
+ {
+  "item": "Six laser-cut plates, alternative",
+  "spec": "6061-T6, 0.25 in",
+  "part_number": "custom",
+  "seller": "OSH Cut",
+  "url": "https://www.oshcut.com/materialdetails/aluminum-6061-t6",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "made to order",
+  "dims_mm": {
+   "cut_tolerance": 0.13,
+   "min_hole": 1.6,
+   "recommended_min_hole": 3.2,
+   "kerf": 0.15
+  },
+  "notes": "Quote only. Ships to all 50 states per its site."
+ },
+ {
+  "item": "Spacer, rail gap (8)",
+  "spec": "Aluminium round, M5 clearance, 10 mm OD, 20 mm",
+  "part_number": "AA5008-50-20.0-00",
+  "seller": "Lyn-Tron",
+  "url": "https://www.lyntron.com/10.0mm-aluminum-round-spacer-unplated/pn/AA5008-50-20.0-00",
+  "unit_price_usd": 0.704,
+  "price_seen": true,
+  "stock": "604 in stock",
+  "dims_mm": {
+   "length": 20,
+   "od": 10,
+   "id": "5.17 to 5.43"
+  },
+  "notes": "Price is at 100 pieces; currency not stated on page, assumed USD. A minimum order may apply: ask first."
+ },
+ {
+  "item": "Spacer, motor gap, CHOSEN (8)",
+  "spec": "Aluminium round, M5 clearance, 10 mm OD, 40 mm",
+  "part_number": "AA5008-50-40.0-00",
+  "seller": "Lyn-Tron",
+  "url": "https://www.lyntron.com/10.0mm-aluminum-round-spacer-unplated/pn/AA5008-50-40.0-00",
+  "unit_price_usd": 1.154,
+  "price_seen": true,
+  "stock": "610 in stock",
+  "dims_mm": {
+   "length": 40,
+   "od": 10,
+   "id": "5.17 to 5.43"
+  },
+  "notes": "Price at 100 pieces; same notes as above."
+ },
+ {
+  "item": "Spacer, motor gap, planned size",
+  "spec": "Aluminium round, M5 clearance, 10 mm OD, 35 mm",
+  "part_number": "AA5008-50-35.0-00",
+  "seller": "Lyn-Tron",
+  "url": "https://www.lyntron.com/10.0mm-aluminum-round-spacer-unplated/pn/AA5008-50-35.0-00",
+  "unit_price_usd": 1.076,
+  "price_seen": true,
+  "stock": "950 in stock",
+  "dims_mm": {
+   "length": 35,
+   "od": 10,
+   "id": "5.17 to 5.43"
+  },
+  "notes": "NOT chosen: leaves only 2.2 mm between coupler and motor plate. The 36 mm page gives 404; 38 mm shows 0 in stock."
+ },
+ {
+  "item": "Tie bolt (8)",
+  "spec": "M5-0.8 x 90 socket head, class 12.9, black oxide",
+  "part_number": "9181029 (5 pack)",
+  "seller": "Zoro (Prime-Line)",
+  "url": "https://www.zoro.com/prime-line-m5-080-socket-head-cap-screw-black-oxide-alloy-steel-90-mm-length-5-pk-9181029/i/G100933267",
+  "unit_price_usd": 2.94,
+  "price_seen": false,
+  "stock": "not confirmed",
+  "dims_mm": {
+   "length": 90
+  },
+  "notes": "$14.69 per 5, from a search snippet; product page refused to open. A 50 pack (G5339801) showed $15.49. Black oxide rusts outdoors: grease or paint it."
+ },
+ {
+  "item": "Rail through bolt (4)",
+  "spec": "M5 x 45 socket head with nyloc and washers, straight through rail and both plates",
+  "part_number": "generic",
+  "seller": "any",
+  "url": "",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "not checked",
+  "dims_mm": {
+   "length": 45,
+   "stack": 32.7
+  },
+  "notes": "Replaces T-nuts. M5 x 40 is about 0.3 mm too short for two washers and a nyloc."
+ },
+ {
+  "item": "T-nut for 2020, if used",
+  "spec": "Steel slide-in nut, M5, 6 mm slot",
+  "part_number": "HNTT5-5",
+  "seller": "MISUMI",
+  "url": "",
+  "unit_price_usd": null,
+  "price_seen": false,
+  "stock": "not confirmed",
+  "dims_mm": {
+   "slot": 6
+  },
+  "notes": "6.8 N.m reference tightening torque, from a catalogue search snippet; MISUMI pages refused to open. No product link verified."
+ },
+ {
+  "item": "Faster motor, 84 rpm",
+  "spec": "93.6 kg.cm stall, about 0.67 m/s no load on a 6 in wheel",
+  "part_number": "5203-2402-0071",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-71-2-1-ratio-24mm-length-8mm-rex-shaft-84-rpm-3-3-5v-encoder/",
+  "unit_price_usd": 54.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "Same face and shaft: plates do not change."
+ },
+ {
+  "item": "Faster motor, 117 rpm",
+  "spec": "68.4 kg.cm stall, about 0.93 m/s no load on a 6 in wheel",
+  "part_number": "5203-2402-0051",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/5203-series-yellow-jacket-planetary-gear-motor-50-9-1-ratio-24mm-length-8mm-rex-shaft-117-rpm-3-3-5v-encoder/",
+  "unit_price_usd": 54.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "Same face and shaft: plates do not change."
+ },
+ {
+  "item": "Gearbox only, 71.2:1",
+  "spec": "Gearbox for the 84 rpm motor",
+  "part_number": "5103-0024-0071",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/5103-series-planetary-gearbox-71-2-1-ratio-24mm-length-8mm-rex-shaft/",
+  "unit_price_usd": 34.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "Sold as a replacement for the SAME ratio motor. Swapping ratios is not stated: ask goBILDA first."
+ },
+ {
+  "item": "Gearbox only, 50.9:1",
+  "spec": "Gearbox for the 117 rpm motor",
+  "part_number": "5103-0024-0051",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/5103-series-planetary-gearbox-50-9-1-ratio-24mm-length-8mm-rex-shaft/",
+  "unit_price_usd": 34.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "Same caution as above."
+ },
+ {
+  "item": "RoboClaw 2x15A",
+  "spec": "6 to 34 V, 15 A per channel, two quadrature encoder inputs",
+  "part_number": "3683 (IMC412)",
+  "seller": "Pololu",
+  "url": "https://www.pololu.com/product/3683",
+  "unit_price_usd": 99.95,
+  "price_seen": true,
+  "stock": "out of stock, backorder allowed, no date given",
+  "dims_mm": {
+   "size": "53 x 74 x 23"
+  },
+  "notes": ""
+ },
+ {
+  "item": "RoboClaw 2x15A",
+  "spec": "same",
+  "part_number": "IMC412",
+  "seller": "goBILDA",
+  "url": "https://www.gobilda.com/roboclaw-2x15a-motor-controller/",
+  "unit_price_usd": 99.99,
+  "price_seen": true,
+  "stock": "sold out",
+  "dims_mm": {},
+  "notes": "ServoCity also sold out at $99.99."
+ },
+ {
+  "item": "RoboClaw 2x15A",
+  "spec": "same",
+  "part_number": "IMC412",
+  "seller": "RobotShop US",
+  "url": "https://www.robotshop.com/products/roboclaw-2x15a-6-34vdc-regenerative-motor-controller",
+  "unit_price_usd": 99.95,
+  "price_seen": true,
+  "stock": "backorder",
+  "dims_mm": {},
+  "notes": ""
+ },
+ {
+  "item": "RoboClaw 2x15A",
+  "spec": "same, V6B",
+  "part_number": "POLOLU-3683",
+  "seller": "Core Electronics (Australia)",
+  "url": "https://core-electronics.com.au/roboclaw-2x15a-motor-controller-v6b.html",
+  "unit_price_usd": null,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "AU$172.68 before Australian tax. Only confirmed stock found. US and Hawaii shipping not checked."
+ },
+ {
+  "item": "Controller substitute, CHOSEN, part 1",
+  "spec": "Sabertooth 2x32, 32 A per channel, 6 to 30 V, configurable current limit",
+  "part_number": "RB-Dim-47",
+  "seller": "RobotShop US",
+  "url": "https://www.robotshop.com/products/sabertooth-dual-2x32a-6v-24v-regenerative-motor-driver",
+  "unit_price_usd": 124.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "size": "70 x 90 x 25"
+  },
+  "notes": "Chosen over the 2x12 because v6 relies on a 4.5 A limit per motor. Lowest settable limit NOT confirmed: check the manual before buying."
+ },
+ {
+  "item": "Controller substitute, CHOSEN, part 2",
+  "spec": "Kangaroo x2 motion controller, two quadrature inputs",
+  "part_number": "Kangaroo x2",
+  "seller": "RobotShop US",
+  "url": "https://www.robotshop.com/products/self-tuning-kangaroo-x2-motion-controller",
+  "unit_price_usd": 23.99,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {},
+  "notes": "Gives the Sabertooth its encoder inputs. Needs different serial code from the RoboClaw."
+ },
+ {
+  "item": "Controller substitute, cheaper",
+  "spec": "Sabertooth 2x12, 12 A per channel, 6 to 24 V",
+  "part_number": "Sabertooth 2x12",
+  "seller": "RobotShop US",
+  "url": "https://www.robotshop.com/products/sabertooth-dual-regenerative-motor-driver",
+  "unit_price_usd": 79.95,
+  "price_seen": true,
+  "stock": "in stock",
+  "dims_mm": {
+   "size": "59 x 75 x 17"
+  },
+  "notes": "No user-set current limit was seen on its page. Also needs the Kangaroo x2."
+ }
+]

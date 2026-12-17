@@ -1,0 +1,62 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "worlds": 100,
+   "teacher_drives": 1.0,
+   "steps": 65386,
+   "new_steps": 45386,
+   "seconds": 123
+  },
+  {
+   "round": 1,
+   "worlds": 60,
+   "teacher_drives": 0.3,
+   "steps": 90000,
+   "new_steps": 30437,
+   "seconds": 127
+  },
+  {
+   "round": 2,
+   "worlds": 60,
+   "teacher_drives": 0.0,
+   "steps": 90000,
+   "new_steps": 38355,
+   "seconds": 112
+  },
+  {
+   "round": 3,
+   "worlds": 60,
+   "teacher_drives": 0.0,
+   "steps": 90000,
+   "new_steps": 32771,
+   "seconds": 152
+  }
+ ],
+ "params": 206118,
+ "mirror": [
+  0,
+  9,
+  8,
+  7,
+  6,
+  5,
+  4,
+  3,
+  2,
+  1,
+  18,
+  17,
+  16,
+  15,
+  14,
+  13,
+  12,
+  11,
+  10,
+  21,
+  20,
+  19
+ ],
+ "practice_steps_kept": 20000
+}

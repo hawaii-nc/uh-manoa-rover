@@ -1,0 +1,653 @@
+{
+ "scope": "v6.1 parts that stay in v6.2. The v6.2 rear drive (drive_v6_2.py) and the new 12 V bay are not included. Exact counts: add about 10 percent spares.",
+ "length_rule": "T-nut: plastic + 1.8 + 2.5 mm or more, plastic + 6 mm or less. Nut: stack + washers + nut + 1 mm or more.",
+ "fasteners": [
+  {
+   "size": "M2",
+   "length": 12,
+   "unit": "mm",
+   "kind": "thread-forming screw for plastic",
+   "count": 4,
+   "where": [
+    {
+     "place": "roller switches to bumper blocks, 1.7 mm pilots",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M2.5",
+   "length": 6,
+   "unit": "mm",
+   "kind": "nylon standoff with screws and nuts",
+   "count": 8,
+   "where": [
+    {
+     "place": "PCA9685 board",
+     "count": 4
+    },
+    {
+     "place": "BNO085 board",
+     "count": 2
+    },
+    {
+     "place": "level shifter board",
+     "count": 2
+    }
+   ],
+   "note": "check against the holes of the boards you buy"
+  },
+  {
+   "size": "M3",
+   "length": 10,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 24,
+   "where": [
+    {
+     "place": "bay strips IMU, level shifter, PCA9685 to tiles",
+     "count": 8
+    },
+    {
+     "place": "battery stops to tiles",
+     "count": 8
+    },
+    {
+     "place": "strap loops to tiles",
+     "count": 8
+    }
+   ],
+   "note": "add 2 for every strip the new v6.2 bay uses"
+  },
+  {
+   "size": "M3",
+   "length": 10,
+   "unit": "mm",
+   "kind": "thread-forming screw for plastic",
+   "count": 8,
+   "where": [
+    {
+     "place": "steering servos to C-hubs",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": 12,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 32,
+   "where": [
+    {
+     "place": "4 camera pods to hood",
+     "count": 16
+    },
+    {
+     "place": "4 camera retainers to pods",
+     "count": 8
+    },
+    {
+     "place": "2 latch bodies to tub",
+     "count": 4
+    },
+    {
+     "place": "2 latch keepers to hood",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": 20,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 6,
+   "where": [
+    {
+     "place": "fan to fan plate",
+     "count": 4
+    },
+    {
+     "place": "rain hood + charge plate to tub_RL",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": 70,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 1,
+   "where": [
+    {
+     "place": "inlet flap hinge pin, 66 mm bore",
+     "count": 1
+    }
+   ],
+   "note": "a 3 mm rod glued at one end also works"
+  },
+  {
+   "size": "M3",
+   "length": null,
+   "unit": "mm",
+   "kind": "plain nut",
+   "count": 48,
+   "where": [
+    {
+     "place": "tile grid",
+     "count": 24
+    },
+    {
+     "place": "camera pods and retainers",
+     "count": 24
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": null,
+   "unit": "mm",
+   "kind": "nylon-insert nut",
+   "count": 15,
+   "where": [
+    {
+     "place": "latches and keepers",
+     "count": 8
+    },
+    {
+     "place": "fan",
+     "count": 4
+    },
+    {
+     "place": "rain hood",
+     "count": 2
+    },
+    {
+     "place": "flap pin",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": null,
+   "unit": "mm",
+   "kind": "flat washer",
+   "count": 68,
+   "where": [
+    {
+     "place": "camera pods and retainers",
+     "count": 40
+    },
+    {
+     "place": "latches and keepers",
+     "count": 16
+    },
+    {
+     "place": "fan and rain hood",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "size": "M3",
+   "length": null,
+   "unit": "mm",
+   "kind": "ball stud with nut",
+   "count": 4,
+   "where": [
+    {
+     "place": "2 pushrods",
+     "count": 4
+    }
+   ],
+   "note": "often sold with the ball links"
+  },
+  {
+   "size": "M4",
+   "length": 16,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 86,
+   "where": [
+    {
+     "place": "hood seams",
+     "count": 30
+    },
+    {
+     "place": "tub seams",
+     "count": 18
+    },
+    {
+     "place": "floor centre seam, from below",
+     "count": 10
+    },
+    {
+     "place": "tub to floor, front and rear",
+     "count": 4
+    },
+    {
+     "place": "hinge leaves",
+     "count": 16
+    },
+    {
+     "place": "rear fenders",
+     "count": 6
+    },
+    {
+     "place": "intake grille",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M4",
+   "length": 20,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 2,
+   "where": [
+    {
+     "place": "exhaust grille + tub + fan plate",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M4",
+   "length": 35,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 4,
+   "where": [
+    {
+     "place": "bumper splice through both bar halves",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M4",
+   "length": null,
+   "unit": "mm",
+   "kind": "nylon-insert nut",
+   "count": 92,
+   "where": [
+    {
+     "place": "every M4 screw above",
+     "count": 92
+    }
+   ]
+  },
+  {
+   "size": "M4",
+   "length": null,
+   "unit": "mm",
+   "kind": "flat washer, 9 mm outside",
+   "count": 178,
+   "where": [
+    {
+     "place": "2 per M4 screw, 1 on each fender screw",
+     "count": 178
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": 8,
+   "unit": "mm",
+   "kind": "button head screw",
+   "count": 32,
+   "where": [
+    {
+     "place": "16 corner brackets, 2 each",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": 10,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 8,
+   "where": [
+    {
+     "place": "C-hubs to front axle beam",
+     "count": 4
+    },
+    {
+     "place": "tote guides to deck beams",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": 12,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 22,
+   "where": [
+    {
+     "place": "tub flange and floor into side rails",
+     "count": 14
+    },
+    {
+     "place": "shock tower tops into deck beams 1 and 4",
+     "count": 4
+    },
+    {
+     "place": "deck post tops into deck beams 2 and 3",
+     "count": 4
+    }
+   ],
+   "note": "v5 says x10 for the tower tops: too short"
+  },
+  {
+   "size": "M5",
+   "length": 14,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 8,
+   "where": [
+    {
+     "place": "tiles over a rail: T1 4, T2 2, T4 2",
+     "count": 8
+    }
+   ],
+   "note": "v5 says x12"
+  },
+  {
+   "size": "M5",
+   "length": 16,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 22,
+   "where": [
+    {
+     "place": "shock tower feet into side rails",
+     "count": 8
+    },
+    {
+     "place": "deck post feet into cross rails",
+     "count": 4
+    },
+    {
+     "place": "bumper blocks into front cross rail",
+     "count": 4
+    },
+    {
+     "place": "tiles with no rail: T2 2, T3 4",
+     "count": 6
+    }
+   ],
+   "note": "v5 says x14 for tower feet and x18 for post feet; 10 mm of plastic + 6 mm of slot allows x16 only"
+  },
+  {
+   "size": "M5",
+   "length": 20,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 4,
+   "where": [
+    {
+     "place": "rod supports into cross rails",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": 25,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 2,
+   "where": [
+    {
+     "place": "pivot hub into front axle beam",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": 50,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 2,
+   "where": [
+    {
+     "place": "lid hinge pins, 44 mm bore",
+     "count": 2
+    }
+   ],
+   "note": "model draws x40"
+  },
+  {
+   "size": "M5",
+   "length": 65,
+   "unit": "mm",
+   "kind": "socket head screw",
+   "count": 2,
+   "where": [
+    {
+     "place": "bumper guide rods",
+     "count": 2
+    }
+   ],
+   "note": "v4 says x70: bottoms out in the bar"
+  },
+  {
+   "size": "M5",
+   "length": null,
+   "unit": "mm",
+   "kind": "drop-in or hammer T-nut for a 6 mm slot",
+   "count": 92,
+   "where": [
+    {
+     "place": "corner brackets",
+     "count": 32
+    },
+    {
+     "place": "tub flange (load before the floor goes on)",
+     "count": 14
+    },
+    {
+     "place": "shock tower feet (load before the floor goes on)",
+     "count": 8
+    },
+    {
+     "place": "deck post feet (load before the floor goes on)",
+     "count": 4
+    },
+    {
+     "place": "tiles over rails (load before the floor goes on)",
+     "count": 8
+    },
+    {
+     "place": "deck beam undersides",
+     "count": 8
+    },
+    {
+     "place": "tote guides",
+     "count": 4
+    },
+    {
+     "place": "bumper blocks",
+     "count": 4
+    },
+    {
+     "place": "rod supports",
+     "count": 4
+    },
+    {
+     "place": "pivot hub",
+     "count": 2
+    },
+    {
+     "place": "C-hubs",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": null,
+   "unit": "mm",
+   "kind": "nylon-insert nut",
+   "count": 8,
+   "where": [
+    {
+     "place": "tiles with no rail",
+     "count": 6
+    },
+    {
+     "place": "hinge pins",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": null,
+   "unit": "mm",
+   "kind": "plain nut",
+   "count": 2,
+   "where": [
+    {
+     "place": "bumper guide rods, in the slot in the bar",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M5",
+   "length": null,
+   "unit": "mm",
+   "kind": "flat washer, 10 mm outside",
+   "count": 12,
+   "where": [
+    {
+     "place": "tiles with no rail",
+     "count": 6
+    },
+    {
+     "place": "C-hubs",
+     "count": 4
+    },
+    {
+     "place": "pivot hub",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "M8",
+   "length": 20,
+   "unit": "mm",
+   "kind": "hex or socket head screw",
+   "count": 4,
+   "where": [
+    {
+     "place": "kingpins, 2 per knuckle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M8",
+   "length": null,
+   "unit": "mm",
+   "kind": "plain nut, 13 mm across flats",
+   "count": 4,
+   "where": [
+    {
+     "place": "in the knuckle pockets",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "M8",
+   "length": null,
+   "unit": "mm",
+   "kind": "flat washer, 16 x 1.6",
+   "count": 4,
+   "where": [
+    {
+     "place": "between 608ZZ and knuckle",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "1/2-13",
+   "length": 4.5,
+   "unit": "in",
+   "kind": "hex bolt",
+   "count": 2,
+   "where": [
+    {
+     "place": "front stub axles",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "1/2-13",
+   "length": null,
+   "unit": "mm",
+   "kind": "nylon-insert jam nut",
+   "count": 2,
+   "where": [
+    {
+     "place": "front stub axles, inboard",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "size": "1/2 in",
+   "length": null,
+   "unit": "mm",
+   "kind": "flat washer, 22 mm outside or less",
+   "count": 4,
+   "where": [
+    {
+     "place": "front stub axles",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "size": "1/4-20",
+   "length": 0.3125,
+   "unit": "in",
+   "kind": "socket head screw",
+   "count": 4,
+   "where": [
+    {
+     "place": "cameras into pods",
+     "count": 4
+    }
+   ],
+   "note": "never longer"
+  },
+  {
+   "size": "3.6 mm or less",
+   "length": null,
+   "unit": "mm",
+   "kind": "cable tie",
+   "count": 4,
+   "where": [
+    {
+     "place": "camera cables at the retainers",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

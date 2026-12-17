@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rover v6.2 in 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a small four-wheel delivery rover, by build stage. Pick a stage, pull the parts apart with a slider, tap a part or a build step to see what it is, what it costs and what it bolts to. Exploded view, assembly guide, parts viewer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c2229);--ink:light-dark(#11262c,#eaf3f4);--dim:light-dark(#4b636a,#a5bcc1);--line:light-dark(#d4dfe1,#23444d);--bay:light-dark(#0f4c5c,#0a3540);--hot:#ffce3a;--pick:light-dark(#fff3c9,#3c3a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+h1,h2,button,b.n{font-family:"Barlow Semi Condensed",Arial,sans-serif}
+#top{background:var(--bay);color:#fff;position:relative}
+#head{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;padding:18px 24px 10px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700}
+#head p{margin:0;color:#cfe3e6;max-width:56ch}
+#stages{display:flex;gap:8px;padding:8px 24px 12px;overflow-x:auto}
+#stages button{flex:none;min-height:48px;padding:6px 14px;border:0;border-radius:4px;background:#ffffff1f;color:#fff;font-size:17px;font-weight:600;text-align:left;cursor:pointer;line-height:1.15}
+#stages small{display:block;font:500 13px Barlow,Arial,sans-serif;color:#cfe3e6}
+#stages button[aria-pressed=true]{background:var(--hot);color:#1b1b10}#stages button[aria-pressed=true] small{color:#3a3510}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#view{position:relative;height:min(64vh,680px);min-height:380px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:18px;padding:24px;text-align:center}
+#tip{position:absolute;left:24px;top:14px;max-width:min(360px,calc(100% - 48px));background:var(--bg);color:var(--ink);padding:12px 16px;border-radius:4px;font-size:15px}
+#tip b.n{display:block;font-size:21px;line-height:1.15;margin-bottom:4px}#tip p{margin:3px 0}#tip[hidden]{display:none}
+#tip button{float:right;border:0;background:none;color:inherit;font-size:22px;line-height:1;min-width:44px;min-height:44px;margin:-10px -14px 0 0;cursor:pointer}
+#bar{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;padding:10px 24px 16px}
+#bar label{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}
+input[type=range]{width:min(300px,46vw);height:44px;accent-color:var(--hot)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
+.k[hidden]{display:none}.k{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#e2eff1}.k i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+main{max-width:1240px;margin:auto;padding:28px 24px 48px}
+h2{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:700}main>p{margin:0 0 16px;color:var(--dim);max-width:68ch}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:0 28px}
+li button{display:grid;grid-template-columns:44px minmax(0,1fr);width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;padding:12px 6px;cursor:pointer}
+li button:hover,li button[aria-pressed=true]{background:var(--pick)}
+li b.n{font-size:28px;line-height:1;color:var(--dim);font-weight:600}li strong{font-weight:600}li span span{display:block;font-size:15px;color:var(--dim)}li .o{color:var(--ink)}
+@media(max-width:600px){#head,#stages,#bar{padding-inline:16px}main{padding-inline:16px}#tip{left:12px;top:8px;font-size:14px}}
+</style></head><body>
+<div id="top">
+<div id="head"><h1>Rover v6.2</h1><p>Pick a stage. Drag to turn, scroll or pinch to zoom, tap a part to see what it bolts to.</p></div>
+<div id="stages" role="group" aria-label="Build stage"></div>
+<div id="view"><canvas id="c" aria-label="3D model of the rover"></canvas><div id="wait">Loading the model</div><div id="tip" hidden></div></div>
+<div id="bar"><label>Pull apart <input type="range" id="apart" min="0" max="100" value="70"></label><label>Wheels down <input type="range" id="ride" min="-100" max="100" value="0" aria-label="Move the wheels on their springs"> up</label><label><input type="checkbox" id="rest" checked> Show earlier stages</label>
+<label><input type="checkbox" id="how"> Colour by what to buy</label>
+<div class="k" id="key" hidden></div></div>
+</div>
+<main><h2 id="sh"></h2><p id="sp"></p><ol id="steps"></ol></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script id="mesh" type="text/plain">/*MESH*/</script>
+<script>{
+const D=/*DATA*/null,$=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const COL={have:0xffce3a,cut:0xe3e8ec,buy:0x66757e,print:0xf0813a,screw:0x9aa7ad,wood:0xd9b47c},KEY=[['have','You have it'],['buy','Buy'],['cut','Metal, cut to size'],['wood','Plywood'],['print','3D print'],['screw','Screws']];
+const SHINY=new Set(['#c9cdd2','#aab0b6','#c9a54b','#d6b24a','#b4bac0','#c4c9ce','#b9bec4','#d3d7da','#9aa1a8','#c9ccd1']);let real=true;
+let stage=1,step=null,part=null,want=.7,now=.7;
+const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+KEY.forEach(([k,t])=>{const s=el('span',t),i=el('i');i.style.background='#'+COL[k].toString(16).padStart(6,'0');s.prepend(i);$('key').append(s)});
+D.stages.forEach((s,i)=>{const b=el('button',(i+1)+' '+s.n);b.append(el('small',usd(s.c)));b.onclick=()=>go(i+1);$('stages').append(b)});
+{const b=el('button','Whole rover');b.append(el('small',usd(D.total)));b.onclick=()=>go(7);$('stages').append(b)}
+if(!self.THREE||!THREE.OrbitControls){$('wait').textContent='The 3D library did not load. Check the internet connection and reload. The build steps below still work.'}
+let R,S,C,O,M=[],ready=false;
+function load3d(){
+ const raw=atob($('mesh').textContent.trim()),B=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)B[i]=raw.charCodeAt(i);$('mesh').remove();
+ R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+ S=new THREE.Scene();C=new THREE.PerspectiveCamera(32,1,10,9000);C.up.set(0,0,1);
+ S.add(new THREE.HemisphereLight(0xffffff,0x56717a,.85));const a=new THREE.DirectionalLight(0xffffff,.65);a.position.set(600,500,1200);S.add(a);const b=new THREE.DirectionalLight(0xffffff,.25);b.position.set(-700,-500,-300);S.add(b);
+ O=new THREE.OrbitControls(C,$('c'));O.enableDamping=!matchMedia('(prefers-reduced-motion:reduce)').matches;O.addEventListener('change',draw);
+ for(const p of D.parts){
+  const V=new Float32Array(p.v*3),q=new Int16Array(B.buffer,p.o,p.v*3);for(let i=0;i<V.length;i++)V[i]=q[i]/10;
+  const I=p.v<65536?new Uint16Array(B.buffer.slice(p.o+p.v*6,p.o+p.v*6+p.t*6)):new Uint32Array(B.buffer.slice(p.o+p.v*6,p.o+p.v*6+p.t*12));
+  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(V,3));g.setIndex(new THREE.BufferAttribute(I,1));
+  const E=p.t<9000?new THREE.LineSegments(new THREE.EdgesGeometry(g,32),new THREE.LineBasicMaterial({color:0x12262c,transparent:true,opacity:.5})):null;
+  let at=0;p.c.forEach((c,i)=>{g.addGroup(at,c[0]*3,i);at+=c[0]*3});g=g.toNonIndexed();smooth(g);
+  const m=new THREE.Mesh(g,p.c.map(c=>{const t=new THREE.MeshStandardMaterial({color:c[1],roughness:.55,metalness:SHINY.has(c[1])?.35:.05,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});t.real=new THREE.Color(c[1]);t.al=c[2]||1;return t}));
+  if(E)m.add(E);m.userData=p;m.E=E;S.add(m);M.push(m)}
+ ready=true;$('wait').remove();size();go(stage);
+}
+/* round things look round: corners that meet at under 35 degrees share a normal */
+function smooth(g){const P=g.attributes.position.array,n=P.length/9,F=new Float32Array(n*3),N=new Float32Array(P.length),H=new Map();
+ for(let t=0;t<n;t++){const i=t*9,ax=P[i+3]-P[i],ay=P[i+4]-P[i+1],az=P[i+5]-P[i+2],bx=P[i+6]-P[i],by=P[i+7]-P[i+1],bz=P[i+8]-P[i+2];F[t*3]=ay*bz-az*by;F[t*3+1]=az*bx-ax*bz;F[t*3+2]=ax*by-ay*bx;
+  for(let k=0;k<3;k++){const q=i+k*3,key=Math.round(P[q]*10)+','+Math.round(P[q+1]*10)+','+Math.round(P[q+2]*10);let a=H.get(key);if(!a)H.set(key,a=[]);a.push(t)}}
+ for(const [key,a] of H)for(const t of a){const x=F[t*3],y=F[t*3+1],z=F[t*3+2],l=Math.hypot(x,y,z)||1;let sx=0,sy=0,sz=0;for(const u of a){const X=F[u*3],Y=F[u*3+1],Z=F[u*3+2],L=Math.hypot(X,Y,Z)||1;if((x*X+y*Y+z*Z)/(l*L)>.82){sx+=X;sy+=Y;sz+=Z}}
+   const L=Math.hypot(sx,sy,sz)||1;for(let k=0;k<3;k++){const q=t*9+k*3;if(Math.round(P[q]*10)+','+Math.round(P[q+1]*10)+','+Math.round(P[q+2]*10)===key){N[q]=sx/L;N[q+1]=sy/L;N[q+2]=sz/L}}}
+ g.setAttribute('normal',new THREE.BufferAttribute(N,3))}
+let dirty=false;function draw(){dirty=true}
+function size(){if(!ready)return;const w=$('view').clientWidth,h=$('view').clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();draw()}
+const body=p=>/^(hood_|tub_|floor_|fender|inlet|estop_contact)/.test(p.n);
+function paint(){
+ if(!ready)return;const on=step?new Set(D.parts.filter(p=>p.st.includes(step)).map(p=>p.n)):part?new Set([part.n,...D.parts.filter(p=>p.st.some(s=>part.st.includes(s))).map(p=>p.n)]):null;
+ for(const m of M){const p=m.userData,own=stage===7||p.s===stage,prev=$('rest').checked&&p.s<stage;let v=own||prev||(on&&on.has(p.n)),o=own?1:.16;
+  if(stage===7&&body(p))o=.22;if(on){o=on.has(p.n)?1:.07}
+  m.visible=!!v;m.o=o;for(const t of m.material){t.opacity=o*(real?t.al:1);t.depthWrite=t.opacity>.5;real?t.color.copy(t.real):t.color.setHex(COL[p.h]);t.emissive.setHex(part&&part.n===p.n?0x5a4300:0)}m.renderOrder=o>.5?0:1;if(m.E)m.E.visible=o>.12;if(m.E)m.E.material.opacity=o>.5?.5:.1}
+ draw()}
+let ride=0,rideNow=0;
+function place(){const q=(rideNow+1)*10,i=Math.min(19,Math.floor(q)),f=q-i;for(const m of M){const p=m.userData,k=(stage===7||p.s===stage)?now:0;m.position.set(p.a[0]*k,p.a[1]*k,p.a[2]*k);
+ const r=p.k&&D.ride[p.k];m.matrixAutoUpdate=!r;if(r){const a=r[i],b=r[i+1],g=j=>a[j]+(b[j]-a[j])*f;m.matrix.set(g(0),0,g(1),g(2)+p.a[0]*k,0,1,0,p.a[1]*k,g(3),0,g(4),g(5)+p.a[2]*k,0,0,0,1);m.matrixWorldNeedsUpdate=true}}}
+function frame(){const b=new THREE.Box3();for(const m of M){const p=m.userData;if(stage===7||p.s===stage){m.geometry.computeBoundingBox();const q=m.geometry.boundingBox.clone().translate(m.position);if(stage!==1||q.max.y>0)b.union(q)}}
+ const c=b.getCenter(new THREE.Vector3()),r=b.getSize(new THREE.Vector3()).length()/2,f=r/Math.sin(C.fov*Math.PI/360)/Math.min(1,C.aspect)*(C.aspect<1?1.02:.86);
+ const d=new THREE.Vector3(...({1:[.75,.55,.5],2:[.7,.7,.7],3:[1,-.45,.5],4:[-.5,.65,.9]}[stage]||[.9,.75,.55])).normalize();C.position.copy(c).addScaledVector(d,f);O.target.copy(c);O.update();draw()}
+function go(n){stage=n;step=part=null;$('tip').hidden=true;[...$('stages').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n));
+ const s=D.stages[n-1];$('sh').textContent=s?'Stage '+n+': '+s.n:'Every step, in order';$('sp').textContent=(s?'About '+usd(s.c)+' before shipping. ':'About '+usd(D.total)+' before shipping, '+usd(D.est)+' of it my estimates. ')+'Tap a step to light up the parts it joins.';
+ $('steps').replaceChildren(...D.steps.filter(x=>n===7||x.s===n).map(x=>{const li=el('li'),b=el('button');b.append(el('b',x.n,'n'));const t=el('span');t.append(el('strong',x.a+' → '+x.b),el('span',x.w));if(x.o)t.append(el('span',x.o,'o'));b.append(t);
+  b.setAttribute('aria-pressed',false);b.onclick=()=>pick(x,b);li.append(b);return li}));
+ if(ready){place();paint();frame()}}
+function pick(x,b){const off=step===x.n;[...document.querySelectorAll('#steps button')].forEach(q=>q.setAttribute('aria-pressed',false));part=null;step=off?null:x.n;b.setAttribute('aria-pressed',!off);
+ off?$('tip').hidden=true:tip('Step '+x.n,[x.a+' goes on: '+x.b,'With: '+x.w,x.o]);paint();if(!off)$('view').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function tip(h,ls){const t=$('tip'),x=el('button','×');x.setAttribute('aria-label','Close');x.onclick=()=>{step=part=null;t.hidden=true;[...document.querySelectorAll('#steps button')].forEach(q=>q.setAttribute('aria-pressed',false));paint()};t.replaceChildren(x,el('b',h,'n'),...ls.filter(Boolean).map(l=>el('p',l)));t.hidden=false}
+let dn=null;$('c').addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+$('c').addEventListener('pointerup',e=>{if(!ready||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6)return;const r=$('c').getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),q=new THREE.Raycaster();q.setFromCamera(v,C);
+ const h=q.intersectObjects(M.filter(m=>m.visible&&m.o>.1),false).sort((a,b)=>(b.object.o>.5)-(a.object.o>.5)||a.distance-b.distance)[0];step=null;[...document.querySelectorAll('#steps button')].forEach(x=>x.setAttribute('aria-pressed',false));
+ if(!h){part=null;$('tip').hidden=true;return paint()}
+ const p=part=h.object.userData,how={have:'You have this',buy:'Buy',cut:'Cut metal',wood:'Cut plywood',print:'3D print',screw:'Screw'}[p.h],st=D.steps.filter(s=>p.st.includes(s.n));
+ tip(p.nm,[how+(p.pr?', '+p.pr:'')+(p.sp?'. '+p.sp:''),p.j&&'Connects to: '+p.j,st.length&&'Build steps: '+st.map(s=>s.n).join(', '),p.w]);paint()});
+$('ride').oninput=e=>{ride=e.target.value/100;if(ride&&want>.02&&stage!==7){want=0;$('apart').value=0}};$('apart').oninput=e=>{want=e.target.value/100};$('rest').onchange=paint;$('how').onchange=e=>{real=!e.target.checked;$('key').hidden=real;paint()};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function loop(){requestAnimationFrame(loop);if(!ready||document.hidden)return;if(Math.abs(want-now)>.002||Math.abs(ride-rideNow)>.002){now=still?want:now+(want-now)*.18;rideNow=still?ride:rideNow+(ride-rideNow)*.25;place();draw()}O.update();if(dirty){dirty=false;R.render(S,C)}}
+go(1);const ro=new ResizeObserver(size);ro.observe($('view'));
+if(self.THREE&&THREE.OrbitControls)setTimeout(()=>{try{load3d()}catch(e){const w=$('wait');if(w)w.textContent='This browser could not draw the 3D model. The build steps below still work.'}loop()},30);
+}</script></body></html>

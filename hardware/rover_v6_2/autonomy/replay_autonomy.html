@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rover v6.2 path planner test</title>
+<meta name="claude:search" content="Simulation test of the path planner for a small four-wheel campus delivery rover on stretches of the UH Manoa campus map with walking people (social force model), and on practice worlds: a plain search planner and a small learned network, trained by imitation and DAgger, drive a physics model of the rover. Watch the runs top down and compare success, collisions, time and motor current.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c2229);--ink:light-dark(#11262c,#eaf3f4);--dim:light-dark(#4b636a,#a5bcc1);--line:light-dark(#d4dfe1,#23444d);--bay:light-dark(#0f4c5c,#0a3540);--hot:#ffce3a;--pick:light-dark(#fff3c4,#3d3a1c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,button{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#top{background:var(--bay);color:#fff}
+#head{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:end;padding:18px 24px 12px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700}#head p{margin:0;color:#cfe3e6;max-width:70ch}
+#view{position:relative;background:#cfd8d6}
+canvas{display:block;width:100%;height:auto}
+#now{position:absolute;left:16px;top:12px;background:#0a3540e6;color:#fff;padding:8px 12px;border-radius:4px;max-width:min(360px,calc(100% - 32px));font-variant-numeric:tabular-nums}
+#now b{font:600 19px/1.15 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;display:block}#now p{margin:2px 0 0;font-size:15px;color:#d5e7ea}
+#key{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 24px 0;font-size:14px;color:#d5e7ea}#key i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}#key i.p{border-radius:50%;border:1.5px solid #fff}
+#bar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 24px 14px}
+#play{min-width:96px;min-height:44px;border:0;border-radius:4px;background:var(--hot);color:#1b1b10;font-size:18px;font-weight:600}
+#seek{flex:1 1 220px;height:44px;accent-color:var(--hot)}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.group span{color:#cfe3e6;margin-right:4px}
+.group button{min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#ffffff1f;color:#fff;font-size:17px;font-weight:600}.group button[aria-pressed=true]{background:var(--hot);color:#1b1b10}
+label{display:flex;gap:8px;align-items:center;min-height:44px}select{min-height:44px;font:inherit;border-radius:4px;padding:0 8px;background:#fff;color:#11262c;border:0}
+main{max-width:1240px;margin:auto;padding:24px 24px 48px}
+h2{font-size:30px;line-height:1.1;margin:26px 0 6px;font-weight:700}main>p{margin:0 0 14px;color:var(--dim);max-width:78ch}
+table{border-collapse:collapse;width:100%;margin:0 0 10px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}thead th{border:0;font-size:14px;color:var(--dim);font-weight:500;vertical-align:bottom}
+td:first-child{font-weight:600}tr.me td{background:var(--pick)}
+.scroll{overflow-x:auto}
+ul{margin:0 0 20px;padding-left:20px;max-width:80ch}li{margin:6px 0}
+@media(max-width:640px){#head,#bar,#key{padding-inline:16px}main{padding-inline:16px}#now{left:8px;top:8px;padding:6px 10px}#now p{font-size:13px}th,td{padding-inline:5px;font-size:14px}}
+</style></head><body>
+<div id="top">
+<div id="head"><h1>Rover v6.2 path planner test</h1><p>A simulation, before anything is built. The planner gets only what the four depth cameras would see, picks a move five times a second, and the physics model of the rover drives it: motors, steering, springs and tyres, 20 kg of groceries. On campus worlds the ground, walls and walkways are UH's own survey and the people walk the campus walkways. Pick a world and a planner.</p></div>
+<div id="view"><canvas id="c" width="1200" height="500" aria-label="Top-down replay of the run"></canvas><div id="now"></div></div>
+<div id="key"><span><i style="background:#cdcdc7"></i>walkway, path</span><span><i style="background:#ded6b6"></i>ramp</span><span><i style="background:#be8064"></i>brick path</span><span><i style="background:#70a05c"></i>grass</span><span><i style="background:#467046"></i>planter</span><span><i style="background:#a48862"></i>dirt</span><span><i style="background:#4e535a"></i>road</span><span><i style="background:#282c30"></i>curb or step the rover cannot climb</span><span><i style="background:#3a3e44"></i>buildings, walls, fences, bins, benches</span><span><i style="background:#e2e6e0"></i>not in the survey</span>
+<span><i class="p" style="background:#8a63d2"></i>walking</span><span><i class="p" style="background:#c4a8f5"></i>on a phone</span><span><i class="p" style="background:#1f9e89"></i>wheelchair</span><span><i class="p" style="background:#e4572e"></i>bike</span><span><i class="p" style="background:#f2a541"></i>skateboard</span><span><i class="p" style="background:#5b6770"></i>standing, talking</span><span><i style="background:#fff;border-radius:50%"></i>dotted: the route it was given</span></div>
+<div id="bar"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Where in the run">
+<div class="group" id="seeds" role="group" aria-label="World"><span>World</span></div><div class="group" id="hows" role="group" aria-label="Planner"><span>Planner</span></div>
+<label>Speed <select id="rate"><option value="1">real time</option><option value="3" selected>3x</option><option value="8">8x</option></select></label></div>
+</div>
+<main>
+<h2 id="hc1">On the campus</h2>
+<p id="pc1">Stretches of 25 to 55 m in the test places (squares of campus it never trained in), each hour of the crowd model, at the crowd model's own numbers and at three times them. The rover here answers commands the simple way the planners expect. A run fails if the rover drives into someone or something, or is not there in time (4 s for every metre, plus 25 s).</p>
+<div class="scroll"><table><thead><tr><th>Planner</th><th>Got there</th><th>Drove into a person</th><th>Hit a thing</th><th>Too slow</th><th>Stood still and a person walked into it</th><th>Seconds to get there</th><th>Seconds within 25 cm of someone</th><th>Closest to anyone, m</th><th>ms to choose a move (this Mac)</th></tr></thead><tbody id="t3"></tbody></table></div>
+<h2 id="h4"></h2>
+<p id="p4">The same with the physics model in charge, on the ground's real rise and fall from the lidar: the 4.5 A motor limit, the steering servos' speed, springs, tyre grip and drag on each surface.</p>
+<div class="scroll"><table><thead><tr><th>Planner</th><th>Got there</th><th>What went wrong</th><th>Seconds to get there</th><th>Most current in one motor</th><th>Motor energy per km</th><th>Where the physics put it, against the planner's guess 0.2 s on (average, worst)</th></tr></thead><tbody id="t4"></tbody></table></div>
+<h2>On practice worlds</h2>
+<p>Made-up worlds the planner first learned in: 24 m of path that bends and changes width, with 2 to 10 things in the way and people walking both ways, some looking at a phone. 100 worlds it never trained on.</p>
+<div class="scroll"><table><thead><tr><th>Planner</th><th>Got there</th><th>Drove into a person</th><th>Hit a thing</th><th>Too slow</th><th>Stood still and a person walked into it</th><th>Seconds to get there</th><th>Seconds within 25 cm of someone</th><th>Closest to anyone, m</th><th>ms to choose a move (this Mac)</th></tr></thead><tbody id="t1"></tbody></table></div>
+<h2 id="h2b"></h2>
+<div class="scroll"><table><thead><tr><th>Planner</th><th>Got there</th><th>What went wrong</th><th>Seconds to get there</th><th>Most current in one motor</th><th>Motor energy per km</th><th>Where the physics put it, against the planner's guess 0.2 s on (average, worst)</th></tr></thead><tbody id="t2"></tbody></table></div>
+<h2>How it works</h2><ul id="how"></ul>
+<h2>What it cannot tell you yet</h2><ul id="cant"></ul>
+</main>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s),cv=$("#c"),g=cv.getContext("2d");
+const PC=["#8a63d2","#c4a8f5","#1f9e89","#e4572e","#f2a541","#5b6770"],PR=[.25,.25,.4,.45,.35,.25];
+const NARROW=()=>cv.clientWidth<700;
+const worlds=[...new Set(Object.keys(D.runs).map(k=>k.split("@")[1]))].sort((a,b)=>a[0]===b[0]?+a.slice(1)-+b.slice(1):a[0]==="c"?-1:1);
+let world=worlds[0],how=null,t=0,playing=true,last=0,img=new Image(),run=null,VIEW=[0,24,0,10],M=null;
+function btn(box,label,on,go){const b=document.createElement("button");b.textContent=label;b.setAttribute("aria-pressed",on);b.onclick=()=>{[...box.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed",x===b));go()};box.append(b);return b}
+let nc=0,np=0;worlds.forEach(w=>btn($("#seeds"),w[0]==="c"?"Campus "+(++nc):"Practice "+(++np),w===world,()=>{world=w;pickHows();load()}));
+function pickHows(){const hs=Object.keys(D.runs).filter(k=>k.endsWith("@"+world)).map(k=>k.split("@")[0]);
+  const pref=["learned_manoa_guard","learned_guard","plain","teacher"];if(!hs.includes(how))how=pref.find(h=>hs.includes(h))||hs[0];
+  const box=$("#hows");box.querySelectorAll("button").forEach(b=>b.remove());hs.forEach(h=>btn(box,D.names[h]||h,h===how,()=>{how=h;load()}))}
+function load(){run=D.runs[how+"@"+world];M=D.maps[world];img=new Image();img.src=M.img;img.onload=draw;t=0;playing=true;$("#play").textContent="Pause";size()}
+function size(){const w=cv.clientWidth,h=NARROW()?w*.8:Math.min(w*10/24,innerHeight*.62);cv.style.height=h+"px";cv.width=Math.round(w*devicePixelRatio);cv.height=Math.round(h*devicePixelRatio);draw()}
+const X=x=>(x-VIEW[0])/(VIEW[1]-VIEW[0])*cv.width,Y=y=>(VIEW[3]-y)/(VIEW[3]-VIEW[2])*cv.height,S=m=>m/(VIEW[1]-VIEW[0])*cv.width;
+function at(k){const n=run.track.length-1,i=Math.min(Math.floor(k),n),j=Math.min(i+1,n),f=Math.min(k-i,1),a=run.track[i],b=run.track[j];
+  let dy=b[2]-a[2];dy=Math.atan2(Math.sin(dy),Math.cos(dy));const nb=new Map(b[5].map(q=>[q[0],q]));
+  const p=a[5].map(q=>{const r=nb.get(q[0])||q;return[q[0],q[1]+(r[1]-q[1])*f,q[2]+(r[2]-q[2])*f]});
+  return{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,th:a[2]+dy*f,v:a[3]+(b[3]-a[3])*f,p}}
+function draw(){if(!run)return;g.clearRect(0,0,cv.width,cv.height);
+  const k=Math.min(t,run.track.length-1),n=at(k),[LX,LY]=M.size,asp=cv.height/cv.width;
+  let wx=NARROW()?9:24,wy=wx*asp;if(wx>LX&&wy>LY){const f=Math.max(LX/wx,LY/wy);wx*=f;wy*=f}
+  const x0=LX<=wx?(LX-wx)/2:Math.min(Math.max(n.x-wx/2,0),LX-wx),y0=LY<=wy?(LY-wy)/2:Math.min(Math.max(n.y-wy/2,0),LY-wy);VIEW=[x0,x0+wx,y0,y0+wy];
+  g.fillStyle="#e2e6e0";g.fillRect(0,0,cv.width,cv.height);
+  if(img.complete&&img.width){g.imageSmoothingEnabled=false;g.drawImage(img,X(0),Y(LY),S(LX),S(LY))}
+  g.setLineDash([S(.08),S(.12)]);g.strokeStyle="#ffffffcc";g.lineWidth=Math.max(1.5,S(.035));g.beginPath();run.route.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.stroke();g.setLineDash([]);
+  const G=M.goal;g.fillStyle="#ffce3a";g.strokeStyle="#1b1b10";g.lineWidth=2;g.beginPath();g.arc(X(G[0]),Y(G[1]),S(.25),0,7);g.fill();g.stroke();
+  g.strokeStyle="#d7263d";g.lineWidth=Math.max(2,S(.05));g.beginPath();for(let i=0;i<=Math.floor(k);i++){const q=run.track[i];i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1]))}g.lineTo(X(n.x),Y(n.y));g.stroke();
+  n.p.forEach(q=>{const kd=M.kind[q[0]]||0;g.fillStyle=PC[kd];g.strokeStyle="#fff";g.lineWidth=1.5;g.beginPath();g.arc(X(q[1]),Y(q[2]),Math.max(3,S(PR[kd])),0,7);g.fill();g.stroke()});
+  g.save();g.translate(X(n.x),Y(n.y));g.rotate(-n.th);g.fillStyle="#ffce3a";g.strokeStyle="#1b1b10";g.lineWidth=2;g.fillRect(S(-.14),S(-.35),S(.76),S(.70));g.strokeRect(S(-.14),S(-.35),S(.76),S(.70));
+  g.fillStyle="#1b1b10";g.beginPath();g.moveTo(S(.6),0);g.lineTo(S(.42),S(-.14));g.lineTo(S(.42),S(.14));g.fill();g.restore();
+  const end=k>=run.track.length-1,say={"there":"Got there","hit a person":"Drove into a person","hit a thing":"Hit something","too slow":"Too slow: not there in time"};
+  $("#now").innerHTML=`<b>${D.names[run.how]||run.how}</b><p>${M.title}<br>${(k*.2).toFixed(1)} s, ${Math.abs(n.v).toFixed(2)} m/s${n.v<-.02?" backing up":""}${end?"<br>"+say[run.why]+` after ${run.s} s, ${run.m} m`:""}</p>`;
+  $("#seek").value=Math.round(k/(run.track.length-1)*1000)}
+function tick(ms){const dt=Math.min(.1,(ms-last)/1000);last=ms;if(playing&&run){t+=dt*5*+$("#rate").value;if(t>=run.track.length-1){t=run.track.length-1;playing=false;$("#play").textContent="Play"}draw()}requestAnimationFrame(tick)}
+$("#play").onclick=()=>{if(!playing&&t>=run.track.length-1)t=0;playing=!playing;$("#play").textContent=playing?"Pause":"Play"};
+$("#seek").oninput=e=>{t=e.target.value/1000*(run.track.length-1);playing=false;$("#play").textContent="Play";draw()};
+addEventListener("resize",size);
+const order=["teacher","plain","standing","learned","learned_guard","learned_manoa","learned_manoa_guard"],f=(v,d=1)=>v==null?"–":(+v).toFixed(d),me=h=>h==="learned_manoa_guard"||(h==="learned_guard"&&!(D.ev_campus||{}).learned_manoa_guard);
+const ev=(id,E)=>{$(id).innerHTML=order.filter(h=>E[h]).map(h=>{const r=E[h];return`<tr class="${me(h)?"me":""}"><td>${D.names[h]}</td><td>${r.arrived} of ${r.worlds}</td><td>${r.hit_person}</td><td>${r.hit_thing}</td><td>${r.too_slow}</td><td>${r.bumped_by_people}</td><td>${f(r.mean_s)}</td><td>${f(r.close_s)}</td><td>${f(r.nearest_m,2)}</td><td>${f(r.ms)}</td></tr>`}).join("")};
+const sayw={"there":"","hit a person":"drove into a person","hit a thing":"hit a thing","too slow":"too slow"};
+const ph=(id,hid,P,where)=>{const p0=Object.values(P)[0];if(!p0){$(hid).textContent="";return false}$(hid).textContent=`Driving the physics rover, ${p0.worlds} ${where}, ${D.kg} kg of groceries`;
+  $(id).innerHTML=order.filter(h=>P[h]).map(h=>{const r=P[h],w=Object.entries(r.why).filter(([k])=>k!=="there").map(([k,v])=>`${v} ${sayw[k]}`).join(", ")||"nothing";return`<tr class="${me(h)?"me":""}"><td>${D.names[h]}</td><td>${r.arrived} of ${r.worlds}</td><td>${w}</td><td>${f(r.mean_s)}</td><td>${f(r.amps_max,2)} A</td><td>${f(r.motor_wh_per_km)} Wh</td><td>${f(r.off_by_cm)} cm, ${f(r.off_by_cm_worst)} cm</td></tr>`}).join("");return true};
+ev("#t3",D.ev_campus||{});ev("#t1",D.ev||{});if(!ph("#t4","#h4",D.ph_campus||{},"campus stretches"))$("#p4").remove();ph("#t2","#h2b",D.ph||{},"practice worlds");
+if(!Object.keys(D.ev_campus||{}).length){$("#hc1").remove();$("#pc1").remove();$("#t3").closest(".scroll").remove()}
+$("#how").innerHTML=(D.how||[]).map(s=>`<li>${s}</li>`).join("");$("#cant").innerHTML=(D.cant||[]).map(s=>`<li>${s}</li>`).join("");
+pickHows();load();requestAnimationFrame(tick);
+</script></body></html>

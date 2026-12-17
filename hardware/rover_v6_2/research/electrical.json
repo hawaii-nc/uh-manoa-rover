@@ -1,0 +1,1581 @@
+{
+ "date": "2026-12-16",
+ "battery_choice": {
+  "first": "X2Power SLIL12-30DCM-BT, 12.8 V 30 Ah, $249.99, Batteries Plus Aiea, only after the store confirms at least 25 A continuous and side mounting",
+  "backup": "Bioenno BLF-1220AS, 12.8 V 20 Ah, 30 A continuous and 40 A for 5 s, $204.99, ships to Hawaii by USPS ground",
+  "architecture": "12.8 V 4S LiFePO4 wired directly, fused, no 12 V regulator"
+ },
+ "items": [
+  {
+   "ref": "BAT",
+   "item": "Battery, first choice",
+   "spec": "12.8 V 4S LiFePO4, 30 Ah, 384 Wh, M8 insert terminals. BMS amps NOT published",
+   "part_number": "SLIL12-30DCM-BT",
+   "seller": "Batteries Plus (store in Aiea, Oahu, 808-556-8671)",
+   "url": "https://www.batteriesplus.com/product-details/marine_rv/battery/x2power/slil12=30dcm=bt",
+   "unit_price_usd": 249.99,
+   "price_seen": "2026-12-16",
+   "stock": "page: ship to home available; call Aiea for store stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "181 x 76 x 165 upright; on its side 181 x 165 x 76 high",
+   "weight_g": "about 3200 (estimate)",
+   "connects_to": "F1, N",
+   "stage": "1 power on the bench",
+   "why": "Runs the rover for a working day; can be collected in person, so no lithium shipping",
+   "confirmed": "page read; continuous amps, peak amps, weight and side mounting NOT confirmed: ask before paying"
+  },
+  {
+   "ref": "BAT-B",
+   "item": "Battery, backup (buy instead of BAT, not as well)",
+   "spec": "12.8 V 4S LiFePO4, 20 Ah, 256 Wh, 30 A continuous, 40 A for 5 s",
+   "part_number": "BLF-1220AS",
+   "seller": "Bioenno Power",
+   "url": "https://www.bioennopower.com/products/12v-20ah-lfp-battery-abs-blf-1220as",
+   "unit_price_usd": 204.99,
+   "price_seen": "2026-12-16",
+   "stock": "orderable when read; ships to Hawaii by USPS ground only",
+   "qty": 0,
+   "need": "optional",
+   "dims_mm": "182 x 77 x 171",
+   "weight_g": "2600",
+   "connects_to": "F1, N",
+   "stage": "1 power on the bench",
+   "why": "Every rating is published",
+   "confirmed": "ratings and price read; side mounting not stated by the maker"
+  },
+  {
+   "ref": "F1",
+   "item": "Main fuse holder, inline",
+   "spec": "ATO/ATC blade, 12 AWG leads, 30 A max, with 30 A fuse",
+   "part_number": "Bussmann BP/HHG-RP",
+   "seller": "Zoro",
+   "url": "https://www.zoro.com/eaton-bussmann-30-amp-no12-atc-inline-blade-fuse-holder-bphhg-rp/i/G321881880/",
+   "unit_price_usd": 5.29,
+   "price_seen": "2026-12-16",
+   "stock": "not read (page refused to open)",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "about 60 x 25 x 20 (estimate)",
+   "weight_g": "20",
+   "connects_to": "BAT, SW1",
+   "stage": "1 power on the bench",
+   "why": "One within 180 mm of battery plus (F1), one for the charge socket (F7). Any auto parts shop has the same thing",
+   "confirmed": "price from a search snippet; page blocked"
+  },
+  {
+   "ref": "SW1",
+   "item": "Main on/off switch",
+   "spec": "single circuit battery switch, 3/8 in studs, positive side only",
+   "part_number": "Blue Sea 6006",
+   "seller": "Powerwerx",
+   "url": "https://powerwerx.com/blue-sea-6006-battery-switch-on-off",
+   "unit_price_usd": 36.39,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "72 x 72 face",
+   "weight_g": "295",
+   "connects_to": "F1, F7, FB1",
+   "stage": "1 power on the bench",
+   "why": "Turns the whole rover off",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "FB1",
+   "item": "Fuse block with negative bus and cover",
+   "spec": "6 blade fuse circuits, 30 A each, 100 A block, 32 V",
+   "part_number": "Blue Sea 5025",
+   "seller": "Fisheries Supply",
+   "url": "https://www.fisheriessupply.com/blue-sea-systems-st-blade-fuse-blocks",
+   "unit_price_usd": 52.36,
+   "price_seen": "2026-12-16",
+   "stock": "53 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "124.3 x 84.2 x 38",
+   "weight_g": "about 200 (estimate)",
+   "connects_to": "SW1, K1, K2, D2, USB1, S1, N",
+   "stage": "1 power on the bench",
+   "why": "One place for every fuse and every ground. Overtons listed it near $24 and Ham Radio Outlet $39.95 in search snippets",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "FUSE",
+   "item": "ATO blade fuses, 32 V",
+   "spec": "2 each of 30, 15, 10, 7.5, 5, 3 A",
+   "part_number": "any Littelfuse or Bussmann ATO",
+   "seller": "any auto parts shop",
+   "url": "",
+   "unit_price_usd": 10.0,
+   "price_seen": null,
+   "stock": "local",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "",
+   "weight_g": "",
+   "connects_to": "F1, F7, FB1",
+   "stage": "1 power on the bench",
+   "why": "C1 15, C2 10, C3 5 (NX) or 7.5 (AGX), C4 5, C5 3, F1 30, F7 10",
+   "confirmed": "price is an estimate"
+  },
+  {
+   "ref": "J1",
+   "item": "Barrel plug for the Jetson",
+   "spec": "5.5 mm outside, 2.5 mm inside, solder, 5 A, centre positive",
+   "part_number": "Switchcraft 760Z",
+   "seller": "DigiKey",
+   "url": "https://www.digikey.com/en/products/detail/switchcraft-inc/760Z/13905774",
+   "unit_price_usd": 6.9,
+   "price_seen": "2026-12-16",
+   "stock": "143 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "mates 5.5 x 2.5",
+   "weight_g": "10",
+   "connects_to": "FB1, D2, JET",
+   "stage": "1 power on the bench",
+   "why": "Both kits use this size. A straight plug: right angle is fine if 5 A rated",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "D2",
+   "item": "Surge clamp diode (TVS) across the Jetson feed",
+   "spec": "15.3 V standoff, 17.1 V breakdown min, 25.2 V clamp at full surge current",
+   "part_number": "1.5KE18A",
+   "seller": "DigiKey (Littelfuse)",
+   "url": "https://www.digikey.com/en/products/detail/littelfuse-inc/1-5KE18A/688015",
+   "unit_price_usd": 1.06,
+   "price_seen": "2026-12-16",
+   "stock": "19,402 in stock",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "5.3 dia x 9.5 body",
+   "weight_g": "1",
+   "connects_to": "J1, N",
+   "stage": "1 power on the bench",
+   "why": "Takes short spikes. Does nothing at 14.6 V",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "CHG",
+   "item": "Charger",
+   "spec": "12 V lithium mode, 5 A, 14.5 to 14.6 V, IP65",
+   "part_number": "NOCO GENIUS5",
+   "seller": "Best Buy",
+   "url": "https://www.bestbuy.com/product/noco-genius5-5a-6v-12v-smart-battery-charger-automatic-maintainer-trickle-charger-for-lead-acid-lithium/J7GRLJ8XJZ",
+   "unit_price_usd": 69.95,
+   "price_seen": "2026-12-16",
+   "stock": "sold at Best Buy, Ace, auto shops; stock not read",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "117 x 74 x 48",
+   "weight_g": "680",
+   "connects_to": "P1",
+   "stage": "1 power on the bench",
+   "why": "Fills 30 Ah in about 6 to 7 h. Use LITHIUM mode only, never FORCE or REPAIR",
+   "confirmed": "price from a search result; size from the maker data sheet; sources give both 14.5 and 14.6 V"
+  },
+  {
+   "ref": "J2",
+   "item": "Charge socket on the rover",
+   "spec": "D-size panel socket, recessed contacts, screw terminals",
+   "part_number": "Neutrik NL4MP-ST",
+   "seller": "Parts Express",
+   "url": "https://www.parts-express.com/Neutrik-NL4MP-ST-Speakon-4-Pole-Panel-Mount-092-053",
+   "unit_price_usd": 5.19,
+   "price_seen": "2026-12-16",
+   "stock": "261 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "26 x 31 flange, about 24 mm hole (from memory, measure)",
+   "weight_g": "15",
+   "connects_to": "F7, N",
+   "stage": "1 power on the bench",
+   "why": "Fits the D-size plate already at the rear wall; live pins cannot be touched. Put a cap on it",
+   "confirmed": "price and stock from a search snippet"
+  },
+  {
+   "ref": "P1",
+   "item": "Charge plug on the charger lead",
+   "spec": "mates NL4MP, screw terminals",
+   "part_number": "Neutrik NL4FXX-W-S",
+   "seller": "Markertek",
+   "url": "https://www.markertek.com/product/nl4fxx-w-s/neutrik-nl4fxx-w-s-speakon-xx-series-4-pole-cable-end-green-chuck-style-strain-relief-for-cables-6-12mm-each",
+   "unit_price_usd": 5.88,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "",
+   "weight_g": "80",
+   "connects_to": "CHG, J2",
+   "stage": "1 power on the bench",
+   "why": "Cut the clamps off the charger lead, keep its length",
+   "confirmed": "price and stock from a search snippet"
+  },
+  {
+   "ref": "RC1",
+   "item": "Motor controller",
+   "spec": "2 channels, 15 A each, 30 A peak, 6 to 34 V, two encoder inputs, separate logic supply input",
+   "part_number": "RoboClaw 2x15A, Pololu 3683 (IMC412)",
+   "seller": "Pololu",
+   "url": "https://www.pololu.com/product/3683",
+   "unit_price_usd": 99.95,
+   "price_seen": "2026-12-16",
+   "stock": "27 IN STOCK, read twice on the live page today",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "74 x 52 x 23 (one Pololu page says 17: allow 23)",
+   "weight_g": "60",
+   "connects_to": "K1, FB1, MOT, JET, K2",
+   "stage": "2 drive and e-stop",
+   "why": "Built for encoder motors; current limit, serial timeout and battery limits are in one board",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "RC1-B",
+   "item": "Motor controller, backup in the same family",
+   "spec": "30 A per channel, same wiring and software",
+   "part_number": "RoboClaw 2x30A, Pololu 3684",
+   "seller": "Pololu",
+   "url": "https://www.pololu.com/product/3684",
+   "unit_price_usd": 134.95,
+   "price_seen": "2026-12-16",
+   "stock": "31 in stock",
+   "qty": 0,
+   "need": "optional",
+   "dims_mm": "74 x 52 x 23 (one Pololu page says 17: allow 23)",
+   "weight_g": "60",
+   "connects_to": "as RC1",
+   "stage": "2 drive and e-stop",
+   "why": "Same size, same connections. The 2x7A (Pololu 3682, $79.95, 115 in stock, 48 x 42 x 17) also covers the 4.5 A limit",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "RC1-C",
+   "item": "Motor controller, last resort",
+   "spec": "Sabertooth 2x32 plus Kangaroo x2 encoder board",
+   "part_number": "RB-Dim-47 and Kangaroo x2",
+   "seller": "RobotShop US",
+   "url": "https://www.robotshop.com/products/sabertooth-dual-2x32a-6v-24v-regenerative-motor-driver",
+   "unit_price_usd": 148.98,
+   "price_seen": "2026-12-16",
+   "stock": "in stock per the drive report; maker page says about 4 weeks",
+   "qty": 0,
+   "need": "optional",
+   "dims_mm": "70 x 90 x 25 plus the small board",
+   "weight_g": "",
+   "connects_to": "K1, MOT, JET",
+   "stage": "2 drive and e-stop",
+   "why": "Only if all three RoboClaws sell out: new driver code, and lowest current limit and logic levels are not confirmed",
+   "confirmed": "price is the sum of $124.99 and $23.99; details NOT confirmed"
+  },
+  {
+   "ref": "ENC",
+   "item": "Encoder breakout cable",
+   "spec": "JST-XH 4 pin to four single sockets, 300 mm",
+   "part_number": "3801-0919-0300",
+   "seller": "goBILDA",
+   "url": "https://www.gobilda.com/encoder-breakout-cable-4-pos-jst-xh-mh-fc-to-4-x-1-pos-tjc8-mh-fc-300mm-length/",
+   "unit_price_usd": 3.99,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "300 long",
+   "weight_g": "10",
+   "connects_to": "MOT, RC1",
+   "stage": "2 drive and e-stop",
+   "why": "The motor encoder plug does not fit the controller pins",
+   "confirmed": "yes; wire order not printed on the page: read it off the plug"
+  },
+  {
+   "ref": "BUL",
+   "item": "3.5 mm bullet connectors",
+   "spec": "pairs, to mate the motor leads",
+   "part_number": "generic",
+   "seller": "any hobby shop",
+   "url": "",
+   "unit_price_usd": 8.0,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "",
+   "weight_g": "10",
+   "connects_to": "MOT, RC1, K2",
+   "stage": "2 drive and e-stop",
+   "why": "The motor leads end in 3.5 mm bullets. Unplug them to push the rover by hand",
+   "confirmed": "price is an estimate"
+  },
+  {
+   "ref": "S1",
+   "item": "E-stop button",
+   "spec": "22 mm hole, 40 mm red mushroom, twist to release, 1 NC block supplied, IP65",
+   "part_number": "GCX3131",
+   "seller": "AutomationDirect",
+   "url": "https://www.automationdirect.com/adc/shopping/catalog/pushbuttons_-z-_switches_-z-_indicators/22mm_emergency_stop_pushbuttons/gcx3131",
+   "unit_price_usd": 12.0,
+   "price_seen": "2026-12-16",
+   "stock": "399 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "40 head, 22 hole",
+   "weight_g": "60",
+   "connects_to": "FB1, K1, K2",
+   "stage": "2 drive and e-stop",
+   "why": "Positive opening contacts: the button forces them apart",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "S1-B",
+   "item": "Second NC contact block",
+   "spec": "pack of 2, clips beside the first",
+   "part_number": "ECX1030-2",
+   "seller": "AutomationDirect",
+   "url": "https://www.automationdirect.com/adc/shopping/catalog/pushbuttons_-z-_switches_-z-_indicators/22mm_pushbutton_-a-_switch_accessories/ecx1030-2",
+   "unit_price_usd": 8.75,
+   "price_seen": "2026-12-16",
+   "stock": "20 packs in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "about 30 x 10 x 38 each (estimate)",
+   "weight_g": "15",
+   "connects_to": "S1",
+   "stage": "2 drive and e-stop",
+   "why": "Two contacts, two relays: one failure cannot defeat the stop",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "K1",
+   "item": "Motor power relay",
+   "spec": "12 V coil 103 ohm, 40 A normally open contact, coil 10 to 16 V, bracket",
+   "part_number": "Panasonic CB1-M-12V",
+   "seller": "DigiKey",
+   "url": "https://www.digikey.com/en/products/detail/panasonic-industry/CB1-M-12V/646983",
+   "unit_price_usd": 5.38,
+   "price_seen": "2026-12-16",
+   "stock": "636 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "26 x 22 x 25 plus bracket and 6.3 mm tabs",
+   "weight_g": "33",
+   "connects_to": "FB1, S1, D1, R1, RC1",
+   "stage": "2 drive and e-stop",
+   "why": "Opens the battery feed to the motor controller. A 40 A car relay from any auto shop has the same tabs",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "K2",
+   "item": "Stop relay, 4 poles",
+   "spec": "12 V DC coil, 4 changeover contacts, 15 A",
+   "part_number": "784-4C-12D",
+   "seller": "AutomationDirect",
+   "url": "https://www.automationdirect.com/adc/shopping/catalog/relays_-z-_timers/electro-mechanical_relays/cube_relays_(784_series)/784-4c-12d",
+   "unit_price_usd": 9.75,
+   "price_seen": "2026-12-16",
+   "stock": "96 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "40.5 x 27.4 x 39 (46 with pins)",
+   "weight_g": "80 (estimate)",
+   "connects_to": "KS2",
+   "stage": "2 drive and e-stop",
+   "why": "Drops the servo supply, tells the controller, and puts the brake resistors on the motors",
+   "confirmed": "yes; coil amps not published, about 0.13 A assumed"
+  },
+  {
+   "ref": "KS2",
+   "item": "Socket for K2",
+   "spec": "14 screw terminals, 12 to 20 AWG, screw or DIN rail mount",
+   "part_number": "784-4C-SKT-1",
+   "seller": "AutomationDirect",
+   "url": "https://www.automationdirect.com/adc/shopping/catalog/relays_-z-_timers/relay_sockets/784-4c-skt-1",
+   "unit_price_usd": 5.75,
+   "price_seen": "2026-12-16",
+   "stock": "402 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "79.2 x 49.8 x 29.5; about 69 high with the relay",
+   "weight_g": "110",
+   "connects_to": "K2, FB1, S1, BEC1, RC1, MOT, RB1, RB2",
+   "stage": "2 drive and e-stop",
+   "why": "Numbered terminals, no soldering on the relay. Screw holes 69.0 x 36.1 apart",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "RB1/RB2",
+   "item": "Brake resistors",
+   "spec": "1 ohm, 25 W, aluminium case",
+   "part_number": "Ohmite HS25-1R-F",
+   "seller": "DigiKey",
+   "url": "https://www.digikey.com/en/products/detail/ohmite/HS25-1R-F/5307701",
+   "unit_price_usd": 7.11,
+   "price_seen": "2026-12-16",
+   "stock": "196 in stock",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "27.3 x 14.2 body (wider over the feet) x 14.8",
+   "weight_g": "15",
+   "connects_to": "KS2, RC1",
+   "stage": "2 drive and e-stop",
+   "why": "Make each motor resist rolling with no power. Screw them to metal",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "D1",
+   "item": "Return diode across K1",
+   "spec": "45 V 10 A Schottky, TO-220",
+   "part_number": "onsemi MBR1045G",
+   "seller": "DigiKey",
+   "url": "https://www.digikey.com/en/products/detail/onsemi/MBR1045G/918579",
+   "unit_price_usd": 2.82,
+   "price_seen": "2026-12-16",
+   "stock": "10,703 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "10 x 15 x 4.6",
+   "weight_g": "2",
+   "connects_to": "K1",
+   "stage": "2 drive and e-stop",
+   "why": "Gives braking current a way back to the battery when K1 opens, as the controller manual asks",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "R1",
+   "item": "Precharge resistor across K1",
+   "spec": "1 k ohm, 1/2 W",
+   "part_number": "any metal film",
+   "seller": "DigiKey, Adafruit, local",
+   "url": "",
+   "unit_price_usd": 0.2,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "10 long",
+   "weight_g": "1",
+   "connects_to": "K1",
+   "stage": "2 drive and e-stop",
+   "why": "Fills the controller capacitors slowly so K1 does not arc. Value from the maker manual",
+   "confirmed": "price is an estimate"
+  },
+  {
+   "ref": "D3/D4",
+   "item": "Coil diodes",
+   "spec": "1N4007",
+   "part_number": "1N4007",
+   "seller": "any",
+   "url": "",
+   "unit_price_usd": 0.2,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "5 long",
+   "weight_g": "1",
+   "connects_to": "K1, KS2",
+   "stage": "2 drive and e-stop",
+   "why": "Absorb the coil kick. AutomationDirect AD-ASMD-250 plugs into the K2 socket instead ($12.50 for 5)",
+   "confirmed": "price is an estimate"
+  },
+  {
+   "ref": "BEC1",
+   "item": "Servo supply",
+   "spec": "10 A, 2S to 6S input, set to 7.4 V (choices 6.0, 7.4, 8.4), 15 A peak",
+   "part_number": "Spektrum SPMX-1016",
+   "seller": "Horizon Hobby",
+   "url": "https://www.horizonhobby.com/product/spektrum-10a-2-6s-adjustable-ubec/SPMX-1016.html",
+   "unit_price_usd": 55.99,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "not published in what I read",
+   "weight_g": "about 40 (estimate)",
+   "connects_to": "KS2, SRV, N",
+   "stage": "3 steering and sensors",
+   "why": "One unit feeds both servos and replaces two $47.95 regulators. NEVER set 8.4 V without checking the servo",
+   "confirmed": "price and stock yes; volts and peak from search results"
+  },
+  {
+   "ref": "PWM1",
+   "item": "Servo signal board",
+   "spec": "16 channel PWM over I2C",
+   "part_number": "Adafruit 815 (PCA9685)",
+   "seller": "Adafruit",
+   "url": "https://www.adafruit.com/product/815",
+   "unit_price_usd": 14.95,
+   "price_seen": "2026-12-16",
+   "stock": "94 in stock",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "62.5 x 25.4 x 3",
+   "weight_g": "9",
+   "connects_to": "JET, U1",
+   "stage": "3 steering and sensors",
+   "why": "Signal only. Servo power never goes through this board",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "U1",
+   "item": "3.3 V to 5 V buffer chip",
+   "spec": "quad buffer, 5 V, DIP-14",
+   "part_number": "SN74HCT125N",
+   "seller": "DigiKey",
+   "url": "https://www.digikey.com/en/products/detail/texas-instruments/SN74HCT125N/376860",
+   "unit_price_usd": 0.92,
+   "price_seen": "2026-12-16",
+   "stock": "1,375 in stock",
+   "qty": 1,
+   "need": "optional",
+   "dims_mm": "19 x 6 x 5",
+   "weight_g": "1",
+   "connects_to": "PWM1, SRV, JET",
+   "stage": "3 steering and sensors",
+   "why": "Same pins and job as the 74AHCT125, which is out of stock at Adafruit and DigiKey. Skip it if the servos obey 3.3 V signals",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "IMU1",
+   "item": "Motion sensor",
+   "spec": "BNO085, I2C or serial",
+   "part_number": "Adafruit 4754",
+   "seller": "Adafruit",
+   "url": "https://www.adafruit.com/product/4754",
+   "unit_price_usd": 29.5,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 1,
+   "need": "optional",
+   "dims_mm": "25.6 x 22.7 x 4.6",
+   "weight_g": "3",
+   "connects_to": "JET",
+   "stage": "3 steering and sensors",
+   "why": "Each D435i already has a motion sensor, so this can wait",
+   "confirmed": "yes"
+  },
+  {
+   "ref": "SWL/SWR",
+   "item": "Bumper switches",
+   "spec": "snap switch, common, NO and NC tabs",
+   "part_number": "Adafruit 819 (roller lever)",
+   "seller": "Adafruit",
+   "url": "https://www.adafruit.com/product/819",
+   "unit_price_usd": 1.95,
+   "price_seen": "2026-12-16",
+   "stock": "in stock",
+   "qty": 2,
+   "need": "required",
+   "dims_mm": "about 28 x 10 x 16 body (check against the printed bumper)",
+   "weight_g": "6",
+   "connects_to": "JET",
+   "stage": "3 steering and sensors",
+   "why": "v6.1 named Adafruit 817, which is no longer stocked",
+   "confirmed": "yes; lever fit in the bumper NOT checked"
+  },
+  {
+   "ref": "R2/R3",
+   "item": "Pull-up resistors",
+   "spec": "1 k ohm, 1/4 W (NOT 10 k)",
+   "part_number": "any metal film",
+   "seller": "any",
+   "url": "",
+   "unit_price_usd": 0.2,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 5,
+   "need": "required",
+   "dims_mm": "6 long",
+   "weight_g": "1",
+   "connects_to": "JET, SWL, SWR, RC1, U1, SRV",
+   "stage": "3 steering and sensors",
+   "why": "Two for bumpers, one for RoboClaw S3, two in the servo signals",
+   "confirmed": "price is an estimate"
+  },
+  {
+   "ref": "USB1",
+   "item": "Powered USB 3 hub, AGX Xavier only",
+   "spec": "4 ports at 5 Gbit/s, 7 to 36 V screw terminals, 2 A a port, 5 A total, metal",
+   "part_number": "Waveshare USB3.2-Gen1-HUB-4U, SKU 27837",
+   "seller": "Waveshare",
+   "url": "https://www.waveshare.com/product/iot-communication/wired-comm-converter/usb3.2-gen1-hub-4u.htm",
+   "unit_price_usd": 17.99,
+   "price_seen": "2026-12-16",
+   "stock": "worldwide shipping stated, stock not shown",
+   "qty": 1,
+   "need": "only_if_AGX",
+   "dims_mm": "drawing only, no numbers read",
+   "weight_g": "156",
+   "connects_to": "FB1, JET, CAM",
+   "stage": "4 cameras",
+   "why": "The AGX has one USB-A and two USB-C ports for four cameras",
+   "confirmed": "yes, except stock and size. StarTech ST4300USBM (7 to 24 V, about $125 to $130) is the known-brand backup"
+  },
+  {
+   "ref": "WIFI",
+   "item": "Wi-Fi and Bluetooth card, AGX Xavier only",
+   "spec": "M.2 Key E, Intel 8265NGW with 2 antennas",
+   "part_number": "Intel 8265NGW kit",
+   "seller": "Newegg sellers",
+   "url": "https://www.newegg.com/p/2S7-09KG-005Z5",
+   "unit_price_usd": 20.47,
+   "price_seen": "2026-12-16",
+   "stock": "not read",
+   "qty": 1,
+   "need": "only_if_AGX",
+   "dims_mm": "22 x 30 card",
+   "weight_g": "15",
+   "connects_to": "JET",
+   "stage": "4 cameras",
+   "why": "The AGX box has no wireless card. The NX box includes one",
+   "confirmed": "search snippet only; working with JetPack 5 NOT confirmed"
+  },
+  {
+   "ref": "SSD",
+   "item": "NVMe drive",
+   "spec": "M.2 2280, 1 TB, PCIe",
+   "part_number": "any",
+   "seller": "local or online",
+   "url": "",
+   "unit_price_usd": 70.0,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "80 x 22",
+   "weight_g": "8",
+   "connects_to": "JET",
+   "stage": "4 cameras",
+   "why": "Recording four cameras. Fits both kits",
+   "confirmed": "price carried over from v6.1"
+  },
+  {
+   "ref": "FAN1",
+   "item": "Bay fan",
+   "spec": "40 x 40 x 10, 5 V, 3 pin",
+   "part_number": "Noctua NF-A4x10 5V",
+   "seller": "Newegg",
+   "url": "https://www.newegg.com/p/0VE-0211-001X6",
+   "unit_price_usd": 18.95,
+   "price_seen": "2026-12-16",
+   "stock": "not read",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "40 x 40 x 10",
+   "weight_g": "17",
+   "connects_to": "JET",
+   "stage": "4 cameras",
+   "why": "5 V from the Jetson stays steady while the battery moves from 10 to 14.6 V",
+   "confirmed": "search snippet only"
+  },
+  {
+   "ref": "GLD",
+   "item": "Cable glands",
+   "spec": "PG13.5, 6 to 12 mm cable, 21 mm hole",
+   "part_number": "Hammond 1427NCG series",
+   "seller": "any electrical supplier",
+   "url": "",
+   "unit_price_usd": 3.0,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 4,
+   "need": "required",
+   "dims_mm": "21 hole, 27 above the panel",
+   "weight_g": "12",
+   "connects_to": "",
+   "stage": "4 cameras",
+   "why": "Two rear for the motors, two front for the servos",
+   "confirmed": "carried over from v6.1; not looked up again"
+  },
+  {
+   "ref": "LUG",
+   "item": "Crimp lugs, ferrules, 6.3 mm push-on tabs, heat shrink",
+   "spec": "M8 ring x2, 3/8 in ring x3, no. 10 ring x3, 6.3 mm female x8, 12 and 16 AWG",
+   "part_number": "generic",
+   "seller": "any auto or marine shop",
+   "url": "",
+   "unit_price_usd": 20.0,
+   "price_seen": null,
+   "stock": "common",
+   "qty": 1,
+   "need": "required",
+   "dims_mm": "",
+   "weight_g": "50",
+   "connects_to": "BAT, SW1, FB1, K1",
+   "stage": "1 power on the bench",
+   "why": "Crimp with a ratchet tool, then pull each one hard",
+   "confirmed": "price is an estimate"
+  }
+ ],
+ "owned": [
+  {
+   "ref": "JET",
+   "item": "Jetson Xavier (owned)"
+  },
+  {
+   "ref": "MOT",
+   "item": "2x goBILDA 5203-2402-0100 (owned): MOT.L left, MOT.R right"
+  },
+  {
+   "ref": "CAM",
+   "item": "4x D435i (owned)"
+  },
+  {
+   "ref": "SRV",
+   "item": "2 steering servos (chosen in the steering report): SRV.L, SRV.R"
+  },
+  {
+   "ref": "N",
+   "item": "negative bus on FB1"
+  }
+ ],
+ "netlist": [
+  {
+   "from": "BAT.+",
+   "to": "F1.1",
+   "awg": 12,
+   "fuse_a": "F1 30",
+   "connector": "M8 ring; inline holder",
+   "note": "Keep under 180 mm"
+  },
+  {
+   "from": "F1.2",
+   "to": "SW1.IN",
+   "awg": 12,
+   "fuse_a": "F1 30",
+   "connector": "3/8 in ring",
+   "note": ""
+  },
+  {
+   "from": "SW1.OUT",
+   "to": "FB1.+",
+   "awg": 12,
+   "fuse_a": "F1 30",
+   "connector": "3/8 in ring to no. 10 ring",
+   "note": "Only the positive is ever switched"
+  },
+  {
+   "from": "BAT.-",
+   "to": "N",
+   "awg": 12,
+   "fuse_a": null,
+   "connector": "M8 ring to no. 10 ring",
+   "note": "Connect last, remove first"
+  },
+  {
+   "from": "SW1.IN",
+   "to": "F7.1",
+   "awg": 14,
+   "fuse_a": "F7 10",
+   "connector": "3/8 in ring; inline holder",
+   "note": "Battery side of the switch"
+  },
+  {
+   "from": "F7.2",
+   "to": "J2.1+",
+   "awg": 14,
+   "fuse_a": "F7 10",
+   "connector": "screw",
+   "note": "Charge with SW1 off"
+  },
+  {
+   "from": "J2.1-",
+   "to": "N",
+   "awg": 14,
+   "fuse_a": null,
+   "connector": "screw; no. 8 ring",
+   "note": ""
+  },
+  {
+   "from": "CHG.+",
+   "to": "P1.1+",
+   "awg": 16,
+   "fuse_a": null,
+   "connector": "screw",
+   "note": "Charger lead, outside the rover"
+  },
+  {
+   "from": "CHG.-",
+   "to": "P1.1-",
+   "awg": 16,
+   "fuse_a": null,
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "FB1.C3",
+   "to": "J1.centre",
+   "awg": 18,
+   "fuse_a": "C3 5 (NX) or 7.5 (AGX)",
+   "connector": "ring; solder",
+   "note": "Centre is positive. Check with a meter before plugging in"
+  },
+  {
+   "from": "J1.sleeve",
+   "to": "N",
+   "awg": 18,
+   "fuse_a": null,
+   "connector": "solder; ring",
+   "note": ""
+  },
+  {
+   "from": "J1",
+   "to": "JET.DC jack",
+   "awg": "-",
+   "fuse_a": "C3",
+   "connector": "5.5 x 2.5 barrel",
+   "note": "Tie the cable so the plug cannot shake out"
+  },
+  {
+   "from": "D2.cathode (band)",
+   "to": "J1.centre",
+   "awg": 18,
+   "fuse_a": "C3",
+   "connector": "solder",
+   "note": "Band to plus. Backwards it is a short circuit"
+  },
+  {
+   "from": "D2.anode",
+   "to": "N",
+   "awg": 18,
+   "fuse_a": null,
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "FB1.C1",
+   "to": "K1.30",
+   "awg": 14,
+   "fuse_a": "C1 15",
+   "connector": "ring; 6.3 mm tab",
+   "note": "Motor feed"
+  },
+  {
+   "from": "K1.87",
+   "to": "RC1.B+",
+   "awg": 14,
+   "fuse_a": "C1 15",
+   "connector": "6.3 mm tab; screw terminal",
+   "note": "87a stays empty"
+  },
+  {
+   "from": "RC1.B-",
+   "to": "N",
+   "awg": 14,
+   "fuse_a": null,
+   "connector": "screw terminal; ring",
+   "note": "Never put a switch or fuse here"
+  },
+  {
+   "from": "D1.anode",
+   "to": "K1.87",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "solder to a 6.3 mm tab",
+   "note": ""
+  },
+  {
+   "from": "D1.cathode (metal tab)",
+   "to": "K1.30",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "solder to a 6.3 mm tab",
+   "note": "Insulate the tab"
+  },
+  {
+   "from": "R1.1",
+   "to": "K1.30",
+   "awg": 22,
+   "fuse_a": "C1",
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "R1.2",
+   "to": "K1.87",
+   "awg": 22,
+   "fuse_a": "C1",
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "FB1.C5",
+   "to": "S1.A.1",
+   "awg": 20,
+   "fuse_a": "C5 3",
+   "connector": "ring; screw",
+   "note": "E-stop contact A"
+  },
+  {
+   "from": "S1.A.2",
+   "to": "K1.86",
+   "awg": 20,
+   "fuse_a": "C5 3",
+   "connector": "screw; 6.3 mm tab",
+   "note": ""
+  },
+  {
+   "from": "K1.85",
+   "to": "N",
+   "awg": 20,
+   "fuse_a": null,
+   "connector": "6.3 mm tab; ring",
+   "note": ""
+  },
+  {
+   "from": "D3.cathode (band)",
+   "to": "K1.86",
+   "awg": 22,
+   "fuse_a": "C5",
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "D3.anode",
+   "to": "K1.85",
+   "awg": 22,
+   "fuse_a": null,
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "FB1.C5",
+   "to": "S1.B.1",
+   "awg": 20,
+   "fuse_a": "C5 3",
+   "connector": "ring; screw",
+   "note": "E-stop contact B, its own wire"
+  },
+  {
+   "from": "S1.B.2",
+   "to": "KS2.13 (A1)",
+   "awg": 20,
+   "fuse_a": "C5 3",
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "KS2.14 (A2)",
+   "to": "N",
+   "awg": 20,
+   "fuse_a": null,
+   "connector": "screw; ring",
+   "note": ""
+  },
+  {
+   "from": "D4.cathode (band)",
+   "to": "KS2.13 (A1)",
+   "awg": 22,
+   "fuse_a": "C5",
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "D4.anode",
+   "to": "KS2.14 (A2)",
+   "awg": 22,
+   "fuse_a": null,
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "FB1.C5",
+   "to": "RC1.LB IN +",
+   "awg": 20,
+   "fuse_a": "C5 3",
+   "connector": "ring; header socket",
+   "note": "Keeps the controller brain alive during an e-stop"
+  },
+  {
+   "from": "RC1.LB IN -",
+   "to": "N",
+   "awg": 20,
+   "fuse_a": null,
+   "connector": "header socket; ring",
+   "note": ""
+  },
+  {
+   "from": "FB1.C2",
+   "to": "KS2.9 (pole 1 common)",
+   "awg": 16,
+   "fuse_a": "C2 10",
+   "connector": "ring; screw",
+   "note": ""
+  },
+  {
+   "from": "KS2.5 (pole 1 NO)",
+   "to": "BEC1.IN+",
+   "awg": 16,
+   "fuse_a": "C2 10",
+   "connector": "screw; solder",
+   "note": "Servos lose power when K2 drops"
+  },
+  {
+   "from": "BEC1.IN-",
+   "to": "N",
+   "awg": 16,
+   "fuse_a": null,
+   "connector": "solder; ring",
+   "note": ""
+  },
+  {
+   "from": "BEC1.OUT+",
+   "to": "SRV.L.+",
+   "awg": 16,
+   "fuse_a": "C2",
+   "connector": "servo lead or lever connector",
+   "note": "7.4 V. Measure before connecting a servo"
+  },
+  {
+   "from": "BEC1.OUT+",
+   "to": "SRV.R.+",
+   "awg": 16,
+   "fuse_a": "C2",
+   "connector": "servo lead or lever connector",
+   "note": ""
+  },
+  {
+   "from": "BEC1.OUT-",
+   "to": "SRV.L.-",
+   "awg": 16,
+   "fuse_a": null,
+   "connector": "servo lead or lever connector",
+   "note": ""
+  },
+  {
+   "from": "BEC1.OUT-",
+   "to": "SRV.R.-",
+   "awg": 16,
+   "fuse_a": null,
+   "connector": "servo lead or lever connector",
+   "note": ""
+  },
+  {
+   "from": "KS2.10 (pole 2 common)",
+   "to": "RC1.S3 signal",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "screw; header socket",
+   "note": ""
+  },
+  {
+   "from": "KS2.2 (pole 2 NC)",
+   "to": "RC1.S3 GND",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "screw; header socket",
+   "note": "Closed when stopped: pulls S3 low"
+  },
+  {
+   "from": "R3.1",
+   "to": "RC1.S3 signal",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "solder",
+   "note": "1 k ohm"
+  },
+  {
+   "from": "R3.2",
+   "to": "RC1.S3 5V",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "solder",
+   "note": ""
+  },
+  {
+   "from": "RC1.M1A",
+   "to": "MOT.L.red",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; 3.5 mm bullet",
+   "note": "Motor leads are 18 AWG, 470 mm"
+  },
+  {
+   "from": "RC1.M1B",
+   "to": "MOT.L.black",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; 3.5 mm bullet",
+   "note": ""
+  },
+  {
+   "from": "RC1.M2A",
+   "to": "MOT.R.red",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; 3.5 mm bullet",
+   "note": "If this side runs backward swap its two leads"
+  },
+  {
+   "from": "RC1.M2B",
+   "to": "MOT.R.black",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; 3.5 mm bullet",
+   "note": ""
+  },
+  {
+   "from": "KS2.11 (pole 3 common)",
+   "to": "RC1.M1A",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "KS2.3 (pole 3 NC)",
+   "to": "RB1.1",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; solder",
+   "note": ""
+  },
+  {
+   "from": "RB1.2",
+   "to": "RC1.M1B",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "solder; screw",
+   "note": ""
+  },
+  {
+   "from": "KS2.12 (pole 4 common)",
+   "to": "RC1.M2A",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw",
+   "note": ""
+  },
+  {
+   "from": "KS2.4 (pole 4 NC)",
+   "to": "RB2.1",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "screw; solder",
+   "note": ""
+  },
+  {
+   "from": "RB2.2",
+   "to": "RC1.M2B",
+   "awg": 16,
+   "fuse_a": "C1",
+   "connector": "solder; screw",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN1 5V",
+   "to": "MOT.L.encoder 5V",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": "Check the order on the plug"
+  },
+  {
+   "from": "RC1.EN1 GND",
+   "to": "MOT.L.encoder GND",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN1 A",
+   "to": "MOT.L.encoder A",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN1 B",
+   "to": "MOT.L.encoder B",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN2 5V",
+   "to": "MOT.R.encoder 5V",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": "Check the order on the plug"
+  },
+  {
+   "from": "RC1.EN2 GND",
+   "to": "MOT.R.encoder GND",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN2 A",
+   "to": "MOT.R.encoder A",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "RC1.EN2 B",
+   "to": "MOT.R.encoder B",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "ENC cable: 0.1 in sockets to JST-XH",
+   "note": ""
+  },
+  {
+   "from": "JET.8 (TX)",
+   "to": "RC1.S1 signal",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": "3.3 V on both ends"
+  },
+  {
+   "from": "RC1.S2 signal",
+   "to": "JET.10 (RX)",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": "Straight wire: remove the v6.1 1k and 2k divider"
+  },
+  {
+   "from": "JET.6 (GND)",
+   "to": "RC1.S1 GND",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.1 (3.3 V)",
+   "to": "PWM1.VCC",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.3 (SDA)",
+   "to": "PWM1.SDA",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": "I2C bus 8 on both kits"
+  },
+  {
+   "from": "JET.5 (SCL)",
+   "to": "PWM1.SCL",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.9 (GND)",
+   "to": "PWM1.GND",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.1 (3.3 V)",
+   "to": "IMU1.VIN",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": "Optional sensor"
+  },
+  {
+   "from": "JET.3 (SDA)",
+   "to": "IMU1.SDA",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.5 (SCL)",
+   "to": "IMU1.SCL",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.9 (GND)",
+   "to": "IMU1.GND",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "0.1 in sockets",
+   "note": ""
+  },
+  {
+   "from": "JET.2 (5 V)",
+   "to": "U1.14",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket",
+   "note": "Also to U1.10 and U1.13, which turns the spare half off"
+  },
+  {
+   "from": "JET.14 (GND)",
+   "to": "U1.7",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket",
+   "note": "Also to U1.1, 4, 9 and 12"
+  },
+  {
+   "from": "PWM1.ch0 signal",
+   "to": "U1.2",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket",
+   "note": ""
+  },
+  {
+   "from": "PWM1.ch1 signal",
+   "to": "U1.5",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket",
+   "note": ""
+  },
+  {
+   "from": "U1.3",
+   "to": "SRV.L.signal",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "through a 1 k ohm (R2/R3 pack)",
+   "note": ""
+  },
+  {
+   "from": "U1.6",
+   "to": "SRV.R.signal",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "through a 1 k ohm (R2/R3 pack)",
+   "note": ""
+  },
+  {
+   "from": "JET.14 (GND)",
+   "to": "BEC1.OUT-",
+   "awg": 20,
+   "fuse_a": null,
+   "connector": "0.1 in socket",
+   "note": "Signal ground, beside the servo signal wires"
+  },
+  {
+   "from": "JET.13",
+   "to": "SWL.common",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket; 4.8 mm tab",
+   "note": ""
+  },
+  {
+   "from": "SWL.NC",
+   "to": "JET.25 (GND)",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "4.8 mm tab; 0.1 in socket",
+   "note": "Pressed or broken wire both read HIGH"
+  },
+  {
+   "from": "JET.17 (3.3 V)",
+   "to": "JET.13",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "through a 1 k ohm (R2)",
+   "note": ""
+  },
+  {
+   "from": "JET.15",
+   "to": "SWR.common",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "0.1 in socket; 4.8 mm tab",
+   "note": ""
+  },
+  {
+   "from": "SWR.NC",
+   "to": "JET.30 (GND)",
+   "awg": 24,
+   "fuse_a": null,
+   "connector": "4.8 mm tab; 0.1 in socket",
+   "note": ""
+  },
+  {
+   "from": "JET.17 (3.3 V)",
+   "to": "JET.15",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "through a 1 k ohm (R2)",
+   "note": ""
+  },
+  {
+   "from": "JET.4 (5 V)",
+   "to": "FAN1.+",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "fan plug",
+   "note": ""
+  },
+  {
+   "from": "JET.20 (GND)",
+   "to": "FAN1.-",
+   "awg": 26,
+   "fuse_a": null,
+   "connector": "fan plug",
+   "note": ""
+  },
+  {
+   "from": "FB1.C4",
+   "to": "USB1.+",
+   "awg": 18,
+   "fuse_a": "C4 5",
+   "connector": "ring; screw",
+   "note": "AGX only. Leave C4 without a fuse on the NX"
+  },
+  {
+   "from": "USB1.-",
+   "to": "N",
+   "awg": 18,
+   "fuse_a": null,
+   "connector": "screw; ring",
+   "note": "AGX only"
+  },
+  {
+   "from": "JET.USB-C",
+   "to": "USB1.upstream",
+   "awg": "USB",
+   "fuse_a": null,
+   "connector": "USB 3 cable (supplied)",
+   "note": "AGX only. Use the port not used for flashing"
+  },
+  {
+   "from": "CAM.front",
+   "to": "JET.USB-A 1 (NX) or USB1.port 1 (AGX)",
+   "awg": "USB",
+   "fuse_a": null,
+   "connector": "USB 3 cable, 5 Gbit/s, 2 m or less",
+   "note": "Must say USB 3. A charge-only or USB 2 cable will not do"
+  },
+  {
+   "from": "CAM.left",
+   "to": "JET.USB-A 2 (NX) or USB1.port 2 (AGX)",
+   "awg": "USB",
+   "fuse_a": null,
+   "connector": "USB 3 cable, 5 Gbit/s, 2 m or less",
+   "note": "Must say USB 3. A charge-only or USB 2 cable will not do"
+  },
+  {
+   "from": "CAM.right",
+   "to": "JET.USB-A 3 (NX) or USB1.port 3 (AGX)",
+   "awg": "USB",
+   "fuse_a": null,
+   "connector": "USB 3 cable, 5 Gbit/s, 2 m or less",
+   "note": "Must say USB 3. A charge-only or USB 2 cable will not do"
+  },
+  {
+   "from": "CAM.rear",
+   "to": "JET.USB-A 4 (NX) or USB1.port 4 (AGX)",
+   "awg": "USB",
+   "fuse_a": null,
+   "connector": "USB 3 cable, 5 Gbit/s, 2 m or less",
+   "note": "Must say USB 3. A charge-only or USB 2 cable will not do"
+  }
+ ],
+ "budget": {
+  "basis": "40 kg gross, 0.44 m/s, Crr 0.03; driving 80 % of the time flat and 5 % on 8.3 %; ESTIMATE except camera maximum and motor data",
+  "average_w_xavier_nx": {
+   "jetson": 18,
+   "cameras": 11.6,
+   "motors": 12.6,
+   "servos": 5.0,
+   "relays": 3.0,
+   "fan_sensors_logic": 1.5,
+   "total": 51.7
+  },
+  "average_w_agx_xavier": {
+   "jetson": 30,
+   "cameras": 11.6,
+   "motors": 12.6,
+   "servos": 5.0,
+   "relays": 3.0,
+   "fan_sensors_logic": 1.5,
+   "total": 63.7
+  },
+  "motors_flat": {
+   "amps_each": 0.56,
+   "volts": 11.5,
+   "watts_both": 13.4,
+   "torque_nm_each": 0.45
+  },
+  "motors_8p3_percent": {
+   "amps_each": 1.41,
+   "volts": 12.6,
+   "watts_both": 37.2,
+   "torque_nm_each": 1.69
+  },
+  "motors_stalled_at_4p5A_limit_w": 56.0,
+  "peak_all_at_once": {
+   "jetson_agx": 60,
+   "cameras": 15.1,
+   "motors_at_limit_full_speed": 114.0,
+   "servos_both_stalled": 95.0,
+   "relays": 3,
+   "other": 1.5,
+   "total_w": 289.0,
+   "amps_at_12V4": 23.3
+  },
+  "energy_wh": {
+   "4h_nx": 207,
+   "6h_nx": 310,
+   "4h_agx": 255,
+   "6h_agx": 382
+  },
+  "runtime_h": {
+   "30Ah_384Wh_nx": 6.7,
+   "30Ah_384Wh_agx": 5.4,
+   "20Ah_256Wh_nx": 4.5,
+   "20Ah_256Wh_agx": 3.6
+  },
+  "usable_fraction": 0.9,
+  "roll_away": {
+   "25": {
+    "roll_torque_nm_per_motor": [
+     0.5,
+     0.64
+    ],
+    "creep_1ohm_mps": [
+     0.0,
+     0.014
+    ]
+   },
+   "45": {
+    "roll_torque_nm_per_motor": [
+     0.89,
+     1.14
+    ],
+    "creep_1ohm_mps": [
+     0.005,
+     0.039
+    ]
+   }
+  }
+ },
+ "cost_usd": {
+  "xavier_nx_total": 851.77,
+  "agx_xavier_total": 890.23,
+  "without_optional_nx": 821.35
+ }
+}

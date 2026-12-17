@@ -1,0 +1,2016 @@
+{
+ "parts": [
+  {
+   "file": "parts/3_knuckle_left_x1.stl",
+   "label": "Knuckle, left",
+   "qty": 1,
+   "stage": 3,
+   "side_down": "z",
+   "up": "Standing, kingpin hole straight up",
+   "why": "Layers run along the steering arm, its thinnest part. The body is thick enough to carry the wheel across them",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    50.0,
+    43.8,
+    40.0
+   ],
+   "on_bed_cm2": 9.5,
+   "overhang_cm2": 9.9,
+   "valid": true,
+   "cad": [
+    "knuckle_left"
+   ]
+  },
+  {
+   "file": "parts/3_knuckle_right_x1.stl",
+   "label": "Knuckle, right",
+   "qty": 1,
+   "stage": 3,
+   "side_down": "z",
+   "up": "Standing, kingpin hole straight up",
+   "why": "Same as the left",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    50.0,
+    43.8,
+    40.0
+   ],
+   "on_bed_cm2": 9.5,
+   "overhang_cm2": 9.9,
+   "valid": true,
+   "cad": [
+    "knuckle_right"
+   ]
+  },
+  {
+   "file": "parts/3_servo_bracket_left_x1.stl",
+   "label": "Servo bracket, left",
+   "qty": 1,
+   "stage": 3,
+   "side_down": "-z",
+   "up": "Upside down, top edge on the bed",
+   "why": "Layers run out along the arm that the servo pushes sideways",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    80.0,
+    62.0,
+    37.0
+   ],
+   "on_bed_cm2": 10.9,
+   "overhang_cm2": 9.3,
+   "valid": true,
+   "cad": [
+    "servo_bracket_left"
+   ]
+  },
+  {
+   "file": "parts/3_servo_bracket_right_x1.stl",
+   "label": "Servo bracket, right",
+   "qty": 1,
+   "stage": 3,
+   "side_down": "-z",
+   "up": "Upside down, top edge on the bed",
+   "why": "Same as the left",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    80.0,
+    62.0,
+    37.0
+   ],
+   "on_bed_cm2": 10.9,
+   "overhang_cm2": 9.3,
+   "valid": true,
+   "cad": [
+    "servo_bracket_right"
+   ]
+  },
+  {
+   "file": "parts/1_spring_foot_x4.stl",
+   "label": "Rear spring foot",
+   "qty": 4,
+   "stage": 1,
+   "side_down": "z",
+   "up": "Standing, peg up",
+   "why": "The spring only squeezes the layers together",
+   "support": false,
+   "settings": "solid",
+   "size_mm": [
+    19.5,
+    17.2,
+    26.5
+   ],
+   "on_bed_cm2": 3.4,
+   "overhang_cm2": 1.5,
+   "valid": true,
+   "cad": [
+    "spring_foot_left_1",
+    "spring_foot_left_2",
+    "spring_foot_right_1",
+    "spring_foot_right_2"
+   ]
+  },
+  {
+   "file": "parts/1_spring_cap_x4.stl",
+   "label": "Rear spring cap",
+   "qty": 4,
+   "stage": 1,
+   "side_down": "-z",
+   "up": "Disc on the bed, peg up",
+   "why": "Flat and support-free",
+   "support": false,
+   "settings": "solid",
+   "size_mm": [
+    18.3,
+    18.3,
+    10.0
+   ],
+   "on_bed_cm2": 2.4,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "spring_cap_left_1",
+    "spring_cap_left_2",
+    "spring_cap_right_1",
+    "spring_cap_right_2"
+   ]
+  },
+  {
+   "file": "parts/3_spring_seat_x2.stl",
+   "label": "Front spring seat",
+   "qty": 2,
+   "stage": 3,
+   "side_down": "z",
+   "up": "Disc on the bed, peg up",
+   "why": "Flat and support-free",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    39.1,
+    39.1,
+    13.5
+   ],
+   "on_bed_cm2": 11.8,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "spring_seat_left",
+    "spring_seat_right"
+   ]
+  },
+  {
+   "file": "parts/3_spring_ring_x2.stl",
+   "label": "Front spring ring",
+   "qty": 2,
+   "stage": 3,
+   "side_down": "z",
+   "up": "Flat",
+   "why": "Flat",
+   "support": true,
+   "settings": "solid",
+   "size_mm": [
+    39.1,
+    39.1,
+    2.5
+   ],
+   "on_bed_cm2": 9.0,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "spring_ring_left",
+    "spring_ring_right"
+   ]
+  },
+  {
+   "file": "parts/4_key_post_x1.stl",
+   "label": "Main key post",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "z",
+   "up": "Standing on its foot",
+   "why": "No support; only a pull on the key loads it",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    58.0,
+    44.0,
+    96.9
+   ],
+   "on_bed_cm2": 25.1,
+   "overhang_cm2": 1.4,
+   "valid": true,
+   "cad": [
+    "key_post"
+   ]
+  },
+  {
+   "file": "parts/5_deck_post_x4.stl",
+   "label": "Deck post",
+   "qty": 4,
+   "stage": 5,
+   "side_down": "-x",
+   "up": "Lying on its side",
+   "why": "Layers run from top to bottom, so the groceries push along them",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    88.9,
+    64.0,
+    20.0
+   ],
+   "on_bed_cm2": 28.6,
+   "overhang_cm2": 1.2,
+   "valid": true,
+   "cad": [
+    "deck_post_front_left",
+    "deck_post_front_right",
+    "deck_post_mid_left",
+    "deck_post_mid_right"
+   ]
+  },
+  {
+   "file": "parts/5_corner_post_A_x2.stl",
+   "label": "Corner post, front left and rear right",
+   "qty": 2,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Lying on its side, foot standing up",
+   "why": "Layers run the whole way from the rail to the beam",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    122.0,
+    88.9,
+    62.0
+   ],
+   "on_bed_cm2": 34.7,
+   "overhang_cm2": 1.2,
+   "valid": true,
+   "cad": [
+    "corner_post_front_left",
+    "corner_post_rear_right"
+   ]
+  },
+  {
+   "file": "parts/5_corner_post_B_x2.stl",
+   "label": "Corner post, front right and rear left",
+   "qty": 2,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Lying on its side, foot standing up",
+   "why": "Mirror of the other two",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    122.0,
+    88.9,
+    62.0
+   ],
+   "on_bed_cm2": 34.7,
+   "overhang_cm2": 1.2,
+   "valid": true,
+   "cad": [
+    "corner_post_front_right",
+    "corner_post_rear_left"
+   ]
+  },
+  {
+   "file": "parts/5_bumper_bar_left_x1.stl",
+   "label": "Bumper bar, left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-x",
+   "up": "Lying flat, front face up",
+   "why": "Layers run along the bar, so a knock cannot snap it",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    210.0,
+    25.0,
+    20.0
+   ],
+   "on_bed_cm2": 52.0,
+   "overhang_cm2": 2.0,
+   "valid": true,
+   "cad": [
+    "bumper_bar_left"
+   ]
+  },
+  {
+   "file": "parts/5_bumper_bar_right_x1.stl",
+   "label": "Bumper bar, right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-x",
+   "up": "Lying flat, front face up",
+   "why": "Same as the left",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    210.0,
+    25.0,
+    20.0
+   ],
+   "on_bed_cm2": 52.0,
+   "overhang_cm2": 2.0,
+   "valid": true,
+   "cad": [
+    "bumper_bar_right"
+   ]
+  },
+  {
+   "file": "parts/5_bumper_block_left_x1.stl",
+   "label": "Bumper block, left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-z",
+   "up": "Top face on the bed",
+   "why": "Least overhang",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    51.0,
+    30.0,
+    44.1
+   ],
+   "on_bed_cm2": 10.0,
+   "overhang_cm2": 3.4,
+   "valid": true,
+   "cad": [
+    "bumper_block_left"
+   ]
+  },
+  {
+   "file": "parts/5_bumper_block_right_x1.stl",
+   "label": "Bumper block, right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-z",
+   "up": "Top face on the bed",
+   "why": "Least overhang",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    51.0,
+    30.0,
+    44.1
+   ],
+   "on_bed_cm2": 10.0,
+   "overhang_cm2": 3.4,
+   "valid": true,
+   "cad": [
+    "bumper_block_right"
+   ]
+  },
+  {
+   "file": "parts/5_bumper_splice_x1.stl",
+   "label": "Bumper joining plate",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Flat",
+   "why": "Flat",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    80.0,
+    20.0,
+    6.0
+   ],
+   "on_bed_cm2": 15.4,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "bumper_splice"
+   ]
+  },
+  {
+   "file": "parts/6_tote_guide_FL_x1.stl",
+   "label": "Crate corner, front left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "y",
+   "up": "Tall side on the bed",
+   "why": "The crate pushes along the layers",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    57.0,
+    39.0,
+    41.0
+   ],
+   "on_bed_cm2": 19.1,
+   "overhang_cm2": 1.5,
+   "valid": true,
+   "cad": [
+    "tote_guide_FL"
+   ]
+  },
+  {
+   "file": "parts/6_tote_guide_FR_x1.stl",
+   "label": "Crate corner, front right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-y",
+   "up": "Tall side on the bed",
+   "why": "The crate pushes along the layers",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    57.0,
+    39.0,
+    41.0
+   ],
+   "on_bed_cm2": 19.1,
+   "overhang_cm2": 1.5,
+   "valid": true,
+   "cad": [
+    "tote_guide_FR"
+   ]
+  },
+  {
+   "file": "parts/6_tote_guide_RL_x1.stl",
+   "label": "Crate corner, rear left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "y",
+   "up": "Tall side on the bed",
+   "why": "The crate pushes along the layers",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    57.0,
+    39.0,
+    41.0
+   ],
+   "on_bed_cm2": 19.1,
+   "overhang_cm2": 1.5,
+   "valid": true,
+   "cad": [
+    "tote_guide_RL"
+   ]
+  },
+  {
+   "file": "parts/6_tote_guide_RR_x1.stl",
+   "label": "Crate corner, rear right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-y",
+   "up": "Tall side on the bed",
+   "why": "The crate pushes along the layers",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    57.0,
+    39.0,
+    41.0
+   ],
+   "on_bed_cm2": 19.1,
+   "overhang_cm2": 1.5,
+   "valid": true,
+   "cad": [
+    "tote_guide_RR"
+   ]
+  },
+  {
+   "file": "parts/4_floor_RL_x1.stl",
+   "label": "Floor, rear left",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    215.0,
+    245.0,
+    10.0
+   ],
+   "on_bed_cm2": 493.2,
+   "overhang_cm2": 5.5,
+   "valid": true,
+   "cad": [
+    "floor_RL"
+   ]
+  },
+  {
+   "file": "parts/4_floor_RR_x1.stl",
+   "label": "Floor, rear right",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    215.0,
+    245.0,
+    10.0
+   ],
+   "on_bed_cm2": 493.2,
+   "overhang_cm2": 5.5,
+   "valid": true,
+   "cad": [
+    "floor_RR"
+   ]
+  },
+  {
+   "file": "parts/4_floor_CL_x1.stl",
+   "label": "Floor, middle left",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    190.0,
+    245.0,
+    10.0
+   ],
+   "on_bed_cm2": 463.6,
+   "overhang_cm2": 1.0,
+   "valid": true,
+   "cad": [
+    "floor_CL"
+   ]
+  },
+  {
+   "file": "parts/4_floor_CR_x1.stl",
+   "label": "Floor, middle right",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    190.0,
+    245.0,
+    10.0
+   ],
+   "on_bed_cm2": 463.6,
+   "overhang_cm2": 1.0,
+   "valid": true,
+   "cad": [
+    "floor_CR"
+   ]
+  },
+  {
+   "file": "parts/4_floor_FL1_x1.stl",
+   "label": "Floor, front left, back half",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    144.0,
+    245.0,
+    17.1
+   ],
+   "on_bed_cm2": 351.2,
+   "overhang_cm2": 6.6,
+   "valid": true,
+   "cad": [
+    "floor_FL1"
+   ]
+  },
+  {
+   "file": "parts/4_floor_FR1_x1.stl",
+   "label": "Floor, front right, back half",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    144.0,
+    245.0,
+    17.1
+   ],
+   "on_bed_cm2": 351.2,
+   "overhang_cm2": 6.6,
+   "valid": true,
+   "cad": [
+    "floor_FR1"
+   ]
+  },
+  {
+   "file": "parts/4_floor_FL2_x1.stl",
+   "label": "Floor, front left, front half",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    141.0,
+    245.0,
+    17.1
+   ],
+   "on_bed_cm2": 313.9,
+   "overhang_cm2": 6.6,
+   "valid": true,
+   "cad": [
+    "floor_FL2"
+   ]
+  },
+  {
+   "file": "parts/4_floor_FR2_x1.stl",
+   "label": "Floor, front right, front half",
+   "qty": 1,
+   "stage": 4,
+   "side_down": "-z",
+   "up": "Upside down, smooth top on the bed",
+   "why": "Ribs point up, so no support",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    141.0,
+    245.0,
+    17.1
+   ],
+   "on_bed_cm2": 313.9,
+   "overhang_cm2": 6.6,
+   "valid": true,
+   "cad": [
+    "floor_FR2"
+   ]
+  },
+  {
+   "file": "parts/5_tub_FL_x1.stl",
+   "label": "Body corner, front left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "z",
+   "up": "Standing, the way it sits on the rover",
+   "why": "Lying down it needs four times the support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.9
+   ],
+   "on_bed_cm2": 40.8,
+   "overhang_cm2": 46.4,
+   "valid": true,
+   "cad": [
+    "tub_FL"
+   ]
+  },
+  {
+   "file": "parts/5_tub_FR_x1.stl",
+   "label": "Body corner, front right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "z",
+   "up": "Standing, the way it sits on the rover",
+   "why": "Lying down it needs four times the support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.9
+   ],
+   "on_bed_cm2": 40.8,
+   "overhang_cm2": 41.6,
+   "valid": true,
+   "cad": [
+    "tub_FR"
+   ]
+  },
+  {
+   "file": "parts/5_tub_RL_x1.stl",
+   "label": "Body corner, rear left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "z",
+   "up": "Standing, the way it sits on the rover",
+   "why": "Lying down it needs four times the support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.9
+   ],
+   "on_bed_cm2": 47.6,
+   "overhang_cm2": 12.4,
+   "valid": true,
+   "cad": [
+    "tub_RL"
+   ]
+  },
+  {
+   "file": "parts/5_tub_RR_x1.stl",
+   "label": "Body corner, rear right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "z",
+   "up": "Standing, the way it sits on the rover",
+   "why": "Lying down it needs four times the support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.9
+   ],
+   "on_bed_cm2": 47.6,
+   "overhang_cm2": 15.1,
+   "valid": true,
+   "cad": [
+    "tub_RR"
+   ]
+  },
+  {
+   "file": "parts/5_tub_ML_x1.stl",
+   "label": "Body side, left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "y",
+   "up": "Outside face on the bed",
+   "why": "Flat, no support, smooth outside",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    201.9,
+    31.2
+   ],
+   "on_bed_cm2": 464.3,
+   "overhang_cm2": 0.8,
+   "valid": true,
+   "cad": [
+    "tub_ML"
+   ]
+  },
+  {
+   "file": "parts/5_tub_MR_x1.stl",
+   "label": "Body side, right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-y",
+   "up": "Outside face on the bed",
+   "why": "Flat, no support, smooth outside",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    201.9,
+    31.2
+   ],
+   "on_bed_cm2": 464.5,
+   "overhang_cm2": 0.8,
+   "valid": true,
+   "cad": [
+    "tub_MR"
+   ]
+  },
+  {
+   "file": "parts/5_fender_rear_left_x1.stl",
+   "label": "Rear fender, left",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-y",
+   "up": "Body side on the bed",
+   "why": "No support",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    211.8,
+    99.3,
+    66.8
+   ],
+   "on_bed_cm2": 73.2,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "fender_rear_left"
+   ]
+  },
+  {
+   "file": "parts/5_fender_rear_right_x1.stl",
+   "label": "Rear fender, right",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "y",
+   "up": "Body side on the bed",
+   "why": "No support",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    211.8,
+    99.3,
+    66.8
+   ],
+   "on_bed_cm2": 73.2,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "fender_rear_right"
+   ]
+  },
+  {
+   "file": "parts/5_fan_plate_x1.stl",
+   "label": "Fan plate",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Flat",
+   "why": "Flat",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    80.0,
+    44.0,
+    3.0
+   ],
+   "on_bed_cm2": 35.2,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "fan_plate"
+   ]
+  },
+  {
+   "file": "parts/5_charge_socket_plate_x1.stl",
+   "label": "Charge socket plate",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Flat",
+   "why": "Flat",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    54.0,
+    46.0,
+    3.0
+   ],
+   "on_bed_cm2": 19.9,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "charge_socket_plate"
+   ]
+  },
+  {
+   "file": "parts/5_inlet_rain_hood_x1.stl",
+   "label": "Charge socket rain cover",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Wall side on the bed",
+   "why": "No support",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    66.0,
+    54.0,
+    39.0
+   ],
+   "on_bed_cm2": 23.3,
+   "overhang_cm2": 0.2,
+   "valid": true,
+   "cad": [
+    "inlet_rain_hood"
+   ]
+  },
+  {
+   "file": "parts/5_inlet_flap_x1.stl",
+   "label": "Charge socket flap",
+   "qty": 1,
+   "stage": 5,
+   "side_down": "-x",
+   "up": "Outside on the bed",
+   "why": "Flat",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    59.0,
+    48.5,
+    7.5
+   ],
+   "on_bed_cm2": 26.6,
+   "overhang_cm2": 3.0,
+   "valid": true,
+   "cad": [
+    "inlet_flap"
+   ]
+  },
+  {
+   "file": "parts/5_tub_exhaust_grille_x2.stl",
+   "label": "Air grille",
+   "qty": 2,
+   "stage": 5,
+   "side_down": "x",
+   "up": "Wall side on the bed",
+   "why": "No support",
+   "support": false,
+   "settings": "strong",
+   "size_mm": [
+    76.0,
+    60.0,
+    10.0
+   ],
+   "on_bed_cm2": 27.9,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "tub_exhaust_grille",
+    "tub_intake_grille"
+   ]
+  },
+  {
+   "file": "parts/6_hood_FL_x1.stl",
+   "label": "Lid, front left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 360.9,
+   "overhang_cm2": 34.7,
+   "valid": true,
+   "cad": [
+    "hood_FL"
+   ]
+  },
+  {
+   "file": "parts/6_hood_FR_x1.stl",
+   "label": "Lid, front right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 360.9,
+   "overhang_cm2": 35.4,
+   "valid": true,
+   "cad": [
+    "hood_FR"
+   ]
+  },
+  {
+   "file": "parts/6_hood_ML_x1.stl",
+   "label": "Lid, middle left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 460.0,
+   "overhang_cm2": 9.7,
+   "valid": true,
+   "cad": [
+    "hood_ML"
+   ]
+  },
+  {
+   "file": "parts/6_hood_MR_x1.stl",
+   "label": "Lid, middle right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 460.0,
+   "overhang_cm2": 9.7,
+   "valid": true,
+   "cad": [
+    "hood_MR"
+   ]
+  },
+  {
+   "file": "parts/6_hood_RL_x1.stl",
+   "label": "Lid, rear left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 356.3,
+   "overhang_cm2": 18.4,
+   "valid": true,
+   "cad": [
+    "hood_RL"
+   ]
+  },
+  {
+   "file": "parts/6_hood_RR_x1.stl",
+   "label": "Lid, rear right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-z",
+   "up": "Upside down, roof on the bed",
+   "why": "Smooth roof, little support",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    230.0,
+    245.0,
+    201.0
+   ],
+   "on_bed_cm2": 360.9,
+   "overhang_cm2": 17.6,
+   "valid": true,
+   "cad": [
+    "hood_RR"
+   ]
+  },
+  {
+   "file": "parts/6_hood_estop_backer_x1.stl",
+   "label": "Stop button backing plate",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "z",
+   "up": "Flat",
+   "why": "Flat",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    40.0,
+    40.0,
+    2.0
+   ],
+   "on_bed_cm2": 8.6,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "hood_estop_backer"
+   ]
+  },
+  {
+   "file": "parts/6_hood_rear_back_plate_x1.stl",
+   "label": "Rear camera backing frame",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "-x",
+   "up": "Flat",
+   "why": "Flat",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    123.0,
+    61.0,
+    3.0
+   ],
+   "on_bed_cm2": 33.4,
+   "overhang_cm2": 0.0,
+   "valid": true,
+   "cad": [
+    "hood_rear_back_plate"
+   ]
+  },
+  {
+   "file": "parts/6_end_pod_x2.stl",
+   "label": "Camera pod, front and rear",
+   "qty": 2,
+   "stage": 6,
+   "side_down": "pod",
+   "up": "Visor edge on the bed, open back up",
+   "why": "Its flange is curved to the lid, so no other side is flat",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    123.0,
+    60.0,
+    37.2
+   ],
+   "on_bed_cm2": 18.3,
+   "overhang_cm2": 37.1,
+   "valid": true,
+   "cad": [
+    "end_pod_front",
+    "end_pod_rear"
+   ]
+  },
+  {
+   "file": "parts/6_corner_pod_left_x1.stl",
+   "label": "Camera pod, left",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "pod",
+   "up": "Visor edge on the bed, open back up",
+   "why": "Its flange is curved to the lid, so no other side is flat",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    123.0,
+    60.0,
+    37.2
+   ],
+   "on_bed_cm2": 9.1,
+   "overhang_cm2": 48.8,
+   "valid": true,
+   "cad": [
+    "corner_pod_left"
+   ]
+  },
+  {
+   "file": "parts/6_corner_pod_right_x1.stl",
+   "label": "Camera pod, right",
+   "qty": 1,
+   "stage": 6,
+   "side_down": "pod",
+   "up": "Visor edge on the bed, open back up",
+   "why": "Not a mirror of the left one",
+   "support": true,
+   "settings": "body",
+   "size_mm": [
+    123.0,
+    60.0,
+    37.2
+   ],
+   "on_bed_cm2": 9.1,
+   "overhang_cm2": 48.0,
+   "valid": true,
+   "cad": [
+    "corner_pod_right"
+   ]
+  },
+  {
+   "file": "parts/6_camera_retainer_x4.stl",
+   "label": "Camera back cover",
+   "qty": 4,
+   "stage": 6,
+   "side_down": "pod",
+   "up": "Flat, camera side on the bed",
+   "why": "All four are the same",
+   "support": false,
+   "settings": "body",
+   "size_mm": [
+    92.0,
+    47.0,
+    15.0
+   ],
+   "on_bed_cm2": 26.2,
+   "overhang_cm2": 0.2,
+   "valid": true,
+   "cad": [
+    "camera_retainer_front",
+    "camera_retainer_left",
+    "camera_retainer_rear",
+    "camera_retainer_right"
+   ]
+  }
+ ],
+ "plates": [
+  {
+   "plate": "P01",
+   "stage": 1,
+   "settings": "solid",
+   "support": false,
+   "parts": [
+    {
+     "label": "Rear spring cap",
+     "i": 5,
+     "x": 37.1,
+     "y": 128.0
+    },
+    {
+     "label": "Rear spring cap",
+     "i": 5,
+     "x": 62.4,
+     "y": 128.0
+    },
+    {
+     "label": "Rear spring cap",
+     "i": 5,
+     "x": 87.6,
+     "y": 128.0
+    },
+    {
+     "label": "Rear spring cap",
+     "i": 5,
+     "x": 112.9,
+     "y": 128.0
+    },
+    {
+     "label": "Rear spring foot",
+     "i": 4,
+     "x": 138.8,
+     "y": 127.5
+    },
+    {
+     "label": "Rear spring foot",
+     "i": 4,
+     "x": 165.3,
+     "y": 127.5
+    },
+    {
+     "label": "Rear spring foot",
+     "i": 4,
+     "x": 191.8,
+     "y": 127.5
+    },
+    {
+     "label": "Rear spring foot",
+     "i": 4,
+     "x": 218.3,
+     "y": 127.5
+    }
+   ],
+   "hours": 1.2,
+   "grams": 27,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P02",
+   "stage": 3,
+   "settings": "solid",
+   "support": true,
+   "parts": [
+    {
+     "label": "Servo bracket, left",
+     "i": 2,
+     "x": 50.8,
+     "y": 102.6
+    },
+    {
+     "label": "Servo bracket, right",
+     "i": 3,
+     "x": 137.8,
+     "y": 102.6
+    },
+    {
+     "label": "Knuckle, left",
+     "i": 0,
+     "x": 209.8,
+     "y": 93.5
+    },
+    {
+     "label": "Knuckle, right",
+     "i": 1,
+     "x": 35.8,
+     "y": 162.5
+    },
+    {
+     "label": "Front spring seat",
+     "i": 6,
+     "x": 87.4,
+     "y": 160.1
+    },
+    {
+     "label": "Front spring seat",
+     "i": 6,
+     "x": 133.5,
+     "y": 160.1
+    },
+    {
+     "label": "Front spring ring",
+     "i": 7,
+     "x": 179.5,
+     "y": 160.1
+    },
+    {
+     "label": "Front spring ring",
+     "i": 7,
+     "x": 225.6,
+     "y": 160.1
+    }
+   ],
+   "hours": 8.9,
+   "grams": 197,
+   "support_g": 3,
+   "warn": []
+  },
+  {
+   "plate": "P03",
+   "stage": 4,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Main key post",
+     "i": 8,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 2.6,
+   "grams": 59,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P04",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, rear left",
+     "i": 21,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 4.1,
+   "grams": 112,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P05",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, rear right",
+     "i": 22,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 4.1,
+   "grams": 112,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P06",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, middle left",
+     "i": 23,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.2,
+   "grams": 91,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P07",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, middle right",
+     "i": 24,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.2,
+   "grams": 91,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P08",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, front left, back half",
+     "i": 25,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.0,
+   "grams": 83,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P09",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, front right, back half",
+     "i": 26,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.0,
+   "grams": 83,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P10",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, front left, front half",
+     "i": 27,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.0,
+   "grams": 79,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P11",
+   "stage": 4,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Floor, front right, front half",
+     "i": 28,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.0,
+   "grams": 79,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P12",
+   "stage": 5,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Air grille",
+     "i": 41,
+     "x": 44.6,
+     "y": 44.5
+    },
+    {
+     "label": "Deck post",
+     "i": 9,
+     "x": 51.0,
+     "y": 113.5
+    },
+    {
+     "label": "Corner post, front right and rear left",
+     "i": 11,
+     "x": 67.6,
+     "y": 197.0
+    },
+    {
+     "label": "Charge socket rain cover",
+     "i": 39,
+     "x": 122.6,
+     "y": 41.5
+    },
+    {
+     "label": "Deck post",
+     "i": 9,
+     "x": 147.0,
+     "y": 113.5
+    },
+    {
+     "label": "Bumper joining plate",
+     "i": 16,
+     "x": 202.6,
+     "y": 24.5
+    },
+    {
+     "label": "Air grille",
+     "i": 41,
+     "x": 173.6,
+     "y": 182.5
+    },
+    {
+     "label": "Bumper block, left",
+     "i": 14,
+     "x": 223.9,
+     "y": 96.5
+    }
+   ],
+   "hours": 10.9,
+   "grams": 243,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P13",
+   "stage": 5,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Corner post, front left and rear right",
+     "i": 10,
+     "x": 80.0,
+     "y": 58.9
+    },
+    {
+     "label": "Bumper bar, left",
+     "i": 12,
+     "x": 124.0,
+     "y": 122.8
+    },
+    {
+     "label": "Rear fender, right",
+     "i": 36,
+     "x": 124.9,
+     "y": 192.0
+    },
+    {
+     "label": "Deck post",
+     "i": 9,
+     "x": 192.5,
+     "y": 46.4
+    }
+   ],
+   "hours": 10.3,
+   "grams": 246,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P14",
+   "stage": 5,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Corner post, front left and rear right",
+     "i": 10,
+     "x": 80.0,
+     "y": 65.8
+    },
+    {
+     "label": "Bumper bar, right",
+     "i": 13,
+     "x": 124.0,
+     "y": 129.7
+    },
+    {
+     "label": "Deck post",
+     "i": 9,
+     "x": 192.5,
+     "y": 53.3
+    },
+    {
+     "label": "Charge socket flap",
+     "i": 40,
+     "x": 48.5,
+     "y": 173.5
+    },
+    {
+     "label": "Fan plate",
+     "i": 37,
+     "x": 125.0,
+     "y": 171.2
+    },
+    {
+     "label": "Charge socket plate",
+     "i": 38,
+     "x": 199.0,
+     "y": 172.2
+    },
+    {
+     "label": "Bumper block, right",
+     "i": 15,
+     "x": 44.5,
+     "y": 219.7
+    }
+   ],
+   "hours": 10.2,
+   "grams": 225,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P15",
+   "stage": 5,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Rear fender, left",
+     "i": 35,
+     "x": 128.0,
+     "y": 80.0
+    },
+    {
+     "label": "Corner post, front right and rear left",
+     "i": 11,
+     "x": 83.1,
+     "y": 181.1
+    }
+   ],
+   "hours": 5.5,
+   "grams": 138,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P16",
+   "stage": 5,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Body side, left",
+     "i": 33,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.7,
+   "grams": 104,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P17",
+   "stage": 5,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Body side, right",
+     "i": 34,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.8,
+   "grams": 107,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P18",
+   "stage": 5,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Body corner, front left",
+     "i": 29,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 10.6,
+   "grams": 204,
+   "support_g": 4,
+   "warn": []
+  },
+  {
+   "plate": "P19",
+   "stage": 5,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Body corner, front right",
+     "i": 30,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 10.2,
+   "grams": 198,
+   "support_g": 3,
+   "warn": []
+  },
+  {
+   "plate": "P20",
+   "stage": 5,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Body corner, rear left",
+     "i": 31,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 10.4,
+   "grams": 210,
+   "support_g": 1,
+   "warn": []
+  },
+  {
+   "plate": "P21",
+   "stage": 5,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Body corner, rear right",
+     "i": 32,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 10.7,
+   "grams": 215,
+   "support_g": 2,
+   "warn": []
+  },
+  {
+   "plate": "P22",
+   "stage": 6,
+   "settings": "strong",
+   "support": false,
+   "parts": [
+    {
+     "label": "Crate corner, front left",
+     "i": 17,
+     "x": 64.0,
+     "y": 105.0
+    },
+    {
+     "label": "Crate corner, front right",
+     "i": 18,
+     "x": 128.0,
+     "y": 105.0
+    },
+    {
+     "label": "Crate corner, rear left",
+     "i": 19,
+     "x": 192.0,
+     "y": 105.0
+    },
+    {
+     "label": "Crate corner, rear right",
+     "i": 20,
+     "x": 64.0,
+     "y": 151.0
+    }
+   ],
+   "hours": 4.1,
+   "grams": 96,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P23",
+   "stage": 6,
+   "settings": "body",
+   "support": false,
+   "parts": [
+    {
+     "label": "Rear camera backing frame",
+     "i": 49,
+     "x": 70.5,
+     "y": 74.0
+    },
+    {
+     "label": "Camera back cover",
+     "i": 53,
+     "x": 185.0,
+     "y": 67.0
+    },
+    {
+     "label": "Camera back cover",
+     "i": 53,
+     "x": 55.0,
+     "y": 135.0
+    },
+    {
+     "label": "Camera back cover",
+     "i": 53,
+     "x": 154.0,
+     "y": 135.0
+    },
+    {
+     "label": "Camera back cover",
+     "i": 53,
+     "x": 55.0,
+     "y": 189.0
+    },
+    {
+     "label": "Stop button backing plate",
+     "i": 48,
+     "x": 227.0,
+     "y": 131.5
+    }
+   ],
+   "hours": 1.8,
+   "grams": 41,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P24",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, front left",
+     "i": 42,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 16.2,
+   "grams": 351,
+   "support_g": 2,
+   "warn": []
+  },
+  {
+   "plate": "P25",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, front right",
+     "i": 43,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 16.3,
+   "grams": 355,
+   "support_g": 2,
+   "warn": []
+  },
+  {
+   "plate": "P26",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, middle left",
+     "i": 44,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 11.6,
+   "grams": 278,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P27",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, middle right",
+     "i": 45,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 11.7,
+   "grams": 278,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P28",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, rear left",
+     "i": 46,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 14.6,
+   "grams": 322,
+   "support_g": 1,
+   "warn": []
+  },
+  {
+   "plate": "P29",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Lid, rear right",
+     "i": 47,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 14.7,
+   "grams": 326,
+   "support_g": 0,
+   "warn": []
+  },
+  {
+   "plate": "P30",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Camera pod, front and rear",
+     "i": 50,
+     "x": 128.0,
+     "y": 61.0
+    },
+    {
+     "label": "Camera pod, front and rear",
+     "i": 50,
+     "x": 128.0,
+     "y": 128.0
+    },
+    {
+     "label": "Camera pod, left",
+     "i": 51,
+     "x": 128.0,
+     "y": 195.0
+    }
+   ],
+   "hours": 9.1,
+   "grams": 168,
+   "support_g": 9,
+   "warn": []
+  },
+  {
+   "plate": "P31",
+   "stage": 6,
+   "settings": "body",
+   "support": true,
+   "parts": [
+    {
+     "label": "Camera pod, right",
+     "i": 52,
+     "x": 128.0,
+     "y": 128.0
+    }
+   ],
+   "hours": 3.5,
+   "grams": 60,
+   "support_g": 4,
+   "warn": []
+  }
+ ]
+}

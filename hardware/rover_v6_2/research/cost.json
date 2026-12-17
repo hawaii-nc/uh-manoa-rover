@@ -1,0 +1,21 @@
+{
+ "stages": {
+  "1": "1 Rear drive",
+  "2": "2 Frame and rear springs",
+  "3": "3 Front axle, steering, springs",
+  "4": "4 Floor, power, electronics",
+  "5": "5 Deck and body",
+  "6": "6 Lid, cameras, crate"
+ },
+ "totals": {
+  "1": 444.95,
+  "2": 255.36,
+  "3": 574.07,
+  "4": 786.09,
+  "5": 66.76,
+  "6": 149.67
+ },
+ "estimates": 453.36,
+ "agx": 38.46,
+ "total": 2276.9
+}

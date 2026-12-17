@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rover wiring</title>
+<meta name="claude:search" content="Interactive wiring diagram for the campus grocery rover: every part, pin and wire from the 12.8 V battery to the motors, servos, Jetson Xavier and four cameras. Tap a part or wire to see where it goes, its size and its fuse. Includes a step by step build order with meter checks, a try-it mode for the stop button, key, bumpers and blown fuses, and a printable wire list.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0ee,#111315);--panel:light-dark(#fff,#1a1d20);--ink:light-dark(#1c1f21,#eceeee);--mut:light-dark(#565e62,#a5adb1);--line:light-dark(#d5dad8,#353a3e);--soft:light-dark(#f2f4f2,#23272a);
+--wood:light-dark(#f1e5cf,#2c261b);--woodl:light-dark(#d9c6a0,#4b402b);--body:light-dark(#e2e6e5,#1b1f22);--bodyl:light-dark(#cbd1cf,#31373b);--cas:light-dark(#fbf7ee,#121416);--edge:light-dark(#00000000,#5a6268);
+--bat:light-dark(#cf2a27,#ff6a60);--gnd:light-dark(#24282b,#c6cdd1);--mot:light-dark(#dd6a00,#ff9c42);--stop:light-dark(#ad1899,#f184e2);--log:light-dark(#866700,#dcbc40);--sig:light-dark(#1b63d1,#70abff);--usb:light-dark(#0a855f,#45d3a4);
+--brake:light-dark(#6a38dd,#b9a0ff);--off:light-dark(#9aa3a6,#5d666b);--good:light-dark(#176b3a,#69d695);--warn:light-dark(#9a4a00,#ffb469);--warnbg:light-dark(#fff3e2,#33240f);--focus:light-dark(#1b63d1,#8dbcff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:720}
+h2{font-size:20px;line-height:1.25;margin:0;font-weight:700;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 8px;font-weight:700}
+p{margin:8px 0}
+header{display:flex;align-items:center;gap:8px 20px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav{display:flex;gap:2px}
+nav button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:8px;font-weight:600;color:var(--mut)}
+nav button[aria-current=page]{background:var(--ink);color:var(--panel)}
+.kit{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:none;min-height:42px;padding:0 14px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+#stage{position:relative;overflow:hidden;touch-action:none;background:var(--bg);cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.drag{cursor:grabbing}
+#dia{position:absolute;inset:0;width:100%;height:100%;display:block;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#panel{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:16px 18px 28px;overscroll-behavior:contain}
+.full #stage,.full #panel{display:none}.full main{display:block;overflow:auto;background:var(--panel)}
+#page{display:none}.full #page{display:block;max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+/* drawing */
+.zone rect{fill:var(--body);stroke:var(--bodyl);stroke-width:1.5}.zone text{fill:var(--mut)}
+.z-wood rect{fill:var(--wood);stroke:var(--woodl)}.z-out rect{stroke-dasharray:8 6;fill:none}
+.pn{fill:var(--ink)}.ps{fill:var(--mut)}
+.part>rect:first-child{stroke:var(--edge);stroke-width:1.5}
+.wire path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.cas{stroke:var(--cas)}
+.j-bat{--c:var(--bat)}.j-gnd{--c:var(--gnd)}.j-mot{--c:var(--mot)}.j-stop{--c:var(--stop)}.j-log{--c:var(--log)}.j-sig{--c:var(--sig)}.j-usb{--c:var(--usb)}
+.cor{stroke:var(--c)}
+.far .pn,.far .ps,.far .pi,.far .zone text{opacity:0}
+#tags{display:none}.near #tags{display:block}
+.tag rect{fill:var(--cas);stroke:var(--line);stroke-width:.6}.tag text{fill:var(--ink);font-weight:600}
+.nx .v-agx,.agx .v-nx{display:none}
+.sel .wire,.sel .part,.sel .pins,.sel .tag{opacity:.13}
+.sel .hot{opacity:1}
+.step .wire,.step .tag{opacity:.07}.step .was{opacity:.36}.step .hot{opacity:1}
+.step .part,.step .pins{opacity:.4}.step .part.hot,.step .pins.hot{opacity:1}
+.wire.hid,.tag.hid{display:none}
+.live .wire[data-s=off] .cor{stroke:var(--off);stroke-dasharray:3 9}
+.live .wire[data-s=cut] .cor{stroke:var(--off);stroke-dasharray:1 14}
+.live .wire[data-s=brake]{--c:var(--brake)}
+.keyplug{transition:transform .3s}.keyout .keyplug{transform:translate(0,-34px)}
+.pressed #p-S1{filter:brightness(.8)}
+#marks .ring{fill:none;stroke:var(--focus);stroke-width:4}
+#marks .flow{fill:none;stroke:#fff;stroke-opacity:.85;stroke-linecap:round;stroke-dasharray:2 22;animation:fl 1.1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-24}}
+#chips{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.chip{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:18px;font-weight:650;padding:0 6px;border-radius:5px;background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.chip.dim{opacity:.35}.chip.end{background:var(--focus);color:light-dark(#fff,#0d1520);box-shadow:none}
+.chip b{font-weight:650}.chip i{font-style:normal;font-weight:600}
+.st-on{color:var(--good)}.st-off{color:var(--mut)}.st-brake{color:var(--brake)}.st-bad{color:var(--warn)}
+#zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#zoom button,#sheet{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;font-weight:600;line-height:1}
+#zoom .fit{font-size:13px}
+#sheet{display:none}
+/* panel */
+.lead{color:var(--mut);margin:6px 0 14px}
+.find{display:block;width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--soft);font-size:16px;margin:0 0 14px}
+.sw{display:inline-block;width:26px;height:6px;border-radius:3px;background:var(--c);flex:none}
+.lay{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.lay label{display:grid;grid-template-columns:22px 26px 1fr auto;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.lay small{display:block;color:var(--mut);font-size:13.5px;line-height:1.3}
+.lay input,.tick{width:20px;height:20px;margin:0;accent-color:var(--ink)}
+.num{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px}
+.plist{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:none;border-radius:8px;min-height:44px;padding:0 12px;font-size:15px}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pill:hover,.row:hover{background:var(--soft)}.pill[aria-pressed=true]:hover{background:var(--ink)}
+.row{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 2px;align-items:center}
+.row .sw{align-self:start;margin-top:10px}
+.row span{min-width:0}.row small{color:var(--mut);font-size:14px;display:block}
+.btn{border:1px solid var(--ink);background:none;border-radius:10px;min-height:46px;padding:0 16px;font-weight:650}
+.btn.pri{background:var(--ink);color:var(--panel)}.btn:disabled{opacity:.35;cursor:default}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin:0 0 16px;background:var(--soft)}
+.card .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.x{border:0;background:none;min-width:44px;min-height:44px;margin:-10px -12px -8px 0;font-size:15px;color:var(--mut);text-decoration:underline}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:15px}
+.small{font-size:14px;color:var(--mut)}
+ol.do{margin:12px 0;padding-left:22px}ol.do li{margin:7px 0}
+.meter{border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin:14px 0}.meter b{display:block;font-size:14px}
+.prog{height:6px;border-radius:3px;background:var(--line);margin:10px 0 14px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ink)}
+.out{margin:0;padding:0;list-style:none}.out li{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.out b{font-weight:650}
+.stepnav{position:sticky;bottom:-28px;background:var(--panel);padding:10px 0 14px;display:flex;gap:8px;border-top:1px solid var(--line);margin-top:16px}.stepnav .btn{flex:1}
+.wt{display:grid;grid-template-columns:auto auto 1fr;gap:2px 10px;align-items:center;border-top:1px solid var(--line);padding:6px 0;min-height:48px}
+.wt button{border:0;background:none;text-align:left;padding:4px 0;min-height:44px}.wt small{display:block;color:var(--mut);font-size:14px}
+/* pages */
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--panel)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}.tools .find{margin:0;max-width:320px}.tools select{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 10px;font-size:16px;max-width:100%}
+tr.done td:not(:first-child){color:var(--mut)}.lnk{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
+.cols{columns:2 420px;column-gap:40px}.cols>section{break-inside:avoid;margin-bottom:26px}.cols h2{margin-bottom:8px}.cols ul{padding-left:20px;margin:8px 0}.cols li{margin:6px 0}
+.cols dl{grid-template-columns:minmax(120px,34%) 1fr}
+@media (max-width:860px){
+ header{padding:8px 12px;gap:4px 10px}nav{order:3;width:100%}nav button{flex:1;padding:0 4px;font-size:15px}.kit span{display:none}
+ main{grid-template-columns:none;grid-template-rows:minmax(0,46fr) minmax(0,54fr)}
+ main.tall{grid-template-rows:minmax(0,1fr) 62px}main.tall #panel{overflow:hidden}
+ #panel{border-left:0;border-top:1px solid var(--line);padding:14px 16px 28px}
+ #sheet{display:block;position:absolute;left:12px;bottom:12px;width:auto;padding:0 14px;font-size:14px}
+ .cols{columns:1}.full #page{padding:16px 16px 60px}
+ .stack thead{display:none}.stack tr{display:grid;grid-template-columns:34px 1fr;border-bottom:1px solid var(--line);padding:10px 0}.stack td{border:0;padding:1px 0;grid-column:2}.stack td:first-child{grid-column:1;grid-row:1/9;padding-top:2px}.stack td[data-l]::before{content:attr(data-l) " ";color:var(--mut);font-size:14px}.stack td:empty{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@page{size:landscape;margin:9mm}
+@media print{:root{color-scheme:light}#panel,#chips,#zoom,#sheet{display:none!important}body:not(.full) #stage{height:auto;overflow:visible;background:#fff}body:not(.full) #dia{position:static;height:auto;width:100%}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{height:auto;overflow:visible;display:block;background:#fff;color:#000}header,.tools,.noprint{display:none!important}main,.full main{display:block;overflow:visible}.full #page{max-width:none;padding:0}th{position:static}table{font-size:10.5px}th,td{padding:3px 5px}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Rover wiring</h1>
+ <nav aria-label="Views" id="nav"></nav>
+ <div class="kit"><span id="kitl">Your Xavier kit</span><div class="seg" role="group" aria-labelledby="kitl"><button data-kit="agx">AGX</button><button data-kit="nx">NX</button></div></div>
+</header>
+<main id="main">
+ <div id="stage" tabindex="0" aria-label="Wiring diagram. Drag to move, pinch or use the plus and minus buttons to zoom."><!--SVG--><div id="chips" aria-hidden="true"></div>
+  <button id="sheet">Bigger drawing</button>
+  <div id="zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit" class="fit" aria-label="Show everything">All</button></div></div>
+ <div id="panel"></div>
+ <div id="page"></div>
+</main>
+<script>
+{
+const D = /*DATA*/;
+/*ENGINE*/
+const E = makeEngine(D), $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const PARTS = Object.fromEntries(D.parts.map(p => [p.id, p])), WIRES = Object.fromEntries(D.wires.map(w => [w.id, w])), JOB = Object.fromEntries(D.jobs.map(j => [j[0], j])), FUSE = Object.fromEntries(D.fuses.map(f => [f.id, f]));
+const MM = { 12: "3.3", 14: "2.1", 16: "1.3", 18: "0.8", 20: "0.5", 22: "0.33", 24: "0.2", 26: "0.13" };
+const VIEWS = [["look", "Look"], ["build", "Build"], ["try", "Try it"], ["list", "List"], ["notes", "Notes"]];
+const svg = $("#dia"), cam = $("#cam"), stage = $("#stage"), panel = $("#panel"), page = $("#page"), chips = $("#chips"), marks = $("#marks");
+const KEY = "rover-wiring-v1"; let ticks = new Set();
+try { ticks = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...ticks])); } catch (e) {} };
+let S = { view: "look", kit: "agx", sel: null, hide: [], step: 0, q: "", fq: "", fj: "", test: E.fresh() }, T = { x: 0, y: 0, k: 1 }, R = null, fitK = 1;
+const wkey = w => w.a + ">" + w.b, has = o => !o.only || o.only === S.kit;
+const pinName = n => { const i = n.indexOf("."), p = PARTS[n.slice(0, i)]; return [p.short, p.pins[n.slice(i + 1)][2]]; };
+const size = w => w.awg === "USB" ? "USB 3 cable" : w.awg + " AWG";
+const fuseTxt = w => w.fuse === "none" ? "None. Keep it under 18 cm" : w.fuse ? `${w.fuse}, ${FUSE[w.fuse].amps} A` : w.job === "gnd" ? "None. Ground wires never get one" : w.job === "usb" ? "Looked after by the port" : /^(BEC|WGP)/.test(w.a) ? "None of its own. The servo supply shuts itself down on a short" : /^CHG/.test(w.a) ? "The charger limits itself" : "None. The board that feeds it keeps the current small";
+const steps = () => D.steps.filter(has), curStep = () => steps()[Math.min(S.step, steps().length - 1)];
+const tapWord = matchMedia("(pointer:coarse)").matches ? "Tap" : "Click";
+
+/* ---------- camera ---------- */
+function apply() {
+  cam.setAttribute("transform", `translate(${T.x} ${T.y}) scale(${T.k})`);
+  svg.classList.toggle("far", T.k < .6); svg.classList.toggle("near", T.k >= .95); drawChips();
+}
+function fitBox(x, y, w, h, max = 1.5, pad = 34) {
+  const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const k = Math.min((r.width - pad * 2) / w, (r.height - pad * 2) / h, max); T = { k, x: r.width / 2 - (x + w / 2) * k, y: r.height / 2 - (y + h / 2) * k }; glide();
+}
+let gl = 0, turn = 0;
+function glide() { const me = ++turn; const still = matchMedia("(prefers-reduced-motion:reduce)").matches; const to = { ...T }, from = last; cancelAnimationFrame(gl); if (still || !from) { last = to; return apply(); } const t0 = performance.now();
+  const f = t => { const u = Math.min(1, (t - t0) / 260), e = 1 - (1 - u) ** 3; T = { k: from.k * (to.k / from.k) ** e, x: 0, y: 0 }; const m = to.k === from.k ? e : (T.k - from.k) / (to.k - from.k); T.x = from.x + (to.x - from.x) * m; T.y = from.y + (to.y - from.y) * m; if (u >= 1) T = to; last = T; apply(); if (u < 1) gl = requestAnimationFrame(f); }; gl = requestAnimationFrame(f);
+  setTimeout(() => { if (me === turn && last !== to) { cancelAnimationFrame(gl); T = last = to; apply(); } }, 450); }
+let last = null;
+const fitAll = () => { fitBox(0, 0, ...D.size, 1.5, 10); };
+function zoomAt(f, cx, cy) { turn++; cancelAnimationFrame(gl); const r = stage.getBoundingClientRect(); const min = Math.min(r.width / D.size[0], r.height / D.size[1]) * .8, k = Math.max(min, Math.min(3.2, T.k * f)), g = k / T.k; T = { k, x: cx - (cx - T.x) * g, y: cy - (cy - T.y) * g }; last = T; apply(); }
+const boxOf = (ws, ps) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; const add = (x, y) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }; ws.forEach(w => w.pts.forEach(p => add(...p))); ps.forEach(p => { add(p.box[0], p.box[1]); add(p.box[0] + p.box[2], p.box[1] + p.box[3]); }); return a > c ? null : [a, b, c - a, d - b]; };
+const pts = new Map(); let moved = 0, pinch = 0;
+stage.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; turn++; cancelAnimationFrame(gl); stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; });
+stage.addEventListener("pointermove", e => {
+  const p = pts.get(e.pointerId); if (!p) return; const r = stage.getBoundingClientRect();
+  if (pts.size === 1) { const dx = e.clientX - p[0], dy = e.clientY - p[1]; moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) { stage.classList.add("drag"); T = { ...T, x: T.x + dx, y: T.y + dy }; last = T; apply(); } }
+  else { const o = [...pts].find(([i]) => i !== e.pointerId)[1], d0 = Math.hypot(p[0] - o[0], p[1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]); moved = 99; T = { ...T, x: T.x + (e.clientX - p[0]) / 2, y: T.y + (e.clientY - p[1]) / 2 }; zoomAt(d1 / (d0 || 1), (e.clientX + o[0]) / 2 - r.left, (e.clientY + o[1]) / 2 - r.top); }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+});
+const up = e => { const was = pts.delete(e.pointerId); stage.classList.remove("drag"); if (was && !pts.size && moved <= 5 && e.type === "pointerup") tap(e); };
+stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+stage.addEventListener("wheel", e => { e.preventDefault(); const r = stage.getBoundingClientRect(); const notch = !e.ctrlKey && e.deltaX === 0 && (e.deltaMode === 1 || Math.abs(e.deltaY) >= 90); if (e.ctrlKey || e.metaKey || notch) zoomAt(Math.exp(-e.deltaY * (notch ? .0018 : .012)), e.clientX - r.left, e.clientY - r.top); else { turn++; cancelAnimationFrame(gl); T = { ...T, x: T.x - e.deltaX, y: T.y - e.deltaY }; last = T; apply(); } }, { passive: false });
+const isTop = (() => { try { return window.top === window; } catch (e) { return false; } })();
+addEventListener("beforeprint", () => { svg.setAttribute("viewBox", `0 0 ${D.size.join(" ")}`); cam.removeAttribute("transform"); svg.classList.remove("far"); svg.classList.add("near"); });
+addEventListener("afterprint", () => { svg.removeAttribute("viewBox"); apply(); });
+stage.addEventListener("keydown", e => { const r = stage.getBoundingClientRect(), m = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (m) { T = { ...T, x: T.x + m[0], y: T.y + m[1] }; last = T; apply(); e.preventDefault(); } else if (e.key === "+" || e.key === "=") zoomAt(1.3, r.width / 2, r.height / 2); else if (e.key === "-") zoomAt(1 / 1.3, r.width / 2, r.height / 2); else if (e.key === "0") fitAll(); else if (e.key === "Escape") select(null); });
+$("#zoom").addEventListener("click", e => { const z = e.target.dataset.z, r = stage.getBoundingClientRect(); if (z === "fit") fitAll(); else if (z) zoomAt(z === "in" ? 1.5 : 1 / 1.5, r.width / 2, r.height / 2); });
+$("#sheet").addEventListener("click", () => { const t = $("#main").classList.toggle("tall"); $("#sheet").textContent = t ? "Show the panel" : "Bigger drawing"; panel.scrollTop = 0; focusSel(); });
+function near(w, x, y) { let b = 1e9; for (let i = 1; i < w.pts.length; i++) { const [x0, y0] = w.pts[i - 1], [x1, y1] = w.pts[i]; const dx = Math.max(Math.min(x0, x1) - x, 0, x - Math.max(x0, x1)), dy = Math.max(Math.min(y0, y1) - y, 0, y - Math.max(y0, y1)); b = Math.min(b, Math.hypot(dx, dy)); } return b; }
+function tap(e) {
+  const r = stage.getBoundingClientRect(), x = (e.clientX - r.left - T.x) / T.k, y = (e.clientY - r.top - T.y) / T.k; let bw = null, bd = 1e9;
+  for (const w of D.wires) if (has(w) && !S.hide.includes(w.job)) { const d = near(w, x, y); if (d < bd) { bd = d; bw = w; } }
+  const inP = D.parts.filter(p => has(p) && x >= p.box[0] - 4 && x <= p.box[0] + p.box[2] + 4 && y >= p.box[1] - 4 && y <= p.box[1] + p.box[3] + 4).sort((a, b) => a.box[2] * a.box[3] - b.box[2] * b.box[3])[0];
+  if (bw && bd * T.k < 14 && !(inP && (T.k < .8 || bd > 3.5))) return select("w:" + bw.id, false);
+  if (inP) return select("p:" + inP.id, false);
+  select(null);
+}
+
+/* ---------- labels that stay readable when the drawing is small ---------- */
+const partState = id => { if (!R || !showLive()) return null; const on = (b, t = "on", f = "off") => [b ? "on" : "off", b ? t : f];
+  const m = { drive: ["on", "can drive"], brake: ["brake", "braking"], hold: ["brake", "held"], free: ["bad", "rolls free"] }, s = { steer: ["on", "steering"], limp: ["off", "limp"], nosignal: ["bad", "no signal"] }, b = { clear: ["on", "clear"], hit: ["bad", "hit"], none: ["off", "off"], unknown: ["bad", "no reading"] };
+  switch (id) { case "JET": return on(R.on.jet); case "RC1": return R.on.rc ? R.on.rcMain ? ["on", "on"] : ["brake", "awake, no motor power"] : ["off", "off"]; case "MOTL": case "MOTR": return m[R.mot[id].state]; case "SRVL": case "SRVR": return s[R.srv[id]]; case "BEC": return on(R.on.bec, "7.4 V"); case "HUB": return on(R.on.hub); case "K1": return on(R.k1, "pulled in", "dropped out"); case "KS2": return on(R.k2, "pulled in", "dropped out"); case "SWL": case "SWR": return b[R.bump[id]]; case "FAN": return on(R.fan); case "PCA": return on(R.volts("PCA.VCC") > 0); case "SB": return on(R.volts("SB.5V") > 0); case "IMU": return on(R.imu); case "KEY": return on(tst().key, "in", "pulled"); case "S1": return tst().stop ? ["bad", "pressed"] : ["on", "out"]; case "FB1": return on(R.volts("FB1.+") > 0, "live", "dead"); } return /^CAM/.test(id) ? on(R.cam[id]) : null; };
+function drawChips() {
+  const r = stage.getBoundingClientRect(), far = T.k < .6, live = showLive(), used = [$("#zoom"), $("#sheet")].map(e => e.getBoundingClientRect()).filter(q => q.width).map(q => [q.left - r.left, q.top - r.top, q.right - r.left, q.bottom - r.top]); let h = "";
+  const put = (x, y, html, w, cls = "", force = false) => { if (x < -20 || x > r.width + 20 || y < -14 || y > r.height + 14) return false; x = Math.max(w / 2 + 3, Math.min(r.width - w / 2 - 3, x)); const b = [x - w / 2, y - 10, x + w / 2, y + 10]; if (!force) for (const u of used) if (b[0] < u[2] + 3 && b[2] > u[0] - 3 && b[1] < u[3] + 2 && b[3] > u[1] - 2) return false; used.push(b); h += `<div class="chip ${cls}" style="transform:translate(${(x - w / 2).toFixed(1)}px,${(y - 9).toFixed(1)}px)">${html}</div>`; return true; };
+  const sel = S.sel, hot = hotSet(); const tw = t => t.length * 7.3 + 13;
+  if (sel && sel[0] === "w") { const w = WIRES[sel.slice(2)]; for (const [n, q] of [[w.a, w.pts[0]], [w.b, w.pts[w.pts.length - 1]]]) { const [p, l] = pinName(n), t = far ? `${p}: ${l}` : l; let cx = q[0] * T.k + T.x, cy = q[1] * T.k + T.y - 24; const W = tw(t); cx = Math.max(W / 2 + 4, Math.min(r.width - W / 2 - 4, cx)); if (used.some(u => Math.abs(u[1] + 10 - cy) < 22 && cx - W / 2 < u[2] && cx + W / 2 > u[0])) cy += 48; put(cx, cy, esc(t), W, "end", true); } }
+  for (const p of [...D.parts].sort((a, b) => (hot && hot.p.has(b.id) ? 1 : 0) - (hot && hot.p.has(a.id) ? 1 : 0) || a.prio - b.prio)) {
+    if (!has(p)) continue; const st = partState(p.id), dim = hot && !hot.p.has(p.id); if (dim && far && sel) continue; if (!st && (!far || (live && p.prio > 3))) continue; if (sel && sel[0] === "w" && !dim && !st) continue;
+    const a = far ? esc(p.short) : "", b = st ? `<i class="st-${st[0]}">${far ? ": " : ""}${esc(st[1])}</i>` : "", t = (far ? p.short : "") + (st ? (far ? ": " : "") + st[1] : "");
+    const x = (p.box[0] + p.box[2] / 2) * T.k + T.x, y = (far ? p.box[1] + p.box[3] / 2 : p.box[1] + p.box[3]) * T.k + T.y + (far ? 0 : 4);
+    put(x, y, a + b, tw(t), dim ? "dim" : "") || (far && put(x, y + p.box[3] * T.k / 2 + 12, a + b, tw(t), dim ? "dim" : ""));
+  }
+  chips.innerHTML = h;
+}
+
+/* ---------- what is lit ---------- */
+const showLive = () => S.view === "try" || (S.view === "build" && !!curStep().power);
+const tst = () => { if (S.view === "build" && curStep().power) { const t = E.fresh(); t.board = S.kit; D.fuses.forEach(f => curStep().power.includes(f.id) || t.blown.add(f.id)); return t; } S.test.board = S.kit; return S.test; };
+function hotSet() {
+  const p = new Set(), w = new Set();
+  if (S.sel) { const id = S.sel.slice(2); if (S.sel[0] === "p") { p.add(id); D.wires.forEach(x => { const a = x.a.split(".")[0], b = x.b.split(".")[0]; if (has(x) && (a === id || b === id)) { w.add(x.id); p.add(a); p.add(b); } }); } else { w.add(id); p.add(WIRES[id].a.split(".")[0]); p.add(WIRES[id].b.split(".")[0]); } return { p, w }; }
+  if (S.view === "build") { const s = curStep(); if (s.power) return null; s.parts.forEach(x => p.add(x)); D.wires.forEach(x => { if (x.step === s.id && has(x)) { w.add(x.id); p.add(x.a.split(".")[0]); p.add(x.b.split(".")[0]); } }); return { p, w }; }
+  return null;
+}
+function paint() {
+  R = S.view === "try" || S.view === "build" ? E.solve(tst()) : null; const hot = hotSet(), live = showLive(), st = tst(), list = steps(), at = list.indexOf(curStep()), pos = Object.fromEntries(list.map((s, i) => [s.id, i]));
+  svg.setAttribute("class", [S.kit, S.sel ? "sel" : S.view === "build" && !live ? "step" : "", live ? "live" : "", live && !st.key ? "keyout" : "", live && st.stop ? "pressed" : ""].join(" "));
+  for (const w of D.wires) { const g = document.getElementById(w.id), on = hot && hot.w.has(w.id), was = S.view === "build" && pos[w.step] < at; g.classList.toggle("hot", !!on); g.classList.toggle("was", was); g.classList.toggle("hid", S.view === "look" && S.hide.includes(w.job) && !on); if (live && has(w)) g.dataset.s = R.wire(w).s; else delete g.dataset.s; }
+  $$(".tag", svg).forEach(t => { const w = WIRES[t.dataset.w]; t.classList.toggle("hot", !!(hot && hot.w.has(w.id))); t.classList.toggle("was", S.view === "build" && pos[w.step] < at); t.classList.toggle("hid", S.view === "look" && S.hide.includes(w.job) && !(hot && hot.w.has(w.id))); });
+  for (const p of D.parts) { const h = !!(hot && hot.p.has(p.id)); document.getElementById("p-" + p.id).classList.toggle("hot", h); $(`.pins[data-p="${p.id}"]`).classList.toggle("hot", h); }
+  let m = ""; if (S.sel && S.sel[0] === "w") { const w = WIRES[S.sel.slice(2)], d = $(".cor", document.getElementById(w.id)).getAttribute("d"); m = `<path class="flow" d="${d}" stroke-width="${Math.max(2, w.width * .45)}"/>` + [w.pts[0], w.pts[w.pts.length - 1]].map(q => `<circle class="ring" cx="${q[0]}" cy="${q[1]}" r="18"/>`).join(""); }
+  else if (S.sel) { const b = PARTS[S.sel.slice(2)].box; m = `<rect class="ring" x="${b[0] - 7}" y="${b[1] - 7}" width="${b[2] + 14}" height="${b[3] + 14}" rx="14"/>`; }
+  marks.innerHTML = m; apply();
+}
+function focusSel(force = true) {
+  if (document.body.classList.contains("full")) return; const hot = hotSet(); if (!hot) return fitAll();
+  if (S.sel && S.sel[0] === "p") { const b = PARTS[S.sel.slice(2)].box; return fitBox(b[0] - 60, b[1] - 60, b[2] + 120, b[3] + 120, 1.25); }
+  const s = S.view === "build" && !S.sel ? curStep() : null, ws = [...hot.w].map(i => WIRES[i]), b = boxOf(ws, (s ? s.parts : [...hot.p]).map(i => PARTS[i]).filter(has)); if (b) fitBox(...b, 1.25);
+}
+function select(v, zoom = true) { S.sel = v; if (v && $("#main").classList.contains("tall")) { $("#main").classList.remove("tall"); $("#sheet").textContent = "Bigger drawing"; } paint(); drawPanel(); panel.scrollTop = 0; if (v && zoom) focusSel(); }
+
+/* ---------- panel ---------- */
+const row = (w, from) => { const [pa, la] = pinName(w.a), [pb, lb] = pinName(w.b); return `<button class="row j-${w.job}" data-go="w:${w.id}"><span class="sw"></span><span>${from ? `<b>${esc(from === w.a.split(".")[0] ? la : lb)}</b> to ${esc(from === w.a.split(".")[0] ? `${pb}, ${lb}` : `${pa}, ${la}`)}` : `${esc(pa)}, ${esc(la)} to ${esc(pb)}, ${esc(lb)}`}<small>No. ${w.n}, ${size(w)}${w.fuse && w.fuse !== "none" ? `, fuse ${w.fuse}` : ""}</small></span></button>`; };
+function card() {
+  if (!S.sel) return ""; const id = S.sel.slice(2), x = `<button class="x" data-x>Close</button>`;
+  if (S.sel[0] === "w") { const w = WIRES[id], [pa, la] = pinName(w.a), [pb, lb] = pinName(w.b), st = D.steps.find(s => s.id === w.step), n = steps().indexOf(st) + 1, now = R && showLive() ? R.wire(w) : null;
+    return `<section class="card"><div class="top"><h2>Wire ${w.n}</h2>${x}</div><p class="j-${w.job}"><span class="sw"></span> ${esc(JOB[w.job][1])}${w.opt ? ", optional" : ""}${w.only ? `, ${w.only.toUpperCase()} kit only` : ""}</p>${now ? `<p><b>Now:</b> ${esc(now.t)}.</p>` : ""}
+<dl><dt>From</dt><dd><button class="lnk" data-go="p:${w.a.split(".")[0]}">${esc(pa)}</button>, ${esc(la)}</dd><dt>To</dt><dd><button class="lnk" data-go="p:${w.b.split(".")[0]}">${esc(pb)}</button>, ${esc(lb)}</dd><dt>Size</dt><dd>${size(w)}${MM[w.awg] ? ` (${MM[w.awg]} mm²)` : ""}</dd><dt>Fuse</dt><dd>${esc(fuseTxt(w))}</dd><dt>Ends</dt><dd>${esc(w.ca)}, then ${esc(w.cb)}</dd>${n ? `<dt>Goes in</dt><dd><button class="lnk" data-step="${n - 1}">Step ${n}: ${esc(st.title)}</button></dd>` : ""}</dl>${w.note ? `<p>${esc(w.note)}</p>` : ""}
+<div class="bar"><button class="btn" data-focus>Zoom to it</button>${S.view === "try" ? `<button class="btn" data-cut="${w.id}" aria-pressed="${S.test.cut.has(w.id)}">${S.test.cut.has(w.id) ? "Join it again" : "Cut this wire"}</button>` : ""}</div></section>`; }
+  const p = PARTS[id], ws = D.wires.filter(w => has(w) && (w.a.startsWith(id + ".") || w.b.startsWith(id + "."))), st = partState(id);
+  return `<section class="card"><div class="top"><h2>${esc(p.name)}</h2>${x}</div>${p.sub ? `<p class="small">${esc(p.sub)}${p.opt ? "" : ""}${p.only ? ". AGX kit only" : ""}</p>` : ""}${st ? `<p><b>Now:</b> <span class="st-${st[0]}">${esc(st[1])}</span></p>` : ""}<p>${esc(p.what)}</p><p><b>${esc(p.does)}</b></p>${p.warn ? `<p class="note">${esc(p.warn)}</p>` : ""}
+<div class="bar"><button class="btn" data-focus>Zoom to it</button></div><h3>${ws.length} wire${ws.length === 1 ? "" : "s"} on it</h3>${ws.map(w => row(w, id)).join("")}${p.conf ? `<h3>How sure are the pins?</h3><p class="small">${esc(p.conf)}</p>` : ""}${p.src.length ? `<p class="small">From: ${esc(p.src.join("; "))}.</p>` : ""}</section>`;
+}
+function results(q) { const s = q.toLowerCase().trim(); if (!s) return null; const hit = t => s.split(/\s+/).every(k => t.toLowerCase().includes(k));
+  const ps = D.parts.filter(p => has(p) && hit(`${p.name} ${p.sub} ${p.id} ${p.short} ${p.what} ${Object.values(p.pins).filter(x => x[3]).map(x => x[2]).join(" ")}`)).sort((a, b) => (hit(b.name) - hit(a.name)) || a.prio - b.prio), ws = D.wires.filter(w => has(w) && hit(`wire ${w.n} no. ${w.n} ${w.a} ${w.b} ${pinName(w.a).join(" ")} ${pinName(w.b).join(" ")} ${JOB[w.job][1]} ${size(w)} ${w.fuse || ""} ${w.note}`)); return { ps, ws }; }
+function found() { const r = results(S.q); if (!r) return ""; return `<p class="small">${r.ps.length} part${r.ps.length === 1 ? "" : "s"}, ${r.ws.length} wire${r.ws.length === 1 ? "" : "s"}</p><div class="plist">${r.ps.slice(0, 10).map(p => `<button class="pill" data-go="p:${p.id}">${esc(p.name)}</button>`).join("")}</div><div style="margin:12px 0 20px">${r.ws.slice(0, 14).map(w => row(w)).join("")}</div>${r.ws.length > 14 ? `<p class="small">Showing 14 of ${r.ws.length}. Type more to narrow it down.</p>` : ""}`; }
+function look() {
+  const ws = D.wires.filter(has);
+  return `${card()}<label class="small" for="q">Find a part, a pin or a wire number</label><input class="find" id="q" type="search" autocomplete="off" value="${esc(S.q)}"><div id="found">${found()}</div>
+<h2>${tapWord} any part or wire</h2><p class="lead">Every box is laid out like the real part, with its pins in the real order. ${tapWord} one to see where each wire goes. Boxes are not to scale with each other.</p>
+<h3>Show wires by job</h3><ul class="lay">${D.jobs.map(j => `<li><label class="j-${j[0]}"><input type="checkbox" data-job="${j[0]}" ${S.hide.includes(j[0]) ? "" : "checked"}><span class="sw"></span><span>${esc(j[1])}<small>${esc(j[2])}</small></span><span class="num">${ws.filter(w => w.job === j[0]).length}</span></label></li>`).join("")}</ul>
+<div class="bar"><button class="pill" data-all>Show all</button><button class="pill" data-only="stop">Only the stop loop</button><button class="pill" data-only="gnd">Only ground</button></div>
+${isTop ? `<div class="bar"><button class="pill" data-print>Print the drawing</button></div>` : ""}<h3>Parts</h3><div class="plist">${D.parts.filter(has).map(p => `<button class="pill" data-go="p:${p.id}">${esc(p.name)}</button>`).join("")}</div>`;
+}
+const tickRow = w => { const [pa, la] = pinName(w.a), [pb, lb] = pinName(w.b); return `<div class="wt j-${w.job}"><input class="tick" type="checkbox" data-tick="${esc(wkey(w))}" ${ticks.has(wkey(w)) ? "checked" : ""} aria-label="Wire ${w.n} done"><span class="sw"></span><button data-go="w:${w.id}">${esc(pa)}, ${esc(la)} to ${esc(pb)}, ${esc(lb)}<small>No. ${w.n}, ${size(w)}${w.fuse && w.fuse !== "none" ? `, fuse ${w.fuse}` : ""}. Ends: ${esc(w.ca)}, then ${esc(w.cb)}</small>${w.note ? `<small>${esc(w.note)}</small>` : ""}</button></div>`; };
+function build() {
+  const l = steps(), i = Math.min(S.step, l.length - 1), s = l[i], ws = D.wires.filter(w => w.step === s.id && has(w));
+  return `${card()}<p class="small">Step ${i + 1} of ${l.length}</p><h2>${esc(s.title)}</h2><div class="prog"><i style="width:${(i + 1) / l.length * 100}%"></i></div>${s.tools ? `<p class="small">Tools: ${esc(s.tools)}</p>` : ""}
+<ol class="do">${s.do.map(x => `<li>${esc(x)}</li>`).join("")}</ol>${ws.length ? `<h3>${ws.length} wire${ws.length === 1 ? "" : "s"}</h3>${ws.map(tickRow).join("")}` : ""}<div class="meter"><b>${/Beep|beep|Ohms|Volts|reads/.test(s.check) && i ? "Check with the meter" : "Check"}</b>${esc(s.check)}</div>${s.power ? `<p class="small">The drawing shows what should have power with these fuses in: ${s.power.filter(f => has(FUSE[f])).join(", ")}. Grey dashes have none.</p>` : ""}
+<label class="small" for="jump">Jump to a step</label><select class="find" id="jump">${l.map((x, k) => `<option value="${k}" ${k === i ? "selected" : ""}>${k + 1}. ${esc(x.title)}</option>`).join("")}</select>
+<div class="stepnav"><button class="btn" data-step="${i - 1}" ${i ? "" : "disabled"}>Back</button><button class="btn pri" data-step="${i + 1}" ${i < l.length - 1 ? "" : "disabled"}>Next</button></div>`;
+}
+let sf = {};
+const faults = () => sf[S.kit] || (sf[S.kit] = E.singleFaults(S.kit));
+function tryit() {
+  const t = S.test, r = R, base = E.solve({ ...E.fresh(), board: S.kit }), lost = D.wires.filter(w => has(w) && base.wire(w).s === "on" && ["off", "cut"].includes(r.wire(w).s)), stay = D.wires.filter(w => has(w) && r.wire(w).s === "on" && w.job !== "gnd");
+  const say = { drive: ["on", "Can drive"], brake: ["brake", "Joined to the brake resistor. Hard to turn, rolls slowly on a slope"], hold: ["brake", "Held still by the controller"], free: ["bad", "Not driven, but nothing brakes it: it can roll"] }, ss = { steer: ["on", "Powered and steering"], limp: ["off", "No power, they go limp"], nosignal: ["bad", "Powered but no signal"] }, bb = { clear: ["on", "clear"], hit: ["bad", "reads as a hit"], none: ["off", "nobody listening"], unknown: ["bad", "stuck on the last reading"] };
+  const li = (n, [c, x]) => `<li><b>${n}</b><span class="st-${c}">${esc(x)}</span></li>`, both = (o, a, b, m) => o[a] === o[b] ? [["", m[o[a]]]] : [["Left ", m[o[a]]], ["Right ", m[o[b]]]];
+  const mo = { a: r.mot.MOTL.state, b: r.mot.MOTR.state }, cams = Object.values(r.cam).filter(Boolean).length, th = r.thin(), calm = !t.stop && t.key && !t.left && !t.right && !t.charger && !t.blown.size && !t.cut.size && !t.fault.size, F = faults(), nb = F.filter(x => !x.brake).length;
+  const notes = []; if (r.popped.length) notes.push(`That short circuit blew fuse ${r.popped.join(" and ")}.`); th.forEach(x => notes.push(`A ground is loose. The ${x.name} can pull ${x.amps} A, and its way home is now a thin wire good for ${x.cap} A (no. ${x.wires.map(i => WIRES[i].n).join(", ")}). It may look fine and still burn.`));
+  if (t.charger && t.key) notes.push("Pull the key before you charge. Relay K2 does not like the charger's 14.6 V."); if (t.charger && !t.key) notes.push("Right way round: the charger reaches the battery through F7 and F1, and everything else is dead.");
+  if (t.fault.has("K1") && t.stop && !r.mot.MOTL.canDrive) notes.push("K1 is welded shut, so the controller still has power. K2 saves you: it tells the controller to stop and puts the brakes in."); if (t.fault.has("K2") && t.stop) notes.push("K2 is stuck, so there are no brake resistors and the servos keep power. K1 still cuts the motors."); if (!t.stop && t.key && !r.k1 && r.k2) notes.push("Press the stop button to bring the brake resistors in.");
+  return `${card()}<h2>Press things and see what happens</h2><p class="lead">The drawing is worked out from the wire list each time, not drawn by hand. Coloured wires are live, grey dashes have no power, purple is braking.</p>
+<div class="bar"><button class="btn" data-t="stop" aria-pressed="${t.stop}">${t.stop ? "Twist stop to release" : "Press stop"}</button><button class="btn" data-t="key" aria-pressed="${!t.key}">${t.key ? "Pull the key" : "Push the key in"}</button><button class="btn" data-t="left" aria-pressed="${t.left}">Bump left</button><button class="btn" data-t="right" aria-pressed="${t.right}">Bump right</button><button class="btn" data-t="charger" aria-pressed="${t.charger}">${t.charger ? "Unplug charger" : "Plug in charger"}</button></div>
+<h3>Blow a fuse</h3><div class="plist">${D.fuses.filter(has).map(f => `<button class="pill" data-fuse="${f.id}" aria-pressed="${t.blown.has(f.id)}">${f.id}, ${esc(f.feeds.replace(/^the /, ""))}</button>`).join("")}</div>
+<h3>Break something</h3><label class="small" for="brk">Or ${tapWord.toLowerCase()} a wire in the drawing and cut it</label><select class="find" id="brk"><option value="">Pick a fault</option>${Object.entries(D.faults).map(([k, v]) => `<option value="${k}">${esc(v[0].toUpperCase() + v.slice(1))}</option>`).join("")}</select>
+${t.fault.size || t.cut.size ? `<div class="plist">${[...t.fault].map(f => `<button class="pill" aria-pressed="true" data-unf="${f}">Fix: ${esc(D.faults[f])}</button>`).join("")}${[...t.cut].map(w => `<button class="pill" aria-pressed="true" data-cut="${w}">Join wire ${WIRES[w].n}</button>`).join("")}</div>` : ""}
+<div class="bar"><button class="btn pri" data-reset ${calm ? "disabled" : ""}>Put it all right again</button></div>
+<h3>What you get</h3>${notes.map(n => `<p class="note">${esc(n)}</p>`).join("")}<ul class="out">${both(mo, "a", "b", say).map(([n, v]) => li(n ? n + "motor" : "Motors", v)).join("")}${both(r.srv, "SRVL", "SRVR", ss).map(([n, v]) => li(n ? n + "servo" : "Servos", v)).join("")}${li("Jetson", r.on.jet ? ["on", "On"] : ["off", "Off"])}${li("Controller", r.on.rc ? ["on", r.on.rcMain ? "On" : "Awake, so it can report. No motor power"] : ["off", "Off"])}${li("Cameras", cams ? ["on", cams + " of 4 working"] : ["off", "Off"])}${li("Bumpers", [r.bump.SWL === "clear" && r.bump.SWR === "clear" ? "on" : r.bump.SWL === "none" ? "off" : "bad", r.bump.SWL === r.bump.SWR ? "Both " + bb[r.bump.SWL][1] : `Left ${bb[r.bump.SWL][1]}, right ${bb[r.bump.SWR][1]}`])}${li("Relays", [r.k1 && r.k2 ? "on" : "off", `K1 ${r.k1 ? "in" : "out"}, K2 ${r.k2 ? "in" : "out"}`])}</ul>
+<p class="small">${lost.length ? `${lost.length} wires went dead.` : "No wire has lost power."} ${stay.length} live wires carry on.</p>
+<h3>What if something is already broken when you press stop?</h3><p>This page just tried ${F.length - 1} single faults with the stop button pressed: every wire cut, every fuse blown, each relay and contact stuck, and shorts. The motors could be driven in <b>${F.filter(x => x.drive).length}</b> of them. In ${nb} of them the brake resistor was missing, so the rover could roll. That is why you test the stop every day and carry a wheel wedge.</p>`;
+}
+function drawPanel() { if (S.view === "look") panel.innerHTML = look(); else if (S.view === "build") panel.innerHTML = build(); else if (S.view === "try") panel.innerHTML = tryit(); }
+
+/* ---------- list and notes ---------- */
+function listRows() { const q = S.fq.trim() ? new Set(results(S.fq).ws.map(w => w.id)) : null; return D.wires.filter(w => has(w) && (!S.fj || w.job === S.fj) && (!q || q.has(w.id))); }
+function list() {
+  const all = D.wires.filter(has), l = listRows(), st = steps(), top = isTop;
+  return `<h2>Every wire</h2><p class="lead"><span id="cnt">${all.filter(w => ticks.has(wkey(w))).length} of ${all.length} done</span>. In building order. Numbers match the drawing and your tape flags.</p>
+<div class="tools"><input class="find" id="fq" type="search" placeholder="Filter" aria-label="Filter the list" value="${esc(S.fq)}"><select id="fj" aria-label="Job"><option value="">All jobs</option>${D.jobs.map(j => `<option value="${j[0]}" ${S.fj === j[0] ? "selected" : ""}>${esc(j[1])}</option>`).join("")}</select>${top ? `<button class="btn" data-print>Print</button>` : ""}<button class="btn" data-clear>Clear ticks</button></div>
+<table class="stack"><thead><tr><th>Done</th><th>No.</th><th>From</th><th>To</th><th>Job</th><th>Size</th><th>Fuse</th><th>Ends</th><th>Note</th></tr></thead><tbody id="rows">${rowsHtml(l, st)}</tbody></table>`;
+}
+const rowsHtml = (l) => l.map(w => { const [pa, la] = pinName(w.a), [pb, lb] = pinName(w.b); return `<tr class="j-${w.job} ${ticks.has(wkey(w)) ? "done" : ""}"><td><input class="tick" type="checkbox" data-tick="${esc(wkey(w))}" ${ticks.has(wkey(w)) ? "checked" : ""} aria-label="Wire ${w.n} done"></td><td><button class="lnk" data-show="w:${w.id}" aria-label="Show wire ${w.n} in the drawing">${w.n}</button></td><td data-l="From">${esc(pa)}, ${esc(la)}</td><td data-l="To">${esc(pb)}, ${esc(lb)}</td><td><span class="sw"></span> ${esc(JOB[w.job][1])}</td><td data-l="Size" style="white-space:nowrap">${size(w)}</td><td data-l="Fuse">${w.fuse === "none" ? "none, under 18 cm" : w.fuse ? `${w.fuse}, ${FUSE[w.fuse].amps} A` : /^(BEC\.OUT\+|WGP)/.test(w.a) ? "supply limits itself" : ""}</td><td data-l="Ends">${esc(w.ca)}, ${esc(w.cb)}</td><td>${esc(w.note)}</td></tr>`; }).join("") || `<tr><td></td><td colspan="8">Nothing matches.</td></tr>`;
+const WORDS = [["Fuse", "A thin metal strip that melts and opens the circuit when too much current flows."], ["Ground", "The shared return path to battery minus. Every circuit needs a way out and a way home."], ["Relay", "A switch moved by a coil. A small current in the coil moves a heavy contact."], ["NC and NO", "Normally closed: joined until you press. Normally open: joined only while you press."], ["AWG", "Wire size. A smaller number is a thicker wire."], ["Diode", "A one-way valve for current."], ["Pull-up", "A resistor that holds a signal wire high until something pulls it down."], ["I2C", "Two wires, SDA and SCL, that let several boards talk to the Jetson."], ["Encoder", "A sensor on the motor that counts how far it has turned."], ["BEC", "Hobby word for a small converter that makes a lower voltage."], ["E-stop", "Emergency stop."]];
+function notes() {
+  const F = faults(), drv = F.filter(x => x.drive).length, sh = E.shorts(S.kit), un = [...new Set(sh.filter(x => !x.fuse).map(x => x.node))];
+  const loose = D.wires.filter(w => has(w) && w.job === "gnd").map(w => { const s = E.fresh(); s.board = S.kit; s.cut.add(w.id); return [w, E.solve(s).thin()]; }).filter(x => x[1].length);
+  const sec = (t, b) => `<section><h2>${t}</h2>${b}</section>`;
+  return `<div class="cols">${sec("What this check changed", `<p class="small">Differences from the earlier wiring notes and parts list. The drawing already has all of them.</p><ul>${D.review.map(r => `<li><b>${esc(r[0])}.</b> ${esc(r[1])}</li>`).join("")}</ul>`)}
+${sec("Is it safe?", `<ul><li>With the stop button pressed, ${F.length - 1} single faults were tried in this page. The motors could be driven in <b>${drv}</b>.</li><li>Brake resistors missing in ${F.filter(x => !x.brake).length}, servos still powered in ${F.filter(x => x.servo).length}. Both come down to relay K2 or its wires, so test it daily.</li><li>Every 12.8 V point was touched to ground, ${sh.length} tests. A fuse opens every time except at ${un.length} points: the short piece between the battery and fuse F1.</li><li>If C1 blows or K1's coil wire breaks while driving, the motors coast with no brake. Press stop and the resistors come in.</li><li>The Jetson cannot drop the relays by itself. It can only tell the controller to stop.</li></ul>`)}
+${sec("Fuses and wire", `<table><thead><tr><th>Fuse</th><th>Size</th><th>Feeds</th><th>Thinnest wire on it</th></tr></thead><tbody>${D.fuses.filter(has).map(f => { const g = Math.max(...D.wires.filter(w => has(w) && w.fuse === f.id).map(w => w.awg)); return `<tr><td>${f.id}</td><td>${f.amps} A</td><td>${esc(f.feeds)}</td><td>${g} AWG, up to ${D.maxfuse[g]} A</td></tr>`; }).join("")}</tbody></table><p class="small">The limits are our own rule, stricter than the usual boat and car tables. The fuse must always give up before the wire does.</p>`)}
+${sec("Grounds that must not come loose", `<p>These have a thin back way home, so things seem to work while the thin wire cooks. Check these screws first.</p><ul>${loose.map(([w, t]) => `<li><button class="lnk" data-show="w:${w.id}">Wire ${w.n}</button>, ${esc(pinName(w.a).join(", "))}: up to ${t[0].amps} A would go through a wire good for ${t[0].cap} A.</li>`).join("")}</ul>`)}
+${sec("Settings", `<dl>${D.settings.map(s => `<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join("")}</dl>`)}
+${sec("Could not confirm", `<ul>${D.unsure.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`)}
+${sec("Pin names checked against", `<dl>${D.confirmed.map(s => `<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join("")}</dl>`)}
+${sec("Words", `<dl>${WORDS.map(s => `<dt>${esc(s[0])}</dt><dd>${esc(s[1])}</dd>`).join("")}</dl>`)}</div><p class="small">Nothing here has been built yet. Checked on paper and in this page's own circuit solver.</p>`;
+}
+
+/* ---------- switching views ---------- */
+$("#nav").innerHTML = VIEWS.map(v => `<button data-view="${v[0]}">${v[1]}</button>`).join("");
+function show(v, fit = true) {
+  S.view = VIEWS.some(x => x[0] === v) ? v : "look"; const full = S.view === "list" || S.view === "notes"; document.body.classList.toggle("full", full);
+  $$("#nav button").forEach(b => b.dataset.view === S.view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); $$("[data-kit]").forEach(b => b.setAttribute("aria-pressed", b.dataset.kit === S.kit));
+  try { if (location.hash.slice(1) !== S.view) history.replaceState(null, "", "#" + S.view); } catch (e) {}
+  if (full) { page.innerHTML = S.view === "list" ? list() : notes(); $("#main").scrollTop = 0; return; }
+  paint(); drawPanel(); panel.scrollTop = 0; if (fit) { if (S.view === "build" || S.sel) focusSel(); else fitAll(); }
+}
+const goStep = i => { S.sel = null; S.step = Math.max(0, Math.min(steps().length - 1, i)); show("build"); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  if (d.view) { S.sel = null; show(d.view); } else if (d.kit) { const id = S.view === "build" ? curStep().id : null; S.kit = d.kit; if (S.sel) { const o = S.sel[0] === "p" ? PARTS[S.sel.slice(2)] : WIRES[S.sel.slice(2)]; if (!has(o)) S.sel = null; } if (id) { const i = steps().findIndex(s => s.id === id); if (i >= 0) S.step = i; } show(S.view, S.view === "build"); }
+  else if (d.go) select(d.go); else if (d.show) { S.sel = d.show; show("look"); } else if ("x" in d) select(null); else if ("focus" in d) focusSel();
+  else if (d.step !== undefined) goStep(+d.step); else if ("all" in d) { S.hide = []; paint(); drawPanel(); } else if (d.only) { S.hide = D.jobs.map(j => j[0]).filter(j => j !== d.only); paint(); drawPanel(); }
+  else if (d.t) { S.test[d.t] = !S.test[d.t]; redo(); } else if (d.fuse) { tog(S.test.blown, d.fuse); redo(); } else if (d.unf) { S.test.fault.delete(d.unf); redo(); } else if (d.cut) { tog(S.test.cut, d.cut); redo(); } else if ("reset" in d) { S.test = E.fresh(); S.sel = null; redo(); }
+  else if ("print" in d) window.print(); else if ("clear" in d) { if (b.textContent === "Really clear?") { ticks.clear(); save(); show("list"); } else { b.textContent = "Really clear?"; setTimeout(() => { b.textContent = "Clear ticks"; }, 4000); } }
+});
+const tog = (s, v) => s.has(v) ? s.delete(v) : s.add(v);
+const redo = () => { const y = panel.scrollTop; paint(); drawPanel(); panel.scrollTop = y; };
+document.addEventListener("change", e => { const t = e.target, d = t.dataset;
+  if (d.tick) { t.checked ? ticks.add(d.tick) : ticks.delete(d.tick); save(); t.closest("tr")?.classList.toggle("done", t.checked); const c = $("#cnt"); if (c) { const a = D.wires.filter(has); c.textContent = `${a.filter(w => ticks.has(wkey(w))).length} of ${a.length} done`; } }
+  else if (d.job) { t.checked ? S.hide = S.hide.filter(j => j !== d.job) : S.hide.push(d.job); paint(); } else if (t.id === "jump") goStep(+t.value); else if (t.id === "brk" && t.value) { S.test.fault.add(t.value); redo(); } else if (t.id === "fj") { S.fj = t.value; $("#rows").innerHTML = rowsHtml(listRows()); } });
+document.addEventListener("input", e => { if (e.target.id === "q") { S.q = e.target.value; $("#found").innerHTML = found(); } else if (e.target.id === "fq") { S.fq = e.target.value; $("#rows").innerHTML = rowsHtml(listRows()); } });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== S.view && VIEWS.some(v => v[0] === h)) { S.sel = null; show(h); } });
+let rw = 0; new ResizeObserver(() => { const r = stage.getBoundingClientRect(); if (r.width && Math.abs(r.width - rw) > 2) { rw = r.width; if (S.view === "build" || S.sel) focusSel(); else fitAll(); } else drawChips(); }).observe(stage);
+function start(d) { if (d && d.view) { S = { ...S, ...d, test: E.fresh() }; } const h = location.hash.slice(1); show(VIEWS.some(v => v[0] === h) ? h : S.view); }
+try { window.claude?.hot?.snapshot?.(() => ({ view: S.view, kit: S.kit, sel: S.sel, hide: S.hide, step: S.step })); } catch (e) {}
+try { window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); } catch (e) { start({}); }
+}
+</script>
+</body>
+</html>

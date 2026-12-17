@@ -1,0 +1,187 @@
+[
+ {
+  "file": "arm_plate.dxf",
+  "stage": "rear drive",
+  "qty": 4,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   210.0,
+   71.3
+  ],
+  "holes": [
+   5.5,
+   5.5,
+   5.5,
+   5.5,
+   5.5,
+   14.0,
+   28.55
+  ],
+  "area_cm2": 82.9
+ },
+ {
+  "file": "motor_plate.dxf",
+  "stage": "rear drive",
+  "qty": 2,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   183.5,
+   68.9
+  ],
+  "holes": [
+   4.5,
+   4.5,
+   4.5,
+   4.5,
+   5.5,
+   5.5,
+   5.5,
+   5.5,
+   14.0,
+   14.0
+  ],
+  "area_cm2": 80.0
+ },
+ {
+  "file": "kingpin_plate_top.dxf",
+  "stage": "front steering",
+  "qty": 2,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   77.7,
+   107.0
+  ],
+  "holes": [
+   5.5,
+   5.5,
+   5.5,
+   5.5,
+   22.0
+  ],
+  "area_cm2": 42.3
+ },
+ {
+  "file": "kingpin_plate_bottom.dxf",
+  "stage": "front steering",
+  "qty": 2,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   68.0,
+   107.0
+  ],
+  "holes": [
+   5.5,
+   5.5,
+   22.0
+  ],
+  "area_cm2": 41.4
+ },
+ {
+  "file": "kingpin_shim.dxf",
+  "stage": "front steering",
+  "qty": 4,
+  "material": "6061-T6 aluminium, 0.125 in (3.175 mm)",
+  "size_mm": [
+   20.0,
+   60.0
+  ],
+  "holes": [
+   5.5,
+   5.5
+  ],
+  "area_cm2": 11.5
+ },
+ {
+  "file": "pivot_plate.dxf",
+  "stage": "front steering",
+  "qty": 1,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   148.0,
+   124.0
+  ],
+  "holes": [
+   5.5,
+   5.5,
+   5.5,
+   5.5,
+   6.6,
+   6.6,
+   6.6,
+   6.6
+  ],
+  "area_cm2": 125.5
+ },
+ {
+  "file": "pivot_strap.dxf",
+  "stage": "front steering",
+  "qty": 1,
+  "material": "6061-T6 aluminium, 0.125 in (3.175 mm)",
+  "size_mm": [
+   18.0,
+   120.0
+  ],
+  "holes": [
+   5.5,
+   5.5,
+   5.5,
+   5.5
+  ],
+  "area_cm2": 20.6
+ },
+ {
+  "file": "axle_guide.dxf",
+  "stage": "front steering",
+  "qty": 1,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   66.0,
+   81.0
+  ],
+  "holes": [
+   5.5,
+   5.5
+  ],
+  "area_cm2": 46.5
+ },
+ {
+  "file": "axle_stop.dxf",
+  "stage": "front steering",
+  "qty": 2,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   69.2,
+   108.0
+  ],
+  "holes": [
+   5.5,
+   5.5
+  ],
+  "area_cm2": 54.8
+ },
+ {
+  "file": "bearing_test_strip.dxf",
+  "stage": "rear drive",
+  "qty": 1,
+  "material": "6061-T6 aluminium, 0.250 in (6.35 mm)",
+  "size_mm": [
+   160,
+   76
+  ],
+  "holes": [
+   28.45,
+   28.55,
+   28.65,
+   28.75,
+   21.9,
+   21.97,
+   22.04,
+   22.11,
+   13.9,
+   14.0,
+   14.1
+  ],
+  "area_cm2": 76.1,
+  "why": "order first: shows which drawn hole fits the 28.575 mm and 22 mm bearings and the 14 mm sleeves at that shop"
+ }
+]
