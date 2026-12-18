@@ -1,6 +1,6 @@
 # Funding the v6.1 build
 
-Goal: about $600 for the v6.1 parts in `hardware/rover_v6/BUILD_GUIDE.md` section 1b. Stretch: GPU compute for training and Isaac Sim (`docs/SCOPE.md`, Phase 0 compute).
+Goal: about $990 for the v6.1 build in `hardware/rover_v6/BUILD_GUIDE.md` section 1b, the storage for the campus scan (section 6) and the printed body. Stretch: GPU compute for training and Isaac Sim (`docs/SCOPE.md`, Phase 0 compute).
 
 Already owned and **not** in any ask: the Jetson Orin Nano kit, four RealSense D435i, two goBILDA 5203 motors, the v5.1 rover base.
 
@@ -75,34 +75,34 @@ No source found pays for a GPU workstation for an undergraduate without a sponso
 
 ## Budget
 
-From `BUILD_GUIDE.md` section 1b. Prices without ~ were read on the seller's page on the date shown; ~ is a listing or an estimate.
+From `BUILD_GUIDE.md` section 1b, plus storage for the full campus scan (section 6: one pass is about 25 h and 5 TB at 15 fps) and filament for the printed body (2.16 kg per the slicer report). Storage prices went up a lot this year, so the guide's ~$70 SSD is now about $157. Prices without ~ were read on the seller's page on the date shown; ~ is an estimate. The same list is in Nathan's Google Sheet "Campus rover parts list", which is what goes to funders.
 
-| Stage (section 6) | Qty | Part | Price | Read on |
+| Qty | Part | What it's for | Price | Read on |
 |---|---|---|---|---|
-| 1 Bench | 1 | Pololu D42V55F12 12 V regulator (#5577) | $47.95 | 2026-12-17 |
-| 1 Bench | 1 | RoboClaw 2x15A (Pololu #3683), backorders allowed, order first | $99.95 | 2026-12-17 |
-| 1 Bench | 1 | Basicmicro VClamp (Pololu #3597) | $19.95 | 2026-12-17 |
-| 1 Bench | 1 | 6.8 Ω 50 W brake resistor (Ohmite HS50-6R8-J) | ~$7 | guide estimate |
-| 1 Bench | 1 | Mean Well DDR-120C-12 48 V to 12 V converter | ~$69 | guide, US distributors |
-| 1 Bench | 2 | goBILDA 1311-0016-4008 Sonic Hub, 8 mm REX | $15.98 ($7.99 each) | 2026-12-17 |
-| 1 Bench | 2 | goBILDA 1310-0016-2500 Hyper Hub, 1/2 in hex | $15.98 ($7.99 each) | 2026-12-17 |
-| 1 Bench | 2 | goBILDA 3801-0919-0300 encoder breakout cable | $7.98 ($3.99 each) | 2026-12-15 |
-| 1 Bench | 1 pack | 3.5 mm bullet connectors | ~$8 | guide estimate |
-| 1 Bench | 1 | 1 TB M.2 2280 NVMe SSD | ~$70 | guide estimate |
-| 1 Bench | 1 | Bluetooth gamepad that works on Linux | ~$50 | guide estimate |
-| 1 Bench | 1 | USB 3 cable, USB-C to A, 2 m, right-angle at the camera (test fit) | ~$8 | guide estimate |
-| 2 Drive | 1 | DC barrel plug pigtail, 5.5 x 2.5 mm | ~$3 | guide estimate |
-| 3 Cameras | 3 | the other USB 3 right-angle cables | ~$24 | guide estimate |
-| | | **Priced parts subtotal** | **~$446.79** | |
-| 1 to 3 | – | fasteners, standoffs, resistors, cable ties, 5 A fuse and holder (section 1b rows with no price) | ~$35 | estimate |
-| 4 Scan | 1 | ChArUco calibration board | ~$20 | estimate |
-| 4 Scan | 1 | Ethernet cable | ~$8 | estimate |
-| 4 Scan | – | spares (a fifth USB cable, fuses, connectors) | ~$25 | estimate |
-| all | – | shipping to Hawaiʻi and tax | ~$60 | estimate |
-| 1 to 3 | ~2.2 kg | PETG filament (2.16 kg per the slicer report) | $0 | school printer / PACE |
-| | | **Total ask** | **~$595, rounded to $600** | |
+| 1 | RoboClaw 2x15A (Pololu #3683), backorders allowed, order first | motor controller | $99.95 | 2026-12-18 |
+| 1 | Basicmicro VClamp (Pololu #3597) | clamps the 12 V bus when braking | $19.95 | 2026-12-18 |
+| 1 | Ohmite HS50-6R8-J 6.8 Ω 50 W brake resistor (DigiKey) | with the VClamp | $8.01 | 2026-12-18 |
+| 1 | Mean Well DDR-120C-12 48 V to 12 V (DigiKey, 350 in stock) | motor power | $69.20 | 2026-12-18 |
+| 1 | Pololu D42V55F12 12 V regulator (#5577) | Jetson power | $47.95 | 2026-12-15 (guide) |
+| 2 | goBILDA Sonic Hub, 8 mm REX | motor shafts | $15.98 ($7.99 each) | 2026-12-15 (guide) |
+| 2 | goBILDA Hyper Hub, 1/2 in hex | wheel shafts | $15.98 ($7.99 each) | 2026-12-15 (guide) |
+| 2 | goBILDA 3801-0919-0300 encoder breakout cable | encoders to RoboClaw | $7.98 ($3.99 each) | 2026-12-15 (guide) |
+| 1 pack | 3.5 mm bullet connectors | motor leads | ~$8 | guide estimate |
+| 1 | DC barrel plug pigtail, 5.5 x 2.5 mm | Jetson power in | ~$3 | guide estimate |
+| 4 | USB 3 right-angle USB-C to A cable, 2 m | the four cameras | ~$32 ($8 each) | guide estimate |
+| 1 | Kingston NV3 1 TB NVMe SSD (Walmart) | Jetson storage, about 4.5 h of recording | $157.49 | 2026-12-18 |
+| 1 | 8BitDo Pro 2 Bluetooth controller (Best Buy) | driving by hand while recording | $49.99 | 2026-12-18 (stored copy, price unclear on page) |
+| 1 | WD Elements 5 TB portable drive (Walmart) | holds the campus scans | $219.00 | 2026-12-18 |
+| 3 | PETG filament, 1 kg (Bambu Lab PETG Basic) | printed body, about 2.2 kg | $68.97 ($22.99 each) | 2026-12-18 (stored copy, product discontinued) |
+| – | fasteners, standoffs, resistors, cable ties, 5 A fuse and holder | assembly | ~$35 | estimate |
+| 1 | ChArUco calibration board | camera calibration | ~$20 | estimate |
+| 1 | Ethernet cable | copying recordings off | ~$8 | estimate |
+| | **Subtotal** | | **$886.45** | |
+| | Hawaii GET at the 4.712% Oahu pass-on rate | | $41.77 | [Stripe, Hawaii GET](https://stripe.com/resources/more/hawaii-sales-tax-rate), updated 2026-05-01 |
+| | shipping to Hawaiʻi | | ~$60 | estimate |
+| | **Total** | | **~$988** | |
 
-If filament has to be bought, add about $45 (estimate), for about $640.
+Ask for $1,000 where a grant is a fixed amount (Awesome Foundation). Spares are not in the list.
 
 ## Sources
 

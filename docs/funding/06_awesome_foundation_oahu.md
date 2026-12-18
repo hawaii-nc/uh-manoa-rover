@@ -8,30 +8,34 @@ Draft, not submitted. Sources: https://www.awesomefoundation.org/en/chapters/oah
 
 **What only you fill in:** your name, your email, a phone number if you want (optional), and photos (optional, up to 5; CAD renders or the sim would work).
 
-**Check before sending:** the open map of which crossings have curb ramps is my suggestion for why this helps Oahu. Only keep it if you actually want to do it.
+**Before it goes in:** share the Google Sheet "Campus rover parts list" (view only) and put its link where the money answer says [parts sheet link]. The form's only website field is "Project website"; this uses your personal site, which doesn't mention the rover yet.
+
+Rewritten 2026-12-18 from Nathan's notes: the rover drives the walkways and records infrastructure (curb ramps, stairs, crossings, blocked paths) onto a map; the money answer is the $1,000 build from `docs/FUNDING.md` (Budget); the about-you answer leads with NASA.
 
 ## Project title
 
-Self-driving campus rover at UH Mānoa
+Self-driving rover that maps UH Mānoa's walkways
 
 ## Project website
 
-https://github.com/hawaii-nc/uh-manoa-rover
+https://hawaii-nc.github.io
 
-## Tell us about your awesome project! (2,000 characters max)
+## Tell us about your awesome project! (2,000 characters max, this is 1734)
 
-I'm building a small rover that drives itself on UH Mānoa's walkways using only cameras. It's a side project, not for a class.
+I'm building a rover that will drive around UH Mānoa on its own and check the walkways as it goes. It has four depth cameras, so while it drives it records the stuff you can't easily look up right now: where the curb ramps are, where there are stairs with no ramp, which crossings have a painted crosswalk, and where a path is blocked. Each of those gets tagged with where it is, so you can open the map, click a spot, and see what it looks like in real life.
 
-So far I've built the software side. There's a route planner that knows which paths have stairs, which crossings have curb ramps, and how crowded walkways get at class change, and a 3D model of campus made from public map and lidar data that I use to test the rover in simulation. The rover itself is fully designed but not built yet. I already have the computer (a Jetson Orin Nano) and the cameras. What's missing is the motor controller, power parts, wheel hubs and the printed body.
+Right now that information is scattered or missing. The public map data I'm using shows the walkways, but for a lot of crossings it can't tell you if there's a ramp or a crosswalk, so somebody has to go look. The rover is what goes and looks.
 
-Why I think it's useful for Oahu and not just me: to plan a route for something on wheels, the code has to know where you can actually roll. It marks every crossing by how sure it is that there's a curb ramp, and it flags the ones nobody has checked. That's the same thing someone in a wheelchair or pushing a stroller needs to know. Once the rover's running I want to go check those crossings in person and publish the results as an open map of UH walkways, along with the code, which is already public.
+What's done: I wrote a route planner and a 3D model of campus built from the city's and UH's public map data and lidar. When the data can't confirm a crossing, the planner marks it unverified instead of guessing. The rover is designed, and I already own the expensive parts: the Jetson computer, the four RealSense cameras, the drive motors and the base from my last version. What I don't have yet is the motor controller, the power parts, storage and the printed body.
 
-On safety: it's slow (under half a meter per second, slower than walking), it stops by itself if it loses its connection or bumps into something, and I'll be walking right behind it with a stop button. Before I drive it around campus I'm going to ask UH whether recording video on walkways needs permission, and I'll blur faces in anything I share.
+The plan: first I drive it by hand with a controller while all four cameras record, and do one full pass of the campus walkways (about 25 hours of driving). That builds the first map, and the same recordings are what I'll use to train it to drive itself. After that it can go back out on its own and keep the map up to date.
 
-## How will you use the money? (500 characters max)
+Safety: it tops out a little slower than walking speed, has an emergency stop and bumpers, and stops if I let go of the controller or the link drops. Before I record anything on campus walkways I'll ask UH whether I need permission.
 
-About $600 buys the parts I don't have yet: a RoboClaw motor controller ($100), a 12 V regulator ($48), a 48 V to 12 V converter (~$69), wheel hubs, an SSD, a gamepad for driving it by hand, cables, fuses, fasteners, a camera calibration board and shipping to Hawaii. The full list with prices is in docs/FUNDING.md in the repo. Anything left goes to spare parts.
+## How will you use the money? (500 characters max, 494 with the sheet link)
 
-## Tell us a little about yourself (500 characters max)
+$1,000 covers the rest of the build. I already own the expensive parts (the Jetson, four cameras and motors). About $390 is the motor controller, power parts, cables and hardware, about $375 is storage (a 1 TB drive on the rover and a 5 TB drive for the scans), about $120 is filament and the controller I drive it with, and about $100 is Hawaii tax and shipping. That's about $990. Full list with links: [parts sheet link]
 
-I'm Nathan, a Computer Engineering student at UH Mānoa. I'm on Team RoSE, UH's rover team. Last summer I did a research program at UNLV on self-driving RC cars, and this fall I interned at NASA Armstrong. I want to work on self-driving vehicles after school, and this is the project I'm learning the most from.
+## Tell us a little about yourself (500 characters max, this is 494)
+
+This fall I was an embedded systems intern at NASA Armstrong, working on relative navigation (how one drone figures out where another one is) for a midair drone docking experiment. Before that I did a research program at UNLV on small self-driving race cars, and I was project manager for PETAL, a NASA RASC-AL 2026 finalist team. Now I'm leading Team RoSE's RASC-AL 2027 entry and working on comms and autonomy for our Mars rover. I'm a Computer Engineering student at UH Mānoa, class of 2029.

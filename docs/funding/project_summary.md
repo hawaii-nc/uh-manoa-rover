@@ -17,7 +17,7 @@ What the money buys: the drive electronics, hubs, storage, cables and small part
 
 ## Budget
 
-About $600. Line by line in `docs/FUNDING.md` (Budget), built from `hardware/rover_v6/BUILD_GUIDE.md` section 1b with the price and the date each was read. Items I already own aren't in it.
+About $990 for the whole build, with storage for the campus scan and filament. Line by line in `docs/FUNDING.md` (Budget), built from `hardware/rover_v6/BUILD_GUIDE.md` section 1b with the price and the date each was read. Items I already own aren't in it.
 
 ## Timeline
 

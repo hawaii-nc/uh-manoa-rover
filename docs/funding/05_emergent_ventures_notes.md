@@ -15,5 +15,5 @@ Emergent Ventures says applications written with AI are not accepted, except for
 - Camera-only sidewalk navigation, tested against a real campus twin instead of only in sim.
 - What's working (planner, 3D world) and what isn't built yet (the rover).
 - You already paid for the Jetson, four RealSense cameras and the motors yourself.
-- About $600 builds v6.1. A GPU for training is the next wall.
+- About $990 builds v6.1 with storage for the scan and filament. A GPU for training is the next wall.
 - The SidewalkBench-style paper goal.
