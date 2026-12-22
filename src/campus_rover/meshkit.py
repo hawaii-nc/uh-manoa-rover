@@ -257,7 +257,10 @@ class Scene:
         `tint` says the same of a surface that still wants the photograph's variation: a
         wall colour read off UH's photograph, a leaf, a roof. It takes the photographed
         material's tint map -- its luminance over its own mean -- instead of its colour,
-        which would otherwise replace the measurement with a stock photo's grey."""
+        which would otherwise replace the measurement with a stock photo's grey.
+
+        `color` is linear light, which is what both exports write it as. A colour read off
+        a photograph as `#rrggbb` goes through `color_material` or `hex_to_linear`."""
         self.materials.setdefault(name, {
             "color": tuple(float(c) for c in color), "roughness": roughness,
             "metallic": metallic, "opacity": opacity, "texture": texture, "paint": paint,
@@ -266,8 +269,10 @@ class Scene:
         return name
 
     def color_material(self, prefix: str, hex_color: str, **kw) -> str:
-        """Material named after its colour, e.g. wall_cfc6b4. Reused when repeated."""
-        rgb = hex_to_rgb(hex_color)
+        """Material named after its colour, e.g. wall_cfc6b4. Reused when repeated.
+
+        A `#rrggbb` is read off a photograph, so it is sRGB; the renderers want linear."""
+        rgb = hex_to_linear(hex_color)
         return self.material(f"{prefix}_{hex_color.lstrip('#').lower()}", rgb, **kw)
 
     def stats(self) -> dict:
@@ -286,3 +291,12 @@ def hex_to_rgb(text: str) -> tuple[float, float, float]:
     if len(text) != 6:
         raise ValueError(f"colour must look like #rrggbb, got {text!r}")
     return tuple(int(text[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def hex_to_linear(text: str) -> tuple[float, float, float]:
+    """`#rrggbb` as the linear light glTF's baseColorFactor and USD's diffuseColor take.
+
+    A colour picked off a photograph is sRGB-encoded. Written into those slots as it
+    stands, #a89f8c renders 1.7x too bright, and the lighter walls all clip to white."""
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+                 for c in hex_to_rgb(text))

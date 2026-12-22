@@ -377,6 +377,49 @@ def test_glb_reader_counts_indices_not_floats(tmp_path):
     assert f.tolist() == [[0, 1, 2], [0, 2, 3]]
 
 
+def _tiny_glb(path, material: str) -> None:
+    """One triangle in `material`, laid out the way Blender writes a building."""
+    import json as _json
+    import struct
+
+    verts = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0]], dtype=np.float32).tobytes()
+    doc = {"asset": {"version": "2.0"}, "nodes": [{"mesh": 0}],
+           "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+           "materials": [{"name": material}],
+           "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+           "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(verts)}],
+           "buffers": [{"byteLength": len(verts)}]}
+    js = _json.dumps(doc).encode()
+    js += b" " * (-len(js) % 4)
+    path.write_bytes(b"glTF" + struct.pack("<II", 2, 28 + len(js) + len(verts))
+                     + struct.pack("<I", len(js)) + b"JSON" + js
+                     + struct.pack("<I", len(verts)) + b"BIN\x00" + verts)
+
+
+def test_each_twin_building_keeps_its_own_colour(tmp_path):
+    """A scene keeps one material per name. Named by surface kind alone, the first
+    building in gave its walls to every other one: 131 measured colours became one."""
+    import json as _json
+
+    from campus_rover.meshkit import Scene, hex_to_linear
+    from campus_rover.twin.into_world import add_to_scene
+
+    scene = Scene()
+    walls = {"1": "#e2dccf", "2": "#8a5a44"}
+    for number, colour in walls.items():
+        (tmp_path / number).mkdir()
+        _tiny_glb(tmp_path / number / f"{number}.glb", "wall")
+        (tmp_path / number / "spec.json").write_text(_json.dumps(
+            {"meta": {"origin": [0, 0, 0]}, "notes": {},
+             "materials": {"wall": {"base": colour, "texture": "plaster", "tint": True}}}))
+        add_to_scene(scene, f"buildings/{number}", tmp_path, number)
+    used = {group: scene.materials[mat] for group, _, mat in scene.parts}
+    for number, colour in walls.items():
+        mat = used[f"buildings/{number}"]
+        assert mat["color"] == pytest.approx(hex_to_linear(colour))
+        assert mat["tint"], "a measured wall takes the photograph's variation, not its colour"
+
+
 def test_glb_reader_refuses_a_file_that_is_not_one(tmp_path):
     from campus_rover.twin.into_world import read_glb
 

@@ -17,6 +17,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -1241,6 +1242,25 @@ def texture_info() -> dict:
     return json.loads((TEXTURE_DIR / "textures.json").read_text())
 
 
+@cache
+def tile_mean(name: str) -> float:
+    """Linear mean of a committed greyscale tile: what it multiplies a colour down by.
+
+    The tiles average about 0.7, so without the photographed sets a measured wall came out
+    30 % under its measurement. A `tint` material is raised by this to cancel it."""
+    from PIL import Image
+
+    from .pbr import _to_linear
+
+    with Image.open(TEXTURE_DIR / f"{name}.jpg") as im:
+        return float(_to_linear(np.asarray(im.convert("L"))).mean())
+
+
+def _raised(color, gain: float) -> list[float]:
+    """`color` times `gain`, held at 1, which is as bright as a base colour may be."""
+    return [min(float(c) * gain, 1.0) for c in color]
+
+
 def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     """(positions, faces, uv or None) for one part, in local Z-up meters.
 
@@ -1408,8 +1428,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                 # headroom is what the normalised map leaves above its own mean, and the
                 # colour is raised by it so the two multiply back to the measurement.
                 gain = float(rec["headroom"])
-                pbr["baseColorFactor"] = [*(min(c * gain, 1.0) for c in m["color"]),
-                                          m["opacity"]]
+                pbr["baseColorFactor"] = [*_raised(m["color"], gain), m["opacity"]]
                 pbr["baseColorTexture"] = {"index": image_for(
                     f"{tex}_tint", photo["files"]["tint"].read_bytes())}
             elif photo and "albedo" in photo["files"]:
@@ -1417,6 +1436,9 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                 pbr["baseColorTexture"] = {"index": image_for(
                     f"{tex}_albedo", photo["files"]["albedo"].read_bytes())}
             else:
+                if m.get("tint"):
+                    pbr["baseColorFactor"] = [*_raised(m["color"], 1.0 / tile_mean(tex)),
+                                              m["opacity"]]
                 pbr["baseColorTexture"] = {
                     "index": image_for(tex, (TEXTURE_DIR / f"{tex}.jpg").read_bytes())}
             if photo and "normal" in photo["files"]:
@@ -1594,7 +1616,9 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(f"./textures/{m['texture']}.jpg")
             tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("repeat")
             tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
-            tex.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(*m["color"], 1.0))
+            gain = 1.0 / tile_mean(m["texture"]) if m.get("tint") else 1.0
+            tex.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(
+                Gf.Vec4f(*_raised(m["color"], gain), 1.0))
             tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(
                 reader.ConnectableAPI(), "result")
             tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)

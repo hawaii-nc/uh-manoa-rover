@@ -621,7 +621,7 @@ The headroom is 1.20 and the number is forced: glTF caps `baseColorFactor` at 1,
 
 Two things are deliberately left alone. **Bark** keeps the bark photograph's own colour: a photograph of bark is a bark colour, and the brown it would otherwise tint is a default, not a measurement. **The ground** keeps every photograph's colour, because a lawn's colour is the lawn photograph's.
 
-Known limit, not fixed here: `world.py` writes `hex_to_rgb`'s sRGB values straight into glTF's `baseColorFactor`, which the spec defines as linear. A `#808080` surface with no texture therefore renders at 0.502 where it should be 0.216. Every hand-written colour tuple in the code was chosen by eye against that behaviour, so correcting it means re-reading all of them; the twin, which converts properly in `blend.py`, is already right.
+**Two more ways the measured colour was lost, fixed 2026-12-22.** `world.py` wrote a sheet's `#rrggbb` straight into glTF's `baseColorFactor` and USD's `diffuseColor`, which both take linear light. A `#a89f8c` wall came out 1.7x too bright and the paler walls clipped to white, which is why cream buildings looked white. `color_material` now converts (`meshkit.hex_to_linear`); the hand-written tuples in the code are linear values and stay as they were. And `twin/into_world.py` named its materials by surface kind alone, while a scene keeps one material per name, so every plan-built building wore the walls of whichever one loaded first: 131 measured wall colours became one. The colour is in the name now, and those walls ask for the tint map like every other measured wall.
 
 ### Terrain and curbs
 

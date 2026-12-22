@@ -22,6 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ..meshkit import hex_to_linear
+
 # the coarse class each twin surface kind is labelled as
 CLASS = {
     "wall": "building", "ground_wall": "building", "band": "building",
@@ -135,11 +137,14 @@ def add_to_scene(scene, group: str, out_dir, number: str) -> dict:
             skipped.append(kind)
             continue
         mat = table[kind]
+        base = str(mat.get("base") or "#9A9A96")
+        # The colour goes in the name. A scene keeps one material per name, so naming it
+        # by kind alone gave every building the colours of whichever one loaded first.
         name = scene.material(
-            f"twin_{kind}", _rgb(mat.get("base", "#9A9A96")),
+            f"twin_{kind}_{base.lstrip('#').lower()}", hex_to_linear(base),
             roughness=float(mat.get("roughness", 0.85)),
             metallic=float(mat.get("metallic", 0.0)),
-            texture=mat.get("texture"))
+            texture=mat.get("texture"), tint=bool(mat.get("tint")))
         scene.mesh(group, CLASS.get(kind, "building"), name).add(
             site_from_glb(verts, origin), faces)
         tris += len(faces)
@@ -154,8 +159,3 @@ def add_to_scene(scene, group: str, out_dir, number: str) -> dict:
     if skipped:
         info["skipped"] = sorted(set(skipped))
     return info
-
-
-def _rgb(hex_colour: str):
-    h = hex_colour.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))

@@ -12,7 +12,14 @@ from campus_rover.agents import Scenario, add_car, add_person
 from campus_rover.buildgen import generate_building
 from campus_rover.lidar import Gridder, Rasters, fill_holes
 from campus_rover.massing import box_massing, building_massing
-from campus_rover.meshkit import Mesh, Scene, hex_to_rgb, triangulate_polygon, wall_normal
+from campus_rover.meshkit import (
+    Mesh,
+    Scene,
+    hex_to_linear,
+    hex_to_rgb,
+    triangulate_polygon,
+    wall_normal,
+)
 from campus_rover.overture import segments_to_campus_graph
 from campus_rover.site import load_site
 from campus_rover.style import Style, background_style, load_styles, slug, unverified_style
@@ -1824,7 +1831,7 @@ def test_a_wall_colour_read_off_a_photograph_survives_the_stock_texture(tmp_path
     export_glb(scene, out, assets=tmp_path)
     image, factor = _glb_materials(out)[wall]
     assert image == "plaster_tint", "a measured colour takes the tint, not the albedo"
-    measured = hex_to_rgb("#B0ADA6")
+    measured = hex_to_linear("#B0ADA6")
     rec = load_pbr(tmp_path)["plaster"]["tint"]
     assert factor[:3] == pytest.approx([c * rec["headroom"] for c in measured], rel=1e-3)
     tint = _tint_mean(tmp_path, "plaster")
@@ -1833,22 +1840,59 @@ def test_a_wall_colour_read_off_a_photograph_survives_the_stock_texture(tmp_path
 
 
 def test_a_colour_too_light_to_take_the_headroom_is_held_at_white(tmp_path):
-    """glTF caps a base colour factor at 1, so a near-white wall cannot take the whole
-    headroom and comes out a little under its measurement rather than over. The cap is
-    what bounds the headroom: 1.2 leaves the brightest colour any sheet here measures,
-    #EBE7DC, about a tenth short, against the five-fold error it replaces."""
+    """glTF caps a base colour factor at 1, so a white wall cannot take the whole headroom
+    and comes out a little under its measurement rather than over. The headroom is set so
+    the brightest colour any sheet here measures, #EBE7DC, still just fits."""
     _fake_pbr_set(tmp_path, "plaster", (90, 86, 70))
     scene = Scene()
-    wall = scene.color_material("wall", "#EBE7DC", texture="plaster", tint=True)
-    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    wall = scene.color_material("wall", "#FFFFFF", texture="plaster", tint=True)
+    pale = scene.color_material("wall", "#EBE7DC", texture="plaster", tint=True)
+    for mat in (wall, pale):
+        scene.mesh("b", "building", mat).box((0, 0, 0), (4, 4, 4))
     out = tmp_path / "w.glb"
     export_glb(scene, out, assets=tmp_path)
     image, factor = _glb_materials(out)[wall]
     assert image == "plaster_tint"
     assert max(factor[:3]) == 1.0
-    rendered = [c * _tint_mean(tmp_path, "plaster") for c in factor[:3]]
-    for got, want in zip(rendered, hex_to_rgb("#EBE7DC"), strict=True):
-        assert 0.85 * want <= got <= want, f"{got} is not just under {want}"
+    for got in (c * _tint_mean(tmp_path, "plaster") for c in factor[:3]):
+        assert 0.80 <= got <= 1.0, f"{got} is not just under white"
+    assert max(_glb_materials(out)[pale][1][:3]) < 1.0, "the palest measured wall fits"
+
+
+def test_a_photographs_colour_is_written_as_linear_light(tmp_path):
+    """glTF and USD take base colours as linear light and a colour picked off a photograph
+    is sRGB. Written in as it stood, mid grey rendered at 0.50 instead of 0.22 and every
+    pale wall clipped to white."""
+    from pxr import Usd, UsdShade
+
+    assert hex_to_linear("#808080") == pytest.approx([0.2159] * 3, abs=1e-3)
+    assert hex_to_linear("#000000") == (0.0, 0.0, 0.0)
+    assert hex_to_linear("#ffffff") == pytest.approx([1.0] * 3)
+    scene = Scene()
+    door = scene.color_material("door", "#808080")
+    scene.mesh("b", "door", door).box((0, 0, 0), (1, 1, 1))
+    export_glb(scene, tmp_path / "d.glb")
+    assert _glb_materials(tmp_path / "d.glb")[door][1][:3] == pytest.approx([0.2159] * 3, abs=1e-3)
+    export_usd(scene, tmp_path / "d.usda")
+    stage = Usd.Stage.Open(str(tmp_path / "d.usda"))
+    shader = UsdShade.Shader(stage.GetPrimAtPath(f"/World/Looks/{door}/Shader"))
+    assert tuple(shader.GetInput("diffuseColor").Get()) == pytest.approx([0.2159] * 3, abs=1e-3)
+
+
+def test_a_measured_colour_survives_the_committed_tile_too(tmp_path):
+    """Without the photographed sets a wall takes a greyscale tile averaging about 0.7. A
+    measured colour is raised by what the tile takes away, in both exports."""
+    from campus_rover.world import tile_mean
+
+    scene = Scene()
+    wall = scene.color_material("wall", "#8c8880", texture="plaster", tint=True)
+    scene.mesh("b", "building", wall).box((0, 0, 0), (4, 4, 4))
+    export_glb(scene, tmp_path / "w.glb")
+    image, factor = _glb_materials(tmp_path / "w.glb")[wall]
+    assert image == "plaster"
+    assert 0.5 < tile_mean("plaster") < 0.9
+    for got, want in zip(factor[:3], hex_to_linear("#8c8880"), strict=True):
+        assert got * tile_mean("plaster") == pytest.approx(want, rel=1e-3)
 
 
 def test_the_ground_still_takes_its_colour_from_the_photograph(tmp_path):
