@@ -667,3 +667,13 @@ def test_the_page_takes_the_planner_s_cell_size_whatever_it_was_called_with(demo
     head = bake_grade(world, tmp_path / "g.png", res=0.5, grid=grid)
     assert head["from"] == "the planner's own raster"
     assert head["res"] == 0.25 and (head["w"], head["h"]) == (8, 6)
+
+
+def test_the_realistic_view_smooths_its_edges():
+    """The composer draws into its own targets, which ignore the canvas's antialiasing."""
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    build = page[page.index("function buildComposer"):page.index("function sizeComposer")]
+    assert ".samples = 4" in build
+    assert "renderTarget1" in build and "renderTarget2" in build

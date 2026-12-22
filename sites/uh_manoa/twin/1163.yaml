@@ -79,6 +79,7 @@ materials:
   ground_wall: "#857A5E"    # the walls behind the columns, in shade
   panel: "#A99F83"          # cream precast panels
   dado: "#8A8A88"           # grey lower wall
+  joint: "#7D7663"          # 1163_04: a joint reads about a third darker than its panel
   leaf: "#2F4A55"           # blue-green doors, 1163_04
   rail: "#7A4034"           # oxide-red pipe rails
   metal: "#A3A7AB"          # penthouse siding, 1163_04

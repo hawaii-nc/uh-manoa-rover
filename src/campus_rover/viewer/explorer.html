@@ -291,6 +291,10 @@ let composer = null, gtao = null;
 
 function buildComposer(camera) {
   composer = new EffectComposer(renderer);
+  // The canvas's own smoothing does not reach the composer's targets: without this every
+  // rail, mullion and panel joint breaks into dashes as soon as it is thinner than a pixel.
+  if (q.get('aa') !== '0')
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) t.samples = 4;
   composer.addPass(new RenderPass(scene, camera));
   gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
   gtao.output = GTAOPass.OUTPUT.Default;

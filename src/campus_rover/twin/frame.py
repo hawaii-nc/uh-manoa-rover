@@ -755,8 +755,8 @@ def _band_marks(spec, a, u, n, length, at, z_floor, F: dict) -> None:
              [(k + 0.5) * length / max(int(length / 4.57), 1)
               for k in range(max(int(length / 4.57), 1))])
     for s in where:
-        _quad(spec, fc.JOINT, a, u, n, s - d / 2, s + d / 2, z_floor + 0.24, z_floor + 0.24 + d,
-              PROUD)
+        _quad(spec, fc.FIXTURE, a, u, n, s - d / 2, s + d / 2, z_floor + 0.24,
+              z_floor + 0.24 + d, PROUD)
         _quad(spec, fc.JOINT, a, u, n, s - 0.008, s + 0.008, lo + 0.01, z_floor + 0.24, PROUD)
 
 
