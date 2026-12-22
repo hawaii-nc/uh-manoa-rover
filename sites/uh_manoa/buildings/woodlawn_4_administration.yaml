@@ -2,7 +2,7 @@ id: woodlawn_4_administration
 name: Woodlawn 4 - Administration
 tier: C            # distance from route AB, measured: 855.8 m
 wall: '#bfb9a8'
-trim: '#a8a294'
+trim: '#9a8272'
 glass: '#3a4044'
 floors: 1  # UH Planning sheets 1011D-100..1011D-100
 roof: null              # lightness measured from the lidar roof returns
@@ -12,11 +12,20 @@ ground_floor: solid
 solid: true
 corridors: open
 confidence: high
-notes: >-
-  Photo looks straight down an open covered walkway past the entry: the corridor is outside the wall.
+notes: 'Photo looks straight down an open covered walkway past the entry: the corridor is outside the wall. Raised
+  about 0.7 m on posts, scaled in the cited photo off its doors, steps and railing; louvre panels under the glass;
+  a leaning board under the high eave shades the back windows (read off photos of this and the other annexes of
+  the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1011D_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1011D_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1011D_03.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1011D.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.7
+rail: '#7d6558'
+panel: {color: '#c4bda9', share: 0.6}

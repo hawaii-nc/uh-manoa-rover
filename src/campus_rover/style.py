@@ -80,6 +80,29 @@ class Style:
     # A sloped screen carried out past the walls at roof level (sun panels, a trellis):
     # out_m, and its height above the ground at the wall and at its outer edge.
     canopy: dict | None = None
+    # What stands along the edge of an open floor, and its colour. Only `drawnbuild` uses it:
+    # the plan says where a railing runs and a photograph says what it is.
+    railing: str | None = None         # "bars" (upright metal bars), "mesh" (wooden posts and
+                                       # a rail with wire between) or "solid" (a low wall)
+    rail: str | None = None            # colour of the bars; None = the trim's
+    # Ledges cast along the outside walls, each `[from, to, out]`: metres over the floor (a
+    # negative one is on the slab's edge) and metres out from the wall. From a photograph.
+    ledges: list = field(default_factory=list)
+    joints_m: float = 0.0              # spacing of the upright joints on a blank wall
+    beams_m: float = 0.0               # spacing of the beams seen under a roof's overhang
+    # Things on a wall a photograph shows and the plan leaves out: `{kind: louvre, at: [E, N],
+    # levels: [2, 3], width_m, sill_m, head_m}`, put on the wall nearest `at`.
+    fixtures: list = field(default_factory=list)
+    raised_m: float = 0.0              # how far the ground floor stands over the ground, read
+                                       # off a photograph (a door is 2.1 m, a rail 1.07 m)
+    raised: str = "posts"              # what is under it: "posts" in the open, or "slats"
+    panel: dict | None = None          # the bottom of each window is louvres of one colour:
+                                       # `{color, share}`, the share of the window's height,
+                                       # and `back` for another colour behind the hood
+    hood_m: float = 0.0                # a leaning board hung under the roof's edge over the
+                                       # long windows of the back wall: how tall it is
+    tables: str | None = None          # "umbrella": UH's surveyed tables in this building's
+                                       # courts are the metal sets with a sun umbrella
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
@@ -117,11 +140,31 @@ class Style:
         check(len(self.window_band) == 2 and 0 <= self.window_band[0] < self.window_band[1] <= 1,
               "window_band is [sill, head] as shares of the floor height")
         check(0.0 <= self.eave_m <= 4.0, "eave_m must be 0-4 m")
+        check(self.railing in (None, "bars", "mesh", "solid"),
+              "railing must be bars, mesh, solid or left out")
+        check(0.0 <= self.raised_m <= 3.0 and self.raised in ("posts", "slats"),
+              "raised_m must be 0-3 m, on posts or behind slats")
+        check(self.panel is None or ({"color", "share"} <= set(self.panel)
+                                     and set(self.panel) <= {"color", "share", "back"}
+                                     and all(_HEX.match(str(v)) for k, v in self.panel.items()
+                                             if k != "share")
+                                     and 0.0 < self.panel["share"] < 1.0),
+              "panel needs a color and a share between 0 and 1")
+        check(0.0 <= self.hood_m <= 2.5, "hood_m must be 0-2.5 m")
+        check(all(len(v) == 3 and v[0] < v[1] and 0 < v[2] <= 2.0 for v in self.ledges),
+              "each ledge is [from, to, out] in metres")
+        check(0.0 <= self.joints_m <= 12.0 and 0.0 <= self.beams_m <= 12.0,
+              "joints_m and beams_m must be 0-12 m")
+        check(all({"kind", "at", "levels", "width_m", "sill_m", "head_m"} <= set(f)
+                  and f["kind"] in ("louvre", "window", "door", "wall") for f in self.fixtures),
+              "a fixture needs kind (louvre, window, door, wall), at, levels, width_m, sill_m"
+              " and head_m")
+        check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
-        for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row"):
+        for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail"):
             value = getattr(self, key)
-            if key in ("roof", "frame", "dark_row") and value is None:
+            if key in ("roof", "frame", "dark_row", "rail") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

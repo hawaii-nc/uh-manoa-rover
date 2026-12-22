@@ -71,6 +71,9 @@ def plant_kind(species: str | None, family: str | None = "", habit: str | None =
         # substring matching reads "Palapalai", a fern, as a ti plant.
         if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", name) for w in words):
             return kind
+    if (family or "").strip().lower() == "poaceae" and re.search(
+            r"bamb|phyllostachys|schizostachyum|gigantochloa|dendrocalamus|ʻohe", name):
+        return "bamboo"
     if "polypodiaceae" in (family or "").lower() or "fern" in (family or "").lower():
         return "fern"
     return PLANT_HABITS.get((habit or "").strip().lower().replace(" ", ""), "bush")
@@ -217,6 +220,15 @@ def texture(kind: str, size: int = 384) -> bytes:
                 cx, cy = s / 2 + math.cos(a) * r, s / 2 + math.sin(a) * r
                 d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9],
                           fill=(236, 170 + int(rng.integers(40)), 178, 255))
+    elif kind == "bamboo":                           # a spray of narrow, hanging leaves
+        for _ in range(46):
+            a = rng.uniform(-1.0, 1.0) + math.pi / 2
+            cx, cy = s * rng.uniform(0.2, 0.8), s * rng.uniform(0.15, 0.85)
+            d.polygon(_ellipse(cx, cy, s * rng.uniform(0.18, 0.28), s * 0.028, a, 8),
+                      fill=shade(GREENS["fine"]))
+        for _ in range(4):
+            x0, x1 = s * rng.uniform(0.2, 0.8), s * rng.uniform(0.2, 0.8)
+            d.line([(x0, s * 0.05), (x1, s * 0.95)], fill=(96, 118, 52, 255), width=4)
     elif kind == "fan":
         cx, cy = w / 2, h / 2
         for k in range(18):
@@ -405,6 +417,35 @@ def shrub(kind: str, lod: int, seed: int) -> Asset:
                  {"archetype": kind})
 
 
+def bamboo_clump(lod: int, seed: int) -> Asset:
+    """A clump of tall canes that lean out as they rise, leafy from a third of the way up, one
+    metre high: Weaver's bamboo as it stands in Sakamaki Hall's courts (UH News, December
+    2016). `place_ground_cover` scales it to the height the lidar measured."""
+    rng = np.random.default_rng(seed * 7919 + 41)
+    leaf, wood_v, wood_f, at = _Builder(), [], [], 0
+    for _ in range(26 if lod == 0 else 13):
+        a, base = rng.uniform(0, 2 * math.pi), rng.uniform(0.01, 0.075)
+        out = np.array([math.cos(a), math.sin(a), 0.0])
+        lean, tall = rng.uniform(0.04, 0.26), rng.uniform(0.72, 1.0)
+        pts = [out * (base + lean * t ** 2.4) + np.array([0, 0, tall * (t - 0.10 * t ** 4)])
+               for t in np.linspace(0, 1, 5 if lod == 0 else 4)]
+        v, f = trunk_tube(pts, np.linspace(0.0045, 0.0015, len(pts)), 5 if lod == 0 else 3)
+        wood_v.append(v)
+        wood_f.append(np.asarray(f) + at)
+        at += len(v)
+        for t in rng.uniform(0.32, 1.0, 9 if lod == 0 else 6):
+            k = min(int(t * (len(pts) - 1)), len(pts) - 2)
+            u = t * (len(pts) - 1) - k
+            p = pts[k] * (1 - u) + pts[k + 1] * u + rng.normal(scale=0.02, size=3)
+            n = _unit(rng.normal(size=3) * [1, 1, 0.6] + [0, 0, 0.5])
+            x, y = _frame(n, rng.uniform(0, 6.283))
+            size = rng.uniform(0.05, 0.085)
+            leaf.card(p, x * size, y * size)
+    wood = Primitive(np.vstack(wood_v), np.vstack(wood_f), None, (0.16, 0.20, 0.09))
+    return Asset(f"bamboo_{lod}_{seed}", "tree", [wood, leaf.primitive(texture("bamboo", 256))],
+                 {"archetype": "bamboo"})
+
+
 def trunk_tube(points, radii, segments: int = 8):
     """Vertices and faces of a tube along a polyline (bottom open, top capped by taper)."""
     pts = [np.asarray(p, float) for p in points]
@@ -566,11 +607,12 @@ SCAN_SCALE_BAND = (0.6, 1.4)
 
 
 def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
-                       library: dict | None = None, radius: float | None = None) -> str:
+                       library: dict | None = None, radius: float | None = None,
+                       height_m: float | None = None) -> str:
     """Place one ground-cover plant. With `radius` -- a canopy the survey measured -- the
     prototype is scaled to that width instead of jittered; returns "measured", "clamped"
     or "jittered" so the build can say which it did."""
-    if library:
+    if library and kind != "bamboo":
         from .assets import stand_ins, variants
 
         rng = np.random.default_rng(seed)
@@ -585,6 +627,15 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
                 scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283),
                              height, radius)
                 return "scan_measured" if radius else "scan"
+    if kind == "bamboo":
+        key = (kind, lod, seed % 3)
+        if key not in cache:
+            cache[key] = bamboo_clump(lod, seed % 3)
+        rng = np.random.default_rng(seed)
+        tall = float(height_m or 6.0)
+        scene.place(cache[key], "plants", x, y, z, rng.uniform(0, 6.283),
+                    scale=(tall, tall, tall))
+        return "measured" if height_m else "jittered"
     key = (kind, lod, seed % 3)
     if key not in cache:
         cache[key] = shrub(kind, lod, seed % 3)

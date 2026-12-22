@@ -3,7 +3,7 @@ name: University Avenue Building 4
 tier: C
 floors: 1
 wall: '#cdbb94'
-trim: '#b9a780'
+trim: '#d8cfb4'
 glass: '#3a4248'
 roof: null
 windows: grid
@@ -13,9 +13,18 @@ shading: none
 ground_floor: solid
 confidence: medium
 notes: 'Tan raised wooden building with a stair. Floor plans show 1 floor. Corridors: open (photo 1038D_01 shows
-  a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 1.2 m on posts, scaled
+  in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under the
+  high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1038D_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1038D.pdf
 corridors: open
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 1.2
+rail: '#cfc3a4'
+panel: {color: '#d6c7a2', share: 0.6}

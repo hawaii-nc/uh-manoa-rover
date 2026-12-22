@@ -2,7 +2,7 @@ id: woodlawn_3_journals
 name: Woodlawn 3 - Journals
 tier: C
 wall: '#bfb9a8'
-trim: '#a8a294'
+trim: '#9a8272'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,9 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Same type; an outside stair rises to a landing on the upper level. Corridors: open (photo 1011C_01 shows
-  a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 1.1 m on posts, scaled
+  in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under the
+  high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1011C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1011C_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1011C_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1011C.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 1.1
+rail: '#7d6558'
+panel: {color: '#c4bda9', share: 0.6}

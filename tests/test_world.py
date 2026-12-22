@@ -908,12 +908,12 @@ def test_textures_are_shared_and_carried_by_both_exports(tmp_path):
 
 
 def test_bundled_textures_are_all_cc0_with_a_source():
-    from campus_rover.world import TEXTURE_DIR, texture_info
+    from campus_rover.world import texture_file, texture_info
 
     info = texture_info()
     assert {"asphalt", "concrete", "grass", "plaster", "bark"} <= set(info)
     for name, entry in info.items():
-        assert (TEXTURE_DIR / f"{name}.jpg").exists()
+        assert texture_file(name).exists()
         if entry["source"] == "drawn for this project":      # our own work: no third party
             assert entry["licence"].startswith("own work")
         else:

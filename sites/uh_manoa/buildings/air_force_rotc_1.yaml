@@ -13,9 +13,19 @@ solid: true
 corridors: open
 confidence: high
 notes: 'White walls with blue panels and fascia; a covered open walkway with railing runs the length. Corridors:
-  open (photo 1108A_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  open (photo 1108A_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised
+  about 0.8 m on posts, scaled in the cited photo off its doors, steps and railing; louvre panels under the glass;
+  a leaning board under the high eave shades the back windows (read off photos of this and the other annexes of
+  the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1108A_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1108A_02.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1108A.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.8
+rail: '#e3e1da'
+panel: {color: '#2f5f96', share: 0.6}

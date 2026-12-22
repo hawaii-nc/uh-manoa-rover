@@ -14,6 +14,11 @@ so rendered pixels come out upright but `get_drawings` and `get_text` coordinate
 (everything is mapped through `page.rotation_matrix`); and some templates put the
 department area table or the colour legend inside the drawing frame, so those are blanked
 before the masks are taken, or the table's own lines end up read as walls.
+
+The frame is the whole sheet between its title rule and its foot. It used to stop at
+945 x 545 pt, where most of the sheets have their legend and table, and that cut the plan
+itself on 94 pages of 39 buildings: Saunders Hall lost its south wing and Webster Hall its
+east stair. The things that are not the plan are found and blanked one by one instead.
 """
 
 from __future__ import annotations
@@ -25,17 +30,20 @@ import numpy as np
 
 from .data import jsave
 
-VIEWPORT = (0, 60, 945, 545)      # the drawing frame on the 1224 x 792 pt sheet
+VIEWPORT = (0, 47, 1224, 735)     # between the title rule and the foot of the 1224 x 792 sheet
 RES_FT = 0.3                      # feet per mask pixel
 _SCALE = re.compile(r'(\d+(?:/\d+)?)"\s*=\s*(\d+)\'\s*-\s*(\d+)"')
+_RATIO = re.compile(r"(?m)^\s*1 : (\d{2,4})\s*$")
 
 
 def scale_ft_per_pt(text: str) -> list[float]:
-    """Feet per point, from scale notes like `3/64" = 1'-0"`."""
+    """Feet per point, from scale notes like `3/64" = 1'-0"` or `1 : 300`."""
     out = set()
     for frac, feet, inches in _SCALE.findall(text):
         num, den = (frac.split("/") + ["1"])[:2]
         out.add(round((int(feet) + int(inches) / 12) / (int(num) / int(den)) / 72.0, 6))
+    for ratio in _RATIO.findall(text):
+        out.add(round(int(ratio) / 12 / 72.0, 6))
     return sorted(out)
 
 
@@ -154,54 +162,53 @@ def match_line(page):
 
 
 def annotation_boxes(page) -> list[tuple[float, float, float, float]]:
-    """Boxes of things that are not the plan but can land inside the drawing frame:
-    the department area table and the organisation colour legend."""
+    """Boxes of things that are not the plan but can land inside the drawing frame: the
+    department area table, the colour legend, the title words, the drawing's own label and
+    scale, and the north arrow.
+
+    Found word by word. The PDF's text *blocks* run a table's rows together with whatever
+    room label happens to be on the same height, and a box round such a block blanked a
+    whole wing of the Marine Sciences Building.
+    """
     import pymupdf
 
     matrix = page.rotation_matrix
-    blocks = []
-    for b in page.get_text("blocks"):
-        if b[4].strip():
-            r = pymupdf.Rect(b[:4]) * matrix
-            blocks.append((r.x0, r.y0, r.x1, r.y1, b[4]))
-    rects = []
-    for d in page.get_drawings():
-        for it in d["items"]:
-            if it[0] == "re":
-                rects.append(pymupdf.Rect(it[1]) * matrix)
-        if d["rect"].width * d["rect"].height < 0.3 * 1224 * 792:
-            rects.append(pymupdf.Rect(d["rect"]) * matrix)
+    words = []
+    for w in page.get_text("words"):
+        r = pymupdf.Rect(w[:4]) * matrix
+        words.append((r.x0, r.y0, r.x1, r.y1, w[4]))
+    return note_boxes(words, north_angle(page))
 
-    def enclosing(cx, cy, maxw=420, maxh=300):
-        near = [r for r in rects
-                if r.x0 - 1 <= cx <= r.x1 + 1 and r.y0 - 1 <= cy <= r.y1 + 1
-                and 20 < r.width < maxw and r.height < maxh]
-        return max(near, key=lambda r: r.width * r.height) if near else None
 
+def note_boxes(words, arrow=None) -> list[tuple[float, float, float, float]]:
+    """`annotation_boxes` from the page's words: `(x0, y0, x1, y1, text)`, y down."""
     out = []
-    for b in blocks:
-        text = b[4]
-        if "PLN Space Inventory" in text:
-            tail = [g for g in blocks
-                    if "Grand total" in g[4] and g[1] > b[1] - 2 and abs(g[0] - b[0]) < 260]
-            y1 = (min(tail, key=lambda g: g[1])[3] if tail else b[3] + 120) + 6
-            col = [g for g in blocks
-                   if b[1] - 4 <= g[1] <= y1 and g[0] < b[2] + 260 and g[2] > b[0] - 260]
-            out.append((min(g[0] for g in col + [b]) - 6, b[1] - 8,
-                        max(g[2] for g in col + [b]) + 6, y1))
-            r = enclosing((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
-            if r:
-                out.append((r.x0 - 3, r.y0 - 3, r.x1 + 3, y1))
-        if "Org Occupancy" in text:
-            y = b[3]
-            entries = []
-            for g in sorted(blocks, key=lambda g: g[1]):
-                if g is not b and g[1] >= y - 1 and g[1] - y < 22 and abs(g[0] - b[0]) < 45:
-                    entries.append(g)
-                    y = g[3]
-            out.append((b[0] - 30, b[1] - 6,
-                        max([g[2] for g in entries] + [b[2]]) + 8,
-                        max([g[3] for g in entries] + [b[3]]) + 6))
+    if arrow:
+        _, radius, (cx, cy) = arrow
+        out.append((cx - radius - 3, cy - radius - 3, cx + radius + 3, cy + radius + 3))
+    for x0, y0, x1, y1, text in words:
+        if (y1 < 70 and x0 < 330) or y0 > 716:
+            out.append((x0 - 2, y0 - 2, x1 + 2, y1 + 2))
+        if (re.fullmatch(r'\d+(/\d+)?"', text) or text == "1") and any(
+                o[4] == ("=" if text != "1" else ":") and abs(o[1] - y0) < 4
+                and 0 < o[0] - x0 < 40 for o in words):
+            out.append((x0 - 32, y0 - 17, x0 + 100, y1 + 4))     # "(1) 300 Level / 3/64" = ..."
+        if text == "PLN":
+            head = [w for w in words if w[4] == "Department" and 0 < w[1] - y0 < 40
+                    and abs(w[0] - x0) < 260]
+            right = [w for w in words if w[4] == "Area" and 0 < w[1] - y0 < 40 and w[0] > x0]
+            foot = [w for w in words if w[4] == "Grand" and w[1] > y0
+                    and head and abs(w[0] - min(h[0] for h in head)) < 30]
+            if head and right:
+                left, edge = min(h[0] for h in head), min(w[2] for w in right) + 28
+                low = min(w[3] for w in foot) if foot else y1 + 120
+                out.append((left - 26, y0 - 12, edge, low + 6))
+        if text == "Occupancy":
+            y, far = y1, x1
+            for w in sorted(words, key=lambda w: w[1]):
+                if w[1] >= y - 1 and w[1] - y < 22 and -12 < w[0] - (x0 - 24) < 45:
+                    y, far = w[3], max(far, w[2])
+            out.append((x0 - 30, y0 - 6, far + 8, y + 6))
     return out
 
 
@@ -214,12 +221,13 @@ def render(page, ft_per_pt: float):
     import cv2
     import pymupdf
 
+    boxes = annotation_boxes(page)
     px_per_pt = ft_per_pt / RES_FT
     zoom = max(px_per_pt, 1.4)
     pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom),
                           clip=pymupdf.Rect(*VIEWPORT), alpha=False)
     im = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w, 3).copy()
-    for (a, b, c, d) in annotation_boxes(page):
+    for (a, b, c, d) in boxes:
         x0 = int(max(0, (a - VIEWPORT[0]) * zoom))
         x1 = int(min(im.shape[1], (c - VIEWPORT[0]) * zoom))
         y0 = int(max(0, (b - VIEWPORT[1]) * zoom))
@@ -237,6 +245,19 @@ def render(page, ft_per_pt: float):
         return (small > keep).astype(np.uint8)
 
     return down(plate, 0.3), down(line, 0.08), down(non, 0.5)
+
+
+def room_labels(page, ft_per_pt: float, kinds=("ELEV", "WOMEN", "MEN")) -> list[tuple]:
+    """Where a sheet prints these room uses, in plan feet, y up."""
+    import pymupdf
+
+    out = []
+    for w in page.get_text("words"):
+        if w[4] in kinds:
+            q = pymupdf.Point((w[0] + w[2]) / 2, (w[1] + w[3]) / 2) * page.rotation_matrix
+            if VIEWPORT[0] <= q.x <= VIEWPORT[2] and VIEWPORT[1] <= q.y <= VIEWPORT[3]:
+                out.append((w[4], round(q.x * ft_per_pt, 2), round(-q.y * ft_per_pt, 2)))
+    return out
 
 
 def parse(number: str, pdf_path, out_dir, cfg=None) -> dict:
@@ -272,6 +293,7 @@ def parse(number: str, pdf_path, out_dir, cfg=None) -> dict:
         arrays[f"p{m['page']}_line"] = line
         arrays[f"p{m['page']}_non"] = non
         m["ml"] = match_line(page) if m["part"] else None
+        m["labels"] = room_labels(page, m["ftpt"])
 
     angles = [a[0] for a in (north_angle(doc[m["page"]]) for m in meta
                              if m["level"] is not None and m["page"] > 0) if a]

@@ -146,6 +146,45 @@ def picnic_table() -> Asset:
                   "from": "UH photos 1016_01, 1163_02"})
 
 
+def cafe_set() -> Asset:
+    """A small metal table with four mesh chairs under a sage-green market umbrella: the sets
+    in Sakamaki Hall's courts (UH Campus Environments, 29 May 2026; UH News, December 2016)."""
+    metal, wood = [], []
+    v, f = _tube(0.46, 0.46, 0.71, 0.74, 14)
+    metal.append((v, f))
+    metal.append(_tube(0.30, 0.05, 0.0, 0.06, 10))
+    metal.append(_tube(0.035, 0.035, 0.05, 0.71, 6))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+        seat = _box((0.86, 0, 0.44), (0.46, 0.48, 0.03))
+        back = _box((1.10, 0, 0.66), (0.03, 0.48, 0.42))
+        legs = [_box((x, y, 0.22), (0.03, 0.03, 0.44)) for x in (0.66, 1.07) for y in (-0.21, 0.21)]
+        arms = [_box((0.90, y, 0.64), (0.40, 0.03, 0.03)) for y in (-0.24, 0.24)]
+        cv, cf = _join([seat, back, *legs, *arms])
+        turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        metal.append((cv @ turn, cf))
+    wood.append(_tube(0.022, 0.022, 0.7, 2.62, 6))
+    n, reach = 8, 1.35
+    ang = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    rim = np.c_[reach * np.cos(ang), reach * np.sin(ang), np.full(n, 2.08)]
+    drop = rim - [0, 0, 0.14]
+    verts = np.vstack([rim, drop, [[0, 0, 2.60]]])
+    faces = []
+    for i in range(n):
+        j = (i + 1) % n
+        faces += [(i, j, 2 * n), (j, i, 2 * n), (i + n, j + n, j), (i + n, j, i),
+                  (j + n, i + n, j), (j, i + n, i)]
+    mv, mf = _join(metal)
+    wv, wf = _join(wood)
+    return Asset("cafe_set", "bench", [Primitive(mv, mf, None, (0.045, 0.045, 0.045)),
+                                       Primitive(wv, wf, None, (0.42, 0.25, 0.12)),
+                                       Primitive(verts, np.array(faces), None,
+                                                 (0.20, 0.26, 0.17))],
+                 {"source": "drawn for this project", "licence": "own work",
+                  "from": "UH Campus Environments, Sakamaki Hall courtyard"})
+
+
 def _stone(center, size, seed: int):
     """One rounded stone: a low-poly blob, so a stack of them reads as dry masonry."""
     rng = np.random.default_rng(seed)

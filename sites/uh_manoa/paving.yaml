@@ -15,6 +15,11 @@ colors:
   stepstone: {hex: "#A3A29C", sources: *walks}
   building_slab: {hex: "#A3A29C", sources: *walks}
   curb: {hex: "#A3A29C", sources: *walks}
+  wall:
+    hex: "#A3A29C"                  # planter walls: as grey as the steps beside them
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1047_05.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
   road:
     hex: "#66666A"
     sources:

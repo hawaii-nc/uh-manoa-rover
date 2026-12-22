@@ -2,7 +2,7 @@ id: makai_campus_10_army_rotc_2
 name: Makai Campus 10 - Army ROTC 2
 tier: C
 wall: '#dcd8ce'
-trim: '#8a7458'
+trim: '#c4baa4'
 glass: '#2e3438'
 floors: 1
 roof: null
@@ -12,8 +12,10 @@ ground_floor: solid
 solid: true
 corridors: open
 confidence: high
-notes: 'Louvred band under a deep eave; an outside walkway and ramp run along the face. Corridors: open (photo
-  1108O_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+notes: 'Louvred band under a deep eave; an outside walkway and ramp run along the face. Corridors: open (photo 1108O_01
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 0.8 m on posts,
+  scaled in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under
+  the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1108O_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1108O_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1108O_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1108O.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.8
+rail: '#cfc5ae'
+panel: {color: '#33475a', share: 0.6, back: '#b89a76'}

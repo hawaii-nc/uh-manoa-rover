@@ -197,15 +197,15 @@ def test_a_twin_building_carries_the_same_mapped_facts_as_a_generated_one():
     assert [c for c in checks if c["cat"] == "twin"], "a twin building is offered for checking"
 
 
-def test_both_building_paths_record_the_same_mapped_facts():
+def test_every_building_path_records_the_same_mapped_facts():
     """A key added to one branch and forgotten on the other is the bug this guards."""
     import inspect
 
     from campus_rover import world
 
     src = inspect.getsource(world.build_world)
-    assert src.count("mapped_facts(") == 2, (
-        "every buildings_report row must come through mapped_facts, so the two paths "
+    assert src.count("mapped_facts(") == 3, (
+        "every buildings_report row must come through mapped_facts, so the three paths "
         "cannot drift apart")
 
 

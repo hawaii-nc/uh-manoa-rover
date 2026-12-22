@@ -120,7 +120,8 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             if redo or not (out_dir / "pages.json").exists():
                 sheets.parse(number, ws.pdf(number), out_dir, cfg)
             stacked = stack.register(number, out_dir, cfg)
-            fitted = place.georef(number, out_dir, cfg, grids, footprint)
+            points = ws.anchors(footprints).get(number, []) if hasattr(ws, "anchors") else []
+            fitted = place.georef(number, out_dir, cfg, grids, footprint, points)
             levels = {k: v for k, v in place.placed_levels(out_dir).items()
                       if int(k) >= 1 and not v.is_empty}
             if not levels:

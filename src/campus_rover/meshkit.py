@@ -247,7 +247,7 @@ class Scene:
 
     def material(self, name: str, color, roughness: float = 0.9, metallic: float = 0.0,
                  opacity: float = 1.0, texture: str | None = None, paint: bool = False,
-                 tint: bool = False) -> str:
+                 tint: bool = False, cutout: bool = False) -> str:
         """`texture` names a tiling detail map in campus_rover/textures; `color` tints it.
 
         `paint` says the colour is paint over that surface, not a stand-in for its own
@@ -259,12 +259,15 @@ class Scene:
         material's tint map -- its luminance over its own mean -- instead of its colour,
         which would otherwise replace the measurement with a stock photo's grey.
 
+        `cutout` says the texture is a mask: its alpha cuts the shape out (the bars of a
+        railing) and the material is seen from both sides.
+
         `color` is linear light, which is what both exports write it as. A colour read off
         a photograph as `#rrggbb` goes through `color_material` or `hex_to_linear`."""
         self.materials.setdefault(name, {
             "color": tuple(float(c) for c in color), "roughness": roughness,
             "metallic": metallic, "opacity": opacity, "texture": texture, "paint": paint,
-            "tint": tint,
+            "tint": tint, "cutout": cutout,
         })
         return name
 

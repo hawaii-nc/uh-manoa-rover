@@ -103,5 +103,13 @@
   "licence": "CC0",
   "tile_m": 1.5,
   "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. The ringed trunk of a palm, whose colour is read off UH's photographs (palms.py)."
+ },
+ "rail_bars": {
+  "mode": "cutout",
+  "file": "rail_bars.png",
+  "source": "drawn for this project",
+  "licence": "own work, CC0",
+  "tile_m": 1.0,
+  "note": "Upright bars of a guard rail, 25 mm at 125 mm centres, as an alpha mask: white where a bar is. One quad a length of railing instead of eight bars a metre."
  }
 }

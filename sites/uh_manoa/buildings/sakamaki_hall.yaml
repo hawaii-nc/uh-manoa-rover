@@ -15,6 +15,21 @@ pane_columns: 5
 panel_faces: [0, 180]
 panel_m: 1.5
 shading: lanai
+joints_m: 1.5
+beams_m: 3.7
+# the deep spandrel and the thin sill rail over it, between the columns (1047_02, 1047_05)
+ledges:
+- [-0.45, 0.65, 0.4]
+- [1.05, 1.4, 0.4]
+# the plant rooms over both walkways: a pair of louvres on every floor (1047_05)
+fixtures:
+- {kind: louvre, at: [622682.4, 2355531.3], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
+- {kind: louvre, at: [622682.3, 2355536.6], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
+- {kind: louvre, at: [622715.6, 2355532.7], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
+- {kind: louvre, at: [622715.4, 2355538.0], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
+railing: bars
+tables: umbrella
+rail: '#b9ab93'
 ground_floor: piers
 confidence: high
 notes: >-
@@ -22,7 +37,9 @@ notes: >-
   plan the long sides carry a band of dark glass over a deep ledged spandrel (photo 1047_02); the
   north and south ends are blank panels above a glazed ground floor (1047_01, 1047_04); the ground
   floor is glass behind slender piers 5 ft (1.5 m) apart, which the plan also draws. The two
-  entrance bays with louvres in 1047_05 are not told apart. Five levels on the plans, the fifth
+  walk-throughs, east and west, run under plant rooms with a pair of louvres on each floor
+  (1047_05); the plan names them 206 and 207. The courts hold UH's surveyed tables, which its
+  2026 and 2016 photographs show as metal sets under sage umbrellas, and two bamboo clumps. Five levels on the plans, the fifth
   being the plant room the lidar reads at 21.2 m over a 17.3 m roof. Corridors: open (photos
   1047_01, 1047_02, 1047_03, 1047_04 show, on the end elevation, daylight straight through between
   the floor slabs, with railings: open-air galleries.)
@@ -34,5 +51,7 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1047_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1047_05.jpg
+- https://manoa.hawaii.edu/campus-environments/2026/05/29/sakamaki-hall/
+- https://www.hawaii.edu/news/wp-content/uploads/2016/12/manoa-sakamaki-new-bamboo.jpg
 - airborne lidar (roof heights)
 corridors: open

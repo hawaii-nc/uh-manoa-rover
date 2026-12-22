@@ -62,7 +62,8 @@ TREE_FIELDS = {
     "uhcp_id": "uhcp_id",          # UH's own specimen id, which the tag layers join on
 }
 NUMERIC_TREE_FIELDS = ("height_m", "trunk_diameter_m", "canopy_diameter_m", "canopy_area_m2")
-SPECIES_FIELDS = ["common_name", "commonname", "species", "sci_name", "scientific_name", "name"]
+SPECIES_FIELDS = ["common_name", "commonname", "species", "sci_name", "scientific_name",
+                  "scientific", "name"]
 
 
 @dataclass
@@ -155,6 +156,9 @@ class CampusModel:
     # Named areas the site sits in, kept as rings so a build can say which ones it covers.
     regions: list[Area] = field(default_factory=list)
     missing_layers: list[str] = field(default_factory=list)
+    # Ground inside a building's outline that its floor plan shows is outdoors: courts and
+    # walk-throughs, as rings. `build_world` fills it in from the plans it has read.
+    open_ground: list = field(default_factory=list)
 
     # ---- queries -----------------------------------------------------------------
 
@@ -358,7 +362,8 @@ def add_layer(model: CampusModel, spec: LayerSpec, features: list[dict]) -> None
             if spec.role in ("tree", "plant"):
                 # The same survey, read the same way: UH publishes its trees and its
                 # shrubs, ground cover and ferns on one layer with one set of fields.
-                species = _pick(props, spec.species_field, SPECIES_FIELDS)
+                species = _pick(props, spec.species_field, SPECIES_FIELDS) \
+                    or _pick(props, None, SPECIES_FIELDS)     # no common name: the scientific
                 if species:
                     extra["species"] = str(species)
                 # Measured size and type, when the layer has them (UH's tree survey does).
@@ -465,4 +470,8 @@ def _points(geom: dict) -> list[Point]:
 
 
 def inside_any_building(model: CampusModel, xy: Point) -> bool:
-    return any(point_in_polygon(xy, b.rings) for b in model.buildings)
+    """Is a point indoors? A court or a walk-through a floor plan shows is outdoors, even
+    though the building's mapped outline runs round it (`open_ground`, set by `build_world`)."""
+    if not any(point_in_polygon(xy, b.rings) for b in model.buildings):
+        return False
+    return not any(point_in_polygon(xy, rings) for rings in model.open_ground)

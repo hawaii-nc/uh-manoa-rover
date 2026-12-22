@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Polygon, shape
+from shapely.geometry import Point, Polygon, shape
 from shapely.ops import unary_union
 
 FT = 0.3048                 # a survey foot, the unit the plans are drawn in
@@ -201,6 +201,33 @@ def footprints(path, number_field: str = "PROP_NUM", name_field: str = "PROP_NAM
         if g.is_empty:
             continue
         out[num] = dict(geom=g, name=names.get(num, ""), parts=len(gs))
+    return out
+
+
+def indoor_points(layers, footprints: dict) -> dict[str, list]:
+    """UH's surveyed elevators and ground-floor restrooms by building: `(kind, x, y)`.
+
+    They are what settles which way round a plan goes (`place.settle`).
+    """
+    layers = Path(layers)
+    out: dict[str, list] = {}
+
+    def features(name):
+        doc = jload(layers / f"{name}.geojson") or {}
+        for f in doc.get("features", []):
+            xy = (f.get("geometry") or {}).get("coordinates")
+            if xy and (f.get("geometry") or {}).get("type") == "Point":
+                yield f.get("properties") or {}, float(xy[0]), float(xy[1])
+
+    for props, x, y in features("elevators"):
+        out.setdefault(str(props.get("BLDG_NO_") or "").strip(), []).append(("ELEV", x, y))
+    for props, x, y in features("restrooms_ground"):
+        kind = str(props.get("GENDER") or "").upper()
+        if kind not in ("WOMEN", "MEN"):
+            continue
+        for num, entry in footprints.items():
+            if entry["geom"].buffer(1.0).contains(Point(x, y)):
+                out.setdefault(num, []).append((kind, x, y))
     return out
 
 

@@ -3,7 +3,7 @@ name: Krauss Annex 19 - Environmental Center
 tier: C
 floors: 1
 wall: '#e0d9c2'
-trim: '#ccc5ae'
+trim: '#8a6f60'
 glass: '#4a5052'
 roof: null
 windows: grid
@@ -12,10 +12,19 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 'Raised cream wooden annex with a ramp. Floor plans show 1 floor. Corridors: open (photo 1046T_01 shows
-  a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+notes: 'Raised cream wooden annex with a ramp. Floor plans show 1 floor. Corridors: open (photo 1046T_01 shows a
+  walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 0.7 m on posts, scaled
+  in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under the
+  high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1046T_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1046T.pdf
 corridors: open
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.7
+rail: '#cbbda6'
+panel: {color: '#cdd0d0', share: 0.6}

@@ -322,6 +322,8 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
                     "authors": sorted((info.get("authors") or {}).keys()),
                     "measured_size_m": real_m, "tile_m": tile_m, "maps": maps,
                     "resolution": res}
+        elif spec.get("mode") == "cutout":          # a mask, not a surface
+            continue
         else:
             grey = Image.open(TEXTURE_DIR / f"{name}.jpg").convert("RGB")
             path = out_dir / f"{name}_albedo.jpg"

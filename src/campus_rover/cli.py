@@ -753,6 +753,28 @@ def cmd_build_twin(args) -> int:
     return 0
 
 
+def cmd_read_plans(args) -> int:
+    """Read every wall, window, door, pier and railing off UH's floor plans."""
+    from .twin.drawn import read_all
+    from .twin.workspace import Workspace
+
+    site = load_site(args.site, args.sites_dir)
+    ws = Workspace.for_site(site)
+    numbers = args.only or [n for n in ws.numbers() if ws.has_pdf(n)]
+    if not numbers:
+        print(f"no floor plans in {ws.plans}")
+        print(f"  run: campus-rover fetch-floorplans --site {args.site}")
+        return 1
+    done = read_all(args.site, numbers, args.sites_dir, args.redo, args.jobs)
+    counts: dict[str, int] = {}
+    for r in done:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    for status, n in sorted(counts.items(), key=lambda t: -t[1]):
+        print(f"  {n:4d}  {status}")
+    print("  build-world now draws the OK ones from their plans")
+    return 0 if not counts.get("ERROR") else 1
+
+
 def cmd_twin_report(args) -> int:
     """Write the QA page: counts, every building, and the overlays worth a look."""
     from .twin.report import write_report
@@ -1442,6 +1464,14 @@ def build_parser() -> argparse.ArgumentParser:
     twin.add_argument("--no-bevel", action="store_true",
                       help="skip the bevel on concrete arrises (faster, flatter)")
     twin.set_defaults(func=cmd_build_twin)
+
+    drawn = sub.add_parser(
+        "read-plans", help="read walls, windows, doors and railings off UH's floor plans")
+    drawn.add_argument("--site", required=True)
+    drawn.add_argument("--only", nargs="*", help="building numbers to do (default: all cached)")
+    drawn.add_argument("--redo", action="store_true", help="fit the plans onto the campus again")
+    drawn.add_argument("--jobs", type=int, default=4, help="buildings to read at once")
+    drawn.set_defaults(func=cmd_read_plans)
 
     trep = sub.add_parser("twin-report", help="QA page for the buildings the twin built")
     trep.add_argument("--site", required=True)

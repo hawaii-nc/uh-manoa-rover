@@ -2,7 +2,7 @@ id: makai_campus_15_internal_audit
 name: Makai Campus 15 - Internal Audit
 tier: C
 wall: '#d8d4c8'
-trim: '#a09888'
+trim: '#8f7768'
 glass: '#2e3438'
 floors: 1
 roof: null
@@ -13,10 +13,19 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Raised clear of the ground on posts; louvred walls, open underfloor. Corridors: open (photo 1108T_01 shows
-  a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 0.9 m on posts, scaled
+  in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under the
+  high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1108T_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1108T_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1108T_03.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1108T.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.9
+rail: '#6d5348'
+panel: {color: '#cfc9b8', share: 0.6}

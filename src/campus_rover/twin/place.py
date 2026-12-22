@@ -234,8 +234,54 @@ def lidar_score(levels: dict, pose, grids, footprint) -> float:
     return float(np.corrcoef(a, b)[0, 1])
 
 
-def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
-    """Fit one building's plan onto the world. Writes `georef.json`."""
+ANCHOR_KINDS = {"ELEV": "ELEV", "WOMEN": "WOMEN", "MEN": "MEN"}
+ANCHOR_CLEAR_M = 3.0          # how much nearer one pose must put them to settle the matter
+
+
+def anchor_miss(anchors, labels, pose) -> float | None:
+    """Mean distance from UH's surveyed indoor points to the same thing on the placed plan.
+
+    `anchors` are `(kind, x, y)` in the world, `labels` `(kind, x, y)` in plan feet. None
+    when no surveyed point has a label to be matched with.
+    """
+    theta, tx, ty = pose[:3]
+    k = pose[3] if len(pose) > 3 else FT
+    c, s = math.cos(math.radians(theta)), math.sin(math.radians(theta))
+    placed: dict[str, list] = {}
+    for kind, x, y in labels:
+        placed.setdefault(kind, []).append((k * (c * x - s * y) + tx, k * (s * x + c * y) + ty))
+    miss = [min(math.dist((x, y), q) for q in placed[kind])
+            for kind, x, y in anchors if kind in placed]
+    return float(np.mean(miss)) if miss else None
+
+
+def settle(cands, misses, votes, arrow: bool):
+    """Pick the pose: `cands` as `(adjusted, pose, raw)`, with one miss and one lidar vote each.
+
+    Three witnesses, best first. UH's surveyed elevators and restrooms: put the right way
+    round, a plan has them about 2 m from their surveyed points; the wrong way, 5 to 150 m.
+    Then the sheet's north arrow. Then, where a sheet has no arrow, how well the floor count
+    follows the lidar's heights.
+
+    The lidar used to be asked before the arrow. On the 66 buildings with a surveyed point to
+    check against, it had overruled the arrow by a half-turn on four (Lower Campus Parking,
+    the Art Building, Sakamaki Hall and Crawford Hall) and was wrong on all four.
+    """
+    known = [(m, i) for i, m in enumerate(misses) if m is not None]
+    if len(known) > 1:
+        known.sort()
+        if known[1][0] - known[0][0] >= ANCHOR_CLEAR_M:
+            return known[0][1]
+    if arrow or len(cands) == 1:
+        return max(range(len(cands)), key=lambda i: cands[i][0])
+    return max(range(len(cands)), key=lambda i: cands[i][0] + votes[i])
+
+
+def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dict:
+    """Fit one building's plan onto the world. Writes `georef.json`.
+
+    `anchors`: UH's surveyed elevators and ground-floor restrooms in this building.
+    """
     out_dir = Path(out_dir)
     stacked = jload(out_dir / "levels.json")
     pages = jload(out_dir / "pages.json")
@@ -286,14 +332,20 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
 
     # Which poses the *surveyed shape* cannot separate. The window is on the raw overlap on
     # purpose: a north arrow is allowed to choose between poses the footprint calls a tie,
-    # but it must not shift a rival out of the tie set, because that would take the lidar's
-    # vote away before it is cast. UH's Waikolu 3 is the case that proved it -- turned to
-    # face its arrow it gains 0.009 of footprint overlap and loses 0.142 of agreement with
-    # the measured roof, and the roof is a measurement while the arrow is a mark on a scan.
+    # but it must not shift a rival out of the tie set. A surveyed elevator is better
+    # evidence than a hundredth of overlap, so where there is one the set is wider.
+    labels = plan_labels(stacked, pages, scale_pre if fit_scale else 1.0)
     best_raw = max(c[2] for c in cands)
-    ties = [c for c in cands if c[2] >= best_raw - gcfg["tie_iou"]]
-    scored = [(c[0], lidar_score(fit_levels, c[1][:3], grids, footprint), c[1]) for c in ties]
-    chosen = max(scored, key=lambda t: (t[1] if len(scored) > 1 else 0) + t[0])
+    window = gcfg["tie_iou"] if not anchors else max(gcfg["tie_iou"], 0.2)
+    ties = [c for c in cands if c[2] >= best_raw - window]
+    misses = [anchor_miss(anchors, labels, c[1]) for c in ties]
+    votes = [lidar_score(fit_levels, c[1][:3], grids, footprint) for c in ties]
+    if len({m is None for m in misses}) == 1 and misses[0] is None:
+        ties = [c for c in ties if c[2] >= best_raw - gcfg["tie_iou"]]
+        misses, votes = misses[:len(ties)], votes[:len(ties)]
+    picked = settle(ties, misses, votes, prior is not None)
+    scored = [(c[0], v, c[1]) for c, v in zip(ties, votes, strict=True)]
+    chosen = scored[picked]
     theta, tx, ty = chosen[2][:3]
     scale = chosen[2][3] if len(chosen[2]) > 3 else FT
 
@@ -370,6 +422,7 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint) -> dict:
                   iou=best_iou, lidar_iou_before=before, lidar_iou_after=after,
                   candidates=[(round(a, 3), round(b, 3), [round(x, 2) for x in p])
                               for a, b, p in scored],
+                  anchor_miss_m=misses[picked],
                   level_shift_m=level_shift, unplaced_groups=loose, group_place=group_place)
     jsave(result, out_dir / "georef.json")
     return result
@@ -481,6 +534,21 @@ def _snap_to_lidar(plan_outline, pose, grids, reach: float, footprint=None,
     ntx = math.cos(a) * (tx - c.x) - math.sin(a) * (ty - c.y) + c.x + dx
     nty = math.sin(a) * (tx - c.x) + math.cos(a) * (ty - c.y) + c.y + dy
     return (theta + dtheta, ntx, nty), before, after
+
+
+def plan_labels(stacked: dict, pages: dict, scale: float = 1.0) -> list[tuple]:
+    """Elevator and ground-floor restroom labels, in the stacked plan's feet."""
+    by_page = {p["page"]: p.get("labels") or [] for p in pages["pages"]}
+    out = []
+    for part, levels in stacked["groups"].items():
+        if part in stacked.get("unplaced_groups", []):
+            continue
+        for level, page in levels.items():
+            dx, dy = stacked["page_shift"].get(str(page), (0.0, 0.0))
+            for kind, x, y in by_page.get(page, []):
+                if kind == "ELEV" or int(level) == 1:
+                    out.append((kind, (x + dx) * scale, (y + dy) * scale))
+    return out
 
 
 def placed_levels(out_dir) -> dict:

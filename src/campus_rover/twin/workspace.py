@@ -13,7 +13,7 @@ from pathlib import Path
 
 from shapely.ops import unary_union
 
-from .data import Grids, Ortho, door_points, footprints
+from .data import Grids, Ortho, door_points, footprints, indoor_points
 
 
 @dataclass
@@ -83,6 +83,13 @@ class Workspace:
 
     def doors(self) -> dict:
         return door_points(self.doors_path)
+
+    def anchors(self, footprints: dict | None = None) -> dict:
+        """UH's surveyed elevators and restrooms by building number."""
+        if getattr(self, "_anchors", None) is None:
+            self._anchors = indoor_points(self.footprints_path.parent,
+                                          footprints or self.footprints())
+        return self._anchors
 
     def frame(self) -> dict:
         """The shared origin every building is written relative to.

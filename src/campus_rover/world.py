@@ -27,6 +27,7 @@ from .buildgen import generate_building
 from .furniture import (
     ahu,
     bike_repair_station,
+    cafe_set,
     drum_lamp,
     picnic_table,
     shoebox_lamp,
@@ -655,6 +656,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
         roof_scale = float(np.nanpercentile(rasters.roof_intensity, 97))
     doors = [e.xy for e in model.entrances if e.cls == "automatic_door"]
     buildings_report, used_ids, open_areas = [], set(), []
+    umbrella_areas: list = []          # buildings whose court tables are umbrella sets
+    model.open_ground = []
 
     # Buildings `build-twin` has already made from UH's floor plans. Those are built in
     # Blender with real window openings and welded, angle-shaded normals, so they are
@@ -736,6 +739,41 @@ def build_world(site, scenario=None, route_key: str | None = None,
             return
 
         number = str(props.get("PROP_NUM") or "")
+        plan = None
+        if campus and cfg.use_twin and has_lidar and style is not None and style.corridors:
+            # Read off UH's floor plan line by line: every wall, window, door and railing
+            # where it is drawn (`campus-rover read-plans`).
+            from .twin.drawn import load as load_drawn
+
+            plan = load_drawn(twin_dir / number / "drawn.json")
+        if plan is not None:
+            from shapely.geometry import Polygon as _Polygon
+            from shapely.ops import unary_union
+
+            from .drawnbuild import build_drawn
+
+            group = f"buildings/{bid}"
+            low = min(plan["floors"])
+            rooms = unary_union([_Polygon(r).buffer(0) for r, _ in plan["floors"][low].solid
+                                 if _Polygon(r).exterior.is_ccw])
+            for part in getattr(poly.difference(rooms), "geoms", [poly.difference(rooms)]):
+                if part.geom_type == "Polygon" and part.area > 6.0:
+                    model.open_ground.append(
+                        [[(x, y) for x, y in ring.coords] for ring in
+                         (part.exterior, *part.interiors)])
+            if style.tables:
+                umbrella_areas.append(poly)
+            info = build_drawn(scene, group, plan, style, rasters.ground_z,
+                               roof_grey(poly, rasters, roof_scale))
+            buildings_report.append({
+                **mapped_facts(bid, name, tier, props, poly, dist, style,
+                               building_tags_for(model, props), said),
+                "style_source": "sheet", "campus": True, "floors_source": "plan",
+                "number": number, "plan_drawn": True, "pitched": False,
+                "height_m": round(massing.height, 1), "base_z": round(plan["grade"], 1),
+                **info})
+            used_ids.add(bid)
+            return
         if campus and number in twin_models:
             group = f"buildings/{bid}"
             qa = twin_models[number]
@@ -950,9 +988,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
         kind = plant_kind(q.get("species"), str(q.get("family") or ""),
                           str(q.get("habit") or ""))
         seed = _seed(round(x, 1), round(y, 1))
+        tall = None
+        if kind == "bamboo" and has_lidar:         # a clump is as tall as the lidar says
+            r, c = rasters.cell(x, y)
+            top = rasters.dsm_veg[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4]
+            if np.isfinite(top).any():
+                tall = float(np.clip(np.nanpercentile(top, 80) - z, 2.0, 12.0))
         how = place_ground_cover(scene, veg_cache, kind, x, y, z, seed,
                                  lod=0 if near else 1, library=library,
-                                 radius=q.get("canopy_radius_m"))
+                                 radius=q.get("canopy_radius_m"), height_m=tall)
         tags = model.plant_tags.get(str(q.get("uhcp_id") or ""), [])
         for label in tags:
             plant_labels[label] = plant_labels.get(label, 0) + 1
@@ -1026,7 +1070,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     prop_models["bench"] = slat_bench()              # UH's seating layer says bench or table
     prop_models["ahu"] = ahu()                       # drawn from UH's photos of all three
     prop_models["bike_repair"] = bike_repair_station()
-    table_model, monument_cache = picnic_table(), {}
+    table_model, cafe_model, monument_cache = picnic_table(), cafe_set(), {}
     for prop in model.props:
         x, y = prop.xy
         if prop.cls in INDOOR_PROPS or not inside(x, y, 1.0) or inside_any_building(model, (x, y)):
@@ -1053,11 +1097,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      a, source="Varney fountain hedge, UH photo")
             continue
         if prop.cls == "bench" and prop.props.get("type") == "table":
-            scene.place(table_model, "props", x, y, z, (_seed(x, y) % 8) * math.pi / 4)
-            scene.record("prop", "picnic_table", x, y, z, (_seed(x, y) % 8) * math.pi / 4,
-                         cls="bench", model=table_model.name,
-                         size_m=[round(float(v), 2) for v in table_model.size])
-            n_props["picnic_table"] = n_props.get("picnic_table", 0) + 1
+            shade = any(p.contains(Point(x, y)) for p in umbrella_areas)
+            table, label = (cafe_model, "cafe_set") if shade else (table_model, "picnic_table")
+            scene.place(table, "props", x, y, z, (_seed(x, y) % 8) * math.pi / 4)
+            scene.record("prop", label, x, y, z, (_seed(x, y) % 8) * math.pi / 4,
+                         cls="bench", model=table.name,
+                         size_m=[round(float(v), 2) for v in table.size])
+            n_props[label] = n_props.get(label, 0) + 1
             continue
         if prop.cls in prop_models:        # a real model exists for this kind of object
             scene.place(prop_models[prop.cls], "props", x, y, z,
@@ -1306,16 +1352,22 @@ VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-do
 # Classes that keep their texture in a `lite` world even though `lite` means "drop them".
 # A trunk is one of the things the rover's camera is nearest to and has to recognise, and a
 # smooth grey one does not read as a tree; bark is a single shared image.
-LITE_TEXTURED = ("tree", "canopy")
+LITE_TEXTURED = ("tree", "canopy", "rail")
 # Walls and roofs as well, for a world the camera works in rather than one to share: at
 # close range flat colour does not read as plaster. It is not the default because a
 # textured face cannot share its vertices with its neighbours, which on the UH corridor
 # costs about 30 MB — most of what `lite` saves.
-LITE_TEXTURED_WALLS = ("tree", "canopy", "building", "roof")
+LITE_TEXTURED_WALLS = ("tree", "canopy", "rail", "building", "roof")
 
 
 def texture_info() -> dict:
     return json.loads((TEXTURE_DIR / "textures.json").read_text())
+
+
+def texture_file(name: str, tiles: dict | None = None) -> Path:
+    """The committed image behind a texture name: a JPEG tile, or a PNG for a cut-out."""
+    tiles = tiles or texture_info()
+    return TEXTURE_DIR / tiles.get(name, {}).get("file", f"{name}.jpg")
 
 
 @cache
@@ -1478,13 +1530,16 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         pbr = {"baseColorFactor": [*m["color"], m["opacity"]],
                "roughnessFactor": m["roughness"], "metallicFactor": m["metallic"]}
         entry = {"name": name, "pbrMetallicRoughness": pbr}
+        if m.get("cutout"):
+            entry.update(alphaMode="BLEND", doubleSided=True)
         if m.get("texture") and textured:
             tex = m["texture"]
 
-            def image_for(label: str, data: bytes) -> int:
+            def image_for(label: str, data: bytes, mime: str = "image/jpeg") -> int:
                 if label not in texture_index:
-                    images.append({"bufferView": view(shrink(data, max_texture_px)),
-                                   "mimeType": "image/jpeg", "name": label})
+                    images.append({"bufferView": view(data if mime == "image/png"
+                                                      else shrink(data, max_texture_px)),
+                                   "mimeType": mime, "name": label})
                     textures.append({"source": len(images) - 1, "sampler": 0})
                     texture_index[label] = len(textures) - 1
                 return texture_index[label]
@@ -1496,7 +1551,10 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             # photographed colour, which already carries what the tint stood in for. glTF
             # has a normal map slot but no ambient occlusion/roughness packing like USD's,
             # so the relief is what crosses over.
-            if m.get("paint"):
+            if m.get("cutout"):
+                pbr["baseColorTexture"] = {"index": image_for(
+                    tex, texture_file(tex, tiles).read_bytes(), "image/png")}
+            elif m.get("paint"):
                 pass
             elif photo and m.get("tint") and (rec := ensure_tint(photo)):
                 # The colour here was measured -- a wall off UH's photograph, a leaf, a
@@ -1683,13 +1741,14 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(m["metallic"])
         if m.get("texture"):
             (path.parent / "textures").mkdir(exist_ok=True)
-            shutil.copy(TEXTURE_DIR / f"{m['texture']}.jpg", path.parent / "textures")
+            image = texture_file(m["texture"], tiles)
+            shutil.copy(image, path.parent / "textures")
             reader = UsdShade.Shader.Define(stage, f"{base}/st")
             reader.CreateIdAttr("UsdPrimvarReader_float2")
             reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
             tex = UsdShade.Shader.Define(stage, f"{base}/Texture")
             tex.CreateIdAttr("UsdUVTexture")
-            tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(f"./textures/{m['texture']}.jpg")
+            tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(f"./textures/{image.name}")
             tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("repeat")
             tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
             gain = 1.0 / tile_mean(m["texture"]) if m.get("tint") else 1.0
@@ -1699,6 +1758,11 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
                 reader.ConnectableAPI(), "result")
             tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
             diffuse.ConnectToSource(tex.ConnectableAPI(), "rgb")
+            if m.get("cutout"):                 # the bars of a railing: the mask's alpha
+                tex.CreateOutput("a", Sdf.ValueTypeNames.Float)
+                opacity = shader.CreateInput("opacity", Sdf.ValueTypeNames.Float)
+                opacity.ConnectToSource(tex.ConnectableAPI(), "a")
+                shader.CreateInput("opacityThreshold", Sdf.ValueTypeNames.Float).Set(0.5)
         else:
             diffuse.Set(Gf.Vec3f(*m["color"]))
         mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
@@ -1717,7 +1781,8 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         m.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
         m.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(faces.astype(np.int32).ravel()))
         m.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
-        m.CreateDoubleSidedAttr().Set(cls in ("tree", "canopy"))
+        m.CreateDoubleSidedAttr().Set(cls in ("tree", "canopy")
+                                      or bool(scene.materials[material].get("cutout")))
         if smooth_deg:
             m.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(
                 isaac.vertex_normals(local, faces, smooth_deg).astype(np.float32)))

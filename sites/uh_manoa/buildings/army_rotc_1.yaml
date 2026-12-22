@@ -2,7 +2,7 @@ id: army_rotc_1
 name: Army ROTC 1
 tier: C
 wall: '#e2ded4'
-trim: '#8a8276'
+trim: '#cfc7b6'
 glass: '#2e3438'
 floors: 1
 roof: null
@@ -13,7 +13,9 @@ solid: true
 corridors: open
 confidence: high
 notes: 'Doors open straight onto a railed outside walkway under the roof overhang. Corridors: open (photo 1108C_01
-  shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 0.9 m on posts,
+  scaled in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under
+  the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1108C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1108C_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1108C_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1108C.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.9
+rail: '#c7b897'
+panel: {color: '#8d867a', share: 0.6}

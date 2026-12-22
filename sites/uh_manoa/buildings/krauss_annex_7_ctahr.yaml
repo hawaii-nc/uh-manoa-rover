@@ -12,9 +12,11 @@ window_ratio: 0.4
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1972 raised wooden annex: cream boards, brown roof and deck. Floor plans show 1 floor. Corridors:
-  open (photos 1046U_01, 1046U_02, 1046U_03 show a raised timber hut on posts with a covered open-air
-  deck along the rooms.)'
+notes: '1972 raised wooden annex: cream boards, brown roof and deck. Floor plans show 1 floor. Corridors: open (photos
+  1046U_01, 1046U_02, 1046U_03 show a raised timber hut on posts with a covered open-air deck along the rooms.)
+  Raised about 1.2 m on posts, scaled in the cited photo off its doors, steps and railing; louvre panels under the
+  glass; a leaning board under the high eave shades the back windows (read off photos of this and the other annexes
+  of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1046U_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
@@ -22,3 +24,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1046U_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1046U_03.jpg
 corridors: open
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 1.2
+rail: '#7a5a48'
+panel: {color: '#8fb4d0', share: 0.6, back: '#ddceb0'}

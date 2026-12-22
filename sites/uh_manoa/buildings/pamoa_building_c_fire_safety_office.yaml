@@ -2,7 +2,7 @@ id: pamoa_building_c_fire_safety_office
 name: Pamoa Building C - Fire Safety Office
 tier: C
 wall: '#bdb6a6'
-trim: '#8a8070'
+trim: '#8f7060'
 glass: '#343a3e'
 floors: 1
 roof: null
@@ -12,8 +12,10 @@ ground_floor: arcade
 solid: true
 corridors: open
 confidence: medium
-notes: 'Raised on posts, louvred band under the eave, open underfloor. Corridors: open (photo 1149C_01 shows a
-  walkway outside the wall, open to the air, so the glazing sits behind it.)'
+notes: 'Raised on posts, louvred band under the eave, open underfloor. Corridors: open (photo 1149C_01 shows a walkway
+  outside the wall, open to the air, so the glazing sits behind it.) Raised about 1.1 m on posts, scaled in the
+  cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under the high eave
+  shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1149C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1149C_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1149C_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1149C.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 1.1
+rail: '#6d5348'
+panel: {color: '#cfc8b6', share: 0.6}
