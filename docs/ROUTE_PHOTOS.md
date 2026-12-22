@@ -38,7 +38,7 @@ UH's art layer gives each piece a name, artist, year, surveyed point and a photo
 
 | Piece (artist, year) | Where | What the photo shows | Size basis |
 |---|---|---|---|
-| Gate of Hope (Liberman, 1972) | Holmes Hall lawn | red-orange painted steel cylinders cut on the slant | estimate, about 6 m |
+| Gate of Hope (Liberman, 1972) | Holmes Hall lawn | seven painted steel tubes cut on the slant, repainted signal red | measured: 7.9 m in the airborne lidar, which also places each tube |
 | Divers (Stackhouse, 1991) | lawn east of Holmes | a ribbed brass boat frame lying on the grass | estimate, about 7 m long |
 | Krypton 1 x 6 x 18 (Hopper, 1973) | under the trees by Kuykendall | a pale concrete monolith | the title: 1 x 6 x 18 ft |
 | The Fourth Sign (Smith, 1976) | north of the plaza | two black angular steel arches | estimate |

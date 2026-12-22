@@ -596,14 +596,17 @@ planner refusing it is the planner being right. Letting all 8 of those edges thr
 
 [ROUTE_PHOTOS.md](ROUTE_PHOTOS.md) lists what each photo shows. The model takes:
 
-- **Trees** (`vegetation.py`): trunk and limbs in the scene (they collide), crown a shared prototype of leaf cards cut out by a texture drawn in the repo. The shape follows UH's species (coconut, feather and fan palms, monkeypod, banyan/kukui, plumeria, screwpine, paperbark); height, crown radius and trunk width are UH's. Far trees get fewer cards and a plain trunk.
+- **Trees** (`vegetation.py`): trunk and limbs in the scene (they collide), crown a shared prototype of leaf cards cut out by a texture drawn in the repo. The shape follows UH's species (coconut, feather and fan palms, monkeypod, banyan/kukui, plumeria, screwpine, paperbark); height, crown radius and trunk width are UH's.
+- **Palms** (`palms.py`): the species UH names decides the silhouette: coconut, royal, foxtail and Veitchia on one trunk, areca, lady and Macarthur palm as clumps of canes. Fronds are bent ribbons folded down off a midrib. The crown radius comes from the lidar, because UH's survey gives 354 trees the same 2.4 m default, and a height past what the species reaches is refused: a two-metre lady palm in Holmes Hall's courtyard had been standing 15 m tall, the height of the roof beside it.
+- **Planted rows** (`plantings.yaml`): the screen of areca palms north of Holmes Hall is one plant in UH's survey and a row in the photographs. It stands down the middle of UH's own mapped bed; its height and spacing are read off the photograph and marked `size_from: photo`.
+- **Far trees**: these get fewer cards and a plain trunk.
 - **Ground cover**: ti plants, ferns, grass tufts and bushes in UH's planter beds within 100 m of the route.
 - **People** (`people.py`, `agents.py`): twelve of Microsoft's Rocketbox adult avatars (MIT), each frozen in four poses from the library's own animations -- walking twice, standing, sitting -- decimated to 2,200 triangles with 512 px skins, placed as shared instances. `fetch-people` builds them from a checkout; nothing is committed. Without the cache the build falls back to the procedural person: head, hair, neck, torso, arms with elbows, legs with knees, shoes (often shorts), backpacks, a walking stride, about 450 triangles. **Someone in a wheelchair now gets the sitting avatar too** -- the same pose a bench takes. A cyclist and a skateboarder keep the stand-in: nothing in Rocketbox's 400 animations rides anything, and a chair-sit on a bicycle would be a worse answer than an honest stand-in.
-- **Furniture** (`furniture.py`): drum-shade lamp poles at UH's surveyed pole positions, white slotted trash cans.
+- **Furniture** (`furniture.py`): lamps at UH's surveyed pole positions, with the head its `TYPE` field says: a drum shade, or a square shoebox on the poles round Pacific Ocean Science. A pole the lidar missed is left out, unless its type has a photograph and at least three measured poles; then it takes their median height and `world.json` says so. White slotted trash cans.
 - **Wheels are mostly air** (`agents.wheel`). Every wheel in the world used to be one solid disc, which is right for a car, a cart and a castor and wrong for the two things a sidewalk rover has to see past. A bicycle wheel is a 45 mm ring of tyre and rim on 32 spokes of 2 mm wire; a 24 in wheelchair wheel is 40 mm on 36, with a hand rim outside it. Drawn solid, a parked bike handed the camera two opaque 0.68 m circles. Measured on 35 frames rendered twice, identical but for the change: a bicycle's silhouette fell by **32.9 %** and a wheelchair's by **23.9 %**, and the 3,278 pixels that stopped being a wheel went back to the walkway, grass, road and trees behind -- 99 % of them with a different depth, by a median of **1.25 m** and a mean of 6.0 m. The bicycle is also built on its real tubes now (top and down tube, seat tube, seat and chain stays, fork) rather than four boxes in an H. Sizes are the common commuter build, named as such, not a measurement of any particular bicycle. `band=None` still draws the solid disc a car wheel is.
 - **Ground**: slab joints every 3 m in the concrete texture, running-bond brick pavers inside `paving.yaml` regions, curbs, walls and stairs no longer streaked.
 - **Sculptures and seating** (`monuments.py`, `furniture.py`): the twelve outdoor art pieces nearest the route at UH's surveyed points, wood-slat benches and picnic tables by UH's seating type, green terrace stairs and stair handrails where photos show them. Sizes are estimates from photos unless a title gives them (Krypton).
-- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, a cloud switch and a wet-pavement switch (**V**). The sun carries the light, not a fill: there is no ambient term, the hemisphere light is ground bounce at 0.22, and the sky's own contribution comes from the physical sky as an environment map. Under cloud those swap over -- the sun drops to a diffused 1.1 and the sky becomes the light. Before the swap, a fill light was doing most of the work: turning the sun off changed the picture's brightness by 10%, so shadows had almost nothing to subtract and the campus read flat.
+- **Light** (explorer): a physical sky with the sun where it is over Honolulu at the chosen time, shadows, a cloud switch and a wet-pavement switch (**V**). The sun carries the light, not a fill: there is no ambient term, the hemisphere light is ground bounce and haze at 0.62, and the sky's own contribution comes from the physical sky as an environment map. Under cloud those swap over -- the sun drops to a diffused 1.1 and the sky becomes the light. Before the swap, a fill light was doing most of the work: turning the sun off changed the picture's brightness by 10%, so shadows had almost nothing to subtract and the campus read flat.
 - **Shadow detail**: the shadow box follows the camera -- 70 m across in a walking or rover view, 420 m flying -- and is snapped to whole shadow texels so edges do not crawl as you move. A 4096 map over 140 m is 3.4 cm per texel, enough for a trunk, a railing or a bollard to cast its own shadow; the one fixed box it replaced was 19 cm per texel, which smears all three into the ground.
 - **Ambient occlusion** (explorer and dataset): GTAO over the colour pass, 0.6 m radius in world units, intensity 1.3. The sun draws a contact shadow where it can reach; in a gallery, under a canopy, on the north face of anything or on an overcast day it cannot, and that darkening has to come from somewhere else. The radius was swept on the real campus and read off the pictures: 0.5 m darkened 21 % of a facade in frame, 1.5 m only 9 %, 3.0 m 13 % -- a wide radius smears the shading over a wall, a narrow one finds the window reveals `build-twin` went to the trouble of modelling. GTAO rather than SSAO because it reads the depth buffer as a horizon instead of scattering samples in a sphere, so it does not halo pale concrete against a bright sky. It costs about 60 % more time on the colour pass; `?ao=0` in the explorer and `--no-occlusion` on `build-dataset` turn it off. A label pass never goes through it: darkening a class id changes the class.
 - **Exposure** (explorer and dataset): metered off the frame, not set from the clock. The page draws a 64x36 thumbnail into an offscreen target, takes the geometric mean of its luminance and exposes for mid-grey. The reading is scene-referred (a render target does not apply tone mapping), so it is an absolute measurement and not a feedback loop. A scenario's `exposure` is a bias on that meter -- a camera set a stop over or under -- not an absolute, which the meter would undo. Label passes are never metered: tone-mapping a palette of class ids changes the ids.
@@ -623,7 +626,7 @@ The headroom is 1.20 and the number is forced: glTF caps `baseColorFactor` at 1,
 
 **A wall stopped wearing a floor.** `concrete` is `concrete_floor_02`, a mossy, stained floor whose luminance spreads 0.56 either side of its mean and reaches 2.9x it. That is right on a walkway and wrong on a facade, and it is most of what made the buildings read as lichen-covered rock. Building surfaces take a new set, `concrete_wall` (Poly Haven `concrete_wall_008`, CC0, measured at 2.71 m): poured concrete with form-tie holes and panel joints, spread 0.11, reaching 1.15x. The ground keeps `concrete`, which is what it is.
 
-Two things are deliberately left alone. **Bark** keeps the bark photograph's own colour: a photograph of bark is a bark colour, and the brown it would otherwise tint is a default, not a measurement. **The ground** keeps every photograph's colour, because a lawn's colour is the lawn photograph's.
+Two things are deliberately left alone. **Bark** keeps the bark photograph's own colour: a photograph of bark is a bark colour, and the brown it would otherwise tint is a default, not a measurement. **The ground** keeps the stock photograph's colour wherever nobody has measured one. Round Holmes Hall UH's own photographs do show the lawn, the paving and the asphalt, and `paving.yaml` (`colors`) records what they read, with the photograph each came from; the stock lawn was an emerald green UH's lawns are not.
 
 **Two more ways the measured colour was lost, fixed 2026-12-22.** `world.py` wrote a sheet's `#rrggbb` straight into glTF's `baseColorFactor` and USD's `diffuseColor`, which both take linear light. A `#a89f8c` wall came out 1.7x too bright and the paler walls clipped to white, which is why cream buildings looked white. `color_material` now converts (`meshkit.hex_to_linear`); the hand-written tuples in the code are linear values and stay as they were. And `twin/into_world.py` named its materials by surface kind alone, while a scene keeps one material per name, so every plan-built building wore the walls of whichever one loaded first: 131 measured wall colours became one. The colour is in the name now, and those walls ask for the tint map like every other measured wall.
 
@@ -660,13 +663,12 @@ A model is stored once and placed many times, so 422 benches cost one bench. `as
 
 | Model | Source | Licence | Placed where |
 |---|---|---|---|
-| Six cars: sedan, hatchback, SUV, van, pickup, delivery van | Kenney, *Car Kit* | CC0 | Mapped parking stalls and on roads, per scenario |
 | Bench | Poly Haven, *painted_wooden_bench* | CC0 | UH's Outdoor Seating points |
 | Street light | Poly Haven, *street_lamp_01* | CC0 | UH's surveyed light poles, scaled to the lidar height |
 
-All are generic shapes: UH's real benches and lamp types look different, and the cars are low-poly with toy-like proportions (about 3.5 m long, wider and taller than a real car). Their positions are real or come from the scenario.
+These are generic shapes: UH's real benches look different. Their positions are real or come from the scenario.
 
-![cars](img/world_cars.jpg)
+**The cars are drawn here** (`vehicles.py`): sedan, hatchback, SUV, minivan, pickup and delivery van, each to a manufacturer's published length, width, height and wheelbase, with real wheel arches, windows, lamps and wheels. They belong to no make. The silhouettes are drawn by eye, and how often each kind and colour turns up is an assumption (`KIND_SHARE`, `PAINTS`): nobody has counted UH's car parks. They replaced Kenney's *Car Kit*, whose toy shapes no stretching could fix.
 
 **People are real avatars now; bikes and animals are still stand-ins.** Microsoft's Rocketbox avatars (MIT licence, 115 rigged people) ship as FBX, which nothing in the container could read until Blender's Python module went in; `fetch-people` poses and freezes twelve of them and the world places those. The avatars' own repository is 27 GB, but a sparse checkout of the twelve avatars and the four animation clips is 1.5 GB. poly.pizza, which hosts CC0 bikes and animals, sits behind a browser check that scripts cannot pass. In Isaac Sim, the simplest route for vehicles is its own bundled ones.
 
@@ -686,8 +688,10 @@ UH's campus map serves several photos per building (`<number>_01.jpg`, `_02.jpg`
 
 ### What the sky does to glass, and the lever that does not exist
 
-The sky environment is dialled down on purpose -- `scene.environmentIntensity` is 0.30 under
-a clear sky and 0.75 under cloud -- because on a diffuse surface it acts as a fill light and
+The sky environment is dialled down on purpose -- `scene.environmentIntensity` is 0.17 under
+a clear sky (0.30 when the figures below were taken; the rest moved to a neutral hemisphere
+light on 2026-12-22, because a sky of pure blue left shaded concrete with 1.6 times as much
+blue as red, where UH's photographs of shade read 0.8 to 1.1) and 0.75 under cloud -- because on a diffuse surface it acts as a fill light and
 this scene has no ambient term: a shadow has to stay a hole. That raised an obvious question:
 a specular reflection off glass is not a fill, it is the sky itself at the sky's own
 brightness, and on a bright day a glazed facade is the brightest thing on the street. Should
@@ -752,9 +756,11 @@ confidence: medium
 sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 ```
 
-- `windows`: `grid`, `ribbon`, `curtain`, `slit` or `none`
+- `windows`: `grid`, `ribbon`, `curtain`, `slit`, `framed` or `none`. `framed` is a glazed bay set back between piers and bands, with `frame`, `pane_rows`, `pane_columns`, `dark_row`, `window_band` and `downpipes_every` for what the photograph shows of it
+- `panel_faces`: compass bearings of sides that are blank panels above the ground floor
+- `eave_m`, `reveal_m`, `canopy`: a flat roof standing out over the walls, grooves cast across them, a sloped sun screen. The screen's reach and heights come from the lidar
 - `shading`: `none`, `fins`, `eyebrows` or `lanai`
-- `ground_floor`: `solid`, `arcade` or `storefront`
+- `ground_floor`: `solid`, `arcade`, `storefront`, `bays` or `piers`
 - `solid: false` marks an open area such as courts, which is not built as a block.
 
 **To correct a building, edit its file and rebuild.** If you know the campus, this is the fastest way to improve the world.
@@ -766,8 +772,8 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 | Still not a photo | Textures are generic tiling materials, lighting is simple, windows are flat dark panels. The State's aerial imagery is licensed from Maxar, so it is not used. | Splats from your own footage |
 | 581 of 830 walls are drawn at the assumed curb height | The lidar measured a top on 249 of them (median 1.13 m). Of the rest, 270 have something taller standing over the strip, 212 show nothing standing above the grid's resolution, and 99 are too thin to hold three lidar cells. They are drawn 15 cm high rather than draped flat, so a surveyed obstacle the planner blocks is at least something the camera can see; `world.json` counts each reason under `ground.walls` | Your photos or notes of wall heights |
 | The world file is about 50 MB | Each textured building face needs its own vertices | Fine for Isaac Sim; slower to load in a browser |
-| Cyclists, skateboarders and vehicles are blocky | Walkers, standing groups, people on benches and wheelchair users are posed Rocketbox avatars. Nobody rides anything in Rocketbox's animation library, so a cyclist and a skateboarder keep the procedural person; cars and carts are drawn from boxes | A rigged rider from somewhere licensed, or Isaac Sim's bundled people and vehicles |
-| Benches, street lights and cars are generic shapes | No model of UH's actual furniture exists; the free cars are toy-proportioned | Your photos, then matching models; Isaac Sim's vehicles |
+| Cyclists, skateboarders and vehicles are blocky | Walkers, standing groups, people on benches and wheelchair users are posed Rocketbox avatars. Nobody rides anything in Rocketbox's animation library, so a cyclist and a skateboarder keep the procedural person; carts are drawn from boxes; the cars are drawn to real sizes (`vehicles.py`) but carry no make | A rigged rider from somewhere licensed, or Isaac Sim's bundled people and vehicles |
+| Benches are generic shapes | No model of UH's actual furniture exists | Your photos, then matching models |
 | Moped bays stand empty | UH maps 48 of them, but nothing free models a moped: Poly Haven has none among its 522 | A CC0 moped, or your photo of UH's bays and one drawn from it |
 | Parking kiosks are not drawn | UH's kiosk layer carries a photo field and leaves it empty, so there is no evidence of the shape. `world.json` counts them under `props_not_modelled` | Your photo of one |
 | PV roofs are recorded, not drawn | UH maps which 14 buildings carry photovoltaics but not where the panels are, and the per-system pages its LEED layer links to are dead | An aerial you are allowed to use, or your photos |
@@ -801,6 +807,5 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 | PacIOOS GeoServer: government land ownership, watersheds, streams | Regional context recorded in `world.json`. Its server only offers an older key exchange, so the cipher level is lowered for that host alone; its certificate is still checked. |
 | UH Mānoa Library MAGIS | Consulted as a reference. It serves no machine-readable campus layers. |
 | UH Mānoa Planning, floor-plan PDFs | Floor counts only. UH asks that the plans are not passed on, so the PDFs stay in `cache/` and out of this repo. |
-| Kenney (CC0) | Six car models from the *Car Kit* |
 | Poly Haven (CC0) | Nine tiling material textures in `src/campus_rover/textures/`, listed with their sources in `textures.json`; the bench and street-light models |
 | © OpenStreetMap contributors (ODbL), via Overture Maps | Walkways, roads, footprints the city layer lacks. `sites/uh_manoa/graph.osm.yaml` is derived from that data. |

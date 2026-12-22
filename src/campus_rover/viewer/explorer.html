@@ -590,6 +590,11 @@ function prepare(root, receive = true) {
     const cls = parts[1] || 'prop';
     o.userData.cls = cls; o.userData.real = o.material;
     if (cls === 'tree' || cls === 'canopy') o.material.side = THREE.DoubleSide;
+    // Walls are drawn as single sheets. From behind, through an open doorway or a window, a
+    // one-sided sheet is not there at all and the lamps on it hang in the air.
+    if (cls === 'building' || cls === 'window' || cls === 'door') {
+      o.material.side = THREE.DoubleSide; o.material.shadowSide = THREE.BackSide;
+    }
     if (o.material.map) o.material.map.anisotropy = 8;
     if (o.material.alphaTest > 0) {
       // A leaf card shrinks through its mipmaps, and each step averages the gaps between
@@ -869,12 +874,32 @@ function setMode(mode) {
   if (was === 'fly') {
     // stand under the camera if it is over the map, otherwise at the orbit target
     const cand = [[camera.position.x, camera.position.z], [orbit.target.x, orbit.target.z]];
-    for (const [x, z] of cand) { const g = groundAt(x, z); if (g) { stand(x, z, camLookYaw(), 0); break; } }
+    for (const [x, z] of cand) {
+      const spot = outdoors(x, z);
+      if (!spot) continue;
+      // Moved out from under a building: turn round and look at it.
+      const yaw = spot.moved ? Math.atan2(spot.x - x, spot.z - z) : camLookYaw();
+      if (stand(spot.x, spot.z, yaw, 0)) break;
+    }
   } else {
     stand(state.x, state.z, state.yaw, state.pitch);
   }
 }
 const camLookYaw = () => { const d = new THREE.Vector3(); camera.getWorldDirection(d); return Math.atan2(-d.x, -d.z); };
+// The nearest open ground to a point. The map opens looking at Holmes Hall, so walking from
+// there used to begin shut inside one of its rooms.
+function outdoors(x, z) {
+  if (!buildingAt(x, z, 0.35) && groundAt(x, z)) return { x, z, moved: false };
+  for (const clear of [16, 6, 1]) {                    // far enough back to see it, if there is room
+    for (let r = 2; r <= 90; r += 2) {
+      for (let i = 0; i < 16; i++) {
+        const a = 2 * Math.PI * i / 16, px = x + r * Math.sin(a), pz = z + r * Math.cos(a);
+        if (!buildingAt(px, pz, clear) && groundAt(px, pz)) return { x: px, z: pz, moved: true };
+      }
+    }
+  }
+  return null;
+}
 function stand(x, z, yaw, pitch = 0) {
   const g = groundAt(x, z); if (!g) return false;
   Object.assign(state, { x, z, yaw, pitch, foot: g.y });

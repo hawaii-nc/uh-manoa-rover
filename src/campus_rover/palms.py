@@ -401,6 +401,7 @@ def place(scene, cache: dict, kind: str, x, y, z, height: float, radius: float, 
     top = max(height - head, height * 0.45)
     r = min(max(trunk_d / 2, 0.11), 0.24)
     pts, radii = trunk(kind, top, r, rng)
+    pts[0] = pts[0] - UP * 0.35                      # into the ground: on a slope one side shows
     if lod:
         pts, radii = [pts[0], pts[-1]], [radii[1], radii[-1]]
     bark = scene.material(f"bark_palm_{palm.trunk.lstrip('#').lower()}",

@@ -1935,3 +1935,87 @@ def test_someone_in_a_wheelchair_is_a_person_not_a_stand_in(tmp_path):
     add_wheelchair(posed, "g", 0, 0, 0, 0.0, rng, library={sitter.name: sitter})
     assert len(posed.instances) == 1, "with one, the avatar is placed"
     assert not drawn_in_place(posed), "and the stand-in is not drawn as well"
+
+
+# ---- facades read off one building's photographs ------------------------------------------
+
+
+def _drawn(**style):
+    scene = Scene(origin=(0, 0, 0))
+    sheet = Style.from_dict({"id": "b", "floors": 4, "bay_m": 6.0, **style})
+    info = generate_building(scene, "b", box_massing(box(0, 0, 24, 12), 0.0, 16.0), sheet)
+    return scene, info
+
+
+def _points(scene, name):
+    got = [m.arrays()[0] for k, m in scene.parts.items() if k[2].startswith(name)]
+    return np.vstack(got) if got else np.zeros((0, 3))
+
+
+def test_a_framed_facade_has_bars_a_dark_row_and_pipes_only_when_the_sheet_says_so():
+    scene, _ = _drawn(windows="framed", frame="#7E969C", dark_row="#34374B",
+                      pane_rows=[0.2, 0.5, 0.3], downpipes_every=2, ground_floor="bays")
+    assert len(_points(scene, "frame_")) and len(_points(scene, "pipe_"))
+    blind = _points(scene, "panel_")
+    assert blind[:, 2].min() > 4.0                       # the blind row is an upper-floor thing
+    plain, _ = _drawn(windows="framed")
+    assert not len(_points(plain, "frame_")) and not len(_points(plain, "pipe_"))
+    with pytest.raises(ValueError, match="pane_rows"):
+        Style.from_dict({"id": "b", "windows": "framed", "pane_rows": [0.2, 0.2]})
+
+
+def test_a_side_the_photo_shows_blank_gets_panels_and_no_windows_upstairs():
+    scene, _ = _drawn(windows="framed", panel_faces=[180], ground_floor="piers")
+    glass = _points(scene, "glass_")
+    south = glass[np.abs(glass[:, 1] + 0.04) < 0.02]
+    north = glass[np.abs(glass[:, 1] - 12.04) < 0.02]
+    assert south[:, 2].max() < 4.0 < north[:, 2].max()   # glazed at the ground, blank above
+
+
+def test_an_overhanging_roof_stands_out_over_walls_set_in_from_the_mapped_outline():
+    """The footprint of such a building is its roof's: what the lidar and the city trace."""
+    scene, _ = _drawn(windows="none", eave_m=1.2, reveal_m=1.0)
+    wall = np.vstack([m.arrays()[0] for k, m in scene.parts.items()
+                      if k[1] == "building" and "c" in k[2] and "joint" not in k[2]
+                      and m.arrays()[0][:, 2].min() < 0.5])
+    roof = np.vstack([m.arrays()[0] for k, m in scene.parts.items() if k[1] == "roof"])
+    assert wall[:, 0].min() == pytest.approx(1.2, abs=0.02)
+    assert roof[:, 0].min() == pytest.approx(0.0, abs=0.02)
+
+
+def test_a_sun_screen_slopes_from_the_wall_to_its_measured_edge():
+    canopy = {"out_m": 4.0, "inner_z": 15.0, "outer_z": 17.0}
+    scene, _ = _drawn(windows="framed", canopy=canopy)
+    p = _points(scene, "sunpanel_")
+    assert p[:, 0].min() == pytest.approx(-4.0, abs=0.25) and p[:, 2].max() < 17.05
+    assert p[p[:, 0] > -0.5][:, 2].min() == pytest.approx(15.0, abs=0.2)
+    with pytest.raises(ValueError, match="canopy"):
+        Style.from_dict({"id": "b", "canopy": {"out_m": 4.0}})
+
+
+def test_a_lamp_the_lidar_missed_takes_its_own_types_median_height(monkeypatch):
+    from campus_rover import world
+
+    heights = {0.0: 7.0, 1.0: 7.5, 2.0: 9.0, 3.0: None}
+    monkeypatch.setattr(world, "pole_height", lambda r, x, y: heights.get(x))
+
+    class Everywhere:
+        shape = (10, 10)
+
+        def cell(self, x, y):
+            return 1, 1
+
+    lamps = [{"geometry": {"type": "Point", "coordinates": [x, 0.0]},
+              "properties": {"TYPE": "Square"}} for x in heights]
+    assert world._usual_heights(lamps, "TYPE", {"Square": "shoebox"}, Everywhere()) == {
+        "Square": 7.5}
+    assert world._usual_heights(lamps, "TYPE", {}, Everywhere()) == {}       # no photograph
+    assert world._usual_heights(lamps[:2], "TYPE", {"Square": "s"}, Everywhere()) == {}
+
+
+def test_a_persons_pose_is_read_from_the_avatar_name():
+    from campus_rover.people import AVATARS, POSES, asset_name, pose_of
+
+    got = {pose: pose_of(asset_name(AVATARS[0], pose)) for pose in POSES}
+    assert got["walk_a"] == got["walk_b"] == "walk"      # what the crowd asks for
+    assert set(got.values()) == {"walk", "stand", "sit"}

@@ -10,6 +10,7 @@ then a roof, and doors where a door is mapped. Parts are labelled `building`, `w
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -93,7 +94,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     if style.dark_row:
         extra["dark_row"] = scene.mesh(group, "window", scene.color_material(
             "panel", style.dark_row, roughness=0.3, metallic=0.2))
-    if style.reveal_m:                       # a groove in shade, not a painted black line
+    if style.reveal_m or style.panel_faces:  # a groove in shade, not a painted black line
         extra["joint"] = scene.mesh(group, "building", scene.material(
             f"joint_{style.wall.lstrip('#').lower()}",
             tuple(0.32 * v for v in hex_to_linear(style.wall)), roughness=0.95))
@@ -124,7 +125,10 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
             cap_z = top                                  # the slab is the roof: no parapet
         else:
             roof.polygon_cap(block.polygon, cap_z)
-        for ring in polygon_rings(outline):
+        for which, ring in enumerate(polygon_rings(outline)):
+            # Round a courtyard the open walkways show, whatever the outside is glazed with.
+            face = replace(style, windows="grid") if (
+                which and style.windows == "framed" and style.shading == "lanai") else style
             for edge in zip(ring, ring[1:] + ring[:1], strict=True):
               # An opening runs for part of a wall, not all of it, so the wall is cut at
               # the edge of the apron and each run is built on its own.
@@ -159,7 +163,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 first = 0 if at_ground and not open_here else \
                     1 if open_here else math.ceil((outside - 0.3) / fh)
                 last = int((block.height + 0.4) // fh)
-                n_windows += _facade(p, q, length, base, fh, first, last, style,
+                n_windows += _facade(p, q, length, base, fh, first, last, face,
                                      glass, trim, dark, extra)
 
     if style.canopy:
@@ -324,14 +328,18 @@ def _without_canopy(massing: Massing, style: Style) -> Massing:
     The lidar sees a screen over the parapet as a level of its own along the wall, and built
     as one it is a solid wall standing on the roof. A level inside the canopy's own height
     band is taken down to the main roof under it."""
-    from dataclasses import replace
-
     lo, hi = float(style.canopy["inner_z"]) - 1.0, float(style.canopy["outer_z"]) + 0.6
     main = max(massing.blocks, key=lambda b: b.polygon.area)
     blocks = [replace(b, height=main.height)
               if b is not main and lo <= b.height <= hi and b.polygon.area < 200 else b
               for b in massing.blocks]
     return replace(massing, blocks=blocks)
+
+
+def _faces(normal, bearings, within: float = 35.0) -> bool:
+    """Whether a wall's outward normal points along one of the compass bearings."""
+    at = math.degrees(math.atan2(normal[0], normal[1])) % 360
+    return any(abs((at - b + 180) % 360 - 180) <= within for b in bearings)
 
 
 def _canopy(scene: Scene, group: str, massing: Massing, style: Style) -> None:
@@ -435,6 +443,7 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
             z = base + i * style.reveal_m
             rect(extra.get("joint", dark), 0.0, length, z - 0.012, z + 0.012, 0.012)
     count = 0
+    blank = style.windows == "framed" and _faces((nx, ny), style.panel_faces)
     if style.windows == "framed" and last > max(first, 0):
         pier = bay * (1 - style.window_ratio)
         z0, z1 = base + first * fh, base + last * fh
@@ -462,10 +471,28 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
                 bars(s0, s1, w1, head, [j / 10 for j in range(1, 10)], (0.5, 1.0), 0.06, 0.03)
                 count += 1
             continue
+        if ground and style.ground_floor == "piers":
+            head = z + fh * 0.82
+            rect(glass, 0.0, length, z + 0.1, head, 0.04)
+            n = max(1, round(length / style.panel_m))
+            for i in range(n + 1):
+                s = min(max(i * length / n, 0.16), length - 0.16)
+                block(trim, s - 0.16, s + 0.16, z, head, 0.42)
+            block(walls, 0.0, length, head, z + fh, 0.46)
+            count += n
+            continue
+        if not ground and blank:                 # panels: a joint between each, a band a floor
+            n = max(1, round(length / style.panel_m))
+            for i in range(1, n):
+                s = i * length / n
+                rect(extra.get("joint", dark), s - 0.015, s + 0.015, z, z + fh, 0.012)
+            block(trim, 0.0, length, z + fh * 0.86, z + fh, 0.10)
+            continue
         if not ground and style.windows == "framed":
             pier = bay * (1 - style.window_ratio)
-            low, high = z + fh * 0.14, z + fh * 0.86
-            block(walls, 0.0, length, high, z + fh * 1.14 if k < last - 1 else z + fh, 0.26)
+            sill, lintel = style.window_band
+            low, high = z + fh * sill, z + fh * lintel
+            block(walls, 0.0, length, high, z + fh * (1 + sill) if k < last - 1 else z + fh, 0.26)
             if k == first:
                 block(walls, 0.0, length, z, low, 0.26)
             rows = style.pane_rows or [1.0]
@@ -475,7 +502,10 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
                 rect(glass, s0, s1, split, high, 0.04)
                 if style.dark_row and "dark_row" in extra:
                     rect(extra["dark_row"], s0, s1, low, split, 0.04)
-                block(trim, s0, s1, z + fh * 0.985, z + fh * 1.015, 0.29)   # the band's groove
+                block(trim, s0, s1, high + fh * 0.10, high + fh * 0.14, 0.32)   # ledges along
+                if sill > 0.25 and k < last - 1:                                 # the band
+                    block(trim, s0, s1, z + fh * (1 + sill) - fh * 0.06, z + fh * (1 + sill),
+                          0.40)
                 n = style.pane_columns
                 ups, at_z = [0.0, 1.0], 1.0
                 for share in rows[:-1]:

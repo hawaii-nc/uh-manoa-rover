@@ -20,7 +20,8 @@ WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
                    "framed"}               # a glazed bay set back in a frame of piers and bands
 SHADING = {"none", "fins", "eyebrows", "lanai"}
 GROUND_FLOORS = {"solid", "arcade", "storefront",
-                 "bays"}                   # one window under a deep lintel between two piers
+                 "bays",                   # one window under a deep lintel between two piers
+                 "piers"}                  # glass set back behind close-spaced slender piers
 # Which way a wall faces, as a photograph with a north arrow reads it. The site CRS is
 # metric with +Y north (UH: EPSG:32604), so each is a unit vector in the site frame.
 BEARINGS = {"n": (0.0, 1.0), "ne": (0.7071, 0.7071), "e": (1.0, 0.0), "se": (0.7071, -0.7071),
@@ -66,6 +67,11 @@ class Style:
                                        # panes from the top, as shares of the window
     dark_row: str | None = None        # `framed`: colour of the bottom row, a blind panel
     pane_columns: int = 4              # `framed`: panes across one bay
+    window_band: list[float] = field(default_factory=lambda: [0.14, 0.86])
+                                       # `framed`: sill and head, as shares of the floor height
+    panel_faces: list[float] = field(default_factory=list)  # compass bearings of the sides that
+                                       # are blank panels above the ground floor, not windows
+    panel_m: float = 1.5               # width of those panels, and of the bays of `piers`
     downpipes_every: int = 0           # a white rainwater pipe on every n-th pier
     eave_m: float = 0.0                # how far a flat roof stands out past the walls. The
                                        # footprint is then the roof's outline, as the lidar and
@@ -108,6 +114,8 @@ class Style:
         check(0.1 <= self.window_ratio <= 0.95, "window_ratio must be 0.1-0.95")
         check(not self.pane_rows or abs(sum(self.pane_rows) - 1.0) < 0.02,
               "pane_rows are shares of the window's height and must add up to 1")
+        check(len(self.window_band) == 2 and 0 <= self.window_band[0] < self.window_band[1] <= 1,
+              "window_band is [sill, head] as shares of the floor height")
         check(0.0 <= self.eave_m <= 4.0, "eave_m must be 0-4 m")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
