@@ -12,36 +12,76 @@
 # through under the building between the columns - so the NON regions that touch the
 # boundary at level 1 are left open and columned instead of walled.
 #
-# The same photo (1163_01) shows deep balconies on every floor above: the glazing is
-# set back behind an open walkway, not in the outside wall plane. That is what the
-# `gallery` flag below turns on. Where the walkway runs is not guessed - it is the part
-# of each floor's NON fill that lies within one walkway depth of the outside wall, which
-# on levels 2-5 of this building is 12 to 14 strips totalling about 600 m2 a floor.
+# The upper floors have open walkways on the north and at both ends, and offices glazed at
+# the wall on the south, broken by two open lobbies round courts open to the sky. Photos
+# 1163_02, 1163_03, 1163_04 and UH's campus-environments page show it from every side.
 notes: >
   Ground floor open on columns; above it a board-formed concrete frame with open
-  balcony walkways, the glazing set back behind them between painted spandrels.
-  Floor ratio 20:13 ft read off the isometric's proportions, then scaled so the
-  stack matches the measured 20.40 m roof.
+  balcony walkways, cream precast panels at the back of them, and sun shelves hung in
+  each bay.
+
+georef:
+  # The plan the right way round. Its outline is close to symmetric, so the two ways round
+  # fit the footprint almost equally (IoU 0.971 this way, 0.939 the other), and a weak lidar
+  # vote (0.28 against 0.19) had turned it back to front. Four things say otherwise: the
+  # sheet's north arrow; the scanned penthouse (IoU 0.61 this way, 0.55 the other); photo
+  # 1163_04, which shows open walkways along the whole north side; and UH's campus
+  # environments photo, which shows offices glazed at the wall on the south side.
+  # 2.5 is the angle that squares the plan to UH's surveyed footprint.
+  rotation_deg: 2.5
 
 heights:
-  floor_ratio: [20, 13, 13, 13, 12]
+  # Storeys measured off photo 1163_04 (north side, square on), with the plan's own 30 ft
+  # column bay as the ruler: 4.2 to 4.3 m from floor to floor on the upper floors and 7.3
+  # to 7.8 m on the ground floor, taken here as 4.3 and 7.5 so that the stack comes to the
+  # 20.40 m roof the lidar measured.
+  floor_ratio: [7.5, 4.3, 4.3, 4.3, 4.3]
 
 facade:
   open_ground_from_non: true
-  gallery: true             # deep balconies on every upper floor, photo 1163_01
-  gallery_depth_m: 2.4      # one walkway width; the NON strips measure 2.2-2.6 m
-  column_spacing_ft: 30     # the frame bays in photo 1163_01
-  # Four window bays to each 30 ft structural bay, the rhythm the photo shows between
-  # columns. The 2.5 ft pier is the remainder, which is the width of the board-formed
-  # infill the photo shows between the windows.
-  module_ft: 7.5
-  pier_ft: 2.5
-  mullion_ft: 5.0
+  gallery: true
+  gallery_depth_m: 2.4
+  # The building as what it is: an exposed concrete frame with open walkways, not a wall
+  # with a window rhythm (`twin/frame.py`). Columns, doors, walkways and courts stand where
+  # drawing 1163 has them. The sizes below are measured off UH's photographs with that
+  # drawing's 30 ft column bay as the ruler (22.6 px to a metre in photo 1163_04).
+  frame:
+    band_up_m: 0.78         # 1163_04: bands 1.05 m deep; the door heads behind fix the floor
+    band_down_m: 0.27
+    post: {width_m: 0.46, drop_m: 0.94}                          # 1163_04, 1163_03
+    # Depth off the drawing, which shows every shelf 2 ft out from the band; the rest
+    # off 1163_04.
+    shelf: {below_m: 0.75, thick_m: 0.14, out_m: 0.61, in_m: 0.61}
+    rail: {above_m: 0.27, roof_above_m: 0.42, radius_m: 0.035, post_m: 1.45}  # 1163_03/04
+    beam: {width_m: 0.40, depth_m: 0.45}                         # 1163_03, 1163_04
+    panel: {joint_m: 0.61, joint_width_m: 0.025, plain_m: 0.8}   # 1163_04: 2 ft panels
+    dado_m: 3.3             # 1163_02, 1163_04: grey below, cream above
+    glazed_faces: [180]     # campus-environments photo: offices glazed on the south side
+    glass_back_m: 0.42      # drawing 1163, 200 Level West
+    panes: [1.21, 1.62, 1.30]                                    # the same sheet's mullions
+    drain_m: 0.09           # 1163_04: weep holes at the quarter points
+    penthouse: corrugated   # 1163_04: ribbed grey metal
+    lights: true
+    guesses:
+      - Wall fixtures repeat once a bay along every walkway; only the bays in photo 1163_04 show them.
+      - Door pulls, and the width of the frame round each door.
+      - Beam spacing under the slabs where trees hide them in the photographs.
 
 materials:
-  # Measured off UH's photograph of Holmes, each within dE 8 of the sampled pixels.
+  # Concrete and glass measured off UH's photographs of Holmes, each within dE 8 of the
+  # sampled pixels. The walkway walls only ever appear in shade, so `panel` and `dado` keep
+  # the hue sampled there and are lightened by the shade measured on the white band beside
+  # them (1163_03): an estimate, not a reading.
   wall: "#E2DCCF"           # board-formed concrete, sun-bleached
+  roof_parapet: "#E2DCCF"
+  soffit: "#E2DCCF"
+  column: "#E2DCCF"
   ground_wall: "#857A5E"    # the walls behind the columns, in shade
+  panel: "#A99F83"          # cream precast panels
+  dado: "#8A8A88"           # grey lower wall
+  leaf: "#2F4A55"           # blue-green doors, 1163_04
+  rail: "#7A4034"           # oxide-red pipe rails
+  metal: "#A3A7AB"          # penthouse siding, 1163_04
   frame: "#7C3B2C"          # painted steel window frames, oxide red
   glass: "#0E0C0A"          # the pane itself, sampled where it is in shade
   glass_specular: 0.50

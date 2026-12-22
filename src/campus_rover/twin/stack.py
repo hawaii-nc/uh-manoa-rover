@@ -365,6 +365,10 @@ def register(number: str, out_dir, cfg: dict) -> dict:
     result = dict(levels=levels_out,
                   groups={g: {str(k): v for k, v in lv.items()} for g, lv in groups.items()},
                   group_shift={k: list(v) for k, v in shift.items()},
+                  # each page's own move into the shared frame, in plan feet: what
+                  # `marks.py` needs to put a column where the walls were put
+                  page_shift={str(p): [o[0] + shift[g][0], o[1] + shift[g][1]]
+                              for g, offs in frames.items() for p, o in offs.items()},
                   unplaced_groups=unplaced, registration=report)
     jsave(result, out_dir / "levels.json")
     return result

@@ -53,6 +53,14 @@ DECK = "deck"
 BALUSTRADE = "balustrade"
 SHADE = "shade"            # eyebrows and fins: sun shading off the facade
 INTERIOR = "interior"
+# What `frame.py` adds: the parts of an exposed concrete frame with open walkways.
+PANEL = "panel"            # precast wall panels at the back of a walkway
+DADO = "dado"              # the darker lower part of a ground-floor wall
+JOINT = "joint"            # the dark line where two precast pieces meet
+RAIL = "rail"              # a painted pipe handrail
+METAL = "metal"            # corrugated siding, door pulls
+LEAF = "leaf"              # a painted door leaf, as against a glazed one
+FIXTURE = "fixture"        # a small lamp or speaker on a wall
 
 MIN_GALLERY_M2 = 9.0        # a smaller edge strip of NON fill is a lobby, not a walkway
 MIN_OPENING_M = 0.45        # narrower than this is a pier, not a window
@@ -751,7 +759,10 @@ def save_spec(spec: Spec, out_dir, materials: dict, meta: dict | None = None) ->
     for i, ((kind, material), m) in enumerate(sorted(spec.meshes.items())):
         if not m.faces:
             continue
-        arrays[f"m{i}_v"] = np.asarray(m.verts, dtype=np.float32)
+        # Doubles, not floats: these are map coordinates, and at a northing of 2,355,446 m
+        # a 32-bit float can only step by 0.25 m. Saved that way a 0.22 m window reveal, a
+        # joint or a handrail collapsed onto the wall it stood off.
+        arrays[f"m{i}_v"] = np.asarray(m.verts, dtype=np.float64)
         arrays[f"m{i}_l"] = np.asarray([v for f in m.faces for v in f], dtype=np.int32)
         arrays[f"m{i}_c"] = np.asarray([len(f) for f in m.faces], dtype=np.int32)
         has_uv = len(m.uvs) == len(arrays[f"m{i}_l"])
@@ -810,7 +821,7 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
                      texture=tex("concrete_wall"), texture_scale_m=1.3, tint=True),
         PARAPET: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         SOFFIT: dict(base=m.get("soffit", m.get("roof_parapet", m["wall"])), **stone),
-        COLUMN: dict(base=m.get("ground_wall", m["wall"]), **stone),
+        COLUMN: dict(base=m.get("column", m.get("ground_wall", m["wall"])), **stone),
         DECK: dict(base=m.get("soffit", m.get("roof_parapet", m["wall"])), **stone),
         BALUSTRADE: dict(base=m.get("roof_parapet", m["wall"]), **stone),
         INTERIOR: dict(base=m.get("interior", "#2A2724"), roughness=0.95, metallic=0.0,
@@ -820,6 +831,16 @@ def material_table(cfg: dict, roof_image=None, pbr_dir=None, roof_grey: bool = F
         DOOR: dict(base=m["glass"], roughness=0.25, metallic=0.0,
                    specular=m.get("glass_specular", 0.25), shade="glass", texture=None),
         FRAME: dict(base=m["frame"], roughness=0.45, metallic=0.35, texture=None),
+        PANEL: dict(base=m.get("panel", m["ground_wall"]), **stone),
+        DADO: dict(base=m.get("dado", m["ground_wall"]), **stone),
+        JOINT: dict(base=m.get("joint", "#3B3833"), roughness=0.95, metallic=0.0,
+                    texture=None),
+        RAIL: dict(base=m.get("rail", m["frame"]), roughness=0.45, metallic=0.0, texture=None),
+        METAL: dict(base=m.get("metal", "#A3A7AB"), roughness=0.42, metallic=0.55,
+                    texture=None),
+        LEAF: dict(base=m.get("leaf", m["frame"]), roughness=0.45, metallic=0.0, texture=None),
+        FIXTURE: dict(base=m.get("fixture", "#1C1C1C"), roughness=0.5, metallic=0.0,
+                      texture=None),
         # A roof colour is only in the table when a photograph measured one; otherwise
         # the lidar's own lightness stands in. `image_grey` says the image is return
         # strength, not colour, so Blender multiplies it by the base instead of

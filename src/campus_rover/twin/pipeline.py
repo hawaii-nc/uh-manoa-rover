@@ -28,7 +28,7 @@ import numpy as np
 from shapely.ops import unary_union
 
 from . import build as build_stage
-from . import config, evidence, facade, place, sheets, stack, storeys
+from . import config, evidence, facade, marks, place, sheets, stack, storeys
 from .data import jload, jsave, raster_poly
 
 MIN_CONTAINMENT = 0.80
@@ -199,10 +199,14 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                     floor_to_floor=round(measured["floor_to_floor_m"], 2),
                     roofs={L: (round(r["roof"], 1) if r["roof"] else None)
                            for L, r in measured["regions"].items()})
+                # a frame building stands on the columns and doors UH drew, not on a rhythm
+                drawn = (marks.read(ws.pdf(number), out_dir)
+                         if cfg["facade"].get("frame") else None)
                 info = build_stage.build(
                     number, "A", out_dir, cfg, grids, ortho, footprint, origin,
                     pbr_dir=pbr_dir, levels=levels, storeys=measured, non=non,
-                    doors=doors.get(number, []), keep_blend=keep_blend, bevel=bevel)
+                    doors=doors.get(number, []), keep_blend=keep_blend, bevel=bevel,
+                    marks=drawn)
                 status["status"] = "PASS" if ok and not weak else "REVIEW"
                 if weak:
                     status["why"] = "weak floor registration: " + ", ".join(weak)

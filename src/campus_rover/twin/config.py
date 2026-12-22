@@ -100,6 +100,10 @@ DEFAULTS: dict = {
         "balustrade_m": 1.05,
         "column_m": 0.30,
         "column_spacing_ft": 20,
+        # An exposed concrete frame with open walkways (`frame.py`), instead of the window
+        # rhythm above. A mapping of part sizes measured off the building's photographs;
+        # its `guesses` list names whatever no photograph settles.
+        "frame": None,
         "door_width_m": 1.9,          # a pair of leaves at a mapped automatic door
         "door_height_m": 2.4,
     },

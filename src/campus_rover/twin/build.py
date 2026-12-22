@@ -193,7 +193,7 @@ def run_blender(spec_dir: Path, out_glb: Path, blend_path: Path | None = None,
 
 def build(number: str, tier: str, out_dir, cfg: dict, grids, ortho, footprint,
           origin, pbr_dir=None, levels=None, storeys=None, non=None, doors=(),
-          steps=None, keep_blend: bool = False, bevel: bool = True) -> dict:
+          steps=None, keep_blend: bool = False, bevel: bool = True, marks=None) -> dict:
     """Build one building end to end. `tier` is "A" from plans or "B" from lidar massing."""
     out_dir = Path(out_dir)
     grade = storeys["grade"] if storeys else grids.grade(footprint)[0]
@@ -204,7 +204,12 @@ def build(number: str, tier: str, out_dir, cfg: dict, grids, ortho, footprint,
     materials = facade.material_table(cfg, roof_image=image, pbr_dir=pbr_dir,
                                       roof_grey=not roof_info.get("ortho"))
 
-    if tier == "A":
+    if tier == "A" and cfg["facade"].get("frame"):
+        from .frame import frame_building
+
+        spec = frame_building(levels, storeys, non or {}, marks or {}, cfg, roof_uv=uv,
+                              doors=doors)
+    elif tier == "A":
         spec = facade.plan_building(levels, storeys, footprint, non, doors, cfg,
                                     {k: k for k in materials}, roof_uv=uv)
     else:

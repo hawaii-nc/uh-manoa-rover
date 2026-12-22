@@ -410,9 +410,10 @@ def test_each_twin_building_keeps_its_own_colour(tmp_path):
         (tmp_path / number).mkdir()
         _tiny_glb(tmp_path / number / f"{number}.glb", "wall")
         (tmp_path / number / "spec.json").write_text(_json.dumps(
-            {"meta": {"origin": [0, 0, 0]}, "notes": {},
+            {"meta": {"origin": [0, 0, 0]}, "notes": {"guesses": ["door pulls"]},
              "materials": {"wall": {"base": colour, "texture": "plaster", "tint": True}}}))
-        add_to_scene(scene, f"buildings/{number}", tmp_path, number)
+        info = add_to_scene(scene, f"buildings/{number}", tmp_path, number)
+        assert info["guesses"] == ["door pulls"], "a guess has to be named in the world"
     used = {group: scene.materials[mat] for group, _, mat in scene.parts}
     for number, colour in walls.items():
         mat = used[f"buildings/{number}"]

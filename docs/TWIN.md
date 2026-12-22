@@ -55,6 +55,38 @@ built from the sheet: where a lanai is the building's own open walkway it is alr
 drawn from the plan's NON fill by `gallery_bands`, and anywhere else its extent would be
 a guess.
 
+## Exposed concrete frames (`frame.py`, `marks.py`)
+
+`facade.py` lays a repeating window bay along a wall. Holmes Hall is not built that way: it is
+a concrete frame with bands and columns at the front, walkways open to the air behind them, and
+the real wall 4 to 5 m back. A sheet that gives `facade.frame` is built by `frame.py` instead.
+
+- **Where things stand comes off UH's drawing.** `marks.py` reads the PDF's vectors: a column is
+  a filled square of 1.4 to 4 ft, a door is a leaf line with the arc it swings through, and a
+  room label is a box of text. On Holmes the columns come out at 2.0 ft against 0.62 m measured
+  in the photograph. These are written to the cache (`marks.json`), like every fitted layout.
+- **Walkway, court or room** comes from the plan's NON fill and the holes in its plates. A label
+  printed over a corridor, or a door drawn open across one, blanks the fill and reads as a small
+  room, so both are filled back in first; a door opening is closed so that the room behind it
+  stays shut. The clean-up runs on a 0.1 m grid turned to the building, so walls come out square.
+- **Part sizes** are on the building's sheet, measured off its photographs with the plan's column
+  spacing as the ruler. The drawing also shows the sun shelves (2 ft out) and the window posts.
+- **Glazing** is built only where a room reaches the outside wall on a bearing listed in
+  `glazed_faces`, which a photograph has to show.
+- **Guesses** are listed by name under `guesses` and travel in the spec's notes.
+
+Two faults this work turned up, both older than it:
+
+- **Fine geometry was being crushed.** The spec was saved as 32-bit floats in map coordinates. At
+  a northing of 2,355,446 m those step by 0.25 m, so on every plan building a 0.22 m window
+  reveal, a frame or a joint could land on the wall it stood off, and Blender threw the collapsed
+  faces away. Specs are now saved as doubles.
+- **Holmes Hall was on back to front.** The two ways round fit its near-symmetric footprint almost
+  equally, and a weak lidar vote (0.28 against 0.19) beat the sheet's north arrow. The scanned
+  penthouse, the arrow and photographs of both sides agree on the other way round, now set on its
+  sheet (`rotation_deg`). The same vote decides other near-symmetric buildings, and they have not
+  been checked against photographs yet.
+
 ## What a photograph has to answer first
 
 A plan is not used at all until a photograph has said how the building's corridors work.

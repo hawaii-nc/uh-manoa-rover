@@ -146,16 +146,19 @@ def annulus(center, normal, r_out, r_in, thick, seg=28):
 
 
 def gate_of_hope() -> Asset:
-    """Alexander Liberman, 1972: red-orange painted steel cylinders cut on the slant."""
-    p, orange = _Parts(), (0.80, 0.38, 0.13)
+    """Alexander Liberman, 1972: painted steel cylinders cut on the slant.
+
+    Orange in UH's older photographs, since repainted a bright signal red (UH campus
+    environments page for Holmes Hall). The colour here is linear light."""
+    p, red = _Parts(), (0.72, 0.022, 0.012)
     for a, b, r, cut in [((-2.3, 0, 0), (-1.5, 0.1, 1.7), 0.55, (0.5, 0, 0.87)),
                          ((-0.6, 0, 0), (-0.35, 0, 3.0), 0.8, (0.55, 0, 0.83)),
                          ((0.7, 0, 0), (1.1, 0, 2.5), 0.7, (-0.5, 0, 0.87)),
                          ((0.1, 0, 2.2), (1.9, 0.1, 4.3), 0.75, (0.4, 0, 0.9)),
                          ((-1.0, 0, 3.5), (2.3, 0, 6.3), 0.85, (-0.3, 0, 0.95))]:
-        p.add(orange, *cylinder(a, b, r, 20, cut0=(0.3, 0, 0.95), cut1=cut))
+        p.add(red, *cylinder(a, b, r, 32, cut0=(0.3, 0, 0.95), cut1=cut))
     return p.asset("monument_gate_of_hope", "art_piece", MONUMENTS["gate of hope"][1],
-                   "UH art photo ART_020")
+                   "UH art photo ART_020; colour from UH campus environments, Holmes Hall")
 
 
 def divers() -> Asset:

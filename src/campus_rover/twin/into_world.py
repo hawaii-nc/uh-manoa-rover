@@ -30,6 +30,8 @@ CLASS = {
     "pier": "building", "reveal": "building", "parapet": "building",
     "soffit": "building", "column": "building", "deck": "building",
     "balustrade": "building", "shade": "building",
+    "panel": "building", "dado": "building", "joint": "building", "metal": "building",
+    "rail": "building", "fixture": "building", "leaf": "door",
     "glass": "window", "frame": "window", "interior": "window",
     "door": "door",
     "roof": "roof",
@@ -156,6 +158,8 @@ def add_to_scene(scene, group: str, out_dir, number: str) -> dict:
     info = dict(source="twin", triangles=tris, kinds=kinds, tier=spec["meta"].get("tier"),
                 base_z=round(float(spec["meta"].get("grade") or 0.0), 1),
                 height_m=round(top, 1))
+    if spec["notes"].get("guesses"):        # details no photograph settles, by name
+        info["guesses"] = list(spec["notes"]["guesses"])
     if skipped:
         info["skipped"] = sorted(set(skipped))
     return info
