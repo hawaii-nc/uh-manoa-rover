@@ -22,25 +22,33 @@ from pathlib import Path
 
 import numpy as np
 
+from . import palms
 from .buildgen import generate_building
 from .furniture import (
     ahu,
     bike_repair_station,
     drum_lamp,
     picnic_table,
+    shoebox_lamp,
     slat_bench,
     slotted_trash_can,
 )
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
 from .meshkit import Scene, stable_seed
-from .monuments import monument_for
+from .monuments import SURVEYED_HEADING, monument_for
 from .overture import ROAD_WIDTH_M
 from .physics import MODEL_COLLISION, collision_for, collision_stats
 from .style import Style, background_style, load_styles, slug, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
-from .vegetation import place_ground_cover, place_tree, plant_kind
+from .vegetation import (
+    FEATHER_PALMS,
+    archetype_for,
+    place_ground_cover,
+    place_tree,
+    plant_kind,
+)
 
 GRASS, WALKWAY, ROAD = 0, 1, 2
 SURFACE_NAMES = {GRASS: "grass", WALKWAY: "walkway", ROAD: "road"}
@@ -72,6 +80,7 @@ class WorldConfig:
     accessible_stalls: str | None = None   # surveyed accessible parking points (geojson)
     crossings: str | None = None        # crossings found by build-walknet (json)
     paving: str | None = None           # paving regions read from photos (yaml)
+    plantings: str | None = None        # planted rows read from photos (yaml)
     # The city's published 3D building layer (Esri i3s): surveyed roof type and height.
     # URL of its `layers/0`; `campus-rover fetch-roofs` reads it into city_roofs.
     city_scene_layer: str | None = None
@@ -577,11 +586,14 @@ def build_world(site, scenario=None, route_key: str | None = None,
         planter_polys = [g for g, c, _ in features if c == "planter"]
         grid, covered = coarse_grid(features, rasters)
         surface = np.where(covered, grid, surface).astype(np.uint8)
-        from .ground import apply_paving, load_paving
+        from .ground import apply_paving, load_ground_colors, load_paving
 
-        paved = apply_paving(features, load_paving(
-            site.root / cfg.paving if cfg.paving else None))
-        ground_report = add_landcover(scene, paved, rasters, bbox)
+        paving = site.root / cfg.paving if cfg.paving else None
+        paved = apply_paving(features, load_paving(paving))
+        ground_colors = load_ground_colors(paving)
+        ground_report = add_landcover(scene, paved, rasters, bbox, colors=ground_colors)
+        if ground_colors:
+            ground_report["measured_colors"] = ground_colors
         shaded = ground_report.get("lidar_shaded") or {}
         if shaded:
             progress("ground shading: the lidar's own return strength over "
@@ -862,7 +874,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
     veg_cache: dict = {}
     tree_shapes: dict = {}
     n_plants = 0
-    tree_size = {"surveyed": 0, "lidar": 0, "default": 0}   # where each tree's height came from
+    # Where each tree's height came from. `species_usual` counts the palms whose reading was
+    # something taller standing over them, on top of whichever of the others they are in.
+    tree_size = {"surveyed": 0, "lidar": 0, "default": 0, "species_usual": 0}
     plant_labels: dict[str, int] = {}   # UH's own headings: native, lei, dedicated, ...
     crown_size = {"measured": 0, "from_height": 0}          # and where its crown width came from
     # Whether each crown is high enough that the rover drives under it (`canopy`, overhead)
@@ -888,6 +902,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
         measured = p.get("canopy_radius_m")
         crown_size["measured" if measured else "from_height"] += 1
         radius = float(min(max(measured or height * 0.3, 0.6), 21.5))
+        crown_from = p.get("canopy_source") or "height"
+        if archetype_for(p.get("species"), str(p.get("family") or "")) in FEATHER_PALMS:
+            # A palm's own shape says what a reading over it can mean: see `palms.believable`.
+            seen = palms.crown_radius(rasters, x, y, height) if has_lidar else None
+            if seen and seen > radius:
+                radius, crown_from = seen, "lidar"
+            height, radius, replaced = palms.believable(
+                palms.palm_kind(p.get("species")), height, radius)
+            tree_size["species_usual"] += replaced
         near = route_line is None or route_line.distance(Point(x, y)) <= 110
         arch = place_tree(scene, veg_cache, x, y, z, height, radius,
                           float(p.get("trunk_diameter_m") or 0.3), p.get("species"),
@@ -904,13 +927,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
                      trunk_diameter_m=float(p.get("trunk_diameter_m") or 0.3),
                      size_from=("surveyed" if p.get("height_m") else "lidar" if has_lidar
                                 else "default"),
-                     crown_from=p.get("canopy_source") or "height")
+                     crown_from=crown_from)
         tree_shapes[arch] = tree_shapes.get(arch, 0) + 1
         n_trees += 1
 
     # UH's surveyed shrubs, ground cover and ferns, each at the position and the width the
     # survey gives it. These stand at the rover's camera height along the walkway, so they
     # are placed before the procedural beds below and those beds then leave them alone.
+    from .campus_model import inside_any_building
+
     plant_kinds: dict[str, int] = {}
     plant_size = {"measured": 0, "clamped": 0, "jittered": 0,
                   "scan_measured": 0, "scan": 0}
@@ -942,6 +967,27 @@ def build_world(site, scenario=None, route_key: str | None = None,
         surveyed_plants.append((x, y))
         n_plants += 1
 
+    # Rows a photograph shows and the survey does not: UH maps the bed, and one plant of it.
+    planted = 0
+    if cfg.plantings and (site.root / cfg.plantings).exists():
+        from .plantings import load_plantings, row_positions
+
+        for row in load_plantings(site.root / cfg.plantings):
+            for x, y, seed in row_positions(row, planter_polys):
+                if not inside(x, y, 1.0) or inside_any_building(model, (x, y)):
+                    continue
+                z, wob = float(rasters.ground_z(x, y)), np.random.default_rng(seed)
+                height = row["height_m"] * float(wob.uniform(0.85, 1.12))
+                radius = row["crown_radius_m"] * float(wob.uniform(0.9, 1.15))
+                near = route_line is None or route_line.distance(Point(x, y)) <= 110
+                arch = place_tree(scene, veg_cache, x, y, z, height, radius, 0.1,
+                                  row["species"], row.get("family") or "", "Tree", seed,
+                                  lod=0 if near else 1, library=library, report=crown_reach)
+                scene.record("tree", arch, x, y, z, 0.0, species=row["species"],
+                             height_m=round(height, 2), crown_radius_m=round(radius, 2),
+                             size_from="photo", crown_from="photo", source=row["sources"][0])
+                planted += 1
+
     # Ground cover in the surveyed planter beds near the route: ti plants, ferns, grass tufts and
     # low bushes, the mix UH's photos show at the base of Holmes Hall, Campus Center and
     # Architecture. Positions are the planter polygons; the mix is read off those photos.
@@ -972,8 +1018,6 @@ def build_world(site, scenario=None, route_key: str | None = None,
                              source="planter bed, mix from UH photos")
                 n_plants += 1
 
-    from .campus_model import inside_any_building
-
     n_props: dict[str, int] = {}
     n_models: dict[str, int] = {}
     no_model: dict[str, int] = {}     # mapped by UH, but this project has no shape for it
@@ -991,8 +1035,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         if prop.cls == "art_piece":        # a sculpture drawn from UH's photo of it, else nothing
             piece = monument_for(prop.name, monument_cache)
             if piece is not None:
-                scene.place(piece, "props", x, y, z, (_seed(x, y) % 8) * math.pi / 4)
-                scene.record("art", piece.name, x, y, z, (_seed(x, y) % 8) * math.pi / 4,
+                yaw = (0.0 if piece.name in SURVEYED_HEADING
+                       else (_seed(x, y) % 8) * math.pi / 4)
+                scene.place(piece, "props", x, y, z, yaw)
+                scene.record("art", piece.name, x, y, z, yaw,
                              title=prop.name, size_m=[round(float(v), 2) for v in piece.size])
                 n_props["art_piece"] = n_props.get("art_piece", 0) + 1
                 n_models["monuments"] = n_models.get("monuments", 0) + 1
@@ -1031,9 +1077,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
     # Street lights only where the campus surveyed one, and only with a real model.
     poles = cfg.light_poles or {}
     if poles and (site.root / poles["file"]).exists():
-        lamp = drum_lamp()
+        shapes = {"drum": drum_lamp(), "shoebox": shoebox_lamp()}
+        # The survey's own lamp type (`TYPE`: "Square C-1") says which head a pole carries
+        # wherever a photograph has shown that type; every other type keeps the drum.
+        by_type = poles.get("shapes") or {}
         keep = set(poles.get("keep") or [])
-        for f in json.loads((site.root / poles["file"]).read_text()):
+        type_field = poles.get("type_field", "TYPE")
+        surveyed = json.loads((site.root / poles["file"]).read_text())
+        usual = _usual_heights(surveyed, type_field, by_type, rasters) if has_lidar else {}
+        for f in surveyed:
             props, geom = f.get("properties") or {}, f.get("geometry") or {}
             if geom.get("type") != "Point" or (keep and props.get(
                     poles.get("status_field", "STATUS")) not in keep):
@@ -1045,16 +1097,23 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 continue
             # The survey gives the position; the lidar gives the height. A pole the lidar
             # did not see as 2-12 m tall (bollard lights, wall lights) is not drawn.
-            height = pole_height(rasters, x, y) if has_lidar else None
+            # The exception is a type a photograph shows standing on a full-height pole: one
+            # of those the lidar missed takes the median height of the ones it caught.
+            kind = str(props.get(type_field) or "")
+            height, height_from = (pole_height(rasters, x, y) if has_lidar else None), "lidar"
+            if height is None and kind in usual:
+                height, height_from = usual[kind], "lidar median of its type"
             if height is None:
                 n_models["street_light_skipped"] = n_models.get("street_light_skipped", 0) + 1
                 continue
             angle = props.get(poles.get("angle_field", "ANGLE")) or 0.0
+            lamp = shapes[(by_type.get(kind) or {}).get("shape", "drum")]
             scene.place(lamp, "props", x, y, float(rasters.ground_z(x, y)),
                         math.radians(90.0 - float(angle)), scale=height / float(lamp.size[2]))
             scene.record("prop", "street_light", x, y, float(rasters.ground_z(x, y)),
                          math.radians(90.0 - float(angle)), cls="street_light",
-                         model=lamp.name, height_m=round(float(height), 2), size_from="lidar")
+                         model=lamp.name, height_m=round(float(height), 2),
+                         size_from=height_from)
             n_models["street_light"] = n_models.get("street_light", 0) + 1
 
     agents_scene, agent_counts = None, {}
@@ -1082,7 +1141,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "elevation_m": [round(float(np.nanmin(rasters.dtm)), 1),
                         round(float(np.nanmax(rasters.dtm)), 1)],
         "surface_share": share, "background_buildings": n_background, "trees": n_trees,
-        "tree_shapes": tree_shapes, "ground_cover": n_plants,
+        "tree_shapes": tree_shapes, "ground_cover": n_plants, "planted_from_photos": planted,
         "leaf_cards": ("photographed (CC0)" if n_photo_leaves else "drawn"),
         "leaf_sources": photo_leaf_sources(asset_dir),
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
@@ -1137,6 +1196,22 @@ def _layout_for(site, cfg, props: dict, corridors: str | None = None):
 
     layout = Layout.from_json(json.loads(path.read_text()))
     return layout if layout_ok(layout.quality, corridors) else None
+
+
+def _usual_heights(surveyed: list, type_field: str, by_type: dict, rasters: Rasters) -> dict:
+    """The median lidar height of each photographed lamp type, from three readings up."""
+    seen: dict[str, list] = {}
+    for f in surveyed:
+        kind = str((f.get("properties") or {}).get(type_field) or "")
+        geom = f.get("geometry") or {}
+        if kind in by_type and geom.get("type") == "Point":
+            x, y = geom["coordinates"][:2]
+            r, c = rasters.cell(x, y)
+            if 0 <= r < rasters.shape[0] and 0 <= c < rasters.shape[1]:
+                h = pole_height(rasters, x, y)
+                if h:
+                    seen.setdefault(kind, []).append(h)
+    return {k: float(np.median(v)) for k, v in seen.items() if len(v) >= 3}
 
 
 def pole_height(rasters: Rasters, x: float, y: float) -> float | None:
@@ -1488,8 +1563,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                 attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
                               "NORMAL": accessor(gltf_normals(p.verts, p.faces),
                                                  "VEC3", 5126, 34962)}
-                pbr = {"baseColorFactor": [*p.color, 1.0], "roughnessFactor": 0.85,
-                       "metallicFactor": 0.0}
+                pbr = {"baseColorFactor": [*p.color, 1.0], "roughnessFactor": p.roughness,
+                       "metallicFactor": p.metallic}
                 extra = {}
                 if p.uv is not None and p.image is not None:
                     uv = np.c_[p.uv[:, 0], 1.0 - p.uv[:, 1]].astype(np.float32)
@@ -1687,7 +1762,8 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             shader = UsdShade.Shader.Define(stage, f"{proto}/Looks/part_{i}/Shader")
             shader.CreateIdAttr("UsdPreviewSurface")
             diffuse = shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f)
-            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.85)
+            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(float(p.roughness))
+            shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(float(p.metallic))
             if p.uv is not None and p.image is not None:
                 (path.parent / "textures").mkdir(exist_ok=True)
                 tex_name = f"{hashlib.sha1(p.image).hexdigest()[:12]}.{'png' if p.alpha else 'jpg'}"

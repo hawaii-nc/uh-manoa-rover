@@ -1,0 +1,26 @@
+id: cch_29
+name: Pacific Ocean Science And Technology Annex (1162A)
+tier: A
+floors: 1
+wall: '#C8C5B0'
+trim: '#C4BFA6'
+glass: '#3a4a55'
+roof: null
+windows: none
+bay_m: 3.6
+window_ratio: 0.3
+shading: none
+ground_floor: solid
+eave_m: 1.2
+reveal_m: 0.95
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
+- UH Mānoa campus map, Buildings layer (footprint, number 1162A)
+- airborne lidar (roof 5.2 m, its edge 5.5 m, plant screened at 9.8 m)
+confidence: medium
+notes: >-
+  The one-storey plant annex east of Pacific Ocean Science, seen at the left of 1163_04: cream
+  concrete with grooves cast across it and a flat roof standing out past the walls. Only its
+  south-west corner is in the photograph; the other faces are given the same wall, and the louvred
+  opening and the door on the west face are not drawn because their positions are not measured.
+  Corridors are not asked about: it has none.

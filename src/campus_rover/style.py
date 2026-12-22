@@ -16,9 +16,11 @@ from pathlib import Path
 
 import yaml
 
-WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none"}
+WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
+                   "framed"}               # a glazed bay set back in a frame of piers and bands
 SHADING = {"none", "fins", "eyebrows", "lanai"}
-GROUND_FLOORS = {"solid", "arcade", "storefront"}
+GROUND_FLOORS = {"solid", "arcade", "storefront",
+                 "bays"}                   # one window under a deep lintel between two piers
 # Which way a wall faces, as a photograph with a north arrow reads it. The site CRS is
 # metric with +Y north (UH: EPSG:32604), so each is a unit vector in the site frame.
 BEARINGS = {"n": (0.0, 1.0), "ne": (0.7071, 0.7071), "e": (1.0, 0.0), "se": (0.7071, -0.7071),
@@ -58,6 +60,20 @@ class Style:
     # structural bay, which is itself an assumption named in `twin/config.py`.
     open_ground_faces: list[str] = field(default_factory=list)
     open_ground_depth_m: float | None = None
+    # Details a photograph shows on one building and not on the next. Left out, not drawn.
+    frame: str | None = None           # window bars and transoms; None = the glass has none
+    pane_rows: list[float] = field(default_factory=list)   # `framed`: heights of the rows of
+                                       # panes from the top, as shares of the window
+    dark_row: str | None = None        # `framed`: colour of the bottom row, a blind panel
+    pane_columns: int = 4              # `framed`: panes across one bay
+    downpipes_every: int = 0           # a white rainwater pipe on every n-th pier
+    eave_m: float = 0.0                # how far a flat roof stands out past the walls. The
+                                       # footprint is then the roof's outline, as the lidar and
+                                       # the city trace it, and the walls stand in from it
+    reveal_m: float = 0.0              # height between the grooves cast across a wall
+    # A sloped screen carried out past the walls at roof level (sun panels, a trellis):
+    # out_m, and its height above the ground at the wall and at its outer edge.
+    canopy: dict | None = None
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
@@ -90,9 +106,14 @@ class Style:
         check(self.floors is None or 1 <= self.floors <= 60, "floors must be 1-60")
         check(1.0 <= self.bay_m <= 12.0, "bay_m must be 1-12 m")
         check(0.1 <= self.window_ratio <= 0.95, "window_ratio must be 0.1-0.95")
-        for key in ("wall", "trim", "glass", "roof", "door"):
+        check(not self.pane_rows or abs(sum(self.pane_rows) - 1.0) < 0.02,
+              "pane_rows are shares of the window's height and must add up to 1")
+        check(0.0 <= self.eave_m <= 4.0, "eave_m must be 0-4 m")
+        check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
+              "canopy needs out_m, inner_z and outer_z")
+        for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row"):
             value = getattr(self, key)
-            if key == "roof" and value is None:
+            if key in ("roof", "frame", "dark_row") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

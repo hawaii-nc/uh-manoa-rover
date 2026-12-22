@@ -322,22 +322,14 @@ def add_skateboarder(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 
 def add_car(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
-    paint = _mat(scene, "paint", CAR_PAINT[rng.integers(len(CAR_PAINT))], roughness=0.35,
-                 metallic=0.5)
-    suv = rng.random() < 0.4
-    length, width = (4.7, 1.9) if suv else (4.4, 1.78)
-    body_h, cabin_h = (0.85, 0.75) if suv else (0.7, 0.6)
-    body = scene.mesh(group, "car", paint)
-    body.box((x, y, z + 0.28), (length, width, body_h), yaw)
-    cx, cy = _local(x, y, yaw, -0.25, 0.0)
-    glass = scene.mesh(group, "car", scene.material("car_glass", (0.12, 0.16, 0.2),
-                                                    roughness=0.1, metallic=0.5))
-    glass.box((cx, cy, z + 0.28 + body_h), (length * 0.55, width * 0.9, cabin_h), yaw)
-    tire = scene.mesh(group, "car", scene.material("rubber", (0.06, 0.06, 0.06)))
-    for dx in (length * 0.3, -length * 0.3):
-        for dy in (width / 2 - 0.08, -width / 2 + 0.08):
-            wx, wy = _local(x, y, yaw, dx, dy)
-            wheel(tire, wx, wy, z + 0.33, yaw, 0.33, 0.22)
+    """One drawn car as plain triangles, for an export that has no shared models."""
+    from .vehicles import Fleet
+
+    for p in Fleet().pick(rng).prims:
+        c, s = math.cos(yaw), math.sin(yaw)
+        turned = p.verts @ np.array([[c, s, 0.0], [-s, c, 0.0], [0.0, 0.0, 1.0]]) + (x, y, z)
+        look = _mat(scene, "car", p.color, roughness=p.roughness, metallic=p.metallic)
+        scene.mesh(group, "car", look).add(turned, p.faces)
 
 
 def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None) -> None:
@@ -458,17 +450,15 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
         return float(ground_z(x, y))
 
     from .assets import of_class
+    from .vehicles import Fleet
 
     car_models = of_class(library or {}, "car")
+    fleet = Fleet()
 
     def car(x, y, yaw) -> None:
-        """A real car model when one is in the library, else the box stand-in."""
-        if car_models:
-            scene.place(car_models[rng.integers(len(car_models))], "agents/cars", x, y,
-                        z_at(x, y), yaw)
-        else:
-            add_car(scene, "agents/cars", x, y, z_at(x, y), yaw, rng)
-            scene.record("agent", "car", x, y, z_at(x, y), yaw, cls="car")
+        """A car model from the library if it holds any, else one drawn by `vehicles`."""
+        model = car_models[rng.integers(len(car_models))] if car_models else fleet.pick(rng)
+        scene.place(model, "agents/cars", x, y, z_at(x, y), yaw)
 
     # People (and riders) along walkways, as many as the crowd model expects.
     for u, v, data in graph.g.edges(data=True):

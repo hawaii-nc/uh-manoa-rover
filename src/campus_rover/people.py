@@ -59,6 +59,15 @@ def listing() -> dict:
     return {asset_name(a, p): {"avatar": a, "pose": p} for a in AVATARS for p in POSES}
 
 
+def pose_of(name: str) -> str:
+    """What the crowd asks for ("walk", "stand", "sit") out of an asset's name. The walk
+    comes in two frames, `walk_a` and `walk_b`; read off the last word alone they were
+    filed as poses "a" and "b", which nothing asks for, so every walker in the crowd fell
+    back to the procedural figure."""
+    pose = next(p for p in POSES if name.endswith(f"_{p}"))
+    return pose.split("_")[0]
+
+
 def convert(checkout: Path, folder: Path, only=None, force: bool = False,
             progress=print) -> dict:  # pragma: no cover - needs bpy and the checkout
     """Pose each avatar and write a GLB per pose into `folder/rocketbox`."""
@@ -121,12 +130,11 @@ def to_assets(glbs: dict, folder: Path, progress=print) -> list:  # pragma: no c
     for name, glb in sorted(glbs.items()):
         scene = trimesh.load(glb)
         meshes = list(scene.dump(concatenate=False)) if hasattr(scene, "dump") else [scene]
-        pose = name.rsplit("_", 1)[-1]
         asset = from_trimesh(name, "person", meshes, texture_px=TEXTURE_PX,
                              turn_deg=TURN_DEG,
-                             meta={**LICENCE, "pose": "walk" if pose.startswith("walk")
-                                   else pose, "note": "posed and frozen from a rigged "
-                                   "avatar; see people.py"})
+                             meta={**LICENCE, "pose": pose_of(name),
+                                   "note": "posed and frozen from a rigged avatar; "
+                                           "see people.py"})
         asset.save(folder)
         done.append(name)
         progress(f"{name:<36}{asset.triangles:>5} triangles, "

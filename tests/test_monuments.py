@@ -26,7 +26,7 @@ def test_every_listed_piece_has_a_builder_and_a_size_basis():
         assert asset.cls == "art_piece" and asset.triangles > 8
         assert asset.meta["licence"] == "own work" and asset.meta["from"].startswith("UH art photo")
         size = asset.size
-        assert 0.4 < max(size) < 15 and asset.prims[0].verts[:, 2].min() > -0.5
+        assert 0.4 < max(size) < 15 and asset.prims[0].verts[:, 2].min() > -0.6
 
 
 def test_krypton_takes_its_size_from_the_title_in_feet():
@@ -59,3 +59,46 @@ def test_rails_follow_the_climb_and_only_where_a_photo_shows_them():
     assert verts[:, 2].max() > 0.9                                               # handrail height
     plain = Scene(origin=(0, 0, 0))
     assert add_stair_rails(plain, treads, [box(40, 40, 50, 50)], rasters, (0, 0, 60, 60)) == 0
+
+
+def test_a_paving_region_can_be_an_outline_with_strips_between_its_slabs():
+    region = {"polygon": [[0, 0], [20, 0], [20, 20], [0, 20]], "material": "concrete",
+              "class": "road", "bands": {"material": "aggregate", "spacing_m": 10.0,
+                                         "width_m": 1.0, "through": [10, 10], "bearing_deg": 0}}
+    out = {c: g for g, c, _ in apply_paving([(box(0, 0, 40, 20), "road", None)], [region])}
+    assert set(out) == {"road:aggregate", "road:concrete", "road"}
+    assert out["road"].area == pytest.approx(400)                      # outside the outline
+    # one full cross in the middle and half strips along the edges, a finger wider than cut
+    assert out["road:aggregate"].area == pytest.approx(76, abs=8)
+    assert out["road:concrete"].area + out["road:aggregate"].area == pytest.approx(400, abs=8)
+
+
+def test_a_ground_colour_has_to_name_its_photograph(tmp_path):
+    from campus_rover.ground import load_ground_colors
+
+    path = tmp_path / "paving.yaml"
+    path.write_text("colors:\n  grass: {hex: '#757C3B', sources: [a photograph]}\n")
+    assert load_ground_colors(path) == {"grass": "#757C3B"}
+    path.write_text("colors:\n  grass: {hex: '#757C3B'}\n")
+    with pytest.raises(ValueError, match="source"):
+        load_ground_colors(path)
+    path.write_text("colors:\n  moss: {hex: '#757C3B', sources: [a photograph]}\n")
+    with pytest.raises(ValueError, match="moss"):
+        load_ground_colors(path)
+
+
+def test_the_gate_of_hope_is_as_tall_as_the_lidar_reads_it():
+    from campus_rover.monuments import gate_of_hope
+
+    # above the lawn: the feet go half a metre under it
+    assert gate_of_hope().prims[0].verts[:, 2].max() == pytest.approx(7.9, abs=0.15)
+
+
+def test_a_sawn_tube_keeps_a_hard_edge():
+    """Its rims are not shared with the tube, or the shading runs round the cut."""
+    from campus_rover.monuments import cylinder
+
+    v, f = cylinder((0, 0, 0), (0, 0, 2), 0.5)[:2]
+    ends = [t for t in np.asarray(f) if np.ptp(np.asarray(v)[t][:, 2]) < 1e-9]
+    sides = [t for t in np.asarray(f) if np.ptp(np.asarray(v)[t][:, 2]) > 1e-9]
+    assert ends and not set(np.ravel(ends)) & set(np.ravel(sides))

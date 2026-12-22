@@ -2,20 +2,36 @@ id: pacific_ocean_science_and_technology
 name: Pacific Ocean Science And Technology
 tier: A
 floors: 8
-wall: '#b9b5a8'
-trim: '#a5a194'
-glass: '#3f6f9a'
+wall: '#CBBDAA'
+trim: '#BBAD9A'
+glass: '#47808C'
 roof: null
-windows: curtain
-bay_m: 3.2
-window_ratio: 0.85
+windows: framed
+bay_m: 6.1
+window_ratio: 0.86
+frame: '#7E969C'
+pane_rows: [0.2, 0.33, 0.17, 0.3]
+dark_row: '#34374B'
+pane_columns: 4
+downpipes_every: 2
 shading: none
-ground_floor: arcade
+ground_floor: bays
+canopy: {out_m: 4.6, inner_z: 34.0, outer_z: 35.4, color: '#5C6173'}
 confidence: high
-notes: '1995. Blue glass curtain wall in a grey-tan frame, columns at ground level. Floor plans show 8
-  floors plus basement. Corridors: enclosed (Photo 1162_01 shows a glass curtain wall: corridors are inside.)'
+notes: >-
+  1995. Cream piers and bands with teal glass set back between them, four panes to a bay over a
+  dark blind row, white rainwater pipes down every other pier, and a sloped screen of sun panels
+  carried out over the walls (photos 1162_01, 1162_04). The ground floor has one window to a bay under a
+  deep lintel, with a strip of glass block above it (1162_02). The 20 ft (6.1 m) bay is the column
+  spacing on UH's floor plan. The screen's reach and slope are the lidar's: 34.0 m at the wall,
+  35.4 m at its edge 4.6 m out, the same on all four sides. Floor plans show 8 floors plus
+  basement. Corridors: enclosed (1162_01 shows glass on every floor: corridors are inside).
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1162_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1162_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1162_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1162_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1162.pdf
+- airborne lidar (roof levels, sun screen)
 corridors: enclosed

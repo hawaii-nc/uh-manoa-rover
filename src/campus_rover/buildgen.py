@@ -14,7 +14,7 @@ import math
 import numpy as np
 
 from .massing import Massing
-from .meshkit import Scene, polygon_rings, wall_normal
+from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .style import Style
 
 MAX_DOOR_SNAP_M = 10.0   # a mapped door further than this from any wall is ignored
@@ -86,7 +86,24 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     roof = scene.mesh(group, "roof", roof_mat)
     door = scene.mesh(group, "door", door_mat)
 
+    extra = {"walls": walls}
+    if style.frame:
+        extra["frame"] = scene.mesh(group, "window", scene.color_material(
+            "frame", style.frame, roughness=0.5, metallic=0.2))
+    if style.dark_row:
+        extra["dark_row"] = scene.mesh(group, "window", scene.color_material(
+            "panel", style.dark_row, roughness=0.3, metallic=0.2))
+    if style.reveal_m:                       # a groove in shade, not a painted black line
+        extra["joint"] = scene.mesh(group, "building", scene.material(
+            f"joint_{style.wall.lstrip('#').lower()}",
+            tuple(0.32 * v for v in hex_to_linear(style.wall)), roughness=0.95))
+    if style.downpipes_every:
+        extra["pipe"] = scene.mesh(group, "building", scene.color_material(
+            "pipe", "#E4E2DA", roughness=0.5))
+
     base = massing.base_z
+    if style.canopy:
+        massing = _without_canopy(massing, style)
     floors, fh = floor_height(massing, style)
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
@@ -96,12 +113,18 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     open_strips: list = []
     posts: set = set()      # where a column already stands, so two runs do not share one
 
+    eaves = _eaves(massing, style)
     for block in massing.blocks:
         top = base + block.height
         flat = not massing.pitched
         cap_z = top - (PARAPET_M if flat and block.polygon.area > 40 else 0.0)
-        roof.polygon_cap(block.polygon, cap_z)
-        for ring in polygon_rings(block.polygon):
+        outline = eaves.get(id(block), block.polygon)
+        if id(block) in eaves:
+            _roof_slab(roof, trim, block.polygon, top)
+            cap_z = top                                  # the slab is the roof: no parapet
+        else:
+            roof.polygon_cap(block.polygon, cap_z)
+        for ring in polygon_rings(outline):
             for edge in zip(ring, ring[1:] + ring[:1], strict=True):
               # An opening runs for part of a wall, not all of it, so the wall is cut at
               # the edge of the apron and each run is built on its own.
@@ -112,7 +135,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     continue
                 nx, ny = wall_normal(p, q)
                 mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
-                outside = massing.height_at(mx, my)     # roof height just outside this wall
+                # roof height just outside this wall
+                outside = 0.0 if id(block) in eaves else massing.height_at(mx, my)
                 if outside >= block.height - 0.6:
                     continue                             # buried in a taller or equal block
                 at_ground = outside < 1.0
@@ -136,8 +160,10 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     1 if open_here else math.ceil((outside - 0.3) / fh)
                 last = int((block.height + 0.4) // fh)
                 n_windows += _facade(p, q, length, base, fh, first, last, style,
-                                     glass, trim, dark)
+                                     glass, trim, dark, extra)
 
+    if style.canopy:
+        _canopy(scene, group, massing, style)
     if massing.pitched and massing.roof is not None:
         _pitched_roof(roof, massing)
     doors = _doors(ground_edges, base, door_points, door)
@@ -268,12 +294,113 @@ def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style,
                  (size, size, fh + FOUNDATION_M))
 
 
-def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark) -> int:
+EAVE_THICK_M = 0.35     # the edge of a flat overhanging roof: an assumption, no photo sizes it
+
+
+def _eaves(massing: Massing, style: Style) -> dict:
+    """Wall outlines standing in under an overhanging flat roof, by block.
+
+    Only the lowest wide block has eaves; plant rooms on top of it rise straight up."""
+    if not style.eave_m or massing.pitched or not massing.blocks:
+        return {}
+    main = max(massing.blocks, key=lambda b: b.polygon.area)
+    inner = main.polygon.buffer(-style.eave_m, join_style=2)
+    inner = max(getattr(inner, "geoms", [inner]), key=lambda g: g.area)
+    return {id(main): inner} if inner.area > 0.4 * main.polygon.area else {}
+
+
+def _roof_slab(roof, edge, outline, top: float) -> None:
+    """A flat roof that stands out past its walls: top, underside and the edge between."""
+    roof.polygon_cap(outline, top)
+    edge.polygon_cap(outline, top - EAVE_THICK_M, up=False)
+    for ring in polygon_rings(outline):
+        for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+            edge.wall(p, q, top - EAVE_THICK_M, top)
+
+
+def _without_canopy(massing: Massing, style: Style) -> Massing:
+    """The same roof levels, less the strips of them that are the canopy's inner edge.
+
+    The lidar sees a screen over the parapet as a level of its own along the wall, and built
+    as one it is a solid wall standing on the roof. A level inside the canopy's own height
+    band is taken down to the main roof under it."""
+    from dataclasses import replace
+
+    lo, hi = float(style.canopy["inner_z"]) - 1.0, float(style.canopy["outer_z"]) + 0.6
+    main = max(massing.blocks, key=lambda b: b.polygon.area)
+    blocks = [replace(b, height=main.height)
+              if b is not main and lo <= b.height <= hi and b.polygon.area < 200 else b
+              for b in massing.blocks]
+    return replace(massing, blocks=blocks)
+
+
+def _canopy(scene: Scene, group: str, massing: Massing, style: Style) -> None:
+    """A sloped ring of panels carried past the walls on ribs, one to a bay."""
+    from shapely.ops import unary_union
+
+    c = style.canopy
+    outline = unary_union([b.polygon.buffer(0.05) for b in massing.blocks])
+    outline = max(getattr(outline, "geoms", [outline]), key=lambda g: g.area)
+    outline = outline.minimum_rotated_rectangle.buffer(0)
+    inner = list(outline.exterior.coords)[:-1]
+    if not outline.exterior.is_ccw:
+        inner = inner[::-1]
+    outer_ring = list(outline.buffer(float(c["out_m"]), join_style=2).exterior.coords)[:-1]
+    outer = [min(outer_ring, key=lambda o, p=p: math.dist(o, p)) for p in inner]
+    z0, z1 = massing.base_z + float(c["inner_z"]), massing.base_z + float(c["outer_z"])
+    panel = scene.mesh(group, "roof", scene.color_material(
+        "sunpanel", c.get("color", "#5A6072"), roughness=0.35, metallic=0.3))
+    steel = scene.mesh(group, "building", scene.color_material("steel", "#A9ACAD",
+                                                              roughness=0.5, metallic=0.3))
+    for i in range(len(inner)):
+        j = (i + 1) % len(inner)
+        a, b, a1, b1 = (np.array([*inner[i], z0]), np.array([*inner[j], z0]),
+                        np.array([*outer[i], z1]), np.array([*outer[j], z1]))
+        n = max(int(round(math.dist(inner[i], inner[j]) / style.bay_m)), 1)
+        for lo, hi in ((0.04, 0.47), (0.55, 0.98)):          # two bands of panels, a gap between
+            for k in range(n):
+                s0, s1 = (k + 0.03) / n, (k + 0.97) / n
+                quad = [(a + (b - a) * s) * (1 - t) + (a1 + (b1 - a1) * s) * t
+                        for s, t in ((s0, lo), (s0, hi), (s1, hi), (s1, lo))]
+                panel.quad(*[tuple(v) for v in quad[::-1]])
+                panel.quad(*[tuple(v - (0, 0, 0.05)) for v in quad])
+        for k in range(n + 1):
+            s = k / n
+            foot, tip = a + (b - a) * s, a1 + (b1 - a1) * s
+            _beam(steel, foot - (0, 0, 0.12), tip - (0, 0, 0.12), 0.14, 0.2)
+        for t in (0.0, 0.51, 1.0):
+            _beam(steel, a + (a1 - a) * t, b + (b1 - b) * t, 0.12, 0.12)
+
+
+def _beam(mesh, p, q, wide: float, deep: float) -> None:
+    """A square bar between two points in space."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    along = (q - p) / max(float(np.linalg.norm(q - p)), 1e-9)
+    side = np.cross(along, (0.0, 0.0, 1.0))
+    side = side / max(float(np.linalg.norm(side)), 1e-9) * wide / 2
+    up = np.cross(side, along)
+    up = up / max(float(np.linalg.norm(up)), 1e-9) * deep / 2
+    v = [e + sx * side + sy * up for e in (p, q)
+         for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    f = [(0, 1, 2), (0, 2, 3), (4, 6, 5), (4, 7, 6)]
+    for i in range(4):
+        j = (i + 1) % 4
+        f += [(i, 4 + j, j), (i, 4 + i, 4 + j)]
+    mesh.add([tuple(x) for x in v], f)
+
+
+def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
+            extra: dict | None = None) -> int:
     ux, uy = (q[0] - p[0]) / length, (q[1] - p[1]) / length
     nx, ny = wall_normal(p, q)
     yaw = math.atan2(uy, ux)
+    extra = extra or {}
+    walls, frame = extra.get("walls", trim), extra.get("frame")
     bays = max(1, int(length // style.bay_m))
     bay = style.bay_m
+    if style.windows == "framed":            # piers run corner to corner, so the bays fill it
+        bays = max(1, round(length / style.bay_m))
+        bay = length / bays
     margin = (length - bays * bay) / 2
 
     def at(s: float, z: float, out: float = 0.0):
@@ -290,10 +417,73 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark) -> in
         c = at(s, z0, out)
         trim.box(c, (size[0], size[1], z1 - z0), yaw)
 
+    def bars(s0, s1, z0, z1, across, up, out=0.10, wide=0.07):
+        """Window bars: uprights at `across` and transoms at `up`, both as shares."""
+        if frame is None:
+            return
+        for u in across:
+            frame.box(at(s0 + (s1 - s0) * u, z0, out / 2), (wide, out, z1 - z0), yaw)
+        for v in up:
+            frame.box(at((s0 + s1) / 2, z0 + (z1 - z0) * v - wide / 2, out / 2),
+                      (s1 - s0, out, wide), yaw)
+
+    def block(mesh, s0, s1, z0, z1, depth):
+        mesh.box(at((s0 + s1) / 2, z0, depth / 2), (s1 - s0, depth, z1 - z0), yaw)
+
+    if style.reveal_m:                       # grooves cast across a blank wall
+        for i in range(1, int((last * fh) // style.reveal_m) + 1):
+            z = base + i * style.reveal_m
+            rect(extra.get("joint", dark), 0.0, length, z - 0.012, z + 0.012, 0.012)
     count = 0
+    if style.windows == "framed" and last > max(first, 0):
+        pier = bay * (1 - style.window_ratio)
+        z0, z1 = base + first * fh, base + last * fh
+        for i in range(bays + 1):
+            s = i * bay
+            half = pier / 2 if 0 < i < bays else pier / 4
+            c = min(max(s, half), length - half)
+            block(walls, c - half, c + half, z0, z1, 0.34)
+            block(trim, c - half * 0.45, c + half * 0.45, z0, z1, 0.40)
+            if style.downpipes_every and i % style.downpipes_every == 1 and "pipe" in extra:
+                extra["pipe"].box(at(c, z0 + 0.3, 0.5), (0.16, 0.16, z1 - z0 - 0.4), yaw)
     for k in range(first, last):
         z = base + k * fh
         ground = k == 0
+        if ground and style.ground_floor == "bays":
+            for i in range(bays):
+                pier = bay * (1 - style.window_ratio) * 1.25
+                s0, s1 = i * bay + pier, (i + 1) * bay - pier
+                block(walls, i * bay, (i + 1) * bay, z + fh * 0.76, z + fh, 0.55)   # lintel
+                block(trim, s0, s1, z, z + 0.35, 0.30)                              # sill
+                w0, w1, head = z + 0.35, z + fh * 0.55, z + fh * 0.72
+                rect(glass, s0, s1, w0, w1, 0.04)
+                rect(trim, s0, s1, w1, head, 0.04)              # the glass-block strip
+                bars(s0, s1, w0, w1, (0.0, 0.12, 0.5, 0.88, 1.0), (0.0, 1.0))
+                bars(s0, s1, w1, head, [j / 10 for j in range(1, 10)], (0.5, 1.0), 0.06, 0.03)
+                count += 1
+            continue
+        if not ground and style.windows == "framed":
+            pier = bay * (1 - style.window_ratio)
+            low, high = z + fh * 0.14, z + fh * 0.86
+            block(walls, 0.0, length, high, z + fh * 1.14 if k < last - 1 else z + fh, 0.26)
+            if k == first:
+                block(walls, 0.0, length, z, low, 0.26)
+            rows = style.pane_rows or [1.0]
+            for i in range(bays):
+                s0, s1 = i * bay + pier / 2, (i + 1) * bay - pier / 2
+                split = low + (high - low) * (rows[-1] if style.dark_row else 0.0)
+                rect(glass, s0, s1, split, high, 0.04)
+                if style.dark_row and "dark_row" in extra:
+                    rect(extra["dark_row"], s0, s1, low, split, 0.04)
+                block(trim, s0, s1, z + fh * 0.985, z + fh * 1.015, 0.29)   # the band's groove
+                n = style.pane_columns
+                ups, at_z = [0.0, 1.0], 1.0
+                for share in rows[:-1]:
+                    at_z -= share
+                    ups.append(at_z)
+                bars(s0, s1, low, high, [j / n for j in range(n + 1)], ups)
+                count += 1
+            continue
         if ground and style.ground_floor == "arcade":
             rect(dark, 0.25, length - 0.25, z + 0.05, z + fh - 0.55, 0.03)
             for i in range(bays + 1):

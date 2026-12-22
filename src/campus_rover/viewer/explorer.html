@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UH Mānoa Map Explorer</title>
+<meta name="claude:search" content="A 3D map of the UH Mānoa campus to walk, fly or drive a rover through in the browser: buildings, trees, paths, people and cars, with a list of places to check against the real campus. Also a campus digital twin, 3D campus viewer or rover simulator map.">
 <style>
   :root { color-scheme: light; --ink:#14212b; --muted:#5b6b78; --line:#d6dde3; --panel:#fffffff0; --accent:#0a5c46;
           --ok:#2e7d32; --bad:#c62828; --unsure:#f9a825; }
@@ -241,14 +242,18 @@ scene.fog = new THREE.Fog(skyColor, 300, 1500);
 // changed the frame's mean brightness by 10 %.
 const SUN_NOON = 11.0;              // clear-sky direct, scaled down by elevation in setTime
 const SUN_OVERCAST = 1.1;           // the disc is still there, just diffused
-const HEMI_CLEAR = 0.22;            // ground bounce; the sky's own light comes from the IBL
+// Light off the ground and off haze. The drawn sky is a purer blue than a real one: lit by it
+// alone, shaded concrete came out with 1.6 times as much blue as red on screen, where UH's
+// photographs of shaded walks and walls sit between 0.8 and 1.1. This is the neutral share.
+const HEMI_CLEAR = 0.62;
+const ENV_CLEAR = 0.17;             // and this the blue one
 const HEMI_OVERCAST = 0.95;         // under cloud the sky IS the light
 // Manoa is overcast or showering a good part of the day, and the two look nothing
 // alike: cloud turns the sky into one big soft source and the shadows go away. The
 // Isaac randomiser has drawn this per episode all along; the browser renderer, which
 // is what actually makes the training frames, had no way to say it.
 let overcast = false;
-const hemi = new THREE.HemisphereLight(0xeaf3ff, 0x8a8470, HEMI_CLEAR);
+const hemi = new THREE.HemisphereLight(0xf6f3ea, 0x9a917c, HEMI_CLEAR);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e0, SUN_NOON);
 sun.position.set(300, 500, 200);
@@ -430,7 +435,7 @@ function setTime(hour) {
     probe.add(s2); envCache.set(key, pmrem.fromScene(probe, 0.02)); s2.geometry.dispose();
   }
   skyEnv = envCache.get(key);
-  scene.environment = skyEnv.texture; scene.environmentIntensity = overcast ? 0.75 : 0.30;
+  scene.environment = skyEnv.texture; scene.environmentIntensity = overcast ? 0.75 : ENV_CLEAR;
   // A first guess only, so the first frame after a time change is not wild; `autoExpose`
   // replaces it from the scene itself on the very next meter.
   renderer.toneMappingExposure = (0.42 + 0.38 * Math.min(1, Math.sin(e) * 2)) * 0.52;
@@ -547,6 +552,20 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // ---------------------------------------------------------------- loading
 const gltf = new GLTFLoader();
 // A file is a .glb, or a list of base64 text chunks (the hosted copy) that join into one.
+function join(bufs) {
+  const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
+  let at = 0; for (const b of bufs) { all.set(b, at); at += b.length; }
+  return all;
+}
+// Read and written by hand: `new Response(stream).blob()` stalled for good on a 20 MB file
+// while the others were being parsed.
+async function unzip(bufs) {
+  const z = new DecompressionStream('gzip'), out = [], reader = z.readable.getReader(), writer = z.writable.getWriter();
+  const fed = (async () => { for (const b of bufs) await writer.write(b); await writer.close(); })();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; out.push(value); }
+  await fed;
+  return out;
+}
 async function loadFile(spec, onProgress) {
   if (!Array.isArray(spec)) {
     return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g.scene), (e) => e.total && onProgress(e.loaded / e.total), fail));
@@ -558,9 +577,9 @@ async function loadFile(spec, onProgress) {
     for (let k = 0; k < bin.length; k++) u[k] = bin.charCodeAt(k);
     bufs.push(u); onProgress((i + 1) / spec.length);
   }
-  const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0));
-  let at = 0; for (const b of bufs) { all.set(b, at); at += b.length; }
-  return new Promise((ok, fail) => gltf.parse(all.buffer, '', (g) => ok(g.scene), fail));
+  const packed = bufs[0][0] === 0x1f && bufs[0][1] === 0x8b;      // `pack_text` gzips first
+  const all = join(packed ? await unzip(bufs) : bufs).buffer;
+  return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g.scene), fail));
 }
 function prepare(root, receive = true) {
   root.traverse((o) => {
@@ -572,6 +591,12 @@ function prepare(root, receive = true) {
     o.userData.cls = cls; o.userData.real = o.material;
     if (cls === 'tree' || cls === 'canopy') o.material.side = THREE.DoubleSide;
     if (o.material.map) o.material.map.anisotropy = 8;
+    if (o.material.alphaTest > 0) {
+      // A leaf card shrinks through its mipmaps, and each step averages the gaps between
+      // leaflets into them: at a hard 0.5 cut a palm 40 m off lost half its fronds. A lower
+      // cut keeps the area, and letting the smoothed edge pick samples keeps it from crawling.
+      o.material.alphaTest = 0.32; o.material.alphaToCoverage = true;
+    }
     o.userData.label = new THREE.MeshBasicMaterial({ color: LABEL[cls] ?? 0x9e9e9e, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
     const lvl = D.levels.levels[cls] || 'blocked';
     o.userData.trav = graded(cls)

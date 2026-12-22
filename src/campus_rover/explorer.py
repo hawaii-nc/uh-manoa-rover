@@ -65,10 +65,14 @@ class _Frame:
 
 def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
     """Replace a binary file by base64 text chunks (`name.000.txt`, ...). Page hosts that only
-    serve text, images and fonts can then carry it; the page decodes the chunks back."""
-    import base64
+    serve text, images and fonts can then carry it; the page decodes the chunks back.
 
-    raw = path.read_bytes()
+    The file is gzipped first: base64 adds a third, and the host's 64 MiB is for everything.
+    The page tells a gzipped file by its first two bytes."""
+    import base64
+    import gzip
+
+    raw = gzip.compress(path.read_bytes(), 6, mtime=0)
     chunk_bytes -= chunk_bytes % 3                    # whole base64 groups, so chunks just join
     out = []
     for i in range(0, len(raw), chunk_bytes):

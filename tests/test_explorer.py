@@ -37,7 +37,7 @@ def test_lite_export_is_smaller_and_keeps_ground_textures(demo, tmp_path):
         meta = json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]])
         return {m["name"] for m in meta["materials"]
                 if "baseColorTexture" in m["pbrMetallicRoughness"]
-                and not m["name"].startswith(("crown_", "shrub_"))}      # shared plant models
+                and not m["name"].startswith(("crown_", "shrub_", "palm_"))}  # shared plant models
 
     assert textured(lite) <= textured(full)
     # The ground keeps its texture, and so does bark: a trunk is one of the things the
@@ -613,6 +613,24 @@ def test_a_host_that_cannot_serve_binaries_gets_the_grade_inline(demo, tmp_path)
     assert "grade.png" not in files
     data = json.loads(files["data.json"].read_text())
     assert data["grade"]["file"].startswith("data:image/png;base64,")
+
+
+def test_the_hosted_chunks_join_back_into_the_same_file(tmp_path):
+    """The page tells a gzipped file by its first two bytes, so both ends have to agree."""
+    import base64
+    import gzip
+
+    import campus_rover
+    from campus_rover.explorer import pack_text
+
+    raw = b"glTF" + bytes(range(256)) * 400
+    (tmp_path / "w.glb").write_bytes(raw)
+    parts = pack_text(tmp_path / "w.glb", chunk_bytes=100)
+    assert len(parts) > 1 and not (tmp_path / "w.glb").exists()
+    joined = b"".join(base64.b64decode(p.read_text()) for p in parts)
+    assert joined[:2] == b"\x1f\x8b" and gzip.decompress(joined) == raw
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    assert "0x1f" in page and "DecompressionStream('gzip')" in page
 
 
 def test_the_grade_comes_straight_off_the_planner_s_raster_when_it_lines_up(demo, tmp_path):

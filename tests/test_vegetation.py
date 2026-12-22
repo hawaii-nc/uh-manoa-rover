@@ -34,7 +34,7 @@ def test_species_names_pick_the_shape_a_photo_shows():
     assert archetype_for("Something Unlisted", "Fabaceae") == "spreading"   # neutral, not a guess
 
 
-@pytest.mark.parametrize("kind", ["broad", "fine_flower", "frond", "fan", "ti", "fern"])
+@pytest.mark.parametrize("kind", ["broad", "fine_flower", "fan", "ti", "fern"])
 def test_leaf_textures_are_cut_outs(kind):
     img = Image.open(io.BytesIO(texture(kind)))
     alpha = np.asarray(img.convert("RGBA"))[..., 3]
@@ -46,9 +46,6 @@ def test_crowns_stand_on_their_trunk_and_lod_is_lighter():
     hi, lo = crown("umbrella", 10.0, 0, 0), crown("umbrella", 10.0, 1, 0)
     assert len(lo.prims[0].faces) < len(hi.prims[0].faces) / 2
     assert hi.prims[0].verts[:, 2].min() >= -0.5 and hi.prims[0].alpha
-    palm = crown("coconut", 1.0, 0, 0)
-    z = palm.prims[0].verts[:, 2]
-    assert z.max() > 0 > z.min()                                 # fronds arch up, then droop
 
 
 def test_a_tree_is_a_trunk_in_the_scene_and_a_shared_crown_stretched_to_fit():
@@ -230,10 +227,14 @@ def test_no_tree_uh_measured_is_too_big_for_its_crown_prototype():
     prototype list has to reach far enough that the measurement still fits inside the
     stretch `place_tree` allows.
     """
-    from campus_rover.vegetation import CROWN_CLASSES, FROND_LENGTH
+    from campus_rover.palms import KINDS
+    from campus_rover.vegetation import CROWN_CLASSES, FEATHER_PALMS, FROND_LENGTH
 
     for arch, widest in UH_WIDEST_CROWN_M.items():
-        if arch in FROND_LENGTH:                      # a palm scales off its frond length
+        if arch in FEATHER_PALMS:                     # drawn at the radius itself, up to a limit
+            kind = arch if arch in KINDS else "feather"
+            assert widest <= KINDS[kind].crown_m[1], f"{arch} palm is clamped at {widest} m"
+        elif arch in FROND_LENGTH:                      # a palm scales off its frond length
             assert widest / FROND_LENGTH[arch] <= 2.6, f"{arch} palm is clamped at {widest} m"
         else:
             top = max(CROWN_CLASSES[arch])
@@ -242,18 +243,14 @@ def test_no_tree_uh_measured_is_too_big_for_its_crown_prototype():
                 f"which `place_tree` can only stretch to {top * 1.5:.1f} m")
 
 
-def test_a_palm_crown_is_as_wide_as_the_survey_says():
-    """The scale divides by the prototype's own frond length, so a measured crown radius
-    comes out at that radius. The old divisor of 3.0 was no palm's frond length."""
-    from campus_rover.vegetation import FROND_LENGTH
-
+def test_a_palm_crown_is_as_wide_as_it_was_measured():
+    """The crown is built one metre in radius, so the scale it is placed at is the radius."""
     scene = Scene(origin=(0, 0, 0))
-    cache: dict = {}
-    place_tree(scene, cache, 0.0, 0.0, 0.0, height=16.0, radius=1.9, trunk_d=0.3,
+    place_tree(scene, {}, 0.0, 0.0, 0.0, height=16.0, radius=3.6, trunk_d=0.3,
                species="Coconut Palm", family="Arecaceae", habit="Tree", seed=1, lod=0)
     scale = scene.instances[0].scale
     s = scale if isinstance(scale, float) else scale[0]
-    assert FROND_LENGTH["coconut"] * s == pytest.approx(1.9, abs=0.05)
+    assert s == pytest.approx(3.6, abs=0.05)
 
 
 @pytest.mark.parametrize(("name", "habit", "kind"), [

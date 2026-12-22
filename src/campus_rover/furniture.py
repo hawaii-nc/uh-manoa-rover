@@ -51,6 +51,36 @@ def drum_lamp(height: float = 5.0) -> Asset:
                                                       "from": "UH photos 1016_03, 1016_04"})
 
 
+def shoebox_lamp(height: float = 5.0) -> Asset:
+    """A white pole with a square white lamp box on a tapered neck, 5 m tall (scale it to the
+    surveyed height): the lamps around the Pacific Ocean Science building and the lot north of
+    Holmes Hall (UH photos 1162_02, 1162_04, 1163_04). The box is about 0.55 m across against
+    the pole's 0.13 m; it stands on a concrete stub."""
+    white, stub = (0.72, 0.71, 0.67), (0.36, 0.35, 0.32)
+
+    def square(half0, half1, z0, z1):
+        """A box whose top and bottom may differ in size: a tapered neck."""
+        ring = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float)
+        v = np.vstack([np.c_[ring * half0, np.full(4, z0)], np.c_[ring * half1, np.full(4, z1)]])
+        f = [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7)]
+        for i in range(4):
+            j = (i + 1) % 4
+            f += [(i, j, 4 + j), (i, 4 + j, 4 + i)]
+        return v, np.array(f)
+
+    pole = _join([_tube(0.075, 0.06, 0.4, height - 0.42),
+                  square(0.07, 0.26, height - 0.42, height - 0.26),
+                  square(0.28, 0.28, height - 0.26, height)])
+    base = _tube(0.2, 0.2, 0.0, 0.42, 12)
+    glow = square(0.22, 0.22, height - 0.265, height - 0.258)
+    return Asset("lamp_shoebox", "street_light",
+                 [Primitive(pole[0], pole[1], None, white),
+                  Primitive(base[0], base[1], None, stub),
+                  Primitive(glow[0], glow[1], None, (0.80, 0.78, 0.70))],
+                 {"source": "drawn for this project", "licence": "own work",
+                  "from": "UH photos 1162_02, 1162_04, 1163_04"})
+
+
 def slotted_trash_can() -> Asset:
     """A white drum with dark slots, 0.95 m tall (UH photo 1055_03)."""
     body = _tube(0.30, 0.30, 0.0, 0.95, 12)

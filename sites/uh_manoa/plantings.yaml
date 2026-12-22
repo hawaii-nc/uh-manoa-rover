@@ -1,0 +1,15 @@
+# Rows of plants a UH photograph shows where the tree survey has the bed and one plant of it.
+# `bed` is any point inside the surveyed planter (site x, y, EPSG:32604); the row follows that
+# bed's own outline. Heights and spacing are read off the photograph by eye, not measured.
+rows:
+  - name: holmes_north_arecas
+    species: Areca Palm
+    family: Arecaceae
+    bed: [622850, 2355493.5]        # the 66 m planter along Holmes Hall's north side
+    height_m: 4.6                   # their tips brush the underside of the first gallery
+    crown_radius_m: 1.7
+    spacing_m: 2.7
+    skip: [[22.0, 25.5]]            # the gap people walk through, opposite the lot's middle
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
+      - UH campus map trees layer, Dypsis lutescens in the same bed

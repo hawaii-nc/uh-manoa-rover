@@ -5,7 +5,9 @@
   "source": "https://polyhaven.com/a/asphalt_02",
   "licence": "CC0",
   "tile_m": 4.0,
-  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint."
+  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint.",
+  "pbr_polyhaven_id": "clean_asphalt",
+  "pbr_note": "asphalt_02 is cracked all over; the roads in UH's photos (1047_02, 1143_01) are not."
  },
  "concrete": {
   "polyhaven_id": "concrete_floor_02",
@@ -13,7 +15,9 @@
   "source": "https://polyhaven.com/a/concrete_floor_02",
   "licence": "CC0",
   "tile_m": 3.0,
-  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. A slab joint is drawn along two edges of the tile, so joints fall every tile_m (3 m, the slab size in UH photos)."
+  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. A slab joint is drawn along two edges of the tile, so joints fall every tile_m (3 m, the slab size in UH photos).",
+  "pbr_polyhaven_id": "granular_concrete",
+  "pbr_note": "concrete_floor_02 is a stained factory floor whose brightness varies by 56 % of its mean, which read as brown mould on every sidewalk. UH's photos of the walks (1047_02, 1143_03) show plain broom-finished grey; granular_concrete varies by 20 %."
  },
  "concrete_wall": {
   "polyhaven_id": "concrete_wall_008",
@@ -69,7 +73,9 @@
   "source": "https://polyhaven.com/a/white_plaster_02",
   "licence": "CC0",
   "tile_m": 3.0,
-  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint."
+  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint.",
+  "pbr_polyhaven_id": "painted_plaster_wall",
+  "pbr_note": "white_plaster_02 carries dark patches a third of a metre wide that repeat every metre and read as damp on every wall; painted_plaster_wall varies by under 1 % at that size."
  },
  "roof_tiles": {
   "polyhaven_id": "clay_roof_tiles_02",
@@ -89,5 +95,13 @@
   "pbr_source": "https://polyhaven.com/a/brick_pavement_02",
   "pbr_licence": "CC0",
   "pbr_note": "The committed tile stays drawn (and is the offline fallback); the colour PBR set fetched for Isaac Sim is this CC0 brick paving, 2 x 2 m measured."
+ },
+ "palm_bark": {
+  "polyhaven_id": "palm_tree_bark",
+  "mode": "detail",
+  "source": "https://polyhaven.com/a/palm_tree_bark",
+  "licence": "CC0",
+  "tile_m": 1.5,
+  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint. The ringed trunk of a palm, whose colour is read off UH's photographs (palms.py)."
  }
 }

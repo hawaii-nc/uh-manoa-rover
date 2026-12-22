@@ -253,8 +253,12 @@ def fetch_pbr(folder: Path, res: str = DEFAULT_RES, force: bool = False,
     for name, spec in table.items():
         meta_path = out_dir / f"{name}.json"
         if meta_path.exists() and not force:
-            written[name] = json.loads(meta_path.read_text(encoding="utf-8"))
-            continue
+            have = json.loads(meta_path.read_text(encoding="utf-8"))
+            # A set kept from before the table changed its mind is the wrong photograph.
+            want = spec.get("pbr_polyhaven_id") or spec.get("polyhaven_id")
+            if name in AMBIENTCG or have.get("polyhaven_id") == want:
+                written[name] = have
+                continue
         tile_m = float(spec.get("tile_m") or 2.0)
         # A few materials come from ambientCG instead, where its photo is the better likeness
         # of what is actually on campus (see AMBIENTCG for which, and why).

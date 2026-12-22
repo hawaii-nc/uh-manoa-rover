@@ -155,6 +155,7 @@ world:
   accessible_stalls: cache/layers/accessible_parking.geojson
   # Paving read from UH photos (brick pavers at the Campus Center plaza).
   paving: paving.yaml
+  plantings: plantings.yaml
   # Crossings found by build-walknet; only marked or confirmed ones get zebra paint.
   crossings: cache/crossings.json
   # Street lights: UH's surveyed pole positions, drawn with a generic CC0 lamp model.
@@ -162,5 +163,17 @@ world:
     file: cache/opendata/uh_light_poles.json
     status_field: STATUS
     keep: [Active]
+    type_field: TYPE
+    # Which lamp head each surveyed type carries, where a photograph shows it. The poles in
+    # 1163_04 (the lot north of Holmes) and 1162_02 and 1162_04 (Pacific Ocean Science) are the
+    # survey's "Square C" ones: white, with a square box. Other types keep the bronze drum.
+    shapes:
+      Square C-1:
+        shape: shoebox
+        sources: &shoebox
+          - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
+          - https://map.hawaii.edu/images/MA/building_images/1162_02.jpg
+          - https://map.hawaii.edu/images/MA/building_images/1162_04.jpg
+      Square C-2: {shape: shoebox, sources: *shoebox}
   # UH Planning's floor-plan PDFs, one per building number: used for floor counts only.
   floor_plans: https://manoa.hawaii.edu/planning/Public/PDF/{number}.pdf

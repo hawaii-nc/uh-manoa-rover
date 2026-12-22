@@ -20,7 +20,7 @@ from .assets import Asset, Primitive
 
 # keyword in the piece's name -> (builder name, what the size is based on)
 MONUMENTS = {
-    "gate of hope": ("gate_of_hope", "estimate from the photo: about 6 m tall"),
+    "gate of hope": ("gate_of_hope", "measured: 7.9 m tall in the airborne lidar"),
     "divers": ("divers", "estimate from the photo: a ribbed lens about 7 m long"),
     "krypton": ("krypton", "title: 1 x 6 x 18 ft = 0.30 x 1.83 x 5.49 m"),
     "fourth sign": ("fourth_sign", "estimate from the photo: about 9 m long, 2.5 m high"),
@@ -100,12 +100,15 @@ def cylinder(p0, p1, r, seg=18, cut0=None, cut1=None, r1=None):
                 q = q + a * (np.dot(n, p - q) / np.dot(n, a))
             pts.append(q)
         rows.append(pts)
-    verts = np.array(rows[0] + rows[1] + [p0, p1])
+    # The ends have rims of their own: sharing the tube's, the shading would run smoothly
+    # round the cut and a sawn pipe would look like a sausage.
+    verts = np.array(rows[0] + rows[1] + [p0, p1] + rows[0] + rows[1])
     faces = []
+    rim0, rim1 = 2 * seg + 2, 3 * seg + 2
     for i in range(seg):
         j = (i + 1) % seg
-        faces += [(i, j, j + seg), (i, j + seg, i + seg), (2 * seg, j, i),
-                  (2 * seg + 1, i + seg, j + seg)]
+        faces += [(i, j, j + seg), (i, j + seg, i + seg), (2 * seg, rim0 + j, rim0 + i),
+                  (2 * seg + 1, rim1 + i, rim1 + j)]
     return verts, faces
 
 
@@ -146,19 +149,41 @@ def annulus(center, normal, r_out, r_in, thick, seg=28):
 
 
 def gate_of_hope() -> Asset:
-    """Alexander Liberman, 1972: painted steel cylinders cut on the slant.
+    """Alexander Liberman, 1972: seven painted steel tubes, each cut on the slant.
+
+    Where each tube stands and how high it reaches is the airborne lidar's: it has about 150
+    returns off the piece, from the 2.5 m stub at the north to the 7.9 m tip at the south-west.
+    Which tube is which, and the plane each end is cut on, are read from three photographs:
+    ART_020 (from the west), 1163_01 and the campus environments page (from the south-east).
+    x is east, y is north, both from UH's surveyed point, which is why it is placed unturned.
 
     Orange in UH's older photographs, since repainted a bright signal red (UH campus
     environments page for Holmes Hall). The colour here is linear light."""
     p, red = _Parts(), (0.72, 0.022, 0.012)
-    for a, b, r, cut in [((-2.3, 0, 0), (-1.5, 0.1, 1.7), 0.55, (0.5, 0, 0.87)),
-                         ((-0.6, 0, 0), (-0.35, 0, 3.0), 0.8, (0.55, 0, 0.83)),
-                         ((0.7, 0, 0), (1.1, 0, 2.5), 0.7, (-0.5, 0, 0.87)),
-                         ((0.1, 0, 2.2), (1.9, 0.1, 4.3), 0.75, (0.4, 0, 0.9)),
-                         ((-1.0, 0, 3.5), (2.3, 0, 6.3), 0.85, (-0.3, 0, 0.95))]:
-        p.add(red, *cylinder(a, b, r, 32, cut0=(0.3, 0, 0.95), cut1=cut))
+    level = (0.0, 0.0, 1.0)                                  # cut by the lawn it stands on
+    for foot, head, r, cut0, cut1 in [
+            # the short leaning tube at the north, its top tipped toward the west
+            ((-0.9, 0.9, -0.2), (-0.8, 0.1, 2.35), 0.66, level, (-0.42, 0.0, 0.91)),
+            # an upright stub, sliced down its north side
+            ((0.35, -1.8, -0.2), (0.35, -1.8, 2.15), 0.76, level, (0.0, 0.80, 0.60)),
+            # the tube bridging them, climbing south-east to the joint
+            ((-0.45, -1.35, 3.25), (1.75, -2.65, 4.75), 0.66, (-0.92, -0.38, -0.10),
+             (0.1, -0.3, 0.95)),
+            # the raised tube on that joint, running out to the highest point
+            ((1.75, -2.6, 4.75), (1.0, -3.45, 7.52), 0.68, (0.0, -0.45, 0.89),
+             (0.08, 0.32, 0.94)),
+            # the tall upright: its top cut faces west and up, its foot cut west and down, so
+            # it stands on the point of its east side
+            ((2.7, -3.7, 1.35), (2.7, -3.7, 4.65), 0.80, (-0.86, 0.0, -0.51),
+             (-0.86, 0.0, 0.51)),
+            # the long tube leaning over from the north-east, its oval facing south-east
+            ((4.7, -0.7, -0.3), (4.0, -5.1, 4.65), 0.72, level, (0.60, -0.80, 0.05)),
+            # the stub in front, rising out of the lawn toward the north-east
+            ((-0.35, -5.4, -0.55), (0.35, -4.15, 0.95), 0.74, level, (0.60, 0.80, 0.05))]:
+        p.add(red, *cylinder(foot, head, r, 48, cut0=cut0, cut1=cut1))
     return p.asset("monument_gate_of_hope", "art_piece", MONUMENTS["gate of hope"][1],
-                   "UH art photo ART_020; colour from UH campus environments, Holmes Hall")
+                   "UH art photo ART_020, building photo 1163_01 and UH campus environments, "
+                   "Holmes Hall; heights and footprint from the airborne lidar")
 
 
 def divers() -> Asset:
@@ -295,6 +320,10 @@ def varney_fountain() -> Asset:
     return p.asset("monument_varney_fountain", "art_piece", MONUMENTS["varney circle"][1],
                    "UH art photo ART_049")
 
+
+# Pieces drawn in map axes, because the lidar shows which way they stand. The rest are turned
+# to one of eight headings picked from their position: nothing says which way they face.
+SURVEYED_HEADING = {"monument_gate_of_hope"}
 
 BUILDERS = {fn.__name__: fn for fn in (gate_of_hope, divers, krypton, fourth_sign, peace_memorial,
                                       nth_power, hina, steel_connection, spirit_of_loyalty,

@@ -23,6 +23,7 @@ import re
 
 import numpy as np
 
+from . import palms
 from .assets import Asset, Primitive
 
 GREENS = {
@@ -87,15 +88,16 @@ CROWN_CLASSES = {"umbrella": (5.0, 8.0, 11.5, 16.0), "dome": (2.0, 4.0, 7.0, 11.
 # class lists above can follow the survey without changing how dense a crown looks.
 CROWN_REF = {"umbrella": 10.0, "dome": 5.5, "spreading": 4.5, "plumeria": 2.8,
              "narrow": 2.6, "screwpine": 2.4}
-# A palm's crown is its fronds: these are the frond length and width the prototype is
-# drawn with at radius 1.0, so `place_tree` can scale a palm to a measured crown radius
-# instead of to an arbitrary reference.
-FROND_LENGTH = {"coconut": 5.4, "feather_palm": 3.2, "fan_palm": 1.6}
-FROND_WIDTH = {"coconut": 1.3, "feather_palm": 0.9, "fan_palm": 1.6}
+# A fan palm's crown is its fans: these are the stalk length and fan width the prototype is
+# drawn with at radius 1.0, so `place_tree` can scale it to a measured crown radius instead
+# of to an arbitrary reference. Feather palms are drawn in `palms.py`, one metre in radius.
+FROND_LENGTH = {"fan_palm": 1.6}
+FROND_WIDTH = {"fan_palm": 1.6}
+# The archetypes `palms.py` draws, each split there into the kinds of palm UH grows.
+FEATHER_PALMS = ("coconut", "feather_palm")
 
 
-BARK = {"default": (0.36, 0.29, 0.22), "coconut": (0.56, 0.5, 0.42),
-        "feather_palm": (0.5, 0.46, 0.4), "fan_palm": (0.45, 0.4, 0.34),
+BARK = {"default": (0.36, 0.29, 0.22), "fan_palm": (0.45, 0.4, 0.34),
         "umbrella": (0.28, 0.22, 0.17), "narrow": (0.78, 0.73, 0.63),
         "plumeria": (0.5, 0.46, 0.4), "screwpine": (0.45, 0.38, 0.3)}
 
@@ -176,7 +178,7 @@ def texture(kind: str, size: int = 384) -> bytes:
 
     rng = np.random.default_rng(sum(map(ord, kind)))
     s = size * 2                                    # draw big, shrink for smooth edges
-    w, h = (s // 2, s) if kind.startswith(("frond", "fern", "strap", "ti")) else (s, s)
+    w, h = (s // 2, s) if kind.startswith(("fern", "strap", "ti")) else (s, s)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
@@ -215,20 +217,6 @@ def texture(kind: str, size: int = 384) -> bytes:
                 cx, cy = s / 2 + math.cos(a) * r, s / 2 + math.sin(a) * r
                 d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9],
                           fill=(236, 170 + int(rng.integers(40)), 178, 255))
-    elif kind in ("frond", "frond_feather"):
-        mid = w / 2
-        d.polygon([(mid - 6, h), (mid + 6, h), (mid + 2, 4), (mid - 2, 4)], fill=(86, 104, 48, 255))
-        n = 30 if kind == "frond" else 20
-        for k in range(n):
-            f = k / n
-            y = h * (0.97 - 0.92 * f)
-            length = w * (0.49 if kind == "frond" else 0.44) * (1 - 0.6 * f ** 1.5)
-            base = h * (0.034 if kind == "frond" else 0.05)          # leaflet width at the rachis
-            for side in (-1, 1):
-                fwd = length * (0.55 if kind == "frond" else 0.4)    # leaflets lean toward the tip
-                tip = (mid + side * length, y - fwd + length * 0.18)
-                col = shade([(34, 86, 34), (48, 104, 42), (66, 122, 48), (84, 138, 54)])
-                d.polygon([(mid, y + base / 2), (mid, y - base / 2), tip], fill=col)
     elif kind == "fan":
         cx, cy = w / 2, h / 2
         for k in range(18):
@@ -351,27 +339,16 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
     """
     rng = np.random.default_rng(seed * 7919 + int(radius * 10))
     b = _Builder()
-    if archetype in ("coconut", "feather_palm", "fan_palm"):
-        kind = {"coconut": "frond", "feather_palm": "frond_feather", "fan_palm": "fan"}[archetype]
-        n = {0: 16, 1: 10}[lod] if archetype != "fan_palm" else {0: 14, 1: 8}[lod]
-        length = FROND_LENGTH[archetype] * radius
-        width = FROND_WIDTH[archetype] * radius
-        for i in range(n):
+    if archetype == "fan_palm":
+        length, width = FROND_LENGTH[archetype] * radius, FROND_WIDTH[archetype] * radius
+        n = 14 if lod == 0 else 8
+        for i in range(n):                          # a round fan held out on a stalk
             a = 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
-            up = rng.uniform(0.45, 0.95) if archetype != "fan_palm" else 0.1
             d_ = np.array([math.cos(a), math.sin(a), 0.0])
-            side = np.array([-math.sin(a), math.cos(a), 0.0])
-            if archetype == "fan_palm":              # a round fan held out on a stalk
-                c = d_ * length * 0.55 + np.array([0, 0, 0.2])
-                u, v = _frame(np.array([d_[0] * 0.5, d_[1] * 0.5, 1.0]), a)
-                b.card(c, u * width / 2, v * width / 2)
-                continue
-            pts = [np.array([0, 0, 0.0]) + d_ * length * t
-                   + np.array([0, 0, length * (up * t - (up + 0.2) * t * t * 0.85)])
-                   for t in np.linspace(0, 1, 6 if lod == 0 else 4)]
-            b.strip(pts, [width * (0.35 + 0.65 * math.sin(math.pi * min(t * 1.05, 1)))
-                          for t in np.linspace(0, 1, len(pts))], side)
-        tex = kind
+            c = d_ * length * 0.55 + np.array([0, 0, 0.2])
+            u, v = _frame(np.array([d_[0] * 0.5, d_[1] * 0.5, 1.0]), a)
+            b.card(c, u * width / 2, v * width / 2)
+        tex = "fan"
         height = length * 0.6
     else:
         counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
@@ -450,13 +427,12 @@ def trunk_tube(points, radii, segments: int = 8):
 def trunk_shape(archetype: str, height: float, radius: float, trunk_r: float, rng):
     """Trunk and limbs as [(points, radii)]: where the crown starts and what holds it up."""
     tubes = []
-    if archetype in ("coconut", "feather_palm", "fan_palm"):
-        lean = rng.uniform(-0.12, 0.12, size=2) * (2.0 if archetype == "coconut" else 0.6)
-        top = height * (0.97 if archetype != "fan_palm" else 0.9)
+    if archetype == "fan_palm":
+        lean = rng.uniform(-0.12, 0.12, size=2) * 0.6
+        top = height * 0.9
         pts = [np.array([lean[0] * (k / 6) ** 2 * height, lean[1] * (k / 6) ** 2 * height,
                          top * k / 6]) for k in range(7)]
-        r = [trunk_r * (1.5 - 0.65 * k / 6) for k in range(7)] if archetype == "coconut" \
-            else [trunk_r * (1.15 - 0.3 * k / 6) for k in range(7)]
+        r = [trunk_r * (1.15 - 0.3 * k / 6) for k in range(7)]
         tubes.append((pts, r))
         return tubes, pts[-1]
     if archetype == "screwpine":
@@ -527,8 +503,16 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             if report is not None:
                 report["scan_not_split"] = report.get("scan_not_split", 0) + 1
             return arch
+    if arch in FEATHER_PALMS:
+        kind = "coconut" if arch == "coconut" else palms.palm_kind(species)
+        got_cls = palms.place(scene, cache, kind, x, y, z, max(height, 1.2), radius, trunk_d,
+                              seed, lod, clearance_m)
+        if report is not None:
+            key_r = "crown_overhead" if got_cls == "canopy" else "crown_within_reach"
+            report[key_r] = report.get(key_r, 0) + 1
+        return arch
     rng = np.random.default_rng(seed)
-    palm = arch in ("coconut", "feather_palm", "fan_palm")
+    palm = arch == "fan_palm"
     trunk_r = min(max(trunk_d / 2, 0.12 if palm else 0.08), 0.32 if palm else 1.1)
     height = max(height, 2.0)
     tubes, top = trunk_shape(arch, height, radius, trunk_r, rng)
@@ -551,13 +535,9 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
         key = (arch, 1.0, lod, seed % 2, crown_cls)
         if key not in cache:
             cache[key] = crown(arch, 1.0, lod, seed % 2, crown_cls)
-        # The prototype's fronds are FROND_LENGTH long at radius 1.0, so dividing by that
-        # makes the crown the radius the survey measured. The old divisor of 3.0 was not
-        # any palm's frond length: a 15 m coconut took the fallback radius of height x 0.3
-        # and hit the upper clamp, giving a crown about 2.5x the 1.9 m UH actually measures.
-        # The range covers every crown UH measures for a palm: a 0.5 m fan-palm sprout
-        # through a 7.4 m feather palm. `world` floors the radius at 0.6 m first, so the
-        # lower bound only has to clear 0.6 / the shortest frond length.
+        # The prototype's stalks are FROND_LENGTH long at radius 1.0, so dividing by that
+        # makes the crown the radius the survey measured. `world` floors the radius at
+        # 0.6 m first, so the lower bound only has to clear 0.6 / the stalk length.
         s = min(max(radius / FROND_LENGTH[arch], 0.15), 2.6)
         scene.place(cache[key], "trees", x + top[0], y + top[1], z + top[2], rng.uniform(0, 6.283),
                     scale=s)

@@ -1,4 +1,39 @@
-# Where the walkway is not plain concrete, read from UH's building photos
+# What the ground is made of and what colour it is, where UH's own photographs say.
+#
+# `colors`: a class keeps the colour read here, and the stock CC0 photograph supplies only the
+# variation across it. Each was read as the median of sunlit ground in the pictures cited, then
+# scaled so the sunlit concrete in the same picture comes to its #A3A29C: the pictures differ in
+# exposure by a factor of two, and the ratio between two surfaces in one picture does not.
+colors:
+  walkway:
+    hex: "#A3A29C"                  # plain broom-finished grey, slightly warm
+    sources: &walks
+      - https://map.hawaii.edu/images/MA/building_images/1047_02.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1143_03.jpg
+  ramp: {hex: "#A3A29C", sources: *walks}
+  stairs: {hex: "#A3A29C", sources: *walks}
+  stepstone: {hex: "#A3A29C", sources: *walks}
+  building_slab: {hex: "#A3A29C", sources: *walks}
+  curb: {hex: "#A3A29C", sources: *walks}
+  road:
+    hex: "#66666A"
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1047_02.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1143_01.jpg
+  road:concrete:
+    hex: "#ABAAA8"
+    sources: &lot
+      - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
+  road:aggregate: {hex: "#8E8E90", sources: *lot}
+  grass:
+    hex: "#757C3B"                  # red and green nearly level: a dry-season lawn, not emerald
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1163_01.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1163_02.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1130_04.jpg
+      - https://manoa.hawaii.edu/campus-environments/
+
+# `regions`: where the walkway is not plain concrete, read from UH's building photos
 # (https://map.hawaii.edu/images/MA/building_images/1055_01.jpg, _03.jpg, _04.jpg).
 # The photos show the extent only roughly, so each region is a circle: check it in the explorer
 # ("Paving") and move or resize it.
@@ -20,4 +55,21 @@ regions:
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1055_01.jpg
       - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
+    extent: approximate
+  - name: holmes_north_lot
+    class: road                     # UH's survey files the parking lot with the streets
+    material: concrete              # pale slabs, not asphalt; the lane beside Holmes is asphalt
+    polygon:
+      - [622803, 2355504.5]
+      - [622896, 2355508.0]
+      - [622896, 2355552]
+      - [622803, 2355552]
+    bands:                          # strips of exposed aggregate between the slabs
+      material: aggregate
+      spacing_m: 7.0
+      width_m: 0.8
+      through: [622825.8, 2355529]  # where two of them cross in the photograph
+      bearing_deg: 2.2              # square to Holmes Hall
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
     extent: approximate

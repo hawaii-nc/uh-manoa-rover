@@ -20,7 +20,7 @@ import math
 
 import numpy as np
 
-from .meshkit import Scene, triangulate_polygon
+from .meshkit import Scene, hex_to_linear, triangulate_polygon
 
 CURB_HEIGHT_M = 0.15     # standard 6-inch curb; the lidar grid is too coarse to measure it
 STAIR_SKIRT_M = 0.7      # how far each tread's sides reach down, to close the risers
@@ -37,6 +37,8 @@ GRID_M = 3.0             # large polygons are cut into pieces this size to follo
 # semantic class -> (texture, tint, how it is built)
 CLASSES = {
     "road":         ("asphalt",   (0.27, 0.27, 0.28), "flat"),
+    "road:concrete": ("concrete", (0.72, 0.70, 0.66), "flat"),
+    "road:aggregate": ("concrete", (0.50, 0.50, 0.51), "flat"),
     "walkway":      ("concrete",  (0.80, 0.78, 0.73), "flat"),
     "walkway:brick": ("brick",    (0.80, 0.60, 0.46), "flat"),
     "ramp":         ("concrete",  (0.78, 0.76, 0.71), "flat"),
@@ -247,10 +249,13 @@ def return_shade(features, rasters, spread: float = SHADE_SPREAD):
 
 
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
-                  bbox) -> dict:
+                  bbox, colors: dict[str, str] | None = None) -> dict:
     """Build the ground from land-cover polygons.
 
     features: [(shapely polygon in site meters, semantic class, paint colour or None)].
+    colors: class -> `#rrggbb` measured off the site's own photographs (`load_ground_colors`).
+    A class with one keeps it, and the stock photograph supplies the variation only; a class
+    without one still takes the stock photograph's colour whole.
     Returns counts, including how many walls had a measurable height."""
     import shapely
 
@@ -279,8 +284,10 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                 mat = scene.material(f"paint_{paint}_{texture or 'flat'}", PAINT[paint],
                                      roughness=0.7, texture=texture, paint=True)
             else:
-                mat = scene.material(f"ground_{cls.replace(':', '_')}", tint, roughness=1.0,
-                                     texture=texture)
+                measured = (colors or {}).get(cls)
+                mat = scene.material(f"ground_{cls.replace(':', '_')}",
+                                     hex_to_linear(measured) if measured else tint,
+                                     roughness=1.0, texture=texture, tint=bool(measured))
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
                 shade = shade_for(cls)
@@ -517,23 +524,74 @@ def load_paving(path) -> list[dict]:
     return (yaml.safe_load(path.read_text()) or {}).get("regions", [])
 
 
+def load_ground_colors(path) -> dict[str, str]:
+    """`colors` in the same file: class -> the colour read off the site's photographs.
+
+    Each entry has to say where it was read (`sources`), like every other measured colour."""
+    import yaml
+
+    if path is None or not path.exists():
+        return {}
+    out = {}
+    for cls, spec in ((yaml.safe_load(path.read_text()) or {}).get("colors") or {}).items():
+        if cls not in CLASSES:
+            raise ValueError(f"{path.name}: no ground class called {cls!r}")
+        if not spec.get("sources"):
+            raise ValueError(f"{path.name}: the colour of {cls!r} cites no source")
+        out[cls] = str(spec["hex"])
+    return out
+
+
+def _paving_zone(region: dict):
+    """The region's outline: a `polygon` of site points, or a circle where the photographs
+    show only roughly how far the paving runs."""
+    from shapely.geometry import Point, Polygon
+
+    if region.get("polygon"):
+        return Polygon(region["polygon"])
+    return Point(*region["center"]).buffer(float(region["radius_m"]))
+
+
+def _bands(region: dict, zone):
+    """The strips laid between the slabs of a region (`bands`): a square grid of them, set by
+    one crossing point, a spacing and a bearing."""
+    from shapely import affinity
+    from shapely.geometry import box
+    from shapely.ops import unary_union
+
+    b = region["bands"]
+    x, y = b["through"]
+    step, half = float(b["spacing_m"]), float(b["width_m"]) / 2
+    x0, y0, x1, y1 = zone.bounds
+    reach = math.hypot(x1 - x0, y1 - y0)
+    n = int(reach // step) + 1
+    strips = [s for k in range(-n, n + 1) for s in (
+        box(x + k * step - half, y - reach, x + k * step + half, y + reach),
+        box(x - reach, y + k * step - half, x + reach, y + k * step + half))]
+    grid = affinity.rotate(unary_union(strips), float(b.get("bearing_deg", 0.0)), origin=(x, y))
+    return grid.intersection(zone)
+
+
 def apply_paving(features: list, regions: list[dict]) -> list:
     """Split polygons by paving region: the part of a `class` (walkway unless the region says
     otherwise) inside a region becomes `<class>:<material>`, the rest keeps its class."""
-    from shapely.geometry import Point
-
     zones: dict[str, list] = {}
     for r in regions:
-        zones.setdefault(r.get("class", "walkway"), []).append(
-            (Point(*r["center"]).buffer(float(r["radius_m"])), r["material"]))
+        zone, into = _paving_zone(r), zones.setdefault(r.get("class", "walkway"), [])
+        if r.get("bands"):                           # first, so the slabs take what is left
+            strips = _bands(r, zone)
+            # Drawn a finger wider than the slot left for them: the two are cut into triangles
+            # separately, and a shared edge with different corners shows as a dotted crack.
+            into.append((strips, r["bands"]["material"], strips.buffer(0.03)))
+        into.append((zone, r["material"], zone))
     out = []
     for geom, cls, paint in features:
         if cls not in zones:
             out.append((geom, cls, paint))
             continue
         rest = geom
-        for zone, material in zones[cls]:
-            inside = rest.intersection(zone)
+        for zone, material, drawn in zones[cls]:
+            inside = geom.intersection(drawn) if drawn is not zone else rest.intersection(zone)
             if not inside.is_empty:
                 out.append((inside, f"{cls}:{material}", paint))
                 rest = rest.difference(zone)

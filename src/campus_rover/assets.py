@@ -111,28 +111,6 @@ def stand_ins() -> dict:
     """archetype -> asset name, for the kinds that have a real scanned model."""
     return {spec["stands_for"]: name
             for name, spec in ASSETS.items() if "stands_for" in spec}
-# Kenney's Car Kit (CC0): low-poly, toy-proportioned cars. They face +Z, so they are
-# turned to face +X, and each is fitted to the published size of the kind of vehicle it
-# stands for. Fitting matters: at the kit's own proportions a "sedan" is 3.3 m long, and
-# UH's parking-lot lines put a stall at about 5.5 m deep (the 5-6 m population of 1,020
-# segments in the basemap), so the cars sat in their stalls with 2 m to spare. Length,
-# width and height are fitted separately, because the silhouette is what the rover's
-# camera has to recognise and the kit is uniformly stubby.
-# length x width x height in metres, from the manufacturer's published figures for a
-# common example of each kind on US roads.
-CAR_SIZE_M = {
-    "car_sedan": (4.88, 1.84, 1.45),              # Toyota Camry
-    "car_hatchback_sports": (4.33, 1.80, 1.44),   # Honda Civic hatchback
-    "car_suv": (4.60, 1.86, 1.69),                # Toyota RAV4
-    "car_van": (5.17, 1.99, 1.80),                # Toyota Sienna
-    "car_truck": (5.39, 1.90, 1.80),              # Toyota Tacoma double cab
-    "car_delivery": (5.59, 2.06, 2.54),           # Ford Transit, medium roof
-}
-for _car in ("sedan", "hatchback-sports", "suv", "van", "truck", "delivery"):
-    _name = f"car_{_car.replace('-', '_')}"
-    ASSETS[_name] = {
-        "source": "kenney", "kit": "car-kit", "file": f"Models/GLB format/{_car}.glb",
-        "cls": "car", "size_m": CAR_SIZE_M[_name], "turn_deg": 90.0}
 
 
 @dataclass
@@ -143,6 +121,8 @@ class Primitive:
     color: tuple[float, float, float]
     image: bytes | None = None        # JPEG, or PNG when `alpha`
     alpha: bool = False               # the image's alpha channel cuts the shape out (leaves)
+    roughness: float = 0.85           # 0 is a mirror: car paint and glass sit near the bottom
+    metallic: float = 0.0
 
 
 @dataclass
@@ -179,6 +159,7 @@ class Asset:
             arrays[f"f{i}"] = p.faces.astype(np.int32)
             arrays[f"c{i}"] = np.asarray(p.color, dtype=np.float32)
             arrays[f"a{i}"] = np.asarray(p.alpha)
+            arrays[f"rm{i}"] = np.asarray([p.roughness, p.metallic], dtype=np.float32)
             if p.uv is not None:
                 arrays[f"uv{i}"] = p.uv.astype(np.float32)
             if p.image is not None:
@@ -201,7 +182,8 @@ class Asset:
                 data[f"uv{i}"].astype(float) if f"uv{i}" in data else None,
                 tuple(float(v) for v in data[f"c{i}"]),
                 data[f"img{i}"].tobytes() if f"img{i}" in data else None,
-                bool(data[f"a{i}"]) if f"a{i}" in data else False))
+                bool(data[f"a{i}"]) if f"a{i}" in data else False,
+                *(float(v) for v in (data[f"rm{i}"] if f"rm{i}" in data else (0.85, 0.0)))))
         return cls(name, meta["cls"], prims, {k: v for k, v in meta.items()
                                               if k not in ("name", "cls", "prims")})
 
@@ -460,34 +442,6 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
                 time.sleep(2 + 2 * attempt)
         raise RuntimeError("unreachable")
 
-    def kenney_kit(slug: str) -> Path:
-        """Download one free Kenney kit the way its own page does: read the page, ask
-        for the signed link with that page as referrer, then fetch the zip."""
-        import http.cookiejar
-        import re
-        import zipfile
-
-        target = Path(tempfile.mkdtemp()) / slug
-        agent = {"User-Agent": "Mozilla/5.0 campus-rover/0.1 (student research)"}
-        opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        page = f"https://kenney.nl/assets/{slug}"
-        html = opener.open(urllib.request.Request(page, headers=agent), timeout=60).read()
-        html = html.decode("utf8", "ignore")
-        if "CC0" not in html:
-            raise RuntimeError(f"{page} no longer says CC0; check the licence")
-        ident = re.search(r"data-download-id=['\"]?([A-Za-z0-9_-]+)", html).group(1)
-        link = json.load(opener.open(urllib.request.Request(
-            f"https://kenney.nl/download-link/{ident}", headers={**agent, "Referer": page}),
-            timeout=60))["url"]
-        data = opener.open(urllib.request.Request(link, headers={**agent, "Referer": page}),
-                           timeout=300).read()
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            for member in z.namelist():
-                if member.startswith("Models/GLB format/"):
-                    z.extract(member, target)
-        return target
-
     def leaf_texture(pid: str, diff: str, alpha: str, crop=None) -> bytes:
         """Diffuse + alpha map combined into one RGBA PNG: the cut-out leaf card."""
         from PIL import Image
@@ -524,7 +478,7 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
              "maps": [diff, alpha]}, indent=1))
         progress(f"leaf_{kind:<16}{out.stat().st_size // 1024:>5} kB  <- {pid} (CC0)")
 
-    done, kits = {}, {}
+    done = {}
     said_people = False
     for name, spec in ASSETS.items():
         if (folder / f"{name}.npz").exists() and not force:
@@ -533,22 +487,6 @@ def fetch_assets(folder: Path, force: bool = False, progress=print) -> dict:  # 
             if not said_people:
                 progress("people: run `campus-rover fetch-people` (Rocketbox checkout + bpy)")
                 said_people = True
-            continue
-        if spec["source"] == "kenney":
-            if spec["kit"] not in kits:
-                kits[spec["kit"]] = kenney_kit(spec["kit"])
-            scene = trimesh.load(kits[spec["kit"]] / spec["file"])
-            asset = from_trimesh(name, spec["cls"], list(scene.dump(concatenate=False)),
-                                 scale=spec.get("scale", 1.0),
-                                 turn_deg=spec.get("turn_deg", 0.0),
-                                 size_m=spec.get("size_m"), meta={
-                "source": f"https://kenney.nl/assets/{spec['kit']}", "licence": "CC0",
-                "authors": ["Kenney"], "note": "low-poly shape, fitted to a real size",
-                "size_m": list(spec["size_m"]) if spec.get("size_m") else None})
-            asset.save(folder)
-            done[name] = asset.triangles
-            progress(f"{name:<22}{asset.triangles:>6} triangles, "
-                     f"{'x'.join(f'{v:.2f}' for v in asset.size)} m  <- Kenney {spec['kit']} (CC0)")
             continue
         pid = spec["id"]
         info = json.loads(get(f"https://api.polyhaven.com/info/{pid}"))
