@@ -225,10 +225,22 @@ OpenStreetMap has few UH footpaths: the route planned on it ran **46 % on road a
 
 Two assumptions are named in `WalkParams`: the narrowest strip counted as a path (1.0 m, to be set from the rover's real width) and the longest break bridged (12 m).
 
-**What it says about the corridor.** Holmes Hall and Campus Center are in one piece. The Architecture side is a different piece, and the closest the two come is 9.7 m. A rover with the 8.3 % grade limit, no stairs and construction closures respected gets no route from Campus Center to Architecture, and Holmes → Campus Center needs two 7 m stretches that are too steep (one at 9 %, one at 56 %, probably a deck or stairs the survey lacks).
+6. A path that ends within 1 m of more pavement, with no curb, wall, step or bed between, carries on, bent once round the end of a curb if need be (`WalkParams.seam_max_m`). UH's path through the lawn from the Dole Street entrance stops 0.6 m short of the entrance plaza; without this the only way between them was 250 m round.
+
+**The rover's routes** (`sites/uh_manoa/routes.yaml`) are the three coloured lines and the dashed ways round that the owner drew on the overhead view on 2026-12-22. A drawn line says where the rover is wanted, not where the pavement is, so `RoutePlanner.follow` takes the surveyed walkway nearest to it: a metre of path costs more the further it is from the line, impassable ground is worth going round for, and the car lane is never an option because it is not in the network. It reports every stretch the rover cannot use and every stretch where the line has no walkway within 10 m. `plan` on a main route may take its dashed alternates when a crowd makes them better.
+
+| Route | Length | Drivable |
+|---|---|---|
+| `red` Holmes Hall → Campus Center → Architecture | 607 + 251 m | yes |
+| `red_kuykendall`, `red_quad` (dashed) | 166 m, 195 m | yes |
+| `blue` Holmes Hall → Physical Science Building | 311 m | yes |
+| `yellow` Holmes Hall → Dole Street → Campus Center | 449 m | all but one: an 8 m driveway mouth on Dole Street by Holmes Hall, with a curb gap mapped at one end only |
+| `yellow_dole` (branch) | 48 m | yes |
+
+These come from the walk network. Without `cache/graph.walk.yaml` the site falls back to OpenStreetMap's streets and every route runs down the road: run `build-walknet` first.
 
 ```bash
-campus-rover blockers --site uh_manoa --route AB
+campus-rover blockers --site uh_manoa --route red
 ```
 
 `blockers` prints the least-blocked path and every stretch that stops a rover, with location and reason, or says the nearest points of two disconnected pieces. When there is no passable route `plan` now explains why instead of returning a route a rover could not drive (the old one ran down roads). Each blocker needs a human decision: is it a real barrier, a missing crossing in the data, or lidar misreading a terrace?
@@ -321,8 +333,8 @@ and 15,895 m2 under a ground floor photographed as open, and 22,182 m2 over 78 p
 buildings comes back. Those numbers move every time a sheet gains a `corridors` reading, so the
 build prints them rather than the docs carrying them; `world.json` is unchanged and
 the traversable share of the mapped ground rose from 10.6 % to 13.1 %,
-and `campus-rover plan` still reports the same blockers on routes A, B and AB, so nothing was
-relaxed into a route.
+and `campus-rover plan` still reported the same blockers on the routes of the time (A, B and AB, by
+landmark), so nothing was relaxed into a route.
 
 **A ground floor and the corridors above it are two different questions.** `corridors` says
 whether the circulation above is open to the air. It decides the geometry: an open corridor puts
@@ -571,7 +583,7 @@ pieces are scraps of pavement inside the buildings themselves. Reading the 145 u
 buildings as walls instead would have cut 2,154 m, which is the reason not to. The pressure this puts on the project is the right one: the way to get those metres back
 is to look at a photograph, not to loosen a rule.
 
-**The network's grades were checked and left alone.** Routes A, B and AB are blocked partly by
+**The network's grades were checked and left alone.** The routes of the time (A, B and AB) were blocked partly by
 `too steep`, so the grades are worth distrusting on principle. They hold up. Over the 7,777
 edges the median grade is 0.9 %, the 90th percentile 4.4 %, and only 8 edges -- 50 m of walkway
 -- are steeper than 50 %, which is the point past which no pavement is a grade at all. The
@@ -585,10 +597,11 @@ planner refusing it is the planner being right. Letting all 8 of those edges thr
 
 - **Crossings.** UH's data has no crosswalk layer. `build-walknet` finds every place walkable ground faces walkable ground across a road (about 800 in the corridor, a ladder of near-identical lines along any road with a sidewalk each side) and ranks them by evidence: 36 `marked` (19 of them on HDOT's surveyed paint alone, which also gives the real width; the rest OpenStreetMap through Overture), 54 `supported` (a UH ramp or a gap in the curb at both ends), and 868 `candidate`. Only the first three are used for routes. `curb_cut` is True only with a mapped ramp or curb gap at both ends. Zebra paint appears at `marked` and `confirmed` crossings only; the bar size is an assumption.
 - **Confirming one.** The explorer lists "Crossing needed" where a route has to cross a road nobody mapped a crosswalk on. Walk it, write what you found in `sites/<site>/crossings.yaml`, rerun `build-walknet`: the crossing becomes `confirmed` and the route can use it.
-- **Which one to walk.** `campus-rover crossings-to-walk --site uh_manoa --route AB` ranks the unverified crossings by the detour confirming one would save, with a lat/long for each and what the data already found at its two landings. This is a different question from `connecting_options`, which names the crossings that would *join* two pieces of the map and goes quiet once they are joined at all: Campus Center and Architecture **are** joined, 1279 m round against 198 m across Campus Rd, so it said nothing while the trip stayed six times longer than it needs to be. Six lines across Campus Rd each save about a kilometre; the one at 21.299367, -157.819377 is 14 m rather than 9 but already has a curb gap mapped at one end, so it is the safer walk. Near-identical lines across one road are one row (the surveyed walkway each side of a road makes a ladder of 868 of them campus-wide). A crossing is listed only if it saves more than 10 m, which is a judgement about the owner's time and is named as one in `planner.WORTH_WALKING_M`.
+- **Paint seen from the air.** Campus Rd is not a state route, so HDOT's survey stops short of it, but USDA's public aerial photograph shows two zebra crossings on it by Campus Center and a paved crossing on Maile Way. They are listed under `painted` in `crossings.yaml` with that source and count as `marked`: the paint is there to see, nobody has walked it, and the curb is unknown. That is what opened Campus Center → Architecture (251 m, against 1279 m round).
+- **Which one to walk.** `campus-rover crossings-to-walk --site uh_manoa --route yellow` ranks the unverified crossings by the detour confirming one would save, with a lat/long for each and what the data already found at its two landings. This is a different question from `connecting_options`, which names the crossings that would *join* two pieces of the map and goes quiet once they are joined at all: Campus Center and Architecture **were** joined, 1279 m round against 198 m across Campus Rd, so it said nothing while the trip stayed six times longer than it needs to be. Near-identical lines across one road are one row (the surveyed walkway each side of a road makes a ladder of 868 of them campus-wide). A crossing is listed only if it saves more than 10 m, which is a judgement about the owner's time and is named as one in `planner.WORTH_WALKING_M`.
 - **Ramps.** Each of UH's 72 ramp polygons is a piece of path from its long axis, joined to the network, with the grade measured end to end on the lidar ground (a ramp is 1–3 m wide and the skeleton often misses it or runs beside it). Ramps at a street edge are `curb` ramps, the rest `access`. Centerlines that run along a flight of treads are labelled stairs.
 - **Goals.** A building is reached when the rover can pull up anywhere within 4 m of its walls. The old single "landmark node" for Campus Center sat in a pocket reachable only by stairs, which made Holmes → Campus Center look blocked by two steep stretches. With the building-wide goal it is a 348 m route with no blocked stretch (narrowest 1.5 m, steepest 7.7 %).
-- **Where it still stops.** Campus Center → Architecture needs one crossing of Campus Rd (about 9 m) or Farrington Rd (about 7.5 m). Both roads have continuous mapped curbs and no ramp, no marked crosswalk, so no crossing is usable until someone checks. The explorer draws every candidate line across each road.
+- **Where it still stops.** The yellow route crosses a driveway mouth on Dole Street (8 m, at (622727, 2355443)): the survey has a gap in the curb on one side only, and the aerial photograph shows no paint. Someone has to look.
 - **Fences and gates** (UH fence layer): fences block the network and the traversability labels, gates stay open (conditional). Heights are assumptions (1.8 m chain-link, 1.2 m metal, 1.5 m gate). **Accessible parking** stalls (UH survey) get a blue square with a white centre.
 - **The SVG map.** The uploaded SVG is a flattened print of Esri's topographic basemap (buildings, labels, bus stops, one polygon per park or path, no ramps or crosswalks). Parking lines, stairs, ramps, curbs, fences and street names come from UH's own layers at much higher detail, which is what the model uses.
 
@@ -770,7 +783,7 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 
 | Limit | Why | Fix |
 |---|---|---|
-| Still not a photo | Textures are generic tiling materials, lighting is simple, windows are flat dark panels. The State's aerial imagery is licensed from Maxar, so it is not used. | Splats from your own footage |
+| Still not a photo | Textures are generic tiling materials, lighting is simple, windows are flat dark panels. The State's aerial imagery is licensed from Maxar, so it is not used; roofs and ground take their colour from USDA's NAIP photograph instead (public domain, 60 cm a pixel, `campus-rover fetch-aerial`). | Splats from your own footage |
 | 581 of 830 walls are drawn at the assumed curb height | The lidar measured a top on 249 of them (median 1.13 m). Of the rest, 270 have something taller standing over the strip, 212 show nothing standing above the grid's resolution, and 99 are too thin to hold three lidar cells. They are drawn 15 cm high rather than draped flat, so a surveyed obstacle the planner blocks is at least something the camera can see; `world.json` counts each reason under `ground.walls` | Your photos or notes of wall heights |
 | The world file is about 50 MB | Each textured building face needs its own vertices | Fine for Isaac Sim; slower to load in a browser |
 | Cyclists, skateboarders and vehicles are blocky | Walkers, standing groups, people on benches and wheelchair users are posed Rocketbox avatars. Nobody rides anything in Rocketbox's animation library, so a cyclist and a skateboarder keep the procedural person; carts are drawn from boxes; the cars are drawn to real sizes (`vehicles.py`) but carry no make | A rigged rider from somewhere licensed, or Isaac Sim's bundled people and vehicles |

@@ -29,10 +29,8 @@ landmarks:
   architecture: {building: Architecture, osm_name: Architecture, label: School of Architecture}
   hamilton_library: {building: Hamilton Library, osm_name: Hamilton Library, label: Hamilton Library}
 
-routes:
-  A: {waypoints: [holmes_hall, campus_center], label: Holmes Hall -> Campus Center}
-  B: {waypoints: [campus_center, architecture], label: Campus Center -> Architecture}
-  AB: {waypoints: [holmes_hall, campus_center, architecture], label: Full trip A then B}
+# The three routes the owner drew (red, blue, yellow) and the dashed ways round.
+routes: routes.yaml
 
 closures:
   # Construction near Hamilton Library. Once the UH "Active Constructions" layer

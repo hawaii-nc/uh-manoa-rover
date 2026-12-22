@@ -281,3 +281,78 @@ def test_window_heights_stay_inside_the_storey():
     for kind in ("grid", "ribbon", "slit", "curtain"):
         sill, head = window_heights(style(windows=kind), 3.6, False)
         assert 0 < sill < head < 3.6
+
+
+# ------------------------------------------------------- sheets of a building in parts
+
+def two_sheets(east=(0, 0)):
+    """A 200 x 60 ft building on two sheets, the east half 40 ft shorter than the west."""
+    west, short = box(0, 0, 100, 60), box(*east, east[0] + 100, east[1] + 30)
+    return {"levels": {"1": {"parts": {"A": west.wkt, "B": short.wkt}}},
+            "groups": {"A": {"1": 1}, "B": {"1": 2}}, "unplaced_groups": ["B"]}
+
+
+def test_sheets_with_no_match_line_are_laid_out_inside_the_footprint():
+    from campus_rover.twin.place import FT, puzzle
+
+    foot = Polygon([(0, 0), (200, 0), (200, 30), (100, 30), (100, 60), (0, 60)])
+    foot = Polygon([(500 + x * FT, 900 + y * FT) for x, y in foot.exterior.coords])
+    over, pose, shifts = puzzle(two_sheets(), foot, prior=0.0, aligned=(0.0, 180.0))
+    assert over > 0.93 and pose[0] == 0.0
+    assert shifts["B"] == pytest.approx([100, 0], abs=3)
+
+
+def test_a_key_plan_puts_a_part_that_would_fit_in_two_places():
+    from campus_rover.twin.place import FT, puzzle
+
+    stacked = {"levels": {"1": {"parts": {n: box(0, 0, 100, 60).wkt for n in "AB"}}},
+               "groups": {"A": {"1": 1}, "B": {"1": 2}}, "unplaced_groups": ["A", "B"]}
+    foot = box(0, 0, 200 * FT, 60 * FT)
+    for keys, sign in (({"A": [0.25, 0.5], "B": [0.75, 0.5]}, 1),
+                       ({"A": [0.75, 0.5], "B": [0.25, 0.5]}, -1)):
+        _, _, shifts = puzzle(stacked, foot, prior=0.0, aligned=(0.0,), keys=keys)
+        assert sign * (shifts["B"][0] - shifts["A"][0]) == pytest.approx(100, abs=4)
+
+
+def test_a_plan_that_overlaps_little_is_used_only_when_the_lidar_or_somebody_backs_it():
+    good = dict(fit_iou=0.62, covers=0.95, standing=0.9)
+    assert drawn.fits(dict(fit_iou=0.8)) and drawn.fits(good)
+    assert not drawn.fits({**good, "standing": 0.2})             # past the outline: open ground
+    assert not drawn.fits(dict(fit_iou=0.62)) and not drawn.fits({**good, "fit_iou": 0.5})
+    assert drawn.fits(dict(fit_iou=0.62, accepted="looked at against the lidar"))
+    assert not drawn.fits(dict(fit_iou=0.9, unplaced=["B"]))
+
+
+def test_the_thumbnail_of_the_whole_building_is_found_with_its_red_box():
+    pymupdf = pytest.importorskip("pymupdf")
+    from campus_rover.twin.sheets import key_box, key_plan
+
+    page = pymupdf.open().new_page(width=1200, height=800)
+    assert key_box(page) is None
+    for x in range(1000, 1100, 20):
+        page.draw_rect(pymupdf.Rect(x, 600, x + 20, 640), color=None, fill=(0.7, 0.8, 0.9))
+    for x0, y0, x1, y1 in ((1060, 600, 1100, 600), (1060, 640, 1100, 640),
+                           (1060, 600, 1060, 640), (1100, 600, 1100, 640)):
+        for t in (0.0, 0.5):                                     # dashes
+            page.draw_line((x0 + t * (x1 - x0), y0 + t * (y1 - y0)),
+                           (x0 + (t + 0.4) * (x1 - x0), y0 + (t + 0.4) * (y1 - y0)),
+                           color=(1, 0, 0))
+    share, whole = key_plan(page)
+    assert share == pytest.approx([0.8, 0.5], abs=0.06)
+    assert whole == pytest.approx((1000, 600, 1100, 640), abs=3)
+
+
+def test_columns_take_the_wall_s_colour_unless_a_photograph_says_otherwise():
+    f = room(1, box(10, 10, 30, 20))
+    f.piers = [box(8, 14, 8.5, 14.5)]
+    f.slab = [box(7, 10, 30, 20)]
+    doc = dict(floors={1: f}, grade=10.0, storey_m=4.0, floor_z={}, stairs=[], fit_iou=0.9,
+               roofs=[dict(over=1, kind="roof", z=14.0, poly=box(7, 10, 30, 20))])
+    for style, dark in ((Style(id="a", trim="#101010", wall="#f0f0f0"), False),
+                        (Style(id="b", trim="#f0f0f0", wall="#f0f0f0", pier="#101010"), True)):
+        scene = Scene()
+        build_drawn(scene, "g", doc, style, lambda x, y: np.full(np.shape(x), 10.0))
+        near = [m for (g, _, m), mesh in scene.parts.items() if g == "g" and mesh.verts and (
+            np.abs(np.vstack(mesh.verts)[:, :2] - (8, 14)).max(axis=1) < 0.02).any()]
+        assert near
+        assert any(max(scene.materials[m]["color"]) < 0.1 for m in near) == dark

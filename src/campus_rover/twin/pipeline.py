@@ -122,6 +122,7 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             stacked = stack.register(number, out_dir, cfg)
             points = ws.anchors(footprints).get(number, []) if hasattr(ws, "anchors") else []
             fitted = place.georef(number, out_dir, cfg, grids, footprint, points)
+            left = fitted["unplaced_groups"]
             levels = {k: v for k, v in place.placed_levels(out_dir).items()
                       if int(k) >= 1 and not v.is_empty}
             if not levels:
@@ -135,7 +136,7 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                 fit_iou=round(fitted["iou"], 3),
                 lidar_iou=round(fit_lidar[0], 3), lidar_h=round(fit_lidar[1], 1),
                 north=fitted.get("north_prior"), theta=round(fitted["theta_deg"], 1),
-                unplaced=stacked["unplaced_groups"], levels=len(levels))
+                unplaced=left, levels=len(levels))
             weak = [k for k, v in stacked["registration"].items()
                     if v.get("overlap", 1) < WEAK_OVERLAP]
             status["weak_registration"] = weak
@@ -164,12 +165,12 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
             off_north = drift > 45 and status["fit_iou"] < OFF_NORTH_FIT_IOU and not squared
             if off_north:
                 shape_ok = False
-            ok = shape_ok and not stacked["unplaced_groups"]
-            if (shape_ok and stacked["unplaced_groups"] and status["fit_iou"] >= 0.8
+            ok = shape_ok and not left
+            if (shape_ok and left and status["fit_iou"] >= 0.8
                     and status["containment"] >= 0.9):
                 ok = True
                 weak = weak + ["parts placed by footprint: "
-                               + ",".join(stacked["unplaced_groups"])]
+                               + ",".join(left)]
 
             if not ok and wanted != "A":
                 missed = [why for flag, why in (
@@ -179,9 +180,9 @@ def run_one(number: str, ws, grids, ortho, footprints: dict, doors: dict,
                             "footprint"),
                     (agrees, f"the lidar puts the building elsewhere "
                              f"(IoU {status['lidar_iou']:.2f})"),
-                    (not stacked["unplaced_groups"],
+                    (not left,
                      "sheet parts that no match line placed: "
-                     + ",".join(stacked["unplaced_groups"])),
+                     + ",".join(left)),
                     (not off_north,
                      f"the fit turned {drift:.0f} deg off the sheet's north arrow "
                      f"on a weak fit (IoU {status['fit_iou']:.2f}), and does not "

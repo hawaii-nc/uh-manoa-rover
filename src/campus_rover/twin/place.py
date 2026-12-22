@@ -31,6 +31,9 @@ from shapely.ops import unary_union
 
 from .data import FT, jload, jsave, polys, raster_poly
 
+LOW_STOREY_M = 2.8          # no floor of UH's is lower; only used to rule a place out
+KEY_SLACK_FT = 45.0         # how far a sheet may sit from where its key plan boxes it
+
 
 def transform(geom, theta_deg: float, tx: float, ty: float, scale: float = FT):
     """Plan feet to world metres: scale about the origin, rotate, then translate."""
@@ -290,12 +293,34 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
     levels = {L: wkt.loads(v["plate_wkt"]) for L, v in stacked["levels"].items()
               if not wkt.loads(v["plate_wkt"]).is_empty}
     above = {L: g for L, g in levels.items() if int(L) >= 1}
-    loose = list(stacked["unplaced_groups"])
+    # a basement or a roof plan nobody could join does not hold the building up
+    loose = [n for n in stacked["unplaced_groups"]
+             if any(int(L) >= 1 and not wkt.loads(v["parts"][n]).is_empty
+                    for L, v in stacked["levels"].items() if n in (v.get("parts") or {}))]
+    axis = footprint_axis(footprint) if gcfg.get("use_footprint_axis", True) else None
+    aligned = tuple((axis + k * 90.0) % 360.0 for k in range(4)) if axis is not None else ()
+    laid: dict[str, list] = {}
+    if loose and aligned and not pages.get("scale_unknown") and not gcfg.get("fit_scale"):
+        keys = {p["part"]: p["key"] for p in reversed(pages["pages"]) if p.get("key")}
+        joined = [k.split(":")[0] for k in stacked.get("registration", {}) if "composite@" in k]
+        found = None
+        # a sheet joined by its line work alone can be a bay out: free it too if that is
+        # what makes the building fill its footprint
+        for free in [loose, loose + [n for n in joined if n not in loose]][:2 if joined else 1]:
+            trial = puzzle({**stacked, "unplaced_groups": free}, footprint, grids,
+                           gcfg.get("rotation_prior_deg", pages.get("north_deg")), aligned,
+                           gcfg.get("prior_window_deg", 35), keys=keys)
+            if trial and (found is None or trial[0] > found[0] + 0.05):
+                found = trial
+        if found and found[0] >= gcfg.get("puzzle_min_iou", 0.75):
+            laid = tighten(stacked, np.load(out_dir / "pages.npz"), pages, found[2])
+            loose = [n for n in loose if n not in laid]
 
     def placed_parts(level: str):
         v = stacked["levels"][level]
         parts = v.get("parts") or {"": v["plate_wkt"]}
-        return unary_union([wkt.loads(w) for name, w in parts.items() if name not in loose])
+        return unary_union([affinity.translate(wkt.loads(w), *laid.get(name, (0.0, 0.0)))
+                            for name, w in parts.items() if name not in loose])
 
     fit_levels = {L: placed_parts(L) for L in (above or levels)}
     fit_geom = unary_union([g for g in fit_levels.values() if not g.is_empty])
@@ -311,10 +336,6 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
         fit_geom = affinity.scale(fit_geom, scale_pre, scale_pre, origin=(0, 0))
         fit_levels = {L: affinity.scale(g, scale_pre, scale_pre, origin=(0, 0))
                       for L, g in fit_levels.items()}
-
-    # the four angles that square the plan to UH's own surveyed footprint
-    axis = footprint_axis(footprint) if gcfg.get("use_footprint_axis", True) else None
-    aligned = tuple((axis + k * 90.0) % 360.0 for k in range(4)) if axis is not None else ()
 
     cands = fit(fit_geom, footprint, gcfg["rot_step_deg"], fit_scale, prior,
                 gcfg.get("prior_window_deg", 35), aligned)
@@ -384,13 +405,14 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
         level_shift[level] = [best[1], best[2]]
 
     # a part with no match line: slide it into the footprint area nothing else covers
-    group_place: dict[str, dict] = {}
+    group_place: dict[str, dict] = {n: dict(shift_ft=v, laid=True) for n, v in laid.items()}
     whole = fit_geom
     if loose:
-        group_place = _place_loose(stacked, loose, fit_geom, footprint, pose)
+        slid = _place_loose(stacked, loose, fit_geom, footprint, pose)
         whole = unary_union([fit_geom] + [
             affinity.translate(outline(_part_geom(stacked, name)), *gp["shift_ft"])
-            for name, gp in group_place.items()])
+            for name, gp in slid.items()])
+        group_place.update(slid)
         r = minimize(lambda p: -iou(transform(outline(whole), p[0], p[1], p[2], scale),
                                     outline(footprint)),
                      [theta, tx, ty], method="Nelder-Mead",
@@ -422,7 +444,7 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
                   iou=best_iou, lidar_iou_before=before, lidar_iou_after=after,
                   candidates=[(round(a, 3), round(b, 3), [round(x, 2) for x in p])
                               for a, b, p in scored],
-                  anchor_miss_m=misses[picked],
+                  anchor_miss_m=misses[picked], accepted=gcfg.get("accept_fit"),
                   level_shift_m=level_shift, unplaced_groups=loose, group_place=group_place)
     jsave(result, out_dir / "georef.json")
     return result
@@ -431,6 +453,231 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
 def _part_geom(stacked: dict, name: str):
     return unary_union([wkt.loads(v["parts"][name]) for v in stacked["levels"].values()
                         if name in (v.get("parts") or {})])
+
+
+def puzzle(stacked: dict, footprint, grids=None, prior=None, aligned: tuple = (),
+           window: float = 35,
+           scale: float = FT, keys: dict | None = None, res: float = 2.0, beam: int = 14):
+    """The sheets of a building in parts, laid out together inside its footprint.
+
+    Two sheets that draw no match line still tile: on one level they cover the footprint
+    between them and do not overlap. Fitting the biggest one alone puts it in the middle of
+    a footprint it only half fills, and nothing slid in afterwards can be right. So every
+    piece (the sheets already joined count as one) is tried in turn at the places it covers
+    most free footprint, keeping the best few layouts so far. A sheet of the sixth floor
+    belongs where the lidar measures six storeys, so an upper level only counts footprint
+    that stands high enough for it, and an open court belongs where it measures ground.
+    `keys` holds where the key plan puts a part, as shares
+    of the building (`sheets.key_box`); such a part stays within `KEY_SLACK_FT` of it. Returns
+    `(overlap, pose, {part: shift in plan feet})`, or None.
+    """
+    import cv2
+
+    loose = list(stacked["unplaced_groups"])
+    levels = sorted((L for L in stacked["levels"] if int(L) >= 1), key=int)
+    pieces, courts = [], {}
+    joined = [n for n in stacked["groups"] if n not in loose]
+    for names in [joined, *[[n] for n in loose]]:
+        plate = {}
+        for L in levels:
+            parts = stacked["levels"][L].get("parts") or {}
+            g = outline(unary_union([wkt.loads(parts[n]) for n in names if n in parts]))
+            # a key plan in the corner of a sheet is not part of the building
+            most = max((q.area for q in polys(g)), default=0.0)
+            if most > 1:
+                plate[L] = unary_union([q for q in polys(g) if q.area > 0.12 * most])
+                drawn = unary_union([wkt.loads(parts[n]) for n in names if n in parts])
+                courts[names[0], L] = unary_union([q for q in polys(plate[L].difference(drawn))
+                                                   if q.area > 400])
+        if plate:
+            pieces.append((names, plate))
+    if len(pieces) < 2:
+        return None
+    pieces.sort(key=lambda p: -max(g.area for g in p[1].values()))
+    foot = outline(footprint)
+    near = [a for a in aligned if prior is None
+            or abs(((a - prior) + 180) % 360 - 180) <= window]
+    best = None
+    for theta in near or list(aligned):
+        def to_plan(g, theta=theta):
+            c = foot.centroid
+            g = affinity.rotate(affinity.translate(g, -c.x, -c.y), -theta, origin=(0, 0))
+            return affinity.scale(g, 1 / scale, 1 / scale, origin=(0, 0))
+
+        F = to_plan(foot)
+        reach = max(max(g.bounds[2] - g.bounds[0], g.bounds[3] - g.bounds[1])
+                    for _, plate in pieces for g in plate.values())
+        x0, y0, x1, y1 = F.buffer(reach * 0.75 + 10).bounds
+        shape = (int((y1 - y0) / res) + 1, int((x1 - x0) / res) + 1)
+        ground = raster_poly(F, x0, y1, res, shape).astype(np.float32)
+        fits = {L: ground * 2 - 1 for L in levels}
+        if grids is not None:
+            row, col = np.mgrid[0:shape[0], 0:shape[1]]
+            px, py = (x0 + (col + 0.5) * res) * scale, (y1 - (row + 0.5) * res) * scale
+            t = math.radians(theta)
+            wx = foot.centroid.x + px * math.cos(t) - py * math.sin(t)
+            wy = foot.centroid.y + px * math.sin(t) + py * math.cos(t)
+            r = np.clip(((grids.y1 - wy) / grids.res).astype(int), 0, grids.ndsm.shape[0] - 1)
+            c = np.clip(((wx - grids.x0) / grids.res).astype(int), 0, grids.ndsm.shape[1] - 1)
+            tall = np.nan_to_num(grids.ndsm[r, c])
+            for L in levels:
+                least = max((int(L) - 1) * LOW_STOREY_M, 2.0)
+                fits[L] = np.where(tall < least, -1.0, fits[L])
+        alone = {}
+        states = [(0.0, {}, {L: np.zeros(shape, np.float32) for L in levels})]
+        for names, plate in pieces:
+            bx0 = min(g.bounds[0] for g in plate.values())
+            by1 = max(g.bounds[3] for g in plate.values())
+            bx1 = max(g.bounds[2] for g in plate.values())
+            by0 = min(g.bounds[1] for g in plate.values())
+            size = (int((by1 - by0) / res) + 2, int((bx1 - bx0) / res) + 2)
+            if size[0] >= shape[0] or size[1] >= shape[1]:
+                return None
+            stamp = {L: raster_poly(g, bx0, by1, res, size).astype(np.float32)
+                     for L, g in plate.items()}
+            for L, k in stamp.items():
+                court = courts[names[0], L]
+                if not court.is_empty:
+                    k -= 2 * raster_poly(court, bx0, by1, res, size).astype(np.float32)
+            told = [keys[n] for n in names if keys and keys.get(n)]
+            allow = None
+            if told:
+                kx, ky = np.mean(told, axis=0)
+                big = max(plate.values(), key=lambda g: g.area).envelope.centroid
+                fx0, fy0, fx1, fy1 = F.bounds
+                col = (fx0 + kx * (fx1 - fx0) - (big.x - bx0) - x0) / res
+                row = (y1 - fy0 - ky * (fy1 - fy0) - (by1 - big.y)) / res
+                rr, cc = np.mgrid[0:shape[0] - size[0] + 1, 0:shape[1] - size[1] + 1]
+                allow = np.maximum(abs(rr - row), abs(cc - col)) <= KEY_SLACK_FT / res
+            here = sum(cv2.matchTemplate(fits[L].astype(np.float32), k, cv2.TM_CCORR)
+                       for L, k in stamp.items())
+            alone[names[0]] = (here, bx0, by1)
+            grown = []
+            for score, where, taken in states:
+                field = sum(cv2.matchTemplate(np.where(taken[L] > 0, np.minimum(fits[L], 0),
+                                                     fits[L])
+                                              .astype(np.float32), k, cv2.TM_CCORR)
+                            for L, k in stamp.items())
+                if allow is not None and allow.any():
+                    field = np.where(allow, field, -1e9).astype(np.float32)
+                for _ in range(6):
+                    _, peak, _, (c, r) = cv2.minMaxLoc(field)
+                    grown.append((score + peak, where, taken, r, c))
+                    field[max(0, r - 5):r + 6, max(0, c - 5):c + 6] = -np.inf
+            grown.sort(key=lambda t: -t[0])
+            states = []
+            for score, where, taken, r, c in grown[:beam]:
+                after = dict(taken)
+                for L, k in stamp.items():
+                    after[L] = taken[L].copy()
+                    after[L][r:r + size[0], c:c + size[1]] += np.maximum(k, 0)
+                move = [x0 + c * res - bx0, y1 - r * res - by1]
+                states.append((score, {**where, **dict.fromkeys(names, move)}, after))
+        cells = sum(g.area for _, plate in pieces for g in plate.values()) / res ** 2
+        for score, where, _ in states:
+            whole = unary_union([affinity.translate(g, *where[names[0]])
+                                 for names, plate in pieces for g in plate.values()])
+            over = iou(whole, F)
+            rank = over + 0.25 * score / cells
+            if best is None or rank > best[3]:
+                best = (over, theta, where, rank, F, alone, x0, y1, cells)
+    if best is None:
+        return None
+    _, theta, where, _, F, alone, x0, y1, cells = best
+
+    def stands(name, x, y):
+        """How well one piece sits on the footprint and on what the lidar measures there."""
+        here, bx0, by1 = alone[name]
+        r, c = round((y1 - by1 - y) / res), round((bx0 + x - x0) / res)
+        inside = 0 <= r < here.shape[0] and 0 <= c < here.shape[1]
+        return 0.5 * float(here[r, c]) / cells if inside else -1.0
+
+    # each piece in turn walks to where the whole covers the footprint best
+    solid = {names[0]: unary_union(list(plate.values())).simplify(0.5) for names, plate in pieces}
+    where = {k: list(v) for k, v in where.items()}
+    for step in (6.0, 2.0):
+        moved = True
+        while moved:
+            moved = False
+            for names, _plate in pieces:
+                rest = unary_union([affinity.translate(solid[m[0]], *where[m[0]])
+                                    for m, _ in pieces if m is not names])
+                x, y = where[names[0]]
+                tries = [(iou(rest.union(affinity.translate(solid[names[0]], x + i, y + j)), F)
+                          + stands(names[0], x + i, y + j), i == j == 0, x + i, y + j)
+                         for i in (-step, 0, step) for j in (-step, 0, step)]
+                top = max(tries)
+                if not top[1]:
+                    moved = True
+                    for n in names:
+                        where[n] = [top[2], top[3]]
+    over = iou(unary_union([affinity.translate(g, *where[k]) for k, g in solid.items()]), F)
+    # the joined sheets are the frame the others are given in
+    hold = where[joined[0]] if joined and joined[0] in where else [0.0, 0.0]
+    shifts = {n: [where[n][0] - hold[0], where[n][1] - hold[1]] for n in loose if n in where}
+    c = foot.centroid
+    turn = math.radians(theta)
+    hx, hy = hold[0] * scale, hold[1] * scale
+    pose = [theta, c.x + hx * math.cos(turn) - hy * math.sin(turn),
+            c.y + hx * math.sin(turn) + hy * math.cos(turn), scale]
+    return over, pose, shifts
+
+
+def tighten(stacked: dict, arrays, pages: dict, shifts: dict, reach_ft: float = 6.0) -> dict:
+    """Slide each part until the walls it shares with its neighbour lie on top of each other.
+
+    Sheets without a match line draw past the cut, so the same rooms are on both. The
+    layout is only good to a couple of feet; that strip of repeated walls is good to one
+    pixel. A part that shares no walls is left where it is.
+    """
+    import cv2
+
+    res = pages["res_ft"]
+    of = {p["page"]: p for p in pages["pages"]}
+    out = {n: list(v) for n, v in shifts.items()}
+    fixed = [n for n in stacked["groups"] if n not in shifts]
+    for name in sorted(shifts, key=lambda n: -_part_geom(stacked, n).area):
+        votes = []
+        for level, page in stacked["groups"][name].items():
+            for other in fixed:
+                mate = stacked["groups"][other].get(level)
+                if mate is None or int(level) < 1:
+                    continue
+                spot = []
+                for n, pg in ((other, mate), (name, page)):
+                    dx, dy = stacked["page_shift"][str(pg)]
+                    gx, gy = out.get(n, (0.0, 0.0))
+                    ft, vp = of[pg]["ftpt"], pages["viewport"]
+                    spot.append((vp[0] * ft + dx + gx, -vp[1] * ft + dy + gy))
+                a, b = arrays[f"p{mate}_line"], arrays[f"p{page}_line"]
+                pa, pb = arrays[f"p{mate}_plate"], arrays[f"p{page}_plate"]
+                col = int(round((spot[1][0] - spot[0][0]) / res))
+                row = int(round((spot[0][1] - spot[1][1]) / res))
+                h, w = a.shape
+                move = np.float32([[1, 0, col], [0, 1, row]])
+                lines, plate = (cv2.warpAffine(m.astype(np.uint8), move, (w, h)) for m in (b, pb))
+                both = cv2.erode((plate > 0).astype(np.uint8) & (pa > 0).astype(np.uint8),
+                                 np.ones((5, 5), np.uint8))
+                n = int(reach_ft / res)
+                rows, cols = np.nonzero(both)
+                if len(rows) < 400 / res ** 2:
+                    continue
+                r0, r1, c0, c1 = rows.min(), rows.max() + 1, cols.min(), cols.max() + 1
+                r0, c0, r1, c1 = max(r0, n), max(c0, n), min(r1, h - n), min(c1, w - n)
+                if r1 - r0 < 4 or c1 - c0 < 4:
+                    continue
+                stamp = cv2.GaussianBlur((lines[r0:r1, c0:c1] * both[r0:r1, c0:c1])
+                                         .astype(np.float32), (0, 0), 1.0)
+                field = cv2.GaussianBlur(a.astype(np.float32), (0, 0), 1.0)
+                match = cv2.matchTemplate(field[r0 - n:r1 + n, c0 - n:c1 + n], stamp,
+                                          cv2.TM_CCORR_NORMED)
+                _, peak, _, (cx, cy) = cv2.minMaxLoc(match)
+                votes.append((peak, (cx - n) * res, -(cy - n) * res))
+        if votes and max(votes)[0] > 0.45:
+            _, dx, dy = max(votes)
+            out[name] = [out[name][0] + dx, out[name][1] + dy]
+        fixed.append(name)
+    return out
 
 
 def _place_loose(stacked, loose, fit_geom, footprint, pose) -> dict:
@@ -596,3 +843,24 @@ def placed_non(out_dir, level: str = "1"):
     if level in g.get("level_shift_m", {}):
         world = affinity.translate(world, *g["level_shift_m"][level])
     return world
+
+
+def backing(out_dir, footprint, grids) -> dict:
+    """How much of the footprint the plan covers, and how much of the rest is a building.
+
+    UH's mapped outline is older than some of its additions: a plan can run past it onto
+    walls the lidar plainly measures. `standing` is the share of the plan's rooms outside
+    the outline that stand over 2 m; open ground a ground-floor sheet draws round the
+    building (its unassigned fill) says nothing either way and is left out.
+    """
+    from .drawn import crop
+
+    levels = {k: g for k, g in placed_levels(out_dir).items() if int(k) >= 1}
+    whole = unary_union(list(levels.values()))
+    rooms = unary_union([g if int(k) > 1 else g.difference(placed_non(out_dir, k))
+                         for k, g in levels.items()])
+    past = rooms.difference(footprint.buffer(0.3))
+    v = np.nan_to_num(crop(grids, unary_union([footprint, whole])).values(past)) \
+        if past.area > 1 else np.ones(1)
+    return dict(covers=round(whole.intersection(footprint).area / footprint.area, 3),
+                standing=round(float((v > 2.0).mean()) if len(v) else 1.0, 3))

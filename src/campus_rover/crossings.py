@@ -6,7 +6,8 @@ knows. From that this module finds every place where walkable ground faces walka
 across a road and sorts them by evidence:
 
 - `confirmed`  you checked it on the ground (`sites/<site>/crossings.yaml`)
-- `marked`     a crosswalk is drawn there by OpenStreetMap / Overture, or surveyed as a
+- `marked`     a crosswalk is drawn there by OpenStreetMap / Overture, its paint shows on the
+               public aerial photograph (`painted` in crossings.yaml), or it is surveyed as a
                painted footprint by the state DOT (the stronger of the two: a polygon says
                how wide the paint is and exactly where it sits)
 - `supported`  UH maps a ramp or a gap in the curb on both sides: curbs are only dropped where
@@ -286,12 +287,33 @@ def load_confirmed(path, params: CrossingParams | None = None) -> list[Crossing]
     if not path.exists():
         return []
     out = []
-    for item in (yaml.safe_load(path.read_text()) or {}).get("crossings", []):
+    for item in (yaml.safe_load(path.read_text()) or {}).get("crossings") or []:
         a, b = tuple(item["from"]), tuple(item["to"])
         c = Crossing(a, b, math.dist(a, b), "confirmed", ["field check"], road=item.get("road"),
                      note=item.get("source"))
         cut = item.get("curb_cut")
         c.curb_cut_a = c.curb_cut_b = cut if cut is not None else None
+        out.append(c)
+    return out
+
+
+def load_painted(path) -> list[Crossing]:
+    """Crossings whose paint shows on a public aerial photograph: `painted` in crossings.yaml,
+    each `{from, to, road, width_m, source}`. `marked`, because the paint is there to see;
+    whether the curb is dropped is not, so it stays unknown unless `curb_cut` says."""
+    import yaml
+
+    if not path.exists():
+        return []
+    out = []
+    for item in (yaml.safe_load(path.read_text()) or {}).get("painted") or []:
+        a, b = tuple(item["from"]), tuple(item["to"])
+        if not item.get("source"):
+            raise ValueError(f"painted crossing at {a} needs the source it was seen in")
+        c = Crossing(a, b, math.dist(a, b), "marked", ["seen on aerial photograph"],
+                     road=item.get("road"), note=item["source"],
+                     paint_width_m=item.get("width_m"))
+        c.curb_cut_a = c.curb_cut_b = item.get("curb_cut")
         out.append(c)
     return out
 

@@ -2,7 +2,7 @@ id: lower_campus_2_nrotc
 name: Lower Campus 2 - NROTC
 tier: C
 wall: '#dcd8cc'
-trim: '#3a5a7a'
+trim: '#5f8fb4'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,9 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Same type, raised on posts with outside access. Corridors: open (photo 1174B_01 shows a walkway outside
-  the wall, open to the air, so the glazing sits behind it.)'
+  the wall, open to the air, so the glazing sits behind it.) Raised about 0.9 m on posts, scaled in UH''s photos
+  1174B_01-04 off its doors, steps and railing; louvre panels under the glass; a leaning board under the high eave
+  shades the back windows.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1174B_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1174B_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1174B_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1174B.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.9
+rail: '#cfcabb'
+panel: {color: '#ddd2bd', share: 0.6}

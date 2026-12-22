@@ -623,7 +623,7 @@ def test_the_hosted_chunks_join_back_into_the_same_file(tmp_path):
     import campus_rover
     from campus_rover.explorer import pack_text
 
-    raw = b"glTF" + bytes(range(256)) * 400
+    raw = b"some" + bytes(range(256)) * 400
     (tmp_path / "w.glb").write_bytes(raw)
     parts = pack_text(tmp_path / "w.glb", chunk_bytes=100)
     assert len(parts) > 1 and not (tmp_path / "w.glb").exists()
@@ -631,6 +631,66 @@ def test_the_hosted_chunks_join_back_into_the_same_file(tmp_path):
     assert joined[:2] == b"\x1f\x8b" and gzip.decompress(joined) == raw
     page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
     assert "0x1f" in page and "DecompressionStream('gzip')" in page
+
+
+def test_a_packed_file_opens_in_the_page_as_it_was(tmp_path):
+    """The page's own decoder puts the vertices back within a millimetre, and is smaller."""
+    import gzip
+    import re
+    import shutil
+    import struct
+    import subprocess
+
+    import numpy as np
+
+    import campus_rover
+    from campus_rover.explorer import PACK_MAGIC, pack_glb
+    from campus_rover.meshkit import Scene
+    from campus_rover.world import export_glb
+
+    scene = Scene(origin=(1000.0, 2000.0, 5.0))
+    rng = np.random.default_rng(0)
+    grass = scene.color_material("lawn", "#446633", texture="grass")
+    side = np.arange(40) * 0.7
+    X, Y = np.meshgrid(side, side)
+    v = np.c_[X.ravel() + 1000, Y.ravel() + 2000, 5 + rng.uniform(0, 0.2, X.size)]
+    f = [(i, i + 1, i + 41) for i in range(39 * 40) if i % 40 != 39]
+    scene.mesh("ground", "grass", grass).add(v, f, shade=rng.uniform(0.5, 1.5, (len(v), 3)))
+    export_glb(scene, tmp_path / "w.glb", lite=True)
+    raw = (tmp_path / "w.glb").read_bytes()
+    packed = pack_glb(raw)
+    assert packed[:4] == PACK_MAGIC and len(gzip.compress(packed)) < len(gzip.compress(raw))
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node to run the page's decoder")
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    code = re.search(r"^function unpackGlb.*?^}", page, re.S | re.M).group(0)
+    (tmp_path / "w.pack").write_bytes(packed)
+    (tmp_path / "t.js").write_text(
+        code + "\nconst fs = require('fs'), d = process.argv[2];"
+        "fs.writeFileSync(d + '/out.glb', Buffer.from(unpackGlb(new Uint8Array("
+        "fs.readFileSync(d + '/w.pack')))));")
+    subprocess.run([node, str(tmp_path / "t.js"), str(tmp_path)], check=True)
+
+    def read(data):
+        n = struct.unpack("<I", data[12:16])[0]
+        doc, body = json.loads(data[20:20 + n]), data[28 + n:]
+        out = {}
+        for i, a in enumerate(doc["accessors"]):
+            view = doc["bufferViews"][a["bufferView"]]
+            kind = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a["componentType"]]
+            k = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[a["type"]]
+            out[i] = np.frombuffer(body, kind, a["count"] * k, view.get("byteOffset", 0))
+        return doc, out
+
+    (before, a), (after, b) = read(raw), read((tmp_path / "out.glb").read_bytes())
+    assert before["materials"] == after["materials"]
+    prim = before["meshes"][0]["primitives"][0]
+    for kind, slack in (("POSITION", 1.01e-3), ("NORMAL", 2e-3), ("TEXCOORD_0", 1e-3),
+                        ("COLOR_0", 3e-3)):
+        i = prim["attributes"][kind]
+        assert np.abs(a[i] - b[i]).max() <= slack, kind
+    assert (a[prim["indices"]] == b[prim["indices"]]).all()
 
 
 def test_the_grade_comes_straight_off_the_planner_s_raster_when_it_lines_up(demo, tmp_path):

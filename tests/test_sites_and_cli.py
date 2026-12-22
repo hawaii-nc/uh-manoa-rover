@@ -14,8 +14,7 @@ def test_all_sites_load(sites_dir):
 
 def test_uh_site_routes(sites_dir):
     site = load_site("uh_manoa", sites_dir)
-    assert site.routes["A"].waypoints == ["holmes_hall", "campus_center"]
-    assert site.routes["B"].waypoints == ["campus_center", "architecture"]
+    assert site.routes["red"].waypoints == ["holmes_hall", "campus_center", "architecture"]
     assert site.closures[0].near_landmark == "hamilton_library"
 
 

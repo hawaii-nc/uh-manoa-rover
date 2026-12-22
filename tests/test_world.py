@@ -2019,3 +2019,18 @@ def test_a_persons_pose_is_read_from_the_avatar_name():
     got = {pose: pose_of(asset_name(AVATARS[0], pose)) for pose in POSES}
     assert got["walk_a"] == got["walk_b"] == "walk"      # what the crowd asks for
     assert set(got.values()) == {"walk", "stand", "sit"}
+
+
+def test_grid_cells_join_into_the_same_shape_row_by_row():
+    import shapely
+
+    from campus_rover.massing import cells_shape
+
+    rng = np.random.default_rng(4)
+    mask = rng.uniform(size=(30, 40)) > 0.35
+    rr, cc = np.nonzero(mask)
+    shuffled = rng.permutation(len(rr))
+    got = cells_shape(rr[shuffled], cc[shuffled], 10.0, 20.0, 0.5)
+    want = shapely.union_all(shapely.box(10 + cc * 0.5, 20 + rr * 0.5, 10 + (cc + 1) * 0.5,
+                                         20 + (rr + 1) * 0.5))
+    assert got.symmetric_difference(want).area < 1e-9

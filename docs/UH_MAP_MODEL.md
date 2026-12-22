@@ -69,7 +69,7 @@ campus-rover fetch-layers --site uh_manoa            # all layers with a url
 campus-rover fetch-layers --site uh_manoa --only buildings trees
 campus-rover import-osm   --site uh_manoa            # walkway graph
 campus-rover build-model  --site uh_manoa --usd out/uh_manoa.usda --plot out/uh_model.png
-campus-rover plan --site uh_manoa --route AB --time "Mon 09:20" --plot out/uh_route.png
+campus-rover plan --site uh_manoa --route red --time "Mon 09:20" --plot out/uh_route.png
 ```
 
 - `fetch-layers` asks the server to project features straight into **EPSG:32604**, pages through big layers, pauses between requests, and saves to `sites/uh_manoa/cache/` (gitignored, so UH data stays out of the repo).

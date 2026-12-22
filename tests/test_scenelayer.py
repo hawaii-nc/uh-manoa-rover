@@ -323,3 +323,14 @@ def test_an_unparseable_year_is_ignored_rather_than_raising():
     said = {"roof_type": "Flat", "sources": ["NGA2011"], "height_m": 10.0}
     for year in ("", None, "n/a", "unknown", 0):
         assert usable_roof_type(said, 10.0, year) == ("Flat", "")
+
+
+def test_a_box_between_the_corners_of_a_large_site_is_found():
+    """A 2 km campus was asked about at five points, and most of it was never read."""
+    from campus_rover.scenelayer import obb_contains, probes
+
+    spots = probes(0.0, 0.0, 2000.0, 1800.0, 60.0)
+    small = {"center": [555.0, 1310.0, 0.0], "halfSize": [20.0, 20.0, 10.0],
+             "quaternion": [0.0, 0.0, 0.0, 1.0]}
+    assert any(obb_contains(small, x, y, 60.0) for x, y in spots)
+    assert (0.0, 0.0) in spots and (2000.0, 1800.0) in spots

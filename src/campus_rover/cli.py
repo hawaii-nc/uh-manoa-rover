@@ -7,16 +7,21 @@ import json
 import sys
 from pathlib import Path
 
-from .planner import NoRouteError, RoutePlanner, compare
+from .planner import NoRouteError, RoutePlanner, compare, drawn_planner
 from .schedule import WeekTime, parse_hhmm
 from .site import DEFAULT_SITES_DIR, Site, list_sites, load_site
 
 
-def _route_nodes(site: Site, planner: RoutePlanner, route_key: str) -> list[str]:
+def _route_nodes(site: Site, planner: RoutePlanner,
+                 route_key: str) -> tuple[RoutePlanner, list[str]]:
+    """The planner to use for a route and the nodes to stop at. A route somebody drew keeps the
+    planner close to the drawing (and to the dashed ways round it)."""
     if route_key not in site.routes:
         raise SystemExit(f"unknown route {route_key!r}; choose from {sorted(site.routes)}")
+    if site.routes[route_key].follow:
+        return drawn_planner(site, planner, site.routes[route_key])
     nodes = site.landmark_nodes(planner.graph)
-    return [nodes[wp] for wp in site.routes[route_key].waypoints]
+    return planner, [nodes[wp] for wp in site.routes[route_key].waypoints]
 
 
 def cmd_sites(args) -> int:
@@ -31,8 +36,8 @@ def cmd_plan(args) -> int:
     site = load_site(args.site, args.sites_dir)
     planner = RoutePlanner.from_site(site)
     depart = WeekTime.parse(args.time)
-    waypoints = _route_nodes(site, planner, args.route)
     try:
+        planner, waypoints = _route_nodes(site, planner, args.route)
         result = compare(planner, waypoints, depart)
     except NoRouteError as e:
         print(f"no route: {e}", file=sys.stderr)
@@ -61,7 +66,7 @@ def cmd_plan(args) -> int:
 def cmd_sweep(args) -> int:
     site = load_site(args.site, args.sites_dir)
     planner = RoutePlanner.from_site(site)
-    waypoints = _route_nodes(site, planner, args.route)
+    planner, waypoints = _route_nodes(site, planner, args.route)
     start, end = parse_hhmm(args.start), parse_hhmm(args.end)
     day = WeekTime.parse(f"{args.day} 00:00").day
     print(f"{site.name} · route {args.route} · {args.day} {args.start}-{args.end}\n")
@@ -168,7 +173,7 @@ def cmd_fetch_world_data(args) -> int:  # pragma: no cover - network
 
     from .lidar import rasterize_tiles
     from .overture import fetch_buildings, fetch_segments, segments_to_campus_graph
-    from .world import WorldConfig, corridor_bbox
+    from .world import WorldConfig, campus_bbox, corridor_bbox
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
@@ -190,7 +195,7 @@ def cmd_fetch_world_data(args) -> int:  # pragma: no cover - network
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(footprints))
         print(f"footprints {len(footprints):>6} -> {path}")
-    if cfg.lidar_tiles and cfg.rasters:
+    if cfg.lidar_tiles and cfg.rasters and not args.campus:
         folder = site.root / "cache" / "lidar"
         folder.mkdir(parents=True, exist_ok=True)
         tiles = []
@@ -210,9 +215,9 @@ def cmd_fetch_world_data(args) -> int:  # pragma: no cover - network
         from .opendata import FT, contour_check, contour_lines, fetch_open_data
 
         model = site.load_model()
-        box = corridor_bbox(site, model, cfg)
+        box = campus_bbox(model) if args.campus else corridor_bbox(site, model, cfg)
         folder = site.root / cfg.open_data
-        fetch_open_data(site, box, folder, force=args.force)
+        fetch_open_data(site, box, folder, force=args.force or args.campus)
         contours = folder / "cch_contours_5ft.json"
         if cfg.rasters and (site.root / cfg.rasters).exists() and contours.exists():
             check = contour_check(Rasters.load(site.root / cfg.rasters),
@@ -320,10 +325,17 @@ def find_crossings(site, by: dict, bbox, marked, params):
     """Every place a rover could cross a road, by evidence tier, saved to cache/crossings.json."""
     import json
 
-    from shapely.geometry import LineString, box
+    from shapely.geometry import LineString, Point, box
     from shapely.ops import unary_union
 
-    from .crossings import combine, detect_crossings, from_marked, load_confirmed
+    from .crossings import (
+        CrossingParams,
+        combine,
+        detect_crossings,
+        from_marked,
+        load_confirmed,
+        load_painted,
+    )
     from .walknet import walkable_surface
 
     region = box(*bbox)
@@ -354,9 +366,16 @@ def find_crossings(site, by: dict, bbox, marked, params):
                     surveyed.append(poly)
         print(f"  {len(surveyed)} surveyed crosswalk footprint(s) from HDOT")
     walk = walkable_surface(by, bbox, params)
+    painted = load_painted(site.root / "crossings.yaml")
+    for c in painted:                       # UH's ramps say what a photograph cannot
+        for end, attr in ((c.a, "curb_cut_a"), (c.b, "curb_cut_b")):
+            if getattr(c, attr) is None and ramps is not None \
+                    and ramps.distance(Point(end)) <= CrossingParams().ramp_radius_m:
+                setattr(c, attr, True)
+                c.evidence.append("ramp")
     found = combine(detect_crossings(walk, road, curbs, ramps, marked, names,
                                      surveyed=surveyed),
-                    from_marked(marked, names, curbs, ramps),
+                    [*painted, *from_marked(marked, names, curbs, ramps)],
                     load_confirmed(site.root / "crossings.yaml"))
     # A crossing mapped outside the modelled area is a real crossing on a real road, but it
     # is not evidence about this corridor and it can never join this network. Counting one
@@ -498,16 +517,14 @@ def cmd_measure_curbs(args) -> int:
 
 def cmd_blockers(args) -> int:
     """For a route, list what stops a rover: the least-blocked path and each blocked stretch.
-    A building counts as reached when the rover can pull up anywhere within 4 m of its walls."""
-    import itertools
-
-    from .planner import landmark_goals
+    A building counts as reached when the rover can pull up anywhere within 4 m of its walls.
+    For a route somebody drew, also where the drawing has no walkway under it."""
+    from .planner import STRAY_M, route_legs
 
     site = load_site(args.site, args.sites_dir)
     planner = RoutePlanner.from_site(site)
     if args.route not in site.routes:
         raise SystemExit(f"unknown route {args.route!r}; choose from {sorted(site.routes)}")
-    goals = landmark_goals(site, planner)
     route = site.routes[args.route]
     print(f"{site.name} · route {route.key}: {route.label}")
     print(f"rover limits: slope <= {planner.params.max_slope:.1%}, stairs "
@@ -515,14 +532,17 @@ def cmd_blockers(args) -> int:
           f"unverified crossings "
           f"{'allowed' if planner.params.allow_candidate_crossings else 'not used'}")
     total = 0
-    for a, b in itertools.pairwise(route.waypoints):
-        names = f"{site.landmark_label(a)} -> {site.landmark_label(b)}"
-        try:
-            info = planner.blockers(goals[a], goals[b])
-        except NoRouteError as e:
-            print(f"\n{names}: NO ROUTE AT ALL, even over impassable ground.\n  {e}")
+    for leg in route_legs(site, planner, route):
+        names, info = leg["label"].replace("→", "->"), leg["info"]
+        if info is None:
+            print(f"\n{names}: NO ROUTE AT ALL, even over impassable ground.\n  {leg['error']}")
             total += 1
             continue
+        for st in info.get("strays", ()):
+            if st["length_m"] >= STRAY_M:
+                print(f"  the drawn line has no usable walkway for {st['length_m']:.0f} m from "
+                      f"({st['from'][0]:.0f}, {st['from'][1]:.0f}) to ({st['to'][0]:.0f}, "
+                      f"{st['to'][1]:.0f}): the nearest one is up to {st['off_m']:.0f} m off it")
         print(f"\n{names}: "
               f"least-blocked path {info['length_m']:.0f} m, "
               f"{len(info['stretches'])} blocked stretch(es)")
@@ -561,15 +581,12 @@ def cmd_crossings_to_walk(args) -> int:
     stays silent. Confirming one means walking it and writing what you found into
     `sites/<site>/crossings.yaml`, then rebuilding the network. Nothing here changes a
     crossing's evidence."""
-    import itertools
-
-    from .planner import crossings_to_walk, landmark_goals
+    from .planner import crossings_to_walk, route_legs
 
     site = load_site(args.site, args.sites_dir)
     planner = RoutePlanner.from_site(site)
     if args.route not in site.routes:
         raise SystemExit(f"unknown route {args.route!r}; choose from {sorted(site.routes)}")
-    goals = landmark_goals(site, planner)
     route = site.routes[args.route]
     to_lonlat = None
     try:                                    # a map pin is worth more than a UTM pair on foot
@@ -580,9 +597,9 @@ def cmd_crossings_to_walk(args) -> int:
         pass
     print(f"{site.name} \u00b7 route {route.key}: {route.label}")
     found = 0
-    for a, b in itertools.pairwise(route.waypoints):
-        names = f"{site.landmark_label(a)} -> {site.landmark_label(b)}"
-        rows = crossings_to_walk(planner, goals[a], goals[b], limit=args.limit,
+    for leg in route_legs(site, planner, route):
+        names = leg["label"].replace("→", "->")
+        rows = crossings_to_walk(planner, leg["srcs"], leg["dsts"], limit=args.limit,
                                  min_saves_m=args.min_saves)
         if not rows:
             print(f"\n{names}: no crossing would shorten this leg")
@@ -660,6 +677,33 @@ def cmd_fetch_photos(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_aerial(args) -> int:  # pragma: no cover - network
+    """Cut the site out of a public aerial photograph and line it up with the lidar."""
+    from . import aerial
+    from .twin.workspace import Workspace
+
+    site = load_site(args.site, args.sites_dir)
+    if not (site.root / "aerial.yaml").exists():
+        print(f"{site.name} has no aerial.yaml naming the photograph's tiles")
+        return 1
+    folder = site.root / "cache" / "aerial"
+    if (folder / "aerial.json").exists() and not args.force:
+        print(f"already in {folder} (--force reads it again)")
+        return 0
+    ws = Workspace.for_site(site)
+    prints = [v["geom"] for v in ws.footprints().values()]
+    boxes = [p.bounds for p in prints]
+    pad = args.pad
+    bounds = (min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad,
+              max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad)
+    meta = aerial.fetch(site, bounds, folder, ws.grids(), prints)
+    lean = meta["lean"] or {}
+    print(f"{folder / meta['file']}: {meta['source']}, flown {meta['date']}")
+    print(f"  lined up on {lean.get('buildings', 0)} tall roofs, typically within "
+          f"{max(lean.get('east_error_m', 0), lean.get('north_error_m', 0))} m")
+    return 0
+
+
 def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
     """Read the city's 3D building layer: a surveyed roof type and height per building."""
     import datetime as dt
@@ -668,7 +712,7 @@ def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
     from pyproj import Transformer
 
     from .scenelayer import CITATION, fetch_buildings, roof_evidence, roof_summary
-    from .world import WorldConfig, building_polygon, corridor_bbox
+    from .world import WorldConfig, building_polygon, campus_bbox
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
@@ -681,14 +725,14 @@ def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
         return 0
 
     model = site.load_model()
-    box = corridor_bbox(site, model, cfg)
+    box = campus_bbox(model)
     to_lonlat = Transformer.from_crs(site.crs, "EPSG:4326", always_xy=True)
     lon0, lat0 = to_lonlat.transform(box[0], box[1])
     lon1, lat1 = to_lonlat.transform(box[2], box[3])
     found = fetch_buildings(cfg.city_scene_layer, (lon0, lat0, lon1, lat1), keep_roof=False,
                             progress=(lambda m: print(f"  {m}")) if args.verbose else None)
     summary = roof_summary(found)
-    print(f"city 3D layer: {summary['buildings']} buildings over the corridor, "
+    print(f"city 3D layer: {summary['buildings']} buildings over the campus, "
           f"{summary['triangles']} roof triangles")
     print(f"  roof type {summary['roof_type']}")
     print(f"  source    {summary['source']}")
@@ -939,7 +983,8 @@ def cmd_build_isaac(args) -> int:
     camera = CameraSpec.load(Path(args.camera) if args.camera else site.root / "camera.yaml")
     when = dt.datetime.fromisoformat(args.time)
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
-                        lite=args.lite, focus_m=args.focus or None)
+                        lite=args.lite, focus_m=None if args.campus else args.focus or None,
+                        campus=args.campus)
     out = Path(args.out)
     files = write_world(world, out, usd=True, assets=assets, when=when, sky=args.sky,
                         camera=camera)
@@ -1031,7 +1076,8 @@ def cmd_build_world(args) -> int:
     # build-unity all hand it over; this one did not, so the GLB and USD the documented
     # 3D-world command wrote carried only the committed greyscale tiles.
     assets = site.root / (WorldConfig.from_site(site).assets or "cache/assets")
-    world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."))
+    world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
+                        campus=args.campus)
     files = write_world(world, Path(args.out), usd=not args.no_usd, assets=assets)
     r = world.report
     campus = [b for b in r["buildings"] if b["campus"]]
@@ -1076,7 +1122,8 @@ def cmd_build_explorer(args) -> int:
     if scenario is not None:
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
-                        lite=True, focus_m=args.focus)
+                        lite=True, focus_m=None if args.campus else args.focus,
+                        campus=args.campus)
     # The planner's own slope plane, so the page's grade and the planner's cannot differ.
     # Rebuilding it here would use only the buildings the world drew, not every footprint.
     npz = site.root / "cache" / "traversability.npz"
@@ -1116,7 +1163,8 @@ def cmd_build_unity(args) -> int:
             else Scenario(name=args.scenario)
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
-                        lite=args.lite, focus_m=args.focus or None)
+                        lite=args.lite, focus_m=None if args.campus else args.focus or None,
+                        campus=args.campus)
     files = export_unity(site, world, Path(args.out), progress=lambda m: print(f"  {m}..."))
     total = 0.0
     for name, path in files.items():
@@ -1269,7 +1317,10 @@ def build_parser() -> argparse.ArgumentParser:
     world.add_argument("--site", required=True)
     world.add_argument("--out", required=True, help="output folder")
     world.add_argument("--scenario", help="add people/bikes/cars from scenarios/<name>.yaml")
-    world.add_argument("--route", help="route key that defines the corridor (default: last)")
+    world.add_argument("--route", help="route key that defines the corridor "
+                                         "(default: every drawn route, else the last)")
+    world.add_argument("--campus", action="store_true",
+                       help="the whole campus, not only what is round the route")
     world.add_argument("--no-usd", action="store_true", help="skip the USD files")
     world.set_defaults(func=cmd_build_world)
 
@@ -1278,7 +1329,10 @@ def build_parser() -> argparse.ArgumentParser:
     expl.add_argument("--site", required=True)
     expl.add_argument("--out", required=True, help="output folder")
     expl.add_argument("--scenario", help="add people/bikes/cars from scenarios/<name>.yaml")
-    expl.add_argument("--route", help="route key that defines the corridor (default: last)")
+    expl.add_argument("--route", help="route key that defines the corridor "
+                                         "(default: every drawn route, else the last)")
+    expl.add_argument("--campus", action="store_true",
+                      help="the whole campus, not only what is round the route")
     expl.add_argument("--focus", type=float, default=260.0,
                       help="keep only what lies within this many meters of the route (0 = all)")
     expl.add_argument("--people-scale", type=float, default=1.0,
@@ -1302,7 +1356,10 @@ def build_parser() -> argparse.ArgumentParser:
     uni.add_argument("--site", required=True)
     uni.add_argument("--out", required=True, help="output folder")
     uni.add_argument("--scenario", help="add people/bikes/cars from scenarios/<name>.yaml")
-    uni.add_argument("--route", help="route key that defines the corridor (default: last)")
+    uni.add_argument("--route", help="route key that defines the corridor "
+                                         "(default: every drawn route, else the last)")
+    uni.add_argument("--campus", action="store_true",
+                     help="the whole campus, not only what is round the route")
     uni.add_argument("--focus", type=float, default=260.0,
                      help="keep only what lies within this many meters of the route (0 = all)")
     uni.add_argument("--people-scale", type=float, default=1.0, help="multiply the crowd")
@@ -1322,9 +1379,10 @@ def build_parser() -> argparse.ArgumentParser:
     ds.add_argument("--seed", type=int, default=7)
     ds.add_argument("--supersample", type=int, default=2,
                     help="draw the camera image at this multiple, then shrink (1 = fastest)")
-    ds.add_argument("--coverage", choices=("network", "route"), default="network",
+    ds.add_argument("--coverage", choices=("auto", "network", "route"), default="auto",
                     help="where the camera poses come from: every passable edge of the"
-                         " surveyed walkway network (default), or one planned route")
+                         " surveyed walkway network, or the rover's routes (the default"
+                         " where the site has drawn ones)")
     ds.add_argument("--one-way", action="store_true",
                     help="face one way along each walkway instead of both")
     ds.add_argument("--place-m", type=float, default=80.0,
@@ -1365,6 +1423,8 @@ def build_parser() -> argparse.ArgumentParser:
                           help="download walkways, roads, footprints and lidar for build-world")
     data.add_argument("--site", required=True)
     data.add_argument("--force", action="store_true", help="re-download what is already cached")
+    data.add_argument("--campus", action="store_true",
+                      help="read the open data over the whole campus (after `read-plans`)")
     data.set_defaults(func=cmd_fetch_world_data)
 
     trav = sub.add_parser("build-traversal",
@@ -1435,6 +1495,14 @@ def build_parser() -> argparse.ArgumentParser:
     fp.add_argument("--only", nargs="*", help="building numbers to fetch (default: all)")
     fp.add_argument("--force", action="store_true", help="download again even when cached")
     fp.set_defaults(func=cmd_fetch_floorplans)
+
+    ae = sub.add_parser("fetch-aerial",
+                        help="cut the site out of a public aerial photograph (roofs, lawns)")
+    ae.add_argument("--site", required=True)
+    ae.add_argument("--pad", type=float, default=120.0,
+                    help="metres to keep round the outermost buildings (default 120)")
+    ae.add_argument("--force", action="store_true", help="read it again even when cached")
+    ae.set_defaults(func=cmd_fetch_aerial)
 
     rf = sub.add_parser("fetch-roofs",
                         help="read the city's 3D building layer: roof type and height")
@@ -1512,7 +1580,10 @@ def build_parser() -> argparse.ArgumentParser:
     isa.add_argument("--site", required=True)
     isa.add_argument("--out", required=True, help="output folder")
     isa.add_argument("--scenario", help="add people/bikes/cars from scenarios/<name>.yaml")
-    isa.add_argument("--route", help="route key that defines the corridor (default: last)")
+    isa.add_argument("--route", help="route key that defines the corridor "
+                                         "(default: every drawn route, else the last)")
+    isa.add_argument("--campus", action="store_true",
+                     help="the whole campus, not only what is round the route")
     isa.add_argument("--focus", type=float, default=260.0,
                      help="keep only what lies within this many meters of the route (0 = all)")
     isa.add_argument("--time", default="2026-03-21T10:30",

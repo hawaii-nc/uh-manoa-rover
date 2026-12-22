@@ -1,0 +1,12 @@
+# The campus from above: public-domain aerial photography, cut out by `campus-rover fetch-aerial`.
+source: "USDA National Agriculture Imagery Program (NAIP) 2021-2023, 4-band, 60 cm: Hawaii"
+url: https://www.fisheries.noaa.gov/inport/item/69406
+# Access constraints: none. Use constraints: none; USDA asks to be credited in derived products.
+licence: "public domain (US Government); no access or use constraints"
+credit: "USDA-FSA Aerial Photography Field Office; served by NOAA Office for Coastal Management"
+date: 2022-01-27
+crs: EPSG:26904        # NAD83 / UTM 4N; the fitted lean takes up its offset from EPSG:32604
+base: https://coast.noaa.gov/htdata/raster7/imagery/HI_NAIP_2021_9668
+tiles:                 # later ones win where they overlap
+  - m_2115742_se_04_060_20220127.tif
+  - m_2115742_sw_04_060_20220127.tif

@@ -90,6 +90,8 @@ class Builder:
         wall = dict(roughness=0.9, texture="plaster", tint=True)
         self.walls = scene.mesh(group, "building", scene.color_material("wall", style.wall, **wall))
         self.trim = scene.mesh(group, "building", scene.color_material("trim", style.trim, **wall))
+        self.pier = self.walls if not style.pier else scene.mesh(
+            group, "building", scene.color_material("pier", style.pier, **wall))
         self.glass = scene.mesh(group, "window", scene.color_material(
             "glass", style.glass, roughness=0.12, metallic=0.4))
         self.frame = scene.mesh(group, "window", scene.color_material(
@@ -538,7 +540,9 @@ class Builder:
             low = z0
             if first:
                 low = self.foot((c.x, c.y), (c.x + 0.1, c.y), z0)
-            mesh = self.trim if p.area < 1.2 else self.walls
+            if self.style.raised_m and not self.slab[n].buffer(0.3).intersects(p):
+                continue                # a footing beside a raised floor, not a column
+            mesh = self.pier if p.area < 1.2 else self.walls
             mesh.prism_walls(p, low, z1)
             if is_roof:
                 mesh.polygon_cap(p, z1)

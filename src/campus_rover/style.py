@@ -85,6 +85,7 @@ class Style:
     railing: str | None = None         # "bars" (upright metal bars), "mesh" (wooden posts and
                                        # a rail with wire between) or "solid" (a low wall)
     rail: str | None = None            # colour of the bars; None = the trim's
+    pier: str | None = None            # colour of the free-standing columns; None = the wall's
     # Ledges cast along the outside walls, each `[from, to, out]`: metres over the floor (a
     # negative one is on the slab's edge) and metres out from the wall. From a photograph.
     ledges: list = field(default_factory=list)
@@ -162,9 +163,10 @@ class Style:
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
-        for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail"):
+        for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",
+                    "pier"):
             value = getattr(self, key)
-            if key in ("roof", "frame", "dark_row", "rail") and value is None:
+            if key in ("roof", "frame", "dark_row", "rail", "pier") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

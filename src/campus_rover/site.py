@@ -60,8 +60,28 @@ class PlannerParams:
 @dataclass
 class Route:
     key: str
-    waypoints: list[str]
+    waypoints: list[str]               # landmarks; empty for a line drawn between free ends
     label: str
+    # The line somebody drew for each leg, in site metres. The planner follows it on the
+    # surveyed walkways (`RoutePlanner.follow`) instead of choosing its own way.
+    follow: list[list[tuple[float, float]]] = field(default_factory=list)
+    color: str | None = None           # how the map draws it
+    alternate_of: str | None = None    # another way round for that route (drawn dashed)
+    branch_of: str | None = None       # sets off from that route and ends by itself
+
+    @classmethod
+    def from_dict(cls, key: str, data: dict) -> Route:
+        follow = [[(float(x), float(y)) for x, y in line] for line in data.get("follow") or []]
+        waypoints = list(data.get("waypoints") or [])
+        if not waypoints and not follow:
+            raise ValueError(f"route {key!r} needs waypoints or a line to follow")
+        if any(len(line) < 2 for line in follow):
+            raise ValueError(f"route {key!r}: a line to follow needs two points or more")
+        if waypoints and follow and len(follow) != len(waypoints) - 1:
+            raise ValueError(f"route {key!r} has {len(waypoints) - 1} leg(s) between its "
+                             f"waypoints and {len(follow)} line(s) to follow")
+        return cls(key, waypoints, data.get("label", key), follow, data.get("color"),
+                   data.get("alternate_of"), data.get("branch_of"))
 
 
 @dataclass
@@ -79,6 +99,14 @@ class Site:
     schedule: ClassSchedule
     _graph: CampusGraph | None = field(default=None, repr=False)
     _model: object | None = field(default=None, repr=False)
+
+    @property
+    def rover_routes(self) -> list[str]:
+        """The routes the rover is trained on and the world is built round: every line somebody
+        drew (`follow`), the main ones first. A site with none keeps to its last route."""
+        drawn = [r for r in self.routes.values() if r.follow]
+        drawn.sort(key=lambda r: bool(r.alternate_of or r.branch_of))
+        return [r.key for r in drawn] or list(self.routes)[-1:]
 
     @property
     def graph_path(self) -> Path:
@@ -151,15 +179,18 @@ def load_site(name_or_path: str, sites_dir: Path = DEFAULT_SITES_DIR) -> Site:
     with open(path) as f:
         raw = yaml.safe_load(f) or {}
 
-    routes = {
-        key: Route(key=key, waypoints=list(r["waypoints"]), label=r.get("label", key))
-        for key, r in (raw.get("routes") or {}).items()
-    }
+    said = raw.get("routes") or {}
+    if isinstance(said, str):
+        said = yaml.safe_load((root / said).read_text()) or {}
+    routes = {key: Route.from_dict(key, r) for key, r in said.items()}
     landmarks = raw.get("landmarks") or {}
     for route in routes.values():
         for wp in route.waypoints:
             if wp not in landmarks:
                 raise ValueError(f"route {route.key!r} uses unknown landmark {wp!r}")
+        parent = route.alternate_of or route.branch_of
+        if parent is not None and (parent not in routes or parent == route.key):
+            raise ValueError(f"route {route.key!r} hangs on {parent!r}, which is not a route")
 
     sched = raw.get("schedule")
     if isinstance(sched, str):

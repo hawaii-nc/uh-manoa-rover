@@ -225,15 +225,13 @@ def simulate(explorer_dir: Path, out_dir: Path, rigs: dict, spacing_m: float = 8
     `sim.json`, `sim.png` (where people were seen round the rover) and, at `views` stops, what
     each camera saw (`views/`). `scale` shrinks the depth image (0.5: 424 x 240, a D435 mode).
     `only` runs just those stops (their numbers in `stops.jsonl`) and saves the views at each."""
-    from .dataset import decode_depth_mm, explorer_page, png_array, route_samples
+    from .dataset import decode_depth_mm, explorer_page, png_array, route_samples, rover_legs
 
     data = json.loads((explorer_dir / "data.json").read_text())
     if "agents" not in data:
         raise SystemExit("this explorer folder is from an older build: run build-explorer again")
     agents = data["agents"]
-    legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
-            if leg["pts"]]
-    stops = route_samples(legs, spacing_m)
+    stops = route_samples(rover_legs(data), spacing_m)
     if not stops:
         raise SystemExit("the route has no drivable points to place the rover on")
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+from shapely.validation import make_valid
 
 from . import drawing
 from .data import jload, jsave, mask_to_polys, polys
@@ -23,6 +24,7 @@ MIN_ROOF_M2 = 4.0
 EAVE_REACH_M = 5.0        # further out than this and it is a canopy, not the roof's edge
 HEAD_ROOM_M = 2.2
 MIN_FIT_IOU = 0.70        # how well the plan has to cover the surveyed outline to be used
+MIN_BACKED_IOU = 0.60     # the same where the lidar shows a building past that outline
 
 
 def crop(grids, geom, margin: float = 20.0):
@@ -372,6 +374,8 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     out_dir = Path(out_dir) if out_dir else ws.dir(number)
     floors = drawing.read(ws.pdf(number), out_dir, open_corridors)
     heights = jload(out_dir / "heights.json")
+    from .place import backing
+
     fitted = jload(out_dir / "georef.json")
     footprint = footprints[number]["geom"]
     hanging = supported(floors)
@@ -380,6 +384,7 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     doc = dict(
         number=number, grade=heights["grade"], floor_z=heights["floor_z"],
         storey_m=heights["floor_to_floor_m"], fit_iou=fitted["iou"],
+        **backing(out_dir, footprint, grids), accepted=fitted.get("accepted"),
         anchor_miss_m=fitted.get("anchor_miss_m"), open_corridors=open_corridors,
         windows_lent_m={str(k): round(v, 1) for k, v in lent.items()},
         left_out=hanging, unplaced=fitted.get("unplaced_groups") or [],
@@ -394,16 +399,31 @@ def _rings(p) -> list:
             for ring in (p.exterior, *p.interiors)]
 
 
+def fits(doc: dict) -> bool:
+    """Whether a saved plan sits on its building well enough to be built from."""
+    if doc.get("unplaced"):
+        return False
+    iou = doc.get("fit_iou", 0)
+    if doc.get("accepted") and iou >= MIN_BACKED_IOU:       # somebody looked: see the sheet
+        return True
+    return iou >= MIN_FIT_IOU or (iou >= MIN_BACKED_IOU and doc.get("covers", 0) >= 0.9
+                                  and doc.get("standing", 0) >= 0.7)
+
+
 def load(path) -> dict | None:
     """A saved building ready to build, or None if it is missing or its plan did not fit."""
     doc = jload(path)
-    if not doc or not doc.get("floors") or doc.get("fit_iou", 0) < MIN_FIT_IOU \
-            or doc.get("unplaced"):
+    if not doc or not doc.get("floors") or not fits(doc):
         return None
     doc["floors"] = {f["level"]: drawing.from_json(f) for f in doc["floors"]}
     doc["floor_z"] = {int(k): float(v) for k, v in doc["floor_z"].items()}
+    roofs = []
     for r in doc["roofs"]:
-        r["poly"] = Polygon(r["poly"][0], r["poly"][1:])
+        p = Polygon(r["poly"][0], r["poly"][1:])
+        # written to the centimetre, so a hairline neck can come back crossing itself
+        for q in [p] if p.is_valid else [g for g in polys(make_valid(p)) if g.area > 0.05]:
+            roofs.append({**r, "poly": q})
+    doc["roofs"] = roofs
     return doc
 
 
@@ -456,7 +476,7 @@ def read_one(job) -> dict:                                       # pragma: no co
         # A plan does not say whether a corridor is open to the air. Without a photograph that
         # does, it is read as closed and `world` leaves the building to its other builders.
         doc = read_building(number, ws, s["grids"], s["prints"], corridors == "open", folder)
-        good = fitted["iou"] >= MIN_FIT_IOU and not doc["unplaced"]
+        good = fits(doc)
         out.update(status="OK" if good and corridors else "NO-PHOTO" if good else "POOR-FIT",
                    iou=round(fitted["iou"], 2), corridors=corridors,
                    miss=doc["anchor_miss_m"] and round(doc["anchor_miss_m"], 1),

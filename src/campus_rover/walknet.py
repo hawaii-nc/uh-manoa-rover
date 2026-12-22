@@ -21,6 +21,7 @@ Everything is measured from the data. The two assumptions are named in `WalkPara
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import dataclass, field
 
@@ -48,6 +49,10 @@ class WalkParams:
     gap_max_grade: float = 0.12
     gap_seam_m: float = 3.0         # ASSUMPTION: a break this short is a seam in the survey,
     #                                 not a route over open ground (see `gap_evidence`)
+    seam_max_m: float = 1.0         # ASSUMPTION: a dead end this close to more pavement, with
+    #                                 nothing standing between, is a seam and carries on
+    seam_clear_m: float = 0.4       # how far a bend keeps from the curb it goes round
+    seam_detour_m: float = 40.0     # only when the way round is longer than this
     gap_bare_m: float = 0.05        # a hole shorter than this is no hole at all
     gap_along_m: float = 3.0        # how far off the link a mapped footway may run
     stairs_snap_m: float = 5.0
@@ -67,6 +72,7 @@ class WalkReport:
     components_after: int = 0
     fragments_dropped: int = 0
     gap_links: int = 0
+    seams_closed: int = 0           # of those, dead ends joined to pavement beside them
     gap_length_m: float = 0.0
     # What stands behind each link the repair invents, so the 28 things the explorer asks
     # about are not all asked about equally: {evidence: n}. See `build_walk_graph`.
@@ -789,6 +795,60 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
         rep.gap_links += 1
         rep.gap_length_m += d
         rep.gap_evidence[evidence] = rep.gap_evidence.get(evidence, 0) + 1
+    # --- dead ends that stop at a seam: the two pieces may well join somewhere else, a
+    # quarter of a kilometre round, so the pass above has nothing to do with them. A path that
+    # ends within `seam_max_m` of more surveyed pavement, with no curb, wall, step or bed
+    # between, carries on -- straight, or bent once round the end of a curb.
+    hard = unary_union([gm for c in ("building_slab", "wall", "rock_wall", "water", "curb",
+                                     "stairs", "planter") for gm in by.get(c, [])])
+    shapely.prepare(hard)
+    steps = [i / 2 for i in range(-6, 7)]
+    for n in [n for n in list(g.nodes) if g.degree(n) == 1] if len(xy) else []:
+        here = (g.nodes[n]["x"], g.nodes[n]["y"])
+        around = nx.single_source_dijkstra_path_length(g, n, cutoff=params.seam_detour_m,
+                                                       weight="length")
+        near = [(float(d), node_list[j]) for d, j in zip(
+            *tree.query(here, k=min(24, len(xy)), distance_upper_bound=params.gap_max_m),
+            strict=False) if np.isfinite(d) and d >= 0.05 and node_list[j] not in around]
+        if not near:
+            continue
+        bends = [None, *sorted(((here[0] + i, here[1] + j) for i in steps for j in steps
+                                if (i or j) and surface.covers(Point(here[0] + i, here[1] + j))),
+                               key=lambda q: math.dist(q, here))]
+        best = None
+        for d, m in near:
+            there = (g.nodes[m]["x"], g.nodes[m]["y"])
+            for bend in bends:
+                line = LineString([here, there] if bend is None else [here, bend, there])
+                if line.length > min(1.5 * d, params.gap_max_m) or (
+                        best and line.length >= best[0]):
+                    continue
+                bare = max(line.length - surface.intersection(line).length, 0.0)
+                if bare > params.seam_max_m or hard.intersects(
+                        line.buffer(0.2 if bend is None else params.seam_clear_m)):
+                    continue
+                if _grade(line, line.length / 2, ground_z, line.length) <= params.gap_max_grade:
+                    best = (line.length, m, bend, bare)
+                    break
+        if best is None:
+            continue
+        length, m, bend, bare = best
+        stops = [n, m]
+        if bend is not None:
+            stops.insert(1, f"s{rep.seams_closed}")
+            g.add_node(stops[1], x=round(bend[0], 2), y=round(bend[1], 2))
+        evidence = "on_surface" if bare <= params.gap_bare_m else "seam"
+        for u, v in itertools.pairwise(stops):
+            part = LineString([(g.nodes[q]["x"], g.nodes[q]["y"]) for q in (u, v)])
+            add_edge(u, v, kind="walkway", complexity=0.5, gap=True, surface="gap",
+                     slope=_grade(part, part.length / 2, ground_z, part.length),
+                     source="gap_repair", width=None, gap_evidence=evidence,
+                     gap_bare_m=round(bare, 2))
+        rep.gap_links += 1
+        rep.gap_length_m += length
+        rep.gap_evidence[evidence] = rep.gap_evidence.get(evidence, 0) + 1
+        rep.seams_closed += 1
+
     rep.components_after = nx.number_connected_components(g)
 
     # Crossings with nothing but geometry behind them: kept, flagged, never used by default.

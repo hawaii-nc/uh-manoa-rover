@@ -9,6 +9,10 @@ from pathlib import Path
 import networkx as nx
 import yaml
 
+# The C reader is ten times faster on a campus-sized network; not every install has it.
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+_DUMPER = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+
 EDGE_KINDS = {"walkway", "stairs", "ramp", "crosswalk"}
 # What a photograph of a building's ground floor says about walking under it.
 # `open` and `enclosed` are read off a photo; `unknown` means no photo exists,
@@ -93,7 +97,7 @@ class CampusGraph:
     @classmethod
     def load(cls, path: Path) -> CampusGraph:
         with open(path) as f:
-            return cls.from_dict(yaml.safe_load(f) or {})
+            return cls.from_dict(yaml.load(f, Loader=_LOADER) or {})
 
     def to_dict(self) -> dict:
         nodes = {}
@@ -118,8 +122,9 @@ class CampusGraph:
         return data
 
     def save(self, path: Path) -> None:
-        with open(path, "w") as f:
-            yaml.safe_dump(self.to_dict(), f, sort_keys=False, allow_unicode=True)
+        # Written out whole or not at all: half a network reads as a network.
+        text = yaml.dump(self.to_dict(), Dumper=_DUMPER, sort_keys=False, allow_unicode=True)
+        Path(path).write_text(text, encoding="utf-8")
 
     # ---- geometry ----------------------------------------------------------
 

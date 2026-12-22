@@ -2,7 +2,7 @@ id: malama_2_environmental_health_and_safety_office
 name: Malama 2 - Environmental Health and Safety Office
 tier: C
 wall: '#bdb6a8'
-trim: '#8a8276'
+trim: '#7c6254'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,8 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Modular unit with an outside deck and ramp. Corridors: open (photo 1202B_01 shows a walkway outside the
-  wall, open to the air, so the glazing sits behind it.)'
+  wall, open to the air, so the glazing sits behind it.) Raised about 0.7 m on posts behind slats, scaled in UH''s
+  photos 1202B_01-04 off its doors, steps and railing.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1202B_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1202B_02.jpg
@@ -21,3 +22,8 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1202B_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1202B.pdf
+raised_m: 0.7
+raised: slats
+railing: mesh
+rail: '#b98a5c'
+joints_m: 1.2

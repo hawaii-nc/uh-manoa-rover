@@ -6,7 +6,10 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 
 - Setup: `python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,world-data]"`
 - Check: `pytest -q && ruff check .` (line length 100; both must pass before a commit)
+- Walk network (run it first: without it every UH route falls back to the car roads): `campus-rover build-walknet --site uh_manoa`
+- Aerial photograph (USDA NAIP, public domain: roofs, ground colour, crossing paint): `campus-rover fetch-aerial --site uh_manoa`
 - Route planner: `campus-rover plan --site demo_campus --route A --time "Mon 09:20"`
+- The rover's routes at UH are the lines the owner drew, `sites/uh_manoa/routes.yaml` (`red`, `blue`, `yellow`, dashed alternates): `campus-rover blockers --site uh_manoa --route red`
 - 3D world: `campus-rover build-world --site uh_manoa --out out/uh_manoa --scenario class_change` (needs `fetch-layers` and `fetch-world-data` first; `demo_campus` needs neither)
 - People for the crowd (Microsoft Rocketbox, MIT, posed with its own animations): `pip install bpy`, clone github.com/microsoft/Microsoft-Rocketbox, then `campus-rover fetch-people --site uh_manoa --rocketbox <checkout>`
 - Floor plans (needed before `build-plans` and `build-twin`): `campus-rover fetch-floorplans --site uh_manoa`
@@ -24,8 +27,8 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Area | Files |
 |---|---|
 | Sites and config | `site.py`, `sites/<name>/site.yaml`, `layers.yaml`, `schedule.yaml` |
-| Route planner | `graph.py`, `crowd.py`, `schedule.py`, `planner.py` |
-| Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, HDOT, PacIOOS: data and checks), `scenelayer.py` (the city's 3D building layer: roof type, height), `overture.py` (walkways, footprints), `osm.py`, `lidar.py` |
+| Route planner | `graph.py`, `crowd.py`, `schedule.py`, `planner.py` (`follow`: the walkway nearest to a drawn line; `route_legs`), `sites/<name>/routes.yaml` |
+| Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, HDOT, PacIOOS: data and checks), `scenelayer.py` (the city's 3D building layer: roof type, height), `overture.py` (walkways, footprints), `osm.py`, `lidar.py`, `aerial.py` (public aerial photograph: roof photos, ground tint) |
 | Campus model | `campus_model.py` (buildings, trees, props, closures) |
 | Rover network | `crossings.py` (crossings by evidence tier), `walknet.py` (surveyed walkway network, ramps as path, stairs by treads), `traversal.py` (traversable / conditional / blocked / overhead labels, the slope rule, slope and cost maps, thin barriers drawn by the cells they touch), `physics.py` (collision policy, friction), `planner.py` (`blockers` diagnosis) |
 | 3D world | `plans.py` (read floor-plan sheets, fit them onto the lidar roof) + `planbuild.py` (build floors from a layout), `world.py` (assemble + GLB/USD export), `pbr.py` (CC0 colour material sets; the tint map that keeps a measured colour), `ground.py` (surfaces, curbs, stairs, walls from land cover; `return_shade` varies the flat ground by the lidar's measured return strength), `massing.py` (roof levels from lidar), `style.py` + `buildgen.py` (facades), `assets.py` (free models placed as shared instances), `agents.py`, `meshkit.py`, `textures/` (CC0, see `textures.json`), `viewer/` |
@@ -58,7 +61,9 @@ Before generating any mesh, texture or attribute (building colours, door positio
 
 ## Rules for the rover network
 
-- Crossings carry an evidence tier (`crossings.py`): `confirmed` (you walked it: `sites/<site>/crossings.yaml`), `marked` (HDOT's 2022 survey publishes the painted footprint as a polygon, which also gives its real width, or OpenStreetMap/Overture draws a crosswalk), `supported` (UH maps a ramp or a gap in the curb at both ends), `candidate` (the two sides only line up across the road). The planner never uses a `candidate`; `blockers` names it as "unverified crossing" and `connecting_options` lists the places to check. Zebra paint is drawn only for `marked` and `confirmed`.
+- The rover drives on walkways, on the routes the owner drew (`routes.yaml`), never in the car lane. A drawn line is where the rover is wanted; `RoutePlanner.follow` finds the surveyed walkway nearest to it and reports each stretch it cannot use or that has no walkway under it. Do not edit a drawn line to make a problem go away.
+
+- Crossings carry an evidence tier (`crossings.py`): `confirmed` (you walked it: `sites/<site>/crossings.yaml`), `marked` (HDOT's 2022 survey publishes the painted footprint as a polygon, which also gives its real width, or OpenStreetMap/Overture draws a crosswalk, or its paint shows on the public aerial photograph: `painted` in `crossings.yaml`), `supported` (UH maps a ramp or a gap in the curb at both ends), `candidate` (the two sides only line up across the road). The planner never uses a `candidate`; `blockers` names it as "unverified crossing" and `connecting_options` lists the places to check. Zebra paint is drawn only for `marked` and `confirmed`.
 - A building is reached when the rover can pull up anywhere within 4 m of its walls (`landmark_goals`), not at one node: the single nearest node can sit in a pocket cut off by stairs.
 - Never turn "no evidence" into "no": a crossing's `curb_cut` is `True` only with evidence (a mapped ramp or a gap in the curb), otherwise `None` (unknown), and the planner only refuses `False`.
 - When there is no passable route, say why (`blockers`) and where; do not relax a limit or add a link to make one appear. Each assumption is named in `WalkParams` or `Limits`.

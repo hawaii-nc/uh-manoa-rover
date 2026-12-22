@@ -39,7 +39,7 @@ import multiprocessing
 import os
 import threading
 from collections import Counter
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -128,9 +128,10 @@ class DatasetSpec:
     people_share: float = 0.8          # share of frames with people and vehicles drawn
     # Where the poses come from. "network": every passable edge of the surveyed walkway
     # network, which is the ground the rover can actually drive (40.8 km at UH, 73 places).
-    # "route": one planned route, which at UH is 546 m and 7 places -- too few to hold any
-    # out, and one corridor is not a campus.
-    coverage: str = "network"
+    # "route": the site's rover routes only, which at UH was 546 m and 7 places when it was one
+    # planned route -- too few to hold any out, and one corridor is not a campus. "auto": the
+    # rover routes where the owner has drawn them (what the rover is for), else the network.
+    coverage: str = "auto"
     both_ways: bool = True             # face each way along a walkway, not just one
     place_m: float = 80.0              # a place is a square of ground this far across
     split: tuple = (0.7, 0.15, 0.15)   # train, validation, test (by place)
@@ -154,6 +155,22 @@ STOP_PAGE_ANIMATION = "window.requestAnimationFrame = () => 0;"
 
 
 # ---- pure parts (tested offline) -----------------------------------------------------------
+
+
+def rover_keys(data: dict) -> list[str]:
+    """The routes an explorer folder says the rover is for (its last one, in older folders)."""
+    return data.get("rover_routes") or [next(reversed(data["routes"]))]
+
+
+def default_coverage(data: dict) -> str:
+    """Where to train when nobody said: the routes somebody drew, else the whole network."""
+    return "route" if any(r.get("drawn") for r in data["routes"].values()) else "network"
+
+
+def rover_legs(data: dict) -> list[list]:
+    """The polylines of those routes: the main ones, then the other ways round."""
+    return [leg["pts"] for key in rover_keys(data) for leg in data["routes"][key]["legs"]
+            if leg["pts"]]
 
 
 def route_samples(legs: list[list], spacing: float) -> list[dict]:
@@ -597,6 +614,8 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
     if not isinstance(data["files"]["ground"], str):
         raise SystemExit("this explorer folder was built with --hosted (text chunks); build one "
                          "without it for the dataset")
+    if spec.coverage == "auto":
+        spec = replace(spec, coverage=default_coverage(data))
     if spec.coverage == "network":
         from .explorer import FLAG_UNDER_SOLID
 
@@ -608,12 +627,10 @@ def build_dataset(explorer_dir: Path, out_dir: Path, camera: CameraSpec, spec: D
             progress(f"  {len(walled) - len(samples)} poses skipped for standing inside a "
                      f"building the model draws with no way through")
     elif spec.coverage == "route":
-        legs = [leg["pts"] for leg in data["routes"][next(reversed(data["routes"]))]["legs"]
-                if leg["pts"]]
-        samples = route_samples(legs, spec.spacing_m)
-        where = f"route {next(reversed(data['routes']))} ({len(samples)} poses)"
+        samples = route_samples(rover_legs(data), spec.spacing_m)
+        where = f"route {', '.join(rover_keys(data))} ({len(samples)} poses)"
     else:
-        raise SystemExit(f"coverage must be 'network' or 'route', not {spec.coverage!r}")
+        raise SystemExit(f"coverage must be 'auto', 'network' or 'route', not {spec.coverage!r}")
     if not samples:
         raise SystemExit("no drivable points to place the camera on")
     progress(f"  poses from {where}")

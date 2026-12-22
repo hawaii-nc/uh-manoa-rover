@@ -65,6 +65,16 @@ class Rasters:
         return bilinear(self.dtm, (np.asarray(x) - self.x0) / self.res - 0.5,
                         (np.asarray(y) - self.y0) / self.res - 0.5)
 
+    def height_above_ground(self, x, y):
+        """The tallest thing over each point, building or plant; 0 on open ground, NaN outside."""
+        rows, cols = self.shape
+        c = np.floor((np.asarray(x) - self.x0) / self.res).astype(int)
+        r = np.floor((np.asarray(y) - self.y0) / self.res).astype(int)
+        ok = (c >= 0) & (c < cols) & (r >= 0) & (r < rows)
+        r, c = np.clip(r, 0, rows - 1), np.clip(c, 0, cols - 1)
+        top = np.fmax(self.dsm_bldg[r, c], self.dsm_veg[r, c]) - self.dtm[r, c]
+        return np.where(ok, np.where(np.isfinite(top), np.maximum(top, 0.0), 0.0), np.nan)
+
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(

@@ -34,6 +34,15 @@ CROWD_AWARE = "crowd_aware"
 SHORTEST = "shortest"
 
 
+# Following a drawn line: a hand-drawn stroke is a few metres off the path it means, so being
+# within ON_LINE_M of it costs little and being far off costs a lot, up to MAX_STRAY times.
+ON_LINE_M = 4.0
+MAX_STRAY = 40.0
+JOIN_M = 30.0           # how far from its drawn end an alternate may meet the route it leaves
+REACH = 4.0             # what a metre between the drawn end and the path's end counts for
+STRAY_M = 10.0          # further than this from any path, the drawing and the survey disagree
+
+
 class NoRouteError(RuntimeError):
     pass
 
@@ -106,11 +115,84 @@ class RoutePlanner:
         self.graph = graph
         self.crowd = crowd
         self.params = params
+        self.guide = None               # a drawn line the search is kept close to
+        self._stray: dict = {}
 
     @classmethod
     def from_site(cls, site) -> RoutePlanner:
         graph = site.load_graph()
         return cls(graph, CrowdModel.from_site(site, graph), site.planner)
+
+    # ---- drawn routes ---------------------------------------------------------
+
+    def along(self, lines) -> RoutePlanner:
+        """This planner, kept close to `lines` (one or more drawn polylines): a metre of path
+        costs more the further it is from them. With a route and its alternates given
+        together, either way round is as good and the crowd decides."""
+        from shapely.geometry import MultiLineString
+
+        out = RoutePlanner(self.graph, self.crowd, self.params)
+        out.guide = MultiLineString([list(line) for line in lines])
+        return out
+
+    def stray(self, u: str, v: str) -> float:
+        """What a metre of this path costs for being off the drawn line (1 = on it)."""
+        if self.guide is None:
+            return 1.0
+        key = (u, v) if u < v else (v, u)
+        if key not in self._stray:
+            from shapely.geometry import Point
+
+            (ax, ay), (bx, by) = self.graph.xy(u), self.graph.xy(v)
+            d = sum(self.guide.distance(Point(ax + t * (bx - ax), ay + t * (by - ay)))
+                    for t in (0.0, 0.5, 1.0)) / 3
+            self._stray[key] = min(1.0 + (d / ON_LINE_M) ** 2, MAX_STRAY)
+        return self._stray[key]
+
+    def ends(self, point, within_m: float = 20.0) -> list[str]:
+        """The path nodes a drawn line's end can mean: those close by, or the closest one."""
+        g = self.graph.g
+        d = {n: math.dist(point, self.graph.xy(n)) for n in g}
+        nearest = min(d, key=d.get)
+        return [n for n in g if d[n] <= max(within_m, d[nearest] + 0.01)]
+
+    def follow(self, line, start=None, stop=None, penalty_m: float = 1000.0) -> dict:
+        """The surveyed walkway nearest to a drawn line, end to end.
+
+        The line says where somebody wants the rover; a hand-drawn stroke wanders over a lawn
+        or a car lane, so what comes back is path, crossings and ramps only. Like `blockers`
+        (same keys), plus `strays`: the stretches of the *drawn line* with no path within
+        `STRAY_M` of them, each `{from, to, length_m, off_m}`, so a place where the walkway and
+        the drawing disagree is said and not hidden. `start` and `stop` are the nodes it may
+        set off from and end at (the end of the leg before, the route this is an alternate
+        of); without them, those near the ends of the line. `penalty_m` is what one impassable
+        edge is worth going round for: 25 m of path far from the line, or 100 m close to it."""
+        from shapely.geometry import LineString, Point
+
+        guided = self.along([line])
+        starts = list(start or guided.ends(line[0]))
+        stops = list(stop or guided.ends(line[-1]))
+        info = guided.blockers(starts, stops, penalty_m,
+                               reach=({n: REACH * math.dist(line[0], self.graph.xy(n))
+                                       for n in starts},
+                                      {n: REACH * math.dist(line[-1], self.graph.xy(n))
+                                       for n in stops}))
+        path = [self.graph.xy(n) for n in info["path"]]
+        way = LineString(path) if len(path) > 1 else Point(path[0])
+        drawn, strays, run = LineString(line), [], None
+        steps = max(1, int(drawn.length / 2.0))
+        for i in range(steps + 1):
+            p = drawn.interpolate(drawn.length * i / steps)
+            off = way.distance(p)
+            if off > STRAY_M:
+                run = run or {"from": (p.x, p.y), "off_m": 0.0, "length_m": 0.0}
+                run.update(to=(p.x, p.y), off_m=max(run["off_m"], off),
+                           length_m=run["length_m"] + drawn.length / steps)
+            elif run:
+                strays.append(run)
+                run = None
+        info["strays"] = [*strays, *([run] if run else [])]
+        return info
 
     # ---- edge model ----------------------------------------------------------
 
@@ -187,6 +269,7 @@ class RoutePlanner:
                 + p.w_complexity * data["complexity"]
                 + p.w_slope * slope_term
             )
+        cost *= self.stray(u, v)
         return Leg(
             u=u,
             v=v,
@@ -210,12 +293,13 @@ class RoutePlanner:
         return [n for n in self.graph.g
                 if polygon.distance(Point(*self.graph.xy(n))) <= within_m]
 
-    def blockers(self, src, dst, penalty_m: float = 500.0) -> dict:
+    def blockers(self, src, dst, penalty_m: float = 500.0, reach=None) -> dict:
         """The route that crosses the least impassable ground, and every stretch of it that
         a rover cannot use. Used to say *why* there is no route, and where to look.
 
         Returns {"length_m", "path", "stretches": [{reason, kind, from, to, length_m,
-        max_grade}]} with consecutive blocked edges of one reason merged."""
+        max_grade}]} with consecutive blocked edges of one reason merged. `reach` is what it
+        costs to start and stop at each node, `({node: m}, {node: m})`; nothing by default."""
         g = self.graph.g
         srcs = [src] if isinstance(src, str) else list(src)
         dsts = [dst] if isinstance(dst, str) else list(dst)
@@ -225,11 +309,12 @@ class RoutePlanner:
 
         weights = nx.Graph()
         for u, v, d in g.edges(data=True):
-            weights.add_edge(u, v, w=d["length"] + (0.0 if self.passable(d) else penalty_m))
+            weights.add_edge(u, v, w=d["length"] * self.stray(u, v)
+                             + (0.0 if self.passable(d) else penalty_m))
         for n in srcs:                  # a set of start or end nodes: join each to a virtual one
-            weights.add_edge("__src", n, w=0.0)
+            weights.add_edge("__src", n, w=reach[0][n] if reach else 0.0)
         for n in dsts:
-            weights.add_edge(n, "__dst", w=0.0)
+            weights.add_edge(n, "__dst", w=reach[1][n] if reach else 0.0)
         src, dst = srcs[0], dsts[0]
         try:
             path = nx.shortest_path(weights, "__src", "__dst", weight="w")[1:-1]
@@ -442,6 +527,78 @@ def landmark_goals(site, planner: RoutePlanner, within_m: float = 4.0) -> dict[s
         near = planner.access_nodes(building_polygon(building), within_m) if building else []
         out[key] = near or [node]
     return out
+
+
+def route_legs(site, planner: RoutePlanner, route, goals: dict | None = None) -> list[dict]:
+    """A route's legs, each `{id, ends, label, srcs, dsts, info, error}`: `info` is what
+    `blockers` or, for a leg somebody drew, `follow` says; `error` says why there is none."""
+    if goals is None and not route.follow:
+        goals = landmark_goals(site, planner)
+    stops = list(itertools.pairwise(route.waypoints))
+    # A dashed way round leaves its route and comes back to it; a branch only leaves it.
+    parent = site.routes.get(route.alternate_of or route.branch_of or "")
+    on = {n for leg in route_legs(site, planner, parent, goals) if leg["info"]
+          for n in leg["info"]["path"]} if parent else set()
+
+    def joins(point):
+        return [n for n in on if math.dist(point, planner.graph.xy(n)) <= JOIN_M]
+
+    out, start = [], joins(route.follow[0][0]) if parent and route.follow else None
+    for i in range(max(len(stops), len(route.follow))):
+        a, b = stops[i] if stops else (None, None)
+        line = route.follow[i] if route.follow else None
+        leg = {"id": f"{a}>{b}" if line is None else f"{route.key}:{i}",
+               "ends": [a, b] if stops else [route.key, route.key],
+               "label": f"{site.landmark_label(a)} → {site.landmark_label(b)}" if stops
+               else route.label, "srcs": [], "dsts": [], "info": None, "error": None}
+        out.append(leg)
+        try:
+            if line is None:
+                leg["srcs"], leg["dsts"] = goals[a], goals[b]
+                leg["info"] = planner.blockers(goals[a], goals[b])
+                continue
+            leg["srcs"], leg["dsts"] = start or planner.ends(line[0]), planner.ends(line[-1])
+            leg["info"] = planner.follow(line, start)
+            back = joins(line[-1]) if route.alternate_of else []
+            if back:                    # back onto the route, unless that takes blocked ground
+                joined = planner.follow(line, start, back)
+                if len(joined["stretches"]) <= len(leg["info"]["stretches"]):
+                    leg["info"] = joined
+            path = leg["info"]["path"]
+            leg["srcs"], leg["dsts"], start = path[:1], path[-1:], path[-1:]
+        except NoRouteError as e:
+            leg["error"], start = str(e), None
+    return out
+
+
+def drawn_planner(site, planner: RoutePlanner, route) -> tuple[RoutePlanner, list[str]]:
+    """`(planner, nodes)` to plan a drawn route with `plan` or `compare`: kept to the drawn
+    line and the alternates of it, stopping where each leg's own path starts and ends."""
+    legs = route_legs(site, planner, route)
+    for leg in legs:
+        if leg["info"] is None:
+            raise NoRouteError(leg["error"])
+    lines = [*route.follow, *(line for r in site.routes.values()
+                              if r.alternate_of == route.key for line in r.follow)]
+    return planner.along(lines), [legs[0]["srcs"][0], *(leg["dsts"][0] for leg in legs)]
+
+
+def smooth_path(points, step_m: float = 1.0, window_m: float = 3.0) -> list[tuple]:
+    """The line a rover rides along a path: the network's corners (a skeleton of the pavement,
+    so it zigzags by a few decimetres) averaged over `window_m`, a point every `step_m`. Both
+    ends stay. A right-angled corner is cut by about half a metre, on pavement 2.5 m wide."""
+    pts = [p for i, p in enumerate(points) if not i or math.dist(p, points[i - 1]) > 1e-6]
+    if len(pts) < 2:
+        return pts
+    p = np.asarray(pts, float)
+    s = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    n = max(1, round(s[-1] / step_m))
+    at = np.linspace(0.0, s[-1], n + 1)
+    offsets = np.linspace(-0.5, 0.5, 7)
+    reach = np.minimum(window_m, 2 * np.minimum(at, s[-1] - at))      # the ends stay put
+    t = at[:, None] + reach[:, None] * offsets[None, :]
+    return list(zip(np.interp(t, s, p[:, 0]).mean(axis=1).tolist(),
+                    np.interp(t, s, p[:, 1]).mean(axis=1).tolist(), strict=True))
 
 
 # A crossing is worth walking if confirming it shortens a real trip. Two candidate lines

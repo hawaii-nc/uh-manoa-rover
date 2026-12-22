@@ -1,0 +1,6 @@
+# Business Administration Building (Shidler College of Business)
+georef:
+  # UH's mapped outline leaves out the paved court and the stairs the ground-floor sheet
+  # draws round it, so the overlap reads 0.67. Checked by eye on 2026-12-22 against the
+  # State lidar: all six floors' outlines lie on the measured roof blocks, towers included.
+  accept_fit: "outline checked against the lidar roof blocks on 2026-12-22"

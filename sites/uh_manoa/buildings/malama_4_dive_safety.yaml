@@ -13,7 +13,8 @@ solid: true
 corridors: enclosed
 confidence: medium
 notes: 'A corrugated mobile trailer on its own chassis, not a framed building. Corridors: enclosed (photo 1202D_01
-  shows circulation inside, with the glazing in the outside wall plane.)'
+  shows circulation inside, with the glazing in the outside wall plane.) Raised about 0.8 m on posts, scaled in
+  UH''s photos 1202D_01-04 off its doors, steps and railing.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1202D_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1202D_02.jpg
@@ -21,3 +22,8 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1202D_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1202D.pdf
+raised_m: 0.8
+raised: posts
+railing: bars
+rail: '#a8927a'
+joints_m: 1.2

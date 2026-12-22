@@ -394,6 +394,18 @@ def read_layer(url: str) -> dict:  # pragma: no cover - network
     return json.loads(_get(f"{url.rstrip('/')}?f=json"))
 
 
+def probes(x0: float, y0: float, x1: float, y1: float, pad_m: float) -> list[tuple]:
+    """Points close enough together that a node box over the site holds one of them.
+
+    The corners and the middle alone are not: a leaf node is about 200 m across, and on a
+    2 km campus everything between those five points was skipped."""
+    def along(a, b):
+        n = max(1, math.ceil((b - a) / (pad_m * 1.4)))
+        return [a + (b - a) * i / n for i in range(n + 1)]
+
+    return [(x, y) for x in along(x0, x1) for y in along(y0, y1)]
+
+
 def nodes_over_bbox(url: str, layer: dict, bbox_lonlat, pad_m: float = 60.0,
                     max_depth: int = 24,
                     progress=None) -> list[dict]:  # pragma: no cover - network
@@ -414,8 +426,7 @@ def nodes_over_bbox(url: str, layer: dict, bbox_lonlat, pad_m: float = 60.0,
 
     x0, y0 = lonlat_to_mercator(bbox_lonlat[0], bbox_lonlat[1])
     x1, y1 = lonlat_to_mercator(bbox_lonlat[2], bbox_lonlat[3])
-    corners = [(x0, y0), (x1, y0), (x0, y1), (x1, y1),
-               ((x0 + x1) / 2, (y0 + y1) / 2)]
+    corners = probes(x0, y0, x1, y1, pad_m)
 
     current, leaves, depth = [0], [], 0
     while current and depth < max_depth:

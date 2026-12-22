@@ -122,10 +122,13 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
     import pymupdf
 
     from .marks import find_doors
-    from .sheets import annotation_boxes
+    from .sheets import annotation_boxes, key_plan
 
     page = doc[number]
     notes = annotation_boxes(page)
+    key = key_plan(page)
+    if key:                                # the thumbnail of the whole is not a small building
+        notes = [*notes, tuple(v + d for v, d in zip(key[1], (-6, -6, 6, 6), strict=True))]
     ma, mb, mc, md, me, mf = page.rotation_matrix
     x0, y0, x1, y1 = viewport
     thick, thin, swings, fills = [], [], [], set()

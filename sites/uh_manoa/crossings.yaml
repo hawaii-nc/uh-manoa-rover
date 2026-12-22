@@ -14,3 +14,24 @@
 # `curb_cut: false` is only ever written here, by someone who looked. Nothing else in the
 # project sets it.
 crossings: []
+
+# Crossings whose paint or paving shows on the public aerial photograph (`aerial.yaml`: USDA NAIP,
+# flown 2022-01-27, 60 cm a pixel). That is evidence of a marked crossing, one step below having
+# walked it, so each is `marked`. The photograph does not show curb ramps: `curb_cut` stays unknown
+# unless UH's survey maps one.
+painted:
+  - from: [622469.3, 2355734.3]
+    to:   [622469.3, 2355743.5]
+    road: Campus Rd
+    width_m: 4.0
+    source: "USDA NAIP 2022-01-27: white zebra bars across the whole road, west of the pair"
+  - from: [622487.6, 2355735.0]
+    to:   [622487.6, 2355744.2]
+    road: Campus Rd
+    width_m: 4.0
+    source: "USDA NAIP 2022-01-27: white zebra bars across the whole road, east of the pair"
+  - from: [622792.6, 2355657.6]
+    to:   [622792.6, 2355665.1]
+    road: Maile Way
+    width_m: 8.5
+    source: "USDA NAIP 2022-01-27: a band of pale paving across the asphalt"

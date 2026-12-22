@@ -576,6 +576,37 @@ async function unzip(bufs) {
   await fed;
   return out;
 }
+// `pack_glb` in explorer.py: every vertex attribute as rounded differences in byte planes.
+// Returns the plain GLB it was made from.
+function unpackGlb(bytes) {
+  const at = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), headLen = at.getUint32(4, true);
+  const { gltf: doc, parts } = JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + headLen)));
+  const pad = (n) => (n + 3) & ~3, sizeOf = (p) => (p.raw ?? p.n * p.k * (p.t === 5123 ? 2 : 4));
+  let total = 0;
+  parts.forEach((p, i) => { doc.bufferViews[i].byteOffset = total; doc.bufferViews[i].byteLength = sizeOf(p); total += pad(sizeOf(p)); });
+  doc.buffers[0].byteLength = total;
+  let json = new TextEncoder().encode(JSON.stringify(doc));
+  const jsonLen = pad(json.length), out = new ArrayBuffer(28 + jsonLen + total), view = new DataView(out), u8 = new Uint8Array(out);
+  view.setUint32(0, 0x46546c67, true); view.setUint32(4, 2, true); view.setUint32(8, out.byteLength, true);
+  view.setUint32(12, jsonLen, true); view.setUint32(16, 0x4e4f534a, true); u8.fill(32, 20, 20 + jsonLen); u8.set(json, 20);
+  view.setUint32(20 + jsonLen, total, true); view.setUint32(24 + jsonLen, 0x004e4942, true);
+  let from = 8 + headLen;
+  parts.forEach((p, i) => {
+    const to = 28 + jsonLen + doc.bufferViews[i].byteOffset;
+    if (p.raw !== undefined) { u8.set(bytes.subarray(from, from + p.raw), to); from += p.raw; return; }
+    const { n, k, s } = p, size = n * k, dst = new (p.t === 5126 ? Float32Array : p.t === 5125 ? Uint32Array : Uint16Array)(out, to, size);
+    for (let c = 0; c < k; c++) {
+      let v = p.o[c];
+      for (let j = 0, q = from + c * n; j < n; j++, q++) {
+        let z = bytes[q]; for (let b = 1; b < p.p; b++) z += bytes[q + b * size] * 2 ** (8 * b);
+        v += z % 2 ? -(z + 1) / 2 : z / 2;
+        dst[j * k + c] = v * s;
+      }
+    }
+    from += size * p.p;
+  });
+  return out;
+}
 async function loadFile(spec, onProgress) {
   if (!Array.isArray(spec)) {
     return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g.scene), (e) => e.total && onProgress(e.loaded / e.total), fail));
@@ -588,7 +619,8 @@ async function loadFile(spec, onProgress) {
     bufs.push(u); onProgress((i + 1) / spec.length);
   }
   const packed = bufs[0][0] === 0x1f && bufs[0][1] === 0x8b;      // `pack_text` gzips first
-  const all = join(packed ? await unzip(bufs) : bufs).buffer;
+  let all = join(packed ? await unzip(bufs) : bufs);
+  all = all[0] === 0x43 && all[1] === 0x52 ? unpackGlb(all) : all.buffer;      // "CR": pack_glb
   return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g.scene), fail));
 }
 // A tree, a car or a bench is one shape placed many times, and drawing each placement by itself
@@ -804,12 +836,42 @@ function recolorNetwork() {
   if (candMesh.visible) paint(candMesh, 'cross');
 }
 
+// A route in its own colour (the one drawn on the map); another way round it is dashed.
+const routeColor = (r) => r.color || '#ff6d00';
+function dashes(pts, on = 4, off = 3) {
+  const out = []; let run = [pts[0]], s = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], was = Math.floor(s / (on + off)) * (on + off), drawn = s - was < on;
+    s += Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (drawn) run.push(b); else { if (run.length > 1) out.push(run); run = [b]; }
+  }
+  if (run.length > 1) out.push(run);
+  return out;
+}
+// From high up a path-wide line is thinner than a pixel, so it widens with the height.
+let routeHalf = 0.6;
+function fitRoutes() {
+  const want = state.mode === 'fly' ? Math.min(3.5, Math.max(0.6, camera.position.distanceTo(orbit.target) * 0.0045)) : 0.6;
+  if (want > routeHalf * 1.25 || want < routeHalf / 1.25) { routeHalf = want; buildRoutes(); applyLayers(); }
+}
 function buildRoutes() {
+  routeGroup.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
   routeGroup.clear();
   const seen = new Set();
+  let n = 0;
   for (const [, r] of Object.entries(D.routes)) for (const leg of r.legs) {
     if (seen.has(leg.id)) continue; seen.add(leg.id);
-    if (leg.pts.length > 1) { const r = ribbon(leg.pts, 0.45, 0xff6d00, 0.1); r.userData.flyOnly = true; routeGroup.add(r); }
+    if (leg.pts.length > 1) {
+      const lift = 0.1 + 0.02 * n++, color = new THREE.Color(routeColor(r));
+      for (const run of r.alternate_of ? dashes(leg.pts, 5 * Math.max(1, routeHalf), 3.5 * Math.max(1, routeHalf)) : [leg.pts]) {
+        // white under the colour, and a faint copy that shows through trees and arcades
+        const line = ribbon(run, routeHalf, color, lift + 0.05), edge = ribbon(run, routeHalf * 1.4, 0xffffff, lift), ghost = ribbon(run, routeHalf, color, lift);
+        Object.assign(line.material, { polygonOffsetFactor: -8, polygonOffsetUnits: -40 });
+        line.renderOrder = 7; edge.renderOrder = 6; ghost.renderOrder = 8;
+        Object.assign(ghost.material, { depthTest: false, depthWrite: false, transparent: true, opacity: 0.6 });
+        for (const o of [line, edge, ghost]) { o.userData.flyOnly = true; o.visible = state.mode === 'fly'; routeGroup.add(o); }
+      }
+    }
     for (const st of leg.stretches) routeGroup.add(ribbon([st.from, st.to], 0.9, 0xff1744, 0.2));
     if (leg.break) {
       const { a, b } = leg.break;
@@ -1200,15 +1262,18 @@ function legend() {
     grade: [['#2e9e4f', `up to ${(L.max_slope * 100).toFixed(1)} % (rover limit)`], ['#f2b01e', '8–15 %'], ['#c62828', 'over 15 %'], ['#9c27b0', 'stairs']],
     pass: [['#2e9e4f', 'a rover can use it'], ['#c62828', 'it cannot (stairs, too steep, closed, unverified crossing)']],
     cross: [['#00c853', 'confirmed by you'], ['#1565c0', 'marked: OpenStreetMap draws a crosswalk'], ['#ff6d00', 'supported: UH maps a ramp or curb gap at both ends'], ['#9e9e9e', 'candidate: only the shape of the road suggests it. Never used for a route'], ['#c9d3da', 'walkways']] };
-  const routes = Object.values(D.routes).flatMap((r) => r.legs).filter((l, i, a) => a.findIndex((m) => m.id === l.id) === i).map((l) => {
+  const drawn = Object.values(D.routes).some((r) => r.drawn);
+  const routes = Object.values(D.routes).flatMap((r) => r.legs.map((l) => ({ ...l, r }))).filter((l, i, a) => a.findIndex((m) => m.id === l.id) === i).map((l) => {
     const p = l.profile;
     const kinds = p ? Object.entries(p.by_kind_m).map(([k, v]) => `${v} m ${k}`).join(', ') : '';
-    return `<p><b>${esc(l.label)}</b><br>${l.passable ? 'A rover can drive it.' : 'Not driveable yet.'}${l.length_m ? ` ${fmt(l.length_m)} m` : ''}${p ? ` · ${kinds} · narrowest ${p.narrowest_m ?? '?'} m · steepest ${(p.steepest * 100).toFixed(0)} %${p.over_limit_m ? ` (${p.over_limit_m} m over the limit)` : ''}` : ''}` +
+    const name = !l.r.drawn ? l.label : l.r.legs.length > 1 ? `${l.r.label.split(':')[0]}: ${l.label}` : l.r.label;
+    return `<p><span class="swatch" style="${l.r.alternate_of ? `background:repeating-linear-gradient(90deg,${esc(routeColor(l.r))} 0 4px,transparent 4px 7px)` : `background:${esc(routeColor(l.r))}`}"></span><b>${esc(name)}</b><br>${l.passable ? 'A rover can drive it.' : 'Not driveable yet.'}${l.length_m ? ` ${fmt(l.length_m)} m` : ''}${p ? ` · ${kinds} · narrowest ${p.narrowest_m ?? '?'} m · steepest ${(p.steepest * 100).toFixed(0)} %${p.over_limit_m ? ` (${p.over_limit_m} m over the limit)` : ''}` : ''}` +
       `${p && p.crossings.length ? `<br>Crosses: ${p.crossings.map((c) => `${esc(c.road || 'a road')} (${c.tier})`).join(', ')}` : ''}` +
-      `${l.stretches.map((s) => `<br><span style="color:#c62828">${esc(s.reason)}, ${s.length_m} m</span>`).join('')}</p>`;
+      `${l.stretches.map((s) => `<br><span style="color:#c62828">${esc(s.reason)}, ${s.length_m} m</span>`).join('')}` +
+      `${(l.strays || []).map((s) => `<br><span class="small">For ${s.length_m} m the drawn line has no usable walkway under it; the route takes the nearest one, up to ${s.off_m} m away.</span>`).join('')}</p>`;
   }).join('');
   $('legend').innerHTML = `<h4 style="margin-top:0">Routes</h4>${routes}
-    <p class="small">A building counts as reached when the rover can pull up anywhere within 4 m of its walls.</p>
+    <p class="small">${drawn ? 'The routes follow the lines drawn on the overhead map, on the nearest walkway UH has surveyed and never in the car lane. Dashed: another way round.' : 'A building counts as reached when the rover can pull up anywhere within 4 m of its walls.'}</p>
     <h4>Network: ${$('net').selectedOptions[0].text}</h4>
     ${(nets[state.net] || [['#aaa', 'turn it on from the Network menu']]).map(([c, t]) => sw(c, t)).join('')}${sw('#ff9800', 'gap link (the survey did not connect these pieces; a link was added)')}
     <h4>Look: “Can a rover go here?”</h4>
@@ -1217,7 +1282,7 @@ function legend() {
     <h4>Where the buildings are on the network</h4>
     ${Object.values(lm).map((l) => `<p>${esc(l.label)}: ${l.access_nodes} places to pull up, ${l.pieces.includes(0) ? 'some on the main piece a rover can drive' : 'none on the main piece, so a rover cannot reach it from there'}</p>`).join('')}
     <h4>The model</h4>
-    <p>${fmt(D.size_m[0])} × ${fmt(D.size_m[1])} m around Holmes Hall → Campus Center → Architecture, built ${esc(D.built)} from open data. ${fmt(D.trees)} trees, ${D.buildings.length} buildings, ${D.edges.length} network edges.</p>
+    <p>${fmt(D.size_m[0])} × ${fmt(D.size_m[1])} m around the rover's routes, built ${esc(D.built)} from open data. ${fmt(D.trees)} trees, ${D.buildings.length} buildings, ${D.edges.length} network edges.</p>
     <h4>What is assumed, not measured</h4>
     <p>Rover grade limit ${(L.max_slope * 100).toFixed(1)} % (the ADA ramp figure), stairs ${L.allow_stairs ? '' : 'not '}allowed. Curb height ${(L.curb_height_m_assumed * 100).toFixed(0)} cm: the lidar cannot resolve it. Whether a crossing has curb cuts is unknown unless a ramp or a gap in the curb is mapped there. Fence heights (1.8 m chain-link, 1.2 m metal, 1.5 m gate) and zebra-bar sizes are typical values, not measured. Friction values are placeholders. The rover in this viewer climbs at most 12 cm.</p>
     <h4>Sources</h4>
@@ -1244,8 +1309,9 @@ function drawMini() {
     const c = state.net === 'off' ? '#8aa0b0' : '#' + edgeColor(e, state.net).getHexString();
     mg.strokeStyle = c; mg.beginPath(); const a = m2(e[E.ax], e[E.az]), b = m2(e[E.bx], e[E.bz]); mg.moveTo(...a); mg.lineTo(...b); mg.stroke();
   }
-  mg.lineWidth = 2.5; mg.strokeStyle = '#ff6d00';
-  for (const r of Object.values(D.routes)) for (const leg of r.legs) { if (leg.pts.length < 2) continue; mg.beginPath(); leg.pts.forEach((p, i) => { const [px, py] = m2(p[0], p[2]); i ? mg.lineTo(px, py) : mg.moveTo(px, py); }); mg.stroke(); }
+  mg.lineWidth = 2.5;
+  for (const r of Object.values(D.routes)) for (const leg of r.legs) { if (leg.pts.length < 2) continue; mg.strokeStyle = routeColor(r); mg.setLineDash(r.alternate_of ? [4, 3] : []); mg.beginPath(); leg.pts.forEach((p, i) => { const [px, py] = m2(p[0], p[2]); i ? mg.lineTo(px, py) : mg.moveTo(px, py); }); mg.stroke(); }
+  mg.setLineDash([]);
   for (const c of allChecks()) { const [px, py] = m2(c.pos[0], c.pos[2]); mg.fillStyle = markColor(c); mg.beginPath(); mg.arc(px, py, c.id === state.sel ? 5 : 2.6, 0, 7); mg.fill(); if (c.id === state.sel) { mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.stroke(); } }
   for (const l of Object.values(D.landmarks)) { const [px, py] = m2(l.pos[0], l.pos[2]); mg.fillStyle = '#14212b'; mg.font = '10px system-ui'; mg.fillText(l.label.replace('School of ', ''), px + 4, py - 4); }
   const cx = state.mode === 'fly' ? camera.position.x : state.x, cz = state.mode === 'fly' ? camera.position.z : state.z;
@@ -1325,7 +1391,7 @@ function frame(now) {
     if (state.playing && play) playStep(dt); else if (state.mode !== 'fly') walk(dt);
     else orbit.update();
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
-    if (now - hudAt > 120) { hud(); hudAt = now; }
+    if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
     fitShadows(state.mode === 'fly' ? orbit.target : camera.position);
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow

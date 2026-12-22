@@ -23,7 +23,7 @@ from pathlib import Path
 
 import networkx as nx
 
-from .planner import NoRouteError, RoutePlanner, landmark_goals
+from .planner import RoutePlanner, landmark_goals, route_legs
 from .traversal import CODE, LEVELS, slope_rule
 from .world import LITE_TEXTURED_WALLS, PLANAR_GROUPS, World, export_glb
 
@@ -63,16 +63,91 @@ class _Frame:
         return [round(x - self.ox, 1), round(z - self.oz + lift, 2), round(-(y - self.oy), 1)]
 
 
+PACK_MAGIC = b"CRP1"
+STEP_M = 0.002                  # a vertex moves at most 1 mm; every big mesh shares the lattice
+STEP_NORMAL = 1 / 511
+
+
+def _step(kind: str, x, extent: float) -> float:
+    """How finely a vertex attribute is kept."""
+    if kind == "POSITION":
+        return min(STEP_M, max(2e-4, extent / 16000))
+    if kind == "NORMAL":
+        return STEP_NORMAL
+    if kind == "COLOR_0":
+        return 1 / 255
+    reach = float((x.max(axis=0) - x.min(axis=0)).max())
+    if reach <= 1.01 and extent > 3.0:
+        return 1 / 65536        # a picture laid over the whole site (an aerial roof)
+    return 1 / 4096 if reach <= 4 else 1 / 1024
+
+
+def pack_glb(raw: bytes) -> bytes:
+    """A GLB rewritten so gzip can do its work; the page puts it back together before loading.
+
+    Each vertex attribute is rounded to a step nobody can see (2 mm for a position), stored
+    as the difference from the vertex before, and split into byte planes, so most of what is
+    left is zeros. About a third of the size of gzipping the GLB as it is.
+    """
+    import struct
+
+    import numpy as np
+
+    n = struct.unpack("<I", raw[12:16])[0]
+    doc, body = json.loads(raw[20:20 + n]), raw[28 + n:]
+    kinds, extents = {}, {}
+    for mesh in doc.get("meshes", []):
+        for p in mesh["primitives"]:
+            box = doc["accessors"][p["attributes"]["POSITION"]]
+            extent = max(np.subtract(box["max"], box["min"]))
+            for kind, a in [*p["attributes"].items(), ("INDEX", p.get("indices"))]:
+                if a is not None:
+                    kinds[a] = kind
+                    extents[a] = max(extent, extents.get(a, 0.0))
+    users: dict[int, list[int]] = {}
+    for i, a in enumerate(doc.get("accessors", [])):
+        users.setdefault(a.get("bufferView"), []).append(i)
+    types = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+    parts, out = [], []
+    for v, view in enumerate(doc["bufferViews"]):
+        start = view.get("byteOffset", 0)
+        blob = body[start:start + view["byteLength"]]
+        who = users.get(v, [])
+        a = doc["accessors"][who[0]] if len(who) == 1 else None
+        if a is None or who[0] not in kinds or a["componentType"] not in types \
+                or a.get("byteOffset") or "byteStride" in view:
+            parts.append({"raw": len(blob)})
+            out.append(blob)
+            continue
+        k = width[a["type"]]
+        x = np.frombuffer(blob, types[a["componentType"]], a["count"] * k).reshape(-1, k)
+        step = 1.0 if kinds[who[0]] == "INDEX" else _step(kinds[who[0]], x, extents[who[0]])
+        q = np.rint(x.astype(np.float64) / step).astype(np.int64)
+        low = q.min(axis=0) if len(q) else np.zeros(k, np.int64)
+        d = np.diff(q - low, axis=0, prepend=0)
+        z = ((d << 1) ^ (d >> 63)).astype(np.uint32).T.reshape(-1)
+        top = int(z.max()) if len(z) else 0
+        planes = 1 if top < 1 << 8 else 2 if top < 1 << 16 else 3 if top < 1 << 24 else 4
+        parts.append({"n": len(x), "k": k, "t": a["componentType"], "s": step,
+                      "o": [int(c) for c in low], "p": planes})
+        out.append(z.astype("<u4").view(np.uint8).reshape(-1, 4)[:, :planes].T.tobytes())
+    head = json.dumps({"gltf": doc, "parts": parts}, separators=(",", ":")).encode()
+    return PACK_MAGIC + struct.pack("<I", len(head)) + head + b"".join(out)
+
+
 def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
     """Replace a binary file by base64 text chunks (`name.000.txt`, ...). Page hosts that only
     serve text, images and fonts can then carry it; the page decodes the chunks back.
 
-    The file is gzipped first: base64 adds a third, and the host's 64 MiB is for everything.
-    The page tells a gzipped file by its first two bytes."""
+    A GLB is packed first (`pack_glb`) and everything is gzipped: base64 adds a third, and the
+    download is what a visitor waits for. The page tells a gzipped file by its first two
+    bytes and a packed one by its first four."""
     import base64
     import gzip
 
-    raw = gzip.compress(path.read_bytes(), 6, mtime=0)
+    raw = path.read_bytes()
+    raw = gzip.compress(pack_glb(raw) if raw[:4] == b"glTF" else raw, 9, mtime=0)
     chunk_bytes -= chunk_bytes % 3                    # whole base64 groups, so chunks just join
     out = []
     for i in range(0, len(raw), chunk_bytes):
@@ -268,10 +343,10 @@ def collect(site, world: World) -> dict:
 
     routes, checks = {}, []
     for key, route in site.routes.items():
-        legs = []
-        for wa, wb in itertools.pairwise(route.waypoints):
-            legs.append(_leg(site, planner, frame, goals[wa], goals[wb], wa, wb))
-        routes[key] = {"label": route.label, "legs": legs}
+        routes[key] = {"label": route.label, "color": route.color, "drawn": bool(route.follow),
+                       "alternate_of": route.alternate_of, "branch_of": route.branch_of,
+                       "legs": [_leg(planner, frame, leg)
+                                for leg in route_legs(site, planner, route, goals)]}
     seen = set()
     for r in routes.values():
         for leg in r["legs"]:
@@ -298,7 +373,8 @@ def collect(site, world: World) -> dict:
                    "curb_height_m_assumed": 0.15},
         "kinds": KINDS, "why": why, "edges": edges,
         "pieces": [{"n": len(c), "edges": g.subgraph(c).number_of_edges()} for c in pieces[:60]],
-        "landmarks": landmarks, "routes": routes, "buildings": buildings, "checks": checks,
+        "landmarks": landmarks, "routes": routes,
+        "rover_routes": site.rover_routes, "buildings": buildings, "checks": checks,
         "levels": {"levels": LEVELS, "codes": CODE, "slope": slope_rule()},
         "sources": report.get("sources", {}), "report_checks": report.get("checks", {}),
         "trees": report.get("trees"), "props": report.get("props"),
@@ -317,21 +393,23 @@ def _agents(world: World, frame: _Frame) -> list:
             if p.get("kind") == "agent"]
 
 
-def _leg(site, planner, frame, srcs, dsts, wa, wb) -> dict:
-    """One leg of a route: the least-blocked path between any entry of the two buildings, what
-    stops a rover on it, the single crossings that would fix it, and a profile of the path."""
-    label = f"{site.landmark_label(wa)} → {site.landmark_label(wb)}"
-    leg = {"id": f"{wa}>{wb}", "label": label, "passable": False, "length_m": None, "pts": [],
-           "stretches": [], "note": None, "options": [], "profile": None}
-    try:
-        info = planner.blockers(srcs, dsts)
-    except NoRouteError as e:
+def _leg(planner, frame, found) -> dict:
+    """One leg of a route (`planner.route_legs`): the least-blocked path between any entry of
+    the two buildings, or the walkway nearest to the line somebody drew; what stops a rover on
+    it, the single crossings that would fix it, and a profile of the path."""
+    from .planner import STRAY_M, smooth_path
+
+    srcs, dsts, info = found["srcs"], found["dsts"], found["info"]
+    leg = {"id": found["id"], "label": found["label"], "passable": False, "length_m": None,
+           "pts": [], "stretches": [], "note": None, "options": [], "profile": None}
+    if info is None:
         gap = planner.closest_approach(srcs[0], dsts[0])
-        leg["note"] = str(e)
+        leg["note"] = found["error"]
         leg["break"] = {"distance_m": round(gap["distance_m"], 1), "a": frame.at(*gap["a"]),
                         "b": frame.at(*gap["b"])}
         return leg
-    leg["pts"] = [frame.at(*planner.graph.xy(n), lift=0.3) for n in info["path"]]
+    leg["pts"] = [frame.at(*p, lift=0.3)
+                  for p in smooth_path([planner.graph.xy(n) for n in info["path"]])]
     leg["length_m"] = round(info["length_m"], 1)
     leg["passable"] = not info["stretches"]
     for st in info["stretches"]:
@@ -341,11 +419,19 @@ def _leg(site, planner, frame, srcs, dsts, wa, wb) -> dict:
                                  "length_m": round(st["length_m"], 1),
                                  "max_grade": round(st["max_grade"], 3)})
     if any(st["reason"] == "unverified crossing" for st in info["stretches"]):
-        for o in planner.connecting_options(srcs, dsts):
+        options = planner.connecting_options(srcs, dsts)
+        # A drawn line can want a crossing that nothing hangs on (there is a long way round).
+        options = options or [{**st, "road": None, "evidence": []} for st in info["stretches"]
+                              if st["reason"] == "unverified crossing"]
+        for o in options:
             leg["options"].append({"from": frame.at(*o["from"], lift=0.3),
                                    "to": frame.at(*o["to"], lift=0.3),
                                    "length_m": round(o["length_m"], 1), "road": o["road"],
                                    "evidence": o["evidence"]})
+    # where the drawing has no walkway under it, and how far off the nearest one runs
+    leg["strays"] = [{"from": frame.at(*st["from"], lift=0.3), "to": frame.at(*st["to"], lift=0.3),
+                      "length_m": round(st["length_m"]), "off_m": round(st["off_m"])}
+                     for st in info.get("strays", ()) if st["length_m"] >= STRAY_M]
     leg["profile"] = _profile(planner, info["path"])
     return leg
 

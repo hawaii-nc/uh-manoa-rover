@@ -70,12 +70,12 @@ total 641 m · 11.6 min · arrive Mon 09:32 · ~38 people passed
 
 ### UH Mānoa
 
-`sites/uh_manoa/` already defines Route A (Holmes Hall → Campus Center), Route B (Campus Center → Architecture), the Hamilton Library construction closure, and the MWF/TR class blocks. The walkway graph comes from OpenStreetMap:
+`sites/uh_manoa/` already defines the routes drawn for the rover (`routes.yaml`: red, blue, yellow and the other ways round), the Hamilton Library construction closure, and the MWF/TR class blocks. The walkway graph comes from OpenStreetMap:
 
 ```bash
 pip install -e ".[osm]"
 campus-rover import-osm --site uh_manoa     # needs network access to overpass-api.de
-campus-rover plan --site uh_manoa --route AB --time "Mon 09:20" --plot out/uh.png
+campus-rover plan --site uh_manoa --route red --time "Mon 09:20" --plot out/uh.png
 ```
 
 After the first import:

@@ -161,6 +161,57 @@ def match_line(page):
     return None
 
 
+def key_box(page) -> list[float] | None:
+    """Where this sheet lies on the building, read off its key plan: `[x, y]` as shares.
+
+    A building cut into parts carries a thumbnail of the whole on every sheet, with a
+    dashed red box round the part the sheet draws. (0, 0) is the thumbnail's lower left.
+    None when there is no such box.
+    """
+    found = key_plan(page)
+    return found and found[0]
+
+
+def key_plan(page) -> tuple[list[float], tuple[float, float, float, float]] | None:
+    """`key_box`'s shares, and the box the thumbnail fills on the page as it is shown."""
+    import pymupdf
+
+    W, H = page.rect.width, page.rect.height
+    red, fills = [], []
+    for d in page.get_drawings():
+        x0, y0, x1, y1 = d["rect"]
+        pen, fill = d.get("color"), d.get("fill")
+        if d["type"] == "s" and pen and pen[0] > 0.8 and max(pen[1:]) < 0.35 \
+                and max(x1 - x0, y1 - y0) < 0.12 * W:
+            red.append((x0, y0, x1, y1))
+        elif fill and min(fill) < 0.99 and max(x1 - x0, y1 - y0) < 0.12 * W:
+            fills.append((x0, y0, x1, y1))
+    if len(red) < 6:
+        return None
+    box = [f(v) for f, v in zip((min, min, max, max), zip(*red, strict=True), strict=True)]
+    if not (0.02 * W < box[2] - box[0] < 0.2 * W and 0.02 * H < box[3] - box[1] < 0.25 * H):
+        return None
+    whole, grown = list(box), True
+    seen = None
+    while grown:                         # everything filled that touches, starting at the box
+        grown = False
+        for r in list(fills):
+            if (r[0] < whole[2] + 6 and r[2] > whole[0] - 6
+                    and r[1] < whole[3] + 6 and r[3] > whole[1] - 6):
+                fills.remove(r)
+                seen = list(r) if seen is None else [min(seen[0], r[0]), min(seen[1], r[1]),
+                                                     max(seen[2], r[2]), max(seen[3], r[3])]
+                whole = [min(whole[0], r[0]), min(whole[1], r[1]),
+                         max(whole[2], r[2]), max(whole[3], r[3])]
+                grown = True
+    if seen is None or seen[2] - seen[0] > 0.25 * W or seen[3] - seen[1] > 0.35 * H:
+        return None
+    shares = [round(((box[0] + box[2]) / 2 - seen[0]) / (seen[2] - seen[0]), 3),
+              round((seen[3] - (box[1] + box[3]) / 2) / (seen[3] - seen[1]), 3)]
+    shown = pymupdf.Rect(whole) * page.rotation_matrix
+    return shares, (shown.x0, shown.y0, shown.x1, shown.y1)
+
+
 def annotation_boxes(page) -> list[tuple[float, float, float, float]]:
     """Boxes of things that are not the plan but can land inside the drawing frame: the
     department area table, the colour legend, the title words, the drawing's own label and
@@ -293,6 +344,7 @@ def parse(number: str, pdf_path, out_dir, cfg=None) -> dict:
         arrays[f"p{m['page']}_line"] = line
         arrays[f"p{m['page']}_non"] = non
         m["ml"] = match_line(page) if m["part"] else None
+        m["key"] = key_box(page) if m["part"] else None
         m["labels"] = room_labels(page, m["ftpt"])
 
     angles = [a[0] for a in (north_angle(doc[m["page"]]) for m in meta

@@ -25,10 +25,11 @@ playwright install chromium                           # the browser that draws t
    `build-plans` (optional, needs UH's floor-plan PDFs in the cache) builds the six plan-based buildings.
 3. **Check the route.** It prints what stops a rover and where:
    ```bash
-   campus-rover blockers --site uh_manoa --route AB
+   campus-rover blockers --site uh_manoa --route red
    ```
-   Today Holmes Hall → Campus Center is drivable, and Campus Center → Architecture needs a road crossing nobody
-   has mapped. Walk it and write what you find in `sites/uh_manoa/crossings.yaml`, then rerun `build-walknet`.
+   The routes are the lines drawn in `sites/uh_manoa/routes.yaml`. Red and blue are drivable from end to end;
+   yellow crosses one driveway on Dole Street nobody has checked. Walk it and write what you find in
+   `sites/uh_manoa/crossings.yaml`, then rerun `build-walknet`.
 4. **Build the explorer** (a page to walk through and check the model; also the renderer for the dataset):
    ```bash
    campus-rover build-explorer --site uh_manoa --out out/explorer --scenario class_change

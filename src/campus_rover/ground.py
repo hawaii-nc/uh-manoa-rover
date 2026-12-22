@@ -160,7 +160,8 @@ def wall_reading(poly, rasters) -> tuple[float | None, str]:
     x0, y0, x1, y1 = poly.bounds
     r0, c0 = rasters.cell(x0, y0)
     r1, c1 = rasters.cell(x1, y1)
-    window = (rasters.dsm_low - rasters.dtm)[r0:r1 + 1, c0:c1 + 1]
+    near = slice(r0, r1 + 1), slice(c0, c1 + 1)
+    window = rasters.dsm_low[near] - rasters.dtm[near]
     xs = rasters.x0 + (np.arange(c0, c1 + 1) + 0.5) * rasters.res
     ys = rasters.y0 + (np.arange(r0, r1 + 1) + 0.5) * rasters.res
     gx, gy = np.meshgrid(xs, ys)
@@ -249,13 +250,15 @@ def return_shade(features, rasters, spread: float = SHADE_SPREAD):
 
 
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
-                  bbox, colors: dict[str, str] | None = None) -> dict:
+                  bbox, colors: dict[str, str] | None = None, tint_for=None) -> dict:
     """Build the ground from land-cover polygons.
 
     features: [(shapely polygon in site meters, semantic class, paint colour or None)].
     colors: class -> `#rrggbb` measured off the site's own photographs (`load_ground_colors`).
     A class with one keeps it, and the stock photograph supplies the variation only; a class
     without one still takes the stock photograph's colour whole.
+    tint_for: `Aerial.ground_tint`'s answer, which says how each spot's colour differs from
+    the rest of its class; without it the lidar's return strength says how bright it is.
     Returns counts, including how many walls had a measurable height."""
     import shapely
 
@@ -263,7 +266,15 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
     counts: dict[str, int] = {}
     walls = {"measured": 0, "assumed_curb_height": 0, "why_assumed": {}}
     stair_z = []
-    shade_for = return_shade(features, rasters)
+    by_lidar = return_shade(features, rasters)
+    photographed: set[str] = set()
+
+    def shade_for(cls: str):
+        seen = tint_for(cls) if tint_for else None
+        if seen is not None:
+            photographed.add(cls)
+        return seen or by_lidar(cls)
+
     shaded: dict[str, int] = {}
 
     for poly, cls, paint in features:
@@ -308,7 +319,7 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                 raise_polygon(mesh, part, rasters.ground_z, h or UNMEASURED_WALL_M)
             counts[label] = counts.get(label, 0) + 1
     return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z),
-            "lidar_shaded": shaded}
+            "shaded": shaded, "tinted_from_aerial": sorted(photographed)}
 
 
 def add_painted_lines(scene: Scene, lines: list[tuple[list, str]], rasters, bbox,

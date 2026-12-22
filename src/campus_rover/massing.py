@@ -192,9 +192,8 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         for i in range(1, n + 1):
             cells = comps == i
             rr, cc = np.nonzero(cells)
-            boxes = shapely.box(out.x0 + cc * res, out.y0 + rr * res,
-                                out.x0 + (cc + 1) * res, out.y0 + (rr + 1) * res)
-            shape = shapely.union_all(boxes).buffer(res * 0.6, join_style="mitre")
+            shape = cells_shape(rr, cc, out.x0, out.y0, res).buffer(res * 0.6,
+                                                                    join_style="mitre")
             shape = shape.simplify(res * 1.2).intersection(polygon)
             for piece in getattr(shape, "geoms", [shape]):
                 if piece.geom_type == "Polygon" and piece.area >= min_area_m2 * 0.5:
@@ -209,6 +208,20 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
     return out
 
 
+def cells_shape(rr, cc, x0: float, y0: float, res: float):
+    """The outline of a set of grid cells. Cells side by side in a row are one box, which
+    is the same shape and a hundred times fewer boxes to join."""
+    import shapely
+
+    order = np.lexsort((cc, rr))
+    rr, cc = np.asarray(rr)[order], np.asarray(cc)[order]
+    first = np.r_[True, (np.diff(rr) != 0) | (np.diff(cc) != 1)]
+    last = np.r_[first[1:], True]
+    r, a, b = rr[first], cc[first], cc[last] + 1
+    return shapely.union_all(shapely.box(x0 + a * res, y0 + r * res,
+                                         x0 + b * res, y0 + (r + 1) * res))
+
+
 def _covered(mask: np.ndarray, x0: float, y0: float, res: float, polygon,
              min_area_m2: float) -> list:
     """The polygons the cells of `mask` actually cover, clipped to the footprint.
@@ -217,13 +230,11 @@ def _covered(mask: np.ndarray, x0: float, y0: float, res: float, polygon,
     walkway between them, and one is a hillside with a shed on it. Drawing the whole
     footprint puts a wall across the gap, and the dataset's labels then call that walkway
     blocked, so the shape drawn is the shape measured."""
-    import shapely
 
     rr, cc = np.nonzero(mask)
     if not len(rr):
         return []
-    boxes = shapely.box(x0 + cc * res, y0 + rr * res, x0 + (cc + 1) * res, y0 + (rr + 1) * res)
-    got = shapely.union_all(boxes).buffer(res * 0.6, join_style="mitre")
+    got = cells_shape(rr, cc, x0, y0, res).buffer(res * 0.6, join_style="mitre")
     got = got.simplify(res * 1.2).intersection(polygon)
     return [q for q in getattr(got, "geoms", [got])
             if q.geom_type == "Polygon" and q.area >= min_area_m2 * 0.5]

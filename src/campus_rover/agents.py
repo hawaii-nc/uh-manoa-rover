@@ -430,11 +430,12 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
-             route=None) -> dict:
+             route=None, within=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
     `route` is the line the rover drives: cars far from it are drawn with less detail.
+    `within` is the ground that is drawn, a polygon: nothing is put down outside it.
     """
     from .crowd import CrowdModel
     from .schedule import WeekTime
@@ -447,8 +448,14 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     x0, y0, x1, y1 = bbox
     groups = seated = 0
 
+    if within is not None:
+        import shapely
+
+        shapely.prepare(within)
+
     def inside(x, y) -> bool:
-        return x0 + 2 < x < x1 - 2 and y0 + 2 < y < y1 - 2
+        return (x0 + 2 < x < x1 - 2 and y0 + 2 < y < y1 - 2
+                and (within is None or bool(shapely.contains_xy(within, x, y))))
 
     def z_at(x, y) -> float:
         return float(ground_z(x, y))

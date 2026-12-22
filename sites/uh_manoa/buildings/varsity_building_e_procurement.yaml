@@ -2,7 +2,7 @@ id: varsity_building_e_procurement
 name: Varsity Building E - Procurement
 tier: C
 wall: '#bdb8aa'
-trim: '#8a8478'
+trim: '#7d6a5a'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,8 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Raised plantation block with an outside walkway and ramp along the face. Corridors: open (photo 1171E_01
-  shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 1.2 m on posts,
+  scaled in UH''s photos 1171E_01-04 off its doors, steps and railing.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1171E_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1171E_02.jpg
@@ -21,3 +22,8 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1171E_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1171E.pdf
+raised_m: 1.2
+raised: posts
+railing: mesh
+rail: '#b8b3a8'
+joints_m: 1.2

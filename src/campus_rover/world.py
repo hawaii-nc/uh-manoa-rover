@@ -90,6 +90,8 @@ class WorldConfig:
     terrain_res: float = 1.0
     asphalt_max: float = 5500.0         # ground brightness below this = asphalt
     paved_max: float = 13500.0          # below this = paved, above = grass
+    # The lidar grids over every campus building, for `campus=True` (built by `read-plans`).
+    campus_rasters: str = "cache/twin/lidar_campus.npz"
     styles: str = "buildings"
     # Use the buildings `build-twin` made from UH's floor plans, where it made one.
     # Off gives the older generated massing, which is what demo_campus has.
@@ -143,6 +145,13 @@ def corridor_bbox(site, model, cfg: WorldConfig) -> tuple[float, float, float, f
         x0, y0 = bounds[:, 0].min(), bounds[:, 1].min()
         x1, y1 = bounds[:, 2].max(), bounds[:, 3].max()
     return (x0 - cfg.pad_m, y0 - cfg.pad_m, x1 + cfg.pad_m, y1 + cfg.pad_m)
+
+
+def campus_bbox(model, pad: float = 60.0) -> tuple[float, float, float, float]:
+    """Box around every mapped building, the same one `twin.terrain` grids the lidar over."""
+    b = np.array([building_polygon(b).bounds for b in model.buildings])
+    return (float(b[:, 0].min() - pad), float(b[:, 1].min() - pad),
+            float(b[:, 2].max() + pad), float(b[:, 3].max() + pad))
 
 
 def flat_rasters(bbox, res: float = 0.5) -> Rasters:
@@ -457,11 +466,12 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None
 
 def build_world(site, scenario=None, route_key: str | None = None,
                 progress=lambda msg: None, lite: bool = False,
-                focus_m: float | None = None) -> World:
+                focus_m: float | None = None, campus: bool = False) -> World:
     """Build the world. `lite` makes a lighter copy for sharing: simpler tree crowns and no
     painted ground lines (the same ground, buildings and data). `focus_m` keeps only what lies
     within that many meters of the route: the page host's 64 MiB goes to the ground a rover
-    drives on instead of far-away lawns."""
+    drives on instead of far-away lawns. `campus` builds the whole campus and not only the
+    corridor round the route's landmarks."""
     from shapely.geometry import LineString
 
     cfg = WorldConfig.from_site(site)
@@ -472,53 +482,63 @@ def build_world(site, scenario=None, route_key: str | None = None,
         graph = site.load_graph()
     except FileNotFoundError:
         graph = None
-    bbox = corridor_bbox(site, model, cfg)
+    bbox = campus_bbox(model) if campus else corridor_bbox(site, model, cfg)
 
     raster_path = site.root / cfg.rasters if cfg.rasters else None
+    if campus and (site.root / cfg.campus_rasters).exists():
+        raster_path = site.root / cfg.campus_rasters
     has_lidar = bool(raster_path and raster_path.exists())
     rasters = Rasters.load(raster_path) if has_lidar else flat_rasters(bbox)
     if has_lidar and cfg.vertical_shift_m:
         rasters.shift_z(cfg.vertical_shift_m)
     bbox = rasters.bounds
     x0, y0, x1, y1 = bbox
+    from .aerial import Aerial
+
+    aerial = Aerial.load(site.root / "cache" / "aerial")
+    if aerial is not None and not aerial.covers((x0 + x1) / 2, (y0 + y1) / 2):
+        aerial = None
+    roof_outlines: dict[str, object] = {}        # building group -> its footprint
 
     def inside(x, y, pad=0.0) -> bool:
         return x0 + pad <= x <= x1 - pad and y0 + pad <= y <= y1 - pad
 
-    # The planned route decides which buildings matter most.
-    route_line, route_xy, route_blocked = None, [], False
+    # The planned routes decide which buildings matter most: the one asked for, or every line
+    # the owner drew for the rover.
+    route_line, route_blocked, routes_xy = None, False, {}
     route_stretches: list[dict] = []
-    route_key = route_key or (next(iter(reversed(site.routes))) if site.routes else None)
-    if graph is not None and route_key in site.routes:
+    route_keys = [route_key] if route_key else site.rover_routes
+    if graph is not None and all(k in site.routes for k in route_keys):
         try:
-            from .planner import NoRouteError, RoutePlanner, landmark_goals
+            from shapely.geometry import MultiLineString
+
+            from .planner import RoutePlanner, route_legs
 
             planner = RoutePlanner.from_site(site)
-            goals = landmark_goals(site, planner)
-            names = site.routes[route_key].waypoints
             # A building is reached anywhere along its walls. The least-blocked path says where
             # a rover cannot go; with no blocked stretch it is a route a rover can drive.
-            route_xy, route_blocked = [], False
-            for a, b in zip(names, names[1:], strict=False):
-                try:
-                    info = planner.blockers(goals[a], goals[b])
-                except NoRouteError as e:
-                    route_blocked = True
-                    route_stretches.append({"leg": [a, b], "reason": str(e)})
-                    continue
-                route_blocked |= bool(info["stretches"])
-                # Saying a route is not passable is not enough: the rule is to say why
-                # and where. Each stretch of the least-blocked path a rover cannot use
-                # goes into world.json, with the place to go and look.
-                for st in info["stretches"]:
-                    route_stretches.append({"leg": [a, b], **st})
-                part = [planner.graph.xy(n) for n in info["path"]]
-                route_xy += part if not route_xy else part[1:]
+            for key in route_keys:
+                xy = routes_xy.setdefault(key, [])
+                for leg in route_legs(site, planner, site.routes[key]):
+                    info = leg["info"]
+                    if info is None:
+                        route_stretches.append({"route": key, "leg": leg["ends"],
+                                                "reason": leg["error"]})
+                        continue
+                    # Saying a route is not passable is not enough: the rule is to say why
+                    # and where. Each stretch of the least-blocked path a rover cannot use
+                    # goes into world.json, with the place to go and look.
+                    for st in info["stretches"]:
+                        route_stretches.append({"route": key, "leg": leg["ends"], **st})
+                    part = [planner.graph.xy(n) for n in info["path"]]
+                    xy += part if not xy else part[1:]
+            route_blocked = bool(route_stretches)
             if route_blocked:
-                progress("the route needs ground a rover cannot use; "
+                progress("a route needs ground a rover cannot use; "
                          "showing the least-blocked path")
-            if len(route_xy) >= 2:
-                route_line = LineString(route_xy)
+            lines = [xy for xy in routes_xy.values() if len(xy) >= 2]
+            if lines:
+                route_line = MultiLineString(lines) if len(lines) > 1 else LineString(lines[0])
         except Exception as e:   # a missing route must not block building the world
             progress(f"no route ({e}); every building is treated as background")
 
@@ -592,12 +612,17 @@ def build_world(site, scenario=None, route_key: str | None = None,
         paving = site.root / cfg.paving if cfg.paving else None
         paved = apply_paving(features, load_paving(paving))
         ground_colors = load_ground_colors(paving)
-        ground_report = add_landcover(scene, paved, rasters, bbox, colors=ground_colors)
+        ground_report = add_landcover(
+            scene, paved, rasters, bbox, colors=ground_colors,
+            tint_for=aerial and aerial.ground_tint(
+                paved, lambda x, y: rasters.height_above_ground(x, y),
+                [building_polygon(b) for b in model.buildings]))
         if ground_colors:
             ground_report["measured_colors"] = ground_colors
-        shaded = ground_report.get("lidar_shaded") or {}
+        shaded = ground_report.get("shaded") or {}
         if shaded:
-            progress("ground shading: the lidar's own return strength over "
+            progress(("ground colour: the aerial photograph over " if aerial else
+                      "ground shading: the lidar's own return strength over ")
                      + ", ".join(sorted(shaded)))
         rail_buildings = [building_polygon(b) for b in model.buildings
                           if any(k in (b.name or "").lower() for k in ("campus center",
@@ -620,12 +645,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
             pts = [tuple(f["geometry"]["coordinates"][:2])
                    for f in json.loads(stalls.read_text()).get("features", [])
                    if (f.get("geometry") or {}).get("type") == "Point"]
+            pts = [p for p in pts if inside(*p)]
             ground_report["accessible_stalls"] = add_accessible_stalls(
                 scene, pts, rasters, bbox, stall_lines)
         marked = site.root / cfg.crossings if cfg.crossings else None
         if marked and marked.exists():
             found = [c for c in json.loads(marked.read_text())
-                     if c["tier"] in ("marked", "confirmed")]
+                     if c["tier"] in ("marked", "confirmed") and inside(*c["a"])]
             # Where HDOT surveyed the paint, its measured width is used; the rest keep the
             # assumed 3 m. Both counts go into world.json so the mix is visible.
             widths = [c.get("paint_width_m") for c in found]
@@ -685,6 +711,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     no_building_here: list[dict] = []
 
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
+        roof_outlines[f"buildings/{bid}"] = poly
         c = poly.centroid
         said = dict(city_roofs.get(bid, {})) if campus else {}
         why = ""
@@ -1162,6 +1189,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
                          size_from=height_from)
             n_models["street_light"] = n_models.get("street_light", 0) + 1
 
+    roofs_photographed = 0
+    if aerial is not None:
+        roofs_photographed = photograph_roofs(scene, aerial, rasters, roof_outlines)
+        progress(f"roofs: the aerial photograph on {roofs_photographed} buildings")
+
     agents_scene, agent_counts = None, {}
     if scenario is not None and graph is not None:
         progress("people, bikes and vehicles")
@@ -1178,7 +1210,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
-                                route=route_line)
+                                route=route_line, within=focus)
 
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}
@@ -1217,13 +1249,20 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "model_sources": {name: {"cls": a.cls, **a.meta} for name, a in {
             **scene.assets, **(agents_scene.assets if agents_scene else {})}.items()},
         "props": n_props, "agents": agent_counts,
-        "route": {"key": route_key, "passable": not route_blocked and route_line is not None,
+        "route": {"key": route_keys[0] if route_keys else None,
+                  "passable": not route_blocked and route_line is not None,
                   "length_m": round(route_line.length) if route_line else None,
                   "blocked": route_stretches,
-                  "xy": [[round(x, 2), round(y, 2)] for x, y in route_xy]},
+                  "xy": [[round(x, 2), round(y, 2)]
+                         for x, y in next(iter(routes_xy.values()), [])]},
+        "routes": {k: {"label": site.routes[k].label, "color": site.routes[k].color,
+                       "alternate_of": site.routes[k].alternate_of,
+                       "xy": [[round(x, 2), round(y, 2)] for x, y in xy]}
+                   for k, xy in routes_xy.items()},
         "open_areas": open_areas,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
-        "sources": _sources(site, cfg, has_lidar),
+        "sources": _sources(site, cfg, has_lidar, aerial),
+        "roofs_photographed": roofs_photographed,
         "buildings": sorted(buildings_report,
                             key=lambda r: (r["tier"], r["route_distance_m"] or 0)),
         "mesh": scene.stats(),
@@ -1267,7 +1306,8 @@ def pole_height(rasters: Rasters, x: float, y: float) -> float | None:
     if rasters.dsm_low is None:
         return None
     r, c = rasters.cell(x, y)
-    window = (rasters.dsm_low - rasters.dtm)[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2]
+    near = slice(max(r - 1, 0), r + 2), slice(max(c - 1, 0), c + 2)
+    window = rasters.dsm_low[near] - rasters.dtm[near]
     values = window[np.isfinite(window) & (window >= 2.0) & (window <= 12.0)]
     return float(np.median(values)) if len(values) else None
 
@@ -1276,6 +1316,60 @@ def _point(xy):
     from shapely.geometry import Point
 
     return Point(xy)
+
+
+ROOF_PHOTO = "roof_aerial"       # the material of every roof that wears its own photograph
+
+
+def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> int:
+    """Give every roof in `outlines` (building group -> footprint) its own aerial photograph.
+
+    Changes the material only: the shape stays what the lidar and the plans made it."""
+    keys = [k for k in scene.parts if k[1] == "roof" and k[0] in outlines
+            and scene.parts[k].verts]
+    if not keys:
+        return 0
+    # One picture reaches about 1.2 km at the size a graphics card takes, so a whole campus
+    # is a few of them, each building on the one its middle falls in.
+    reach = aerial.picture_reach()
+    middles = {g: outlines[g].centroid for g in {k[0] for k in keys}}
+    x0, y0 = (min(getattr(c, a) for c in middles.values()) for a in "xy")
+    x1, y1 = (max(getattr(c, a) for c in middles.values()) for a in "xy")
+    nx, ny = (max(1, math.ceil((b - a) / (reach - 200))) for a, b in ((x0, x1), (y0, y1)))
+    sheets: dict[tuple, list] = {}
+    for key in keys:
+        c = middles[key[0]]
+        spot = (min(int((c.x - x0) / max(x1 - x0, 1e-6) * nx), nx - 1),
+                min(int((c.y - y0) / max(y1 - y0, 1e-6) * ny), ny - 1))
+        sheets.setdefault(spot, []).append(key)
+    for spot, mine in sorted(sheets.items()):
+        lids, box = {}, [np.inf, np.inf, -np.inf, -np.inf]
+        for key in mine:
+            v = np.vstack(scene.parts[key].verts)
+            box = [*np.minimum(box[:2], v[:, :2].min(axis=0)),
+                   *np.maximum(box[2:], v[:, :2].max(axis=0))]
+            c = middles[key[0]]
+            up = float(np.median(v[:, 2]) - rasters.ground_z(c.x, c.y))
+            lids[key[0]] = max(up, lids.get(key[0], 0.0))
+        name = ROOF_PHOTO if len(sheets) == 1 else f"{ROOF_PHOTO}_{spot[0]}{spot[1]}"
+        scene.photos[name] = aerial.roof_photo(
+            box, rasters.ground_z, [(outlines[g].buffer(1.0), h) for g, h in lids.items()])
+        scene.material(name, (0.5, 0.5, 0.48), roughness=0.95, photo=name)
+        for key in mine:
+            old = scene.parts.pop(key)
+            new = scene.mesh(key[0], "roof", name)
+            for v, f in zip(old.verts, _own_faces(old), strict=True):
+                new.add(v, f)
+    return len(middles)
+
+
+def _own_faces(mesh) -> list:
+    """A mesh's faces per chunk, counted from that chunk's own first vertex."""
+    out, start = [], 0
+    for v, f in zip(mesh.verts, mesh.faces, strict=True):
+        out.append(f - start)
+        start += len(v)
+    return out
 
 
 def roof_grey(poly, rasters: Rasters, scale: float | None) -> str | None:
@@ -1321,7 +1415,7 @@ def _checks(site, cfg, rasters, report, polys, cch_heights) -> dict:
     return out
 
 
-def _sources(site, cfg, has_lidar: bool) -> dict:
+def _sources(site, cfg, has_lidar: bool, aerial=None) -> dict:
     """Where every part of the world came from."""
     out = {}
     folder = site.root / cfg.open_data if cfg.open_data else None
@@ -1329,6 +1423,10 @@ def _sources(site, cfg, has_lidar: bool) -> dict:
         out.update(json.loads((folder / "provenance.json").read_text()))
     if has_lidar:
         out["lidar"] = {"title": "Airborne lidar point cloud", "tiles": cfg.lidar_tiles}
+    if aerial is not None:
+        out["aerial"] = {"title": aerial.meta.get("source"), "used_for": "roofs, ground colour",
+                         **{k: aerial.meta.get(k) for k in
+                            ("url", "date", "licence", "credit", "retrieved", "lean")}}
     out["campus_map"] = {"title": "Campus map layers (buildings, trees, props, doors)",
                          "file": "layers.yaml"}
     out["style_sheets"] = {"title": "Building style sheets, one cited photo each",
@@ -1399,6 +1497,9 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     verts, faces = scene.parts[key].arrays()
     local = verts - np.asarray(scene.origin)
     texture = scene.materials[material].get("texture")
+    photo = scene.photos.get(scene.materials[material].get("photo"))
+    if photo is not None and len(faces):
+        return local, faces, photo.uv(verts)
     if texture is None or len(faces) == 0 or not textured:
         return local, faces, None
     tile = float(tiles[texture]["tile_m"])
@@ -1532,7 +1633,16 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         entry = {"name": name, "pbrMetallicRoughness": pbr}
         if m.get("cutout"):
             entry.update(alphaMode="BLEND", doubleSided=True)
-        if m.get("texture") and textured:
+        if m.get("photo") in scene.photos:
+            label = m["photo"]
+            if label not in texture_index:
+                images.append({"bufferView": view(scene.photos[label].jpeg),
+                               "mimeType": "image/jpeg", "name": label})
+                textures.append({"source": len(images) - 1, "sampler": 0})
+                texture_index[label] = len(textures) - 1
+            pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
+            pbr["baseColorTexture"] = {"index": texture_index[label]}
+        elif m.get("texture") and textured:
             tex = m["texture"]
 
             def image_for(label: str, data: bytes, mime: str = "image/jpeg") -> int:
@@ -1595,13 +1705,17 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
                       "NORMAL": accessor(gltf_normals(pos, faces), "VEC3", 5126, 34962)}
         if uv is not None:
+            if scene.materials[key[2]].get("photo") in scene.photos:
+                uv = np.c_[uv[:, 0], 1.0 - uv[:, 1]]           # glTF counts v from the top
             attributes["TEXCOORD_0"] = accessor(uv.astype(np.float32), "VEC2", 5126, 34962)
         shade = part_shade(scene, key, len(pos))
         if shade is not None:
             # glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
-            # nothing else: the photographed albedo still says what colour the surface is.
-            attributes["COLOR_0"] = accessor(
-                np.repeat(shade[:, None].astype(np.float32), 3, axis=1), "VEC3", 5126, 34962)
+            # nothing else, and three numbers say how this spot's colour differs from its
+            # class: the material still says what colour the surface is.
+            if shade.ndim == 1:
+                shade = np.repeat(shade[:, None], 3, axis=1)
+            attributes["COLOR_0"] = accessor(shade.astype(np.float32), "VEC3", 5126, 34962)
         indices = accessor(faces.astype(np.uint32).ravel(), "SCALAR", 5125, 34963)
         name = "|".join(key)
         meshes.append({"name": name, "primitives": [{
@@ -1739,10 +1853,15 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         diffuse = shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f)
         shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(m["roughness"])
         shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(m["metallic"])
-        if m.get("texture"):
+        photo = scene.photos.get(m.get("photo"))
+        if m.get("texture") or photo:
             (path.parent / "textures").mkdir(exist_ok=True)
-            image = texture_file(m["texture"], tiles)
-            shutil.copy(image, path.parent / "textures")
+            if photo:
+                image = path.parent / "textures" / f"{_usd_name(m['photo'])}.jpg"
+                image.write_bytes(photo.jpeg)
+            else:
+                image = texture_file(m["texture"], tiles)
+                shutil.copy(image, path.parent / "textures")
             reader = UsdShade.Shader.Define(stage, f"{base}/st")
             reader.CreateIdAttr("UsdPrimvarReader_float2")
             reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
@@ -1751,9 +1870,10 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(f"./textures/{image.name}")
             tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("repeat")
             tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
-            gain = 1.0 / tile_mean(m["texture"]) if m.get("tint") else 1.0
+            gain = 1.0 / tile_mean(m["texture"]) if m.get("tint") and not photo else 1.0
             tex.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(
-                Gf.Vec4f(*_raised(m["color"], gain), 1.0))
+                Gf.Vec4f(1.0, 1.0, 1.0, 1.0) if photo
+                else Gf.Vec4f(*_raised(m["color"], gain), 1.0))
             tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(
                 reader.ConnectableAPI(), "result")
             tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)

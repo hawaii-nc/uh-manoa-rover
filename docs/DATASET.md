@@ -3,10 +3,11 @@
 `campus-rover build-dataset` draws images from the 3D campus and writes the labels a segmentation
 model and a planner need. It is the first thing to run once the rover's camera is known.
 
-Poses come from **every passable edge of the surveyed walkway network** -- the ground a rover can
-actually drive, 40.8 km of it at UH, looked down in both directions. `--coverage route` gives the old
-behaviour, one planned route, which at UH is 546 m: a corridor, not a campus. `--one-way` faces one
-way along each walkway instead of both.
+Poses come from **the routes the owner drew for the rover** (`sites/uh_manoa/routes.yaml`: red, blue,
+yellow and the dashed ways round, about 2 km, all on surveyed walkway). `--coverage network` takes
+every passable edge of the walkway network instead, 40.8 km at UH, looked down in both directions
+(`--one-way` for one): the choice for a model that has to work off its routes too. A site with no
+drawn routes uses the network.
 
 ```bash
 pip install -e ".[world,dataset]"          # playwright drives the browser

@@ -2,7 +2,7 @@ id: varsity_building_h_financial_management_office
 name: Varsity Building H - Financial Management Office
 tier: C
 wall: '#bdb8aa'
-trim: '#8a8478'
+trim: '#8d7f70'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,9 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'Raised on posts with outside access along the face. Corridors: open (photo 1171H_01 shows a walkway outside
-  the wall, open to the air, so the glazing sits behind it.)'
+  the wall, open to the air, so the glazing sits behind it.) Raised about 1.0 m on posts, scaled in UH''s photos
+  1171H_01-04 off its doors, steps and railing; louvre panels under the glass; a leaning board under the high eave
+  shades the back windows.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1171H_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1171H_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1171H_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1171H.pdf
+raised: posts
+railing: solid
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 1.0
+rail: '#c9cfc6'
+panel: {color: '#cfcabb', share: 0.6}

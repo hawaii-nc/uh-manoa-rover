@@ -31,10 +31,11 @@ class Mesh:
     verts: list = field(default_factory=list)   # list of (k, 3) arrays
     faces: list = field(default_factory=list)   # list of (m, 3) int arrays, already offset
     count: int = 0
-    # Optional per-vertex brightness, 1.0 being the material's own colour. The ground uses
-    # it to carry the lidar's measured return strength, which varies at the scale a lawn
-    # really varies at and a 3 m texture tile cannot. Stays None until something supplies
-    # one, so a mesh that does not care costs nothing.
+    # Optional per-vertex brightness, 1.0 being the material's own colour: one number, or
+    # three for red, green and blue. The ground uses it to carry how the aerial photograph
+    # (or the lidar's measured return strength) says a lawn varies, at a scale a 3 m texture
+    # tile cannot. Stays None until something supplies one, so a mesh that does not care
+    # costs nothing.
     shades: list | None = None
 
     def add(self, verts, faces, shade=None) -> None:
@@ -46,8 +47,8 @@ class Mesh:
             # first one: everything added before it was at full brightness
             self.shades = [np.ones(len(v)) for v in self.verts]
         if self.shades is not None:
-            self.shades.append(np.ones(len(verts)) if shade is None
-                               else np.asarray(shade, dtype=np.float64).reshape(-1))
+            shade = np.ones(len(verts)) if shade is None else np.asarray(shade, dtype=np.float64)
+            self.shades.append(shade if shade.ndim == 2 else shade.reshape(-1))
             if len(self.shades[-1]) != len(verts):
                 raise ValueError(f"shade has {len(self.shades[-1])} values for "
                                  f"{len(verts)} vertices")
@@ -64,6 +65,9 @@ class Mesh:
         """Per-vertex brightness, or None when nothing ever supplied one."""
         if self.shades is None or not self.shades:
             return None
+        if any(s.ndim == 2 for s in self.shades):
+            return np.concatenate([s if s.ndim == 2 else np.repeat(s[:, None], 3, axis=1)
+                                   for s in self.shades])
         return np.concatenate(self.shades)
 
     # ---- primitives --------------------------------------------------------------
@@ -224,6 +228,8 @@ class Scene:
     # sculpture (kind, key, x, y, z, yaw and sizes). Simulators that dress the world with their
     # own models (unity_export) read this instead of the meshes.
     placements: list = field(default_factory=list)
+    # Pictures laid over the site (`aerial.Photo`), for materials that name one in `photo`.
+    photos: dict = field(default_factory=dict)
 
     def place(self, asset, group: str, x: float, y: float, z: float, yaw: float = 0.0,
               scale: float = 1.0) -> None:
@@ -247,7 +253,7 @@ class Scene:
 
     def material(self, name: str, color, roughness: float = 0.9, metallic: float = 0.0,
                  opacity: float = 1.0, texture: str | None = None, paint: bool = False,
-                 tint: bool = False, cutout: bool = False) -> str:
+                 tint: bool = False, cutout: bool = False, photo: str | None = None) -> str:
         """`texture` names a tiling detail map in campus_rover/textures; `color` tints it.
 
         `paint` says the colour is paint over that surface, not a stand-in for its own
@@ -262,12 +268,15 @@ class Scene:
         `cutout` says the texture is a mask: its alpha cuts the shape out (the bars of a
         railing) and the material is seen from both sides.
 
+        `photo` names a picture in `Scene.photos` that is laid over the site from above
+        instead of a repeating tile: a roof wears its own aerial photograph.
+
         `color` is linear light, which is what both exports write it as. A colour read off
         a photograph as `#rrggbb` goes through `color_material` or `hex_to_linear`."""
         self.materials.setdefault(name, {
             "color": tuple(float(c) for c in color), "roughness": roughness,
             "metallic": metallic, "opacity": opacity, "texture": texture, "paint": paint,
-            "tint": tint, "cutout": cutout,
+            "tint": tint, "cutout": cutout, "photo": photo,
         })
         return name
 

@@ -2,7 +2,7 @@ id: lower_campus_4_nrotc_air_force_rotc
 name: Lower Campus 4 - NROTC/Air Force ROTC
 tier: C
 wall: '#e6e4de'
-trim: '#3a5a7a'
+trim: '#3f6ea0'
 glass: '#3a4044'
 floors: 1
 roof: null
@@ -13,7 +13,9 @@ solid: true
 corridors: open
 confidence: medium
 notes: 'White and blue panelled walls, raised on posts. Corridors: open (photo 1174D_01 shows a walkway outside
-  the wall, open to the air, so the glazing sits behind it.)'
+  the wall, open to the air, so the glazing sits behind it.) Raised about 0.9 m on posts, scaled in UH''s photos
+  1174D_01-04 off its doors, steps and railing; louvre panels under the glass; a leaning board under the high eave
+  shades the back windows.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1174D_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1174D_02.jpg
@@ -21,3 +23,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1174D_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1174D.pdf
+raised: posts
+railing: mesh
+joints_m: 1.2
+hood_m: 1.0
+raised_m: 0.9
+rail: '#e3e1da'
+panel: {color: '#2f5f8a', share: 0.6}
