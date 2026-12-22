@@ -28,6 +28,8 @@ PANTS = [(0.15, 0.17, 0.25), (0.25, 0.25, 0.27), (0.55, 0.47, 0.35), (0.20, 0.28
 CAR_PAINT = [(0.85, 0.85, 0.87), (0.10, 0.10, 0.11), (0.55, 0.56, 0.58), (0.60, 0.08, 0.08),
              (0.10, 0.20, 0.45), (0.75, 0.76, 0.78), (0.20, 0.30, 0.25)]
 
+CAR_DETAIL_M = 45.0          # beyond this from the route a car takes its plainer model
+
 
 @dataclass
 class Scenario:
@@ -427,10 +429,12 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
-             road_segments: list[dict] | None = None, surface=None, library=None) -> dict:
+             road_segments: list[dict] | None = None, surface=None, library=None,
+             route=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
+    `route` is the line the rover drives: cars far from it are drawn with less detail.
     """
     from .crowd import CrowdModel
     from .schedule import WeekTime
@@ -449,6 +453,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     def z_at(x, y) -> float:
         return float(ground_z(x, y))
 
+    from shapely.geometry import Point
+
     from .assets import of_class
     from .vehicles import Fleet
 
@@ -457,7 +463,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     def car(x, y, yaw) -> None:
         """A car model from the library if it holds any, else one drawn by `vehicles`."""
-        model = car_models[rng.integers(len(car_models))] if car_models else fleet.pick(rng)
+        far = route is not None and route.distance(Point(x, y)) > CAR_DETAIL_M
+        model = (car_models[rng.integers(len(car_models))] if car_models
+                 else fleet.pick(rng, lod=int(far)))
         scene.place(model, "agents/cars", x, y, z_at(x, y), yaw)
 
     # People (and riders) along walkways, as many as the crowd model expects.

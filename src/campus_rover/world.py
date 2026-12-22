@@ -1131,7 +1131,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
         agent_box = tuple(focus.bounds) if focus is not None else bbox
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
-                                road_segments=segments, surface=surface_at, library=library)
+                                road_segments=segments, surface=surface_at, library=library,
+                                route=route_line)
 
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}

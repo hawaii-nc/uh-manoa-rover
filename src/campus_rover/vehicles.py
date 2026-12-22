@@ -192,7 +192,8 @@ def _cut(region, step: float):
     return np.vstack(out) if out else np.zeros((0, 3, 2))
 
 
-def _wheel(parts: _Parts, x: float, y: float, r: float, wide: float = 0.215, seg: int = 24):
+def _wheel(parts: _Parts, x: float, y: float, r: float, wide: float = 0.215, seg: int = 24,
+           plain: bool = False):
     """A tyre, an alloy rim with five spokes and a dark brake behind them; outside at +y."""
     a = np.linspace(0, 2 * math.pi, seg, endpoint=False)
     ring = np.c_[np.cos(a), np.sin(a)]
@@ -208,6 +209,10 @@ def _wheel(parts: _Parts, x: float, y: float, r: float, wide: float = 0.215, seg
         parts.both_sides(look, tris)
 
     rim = r * 0.66
+    if plain:
+        turned("tyre", [(r, -wide), (r, 0.0), (rim, 0.0)])
+        turned("rim", [(rim, 0.0), (0.001, -0.01)])
+        return
     turned("tyre", [(r * 0.90, -wide), (r, -wide + 0.03), (r, -0.03), (r * 0.95, -0.006),
                     (rim, 0.0)])
     turned("rim", [(rim, 0.0), (rim * 0.93, -0.012), (rim * 0.90, -0.06)])
@@ -227,8 +232,9 @@ def _wheel(parts: _Parts, x: float, y: float, r: float, wide: float = 0.215, seg
     turned("rim", [(0.055, -0.016), (0.001, -0.008)])
 
 
-def build(kind: str, paint: str = "white") -> Asset:
-    """One car, nose toward +x, standing on z = 0."""
+def build(kind: str, paint: str = "white", lod: int = 0) -> Asset:
+    """One car, nose toward +x, standing on z = 0. `lod` 1 is for a car park seen from afar:
+    the same outline with plain wheels and flatter sides, at a fifth of the triangles."""
     from shapely.geometry import LineString, Point, Polygon, box
     from shapely.ops import unary_union
 
@@ -253,7 +259,7 @@ def build(kind: str, paint: str = "white") -> Asset:
     side = max(getattr(side, "geoms", [side]), key=lambda g: g.area)
     r = spec["tyre"]
     axles = ((spec["front"] - 0.5) * length, (spec["front"] - 0.5) * length - wheelbase)
-    arch = unary_union([Point(ax, r).buffer(r + 0.055, 12) for ax in axles]
+    arch = unary_union([Point(ax, r).buffer(r + 0.055, 3 if lod else 12) for ax in axles]
                        + [box(ax - r - 0.055, -1, ax + r + 0.055, r * 0.6) for ax in axles])
     glazed = unary_union(windows).intersection(side.buffer(-0.02))
     sill = min(z for _, z, _ in top)
@@ -266,18 +272,19 @@ def build(kind: str, paint: str = "white") -> Asset:
     trim = box(-length, -1, length, sill + 0.085 * height).intersection(side)
     # Door edges, drawn as the thin dark gaps they are.
     gaps = []
-    for w in windows[:2]:
+    for w in windows[:0 if lod else 2]:
         cx = w.bounds[0] - 0.012
         gaps.append(LineString([(cx, sill + 0.1 * height), (cx, belt)]).buffer(0.006))
-    front_edge = windows[0].bounds[2] - 0.03
-    gaps.append(LineString([(front_edge, sill + 0.1 * height), (front_edge, belt)])
-                .buffer(0.006))
+    if not lod:
+        front_edge = windows[0].bounds[2] - 0.03
+        gaps.append(LineString([(front_edge, sill + 0.1 * height), (front_edge, belt)])
+                    .buffer(0.006))
     gaps = unary_union(gaps).intersection(side)
     regions = {"glass": glazed, "lamp": lamps, "tail": tails.difference(lamps),
                "dark": unary_union([trim, gaps]).difference(unary_union([lamps, tails]))}
     regions["paint"] = side.difference(unary_union(list(regions.values())))
     for look, region in regions.items():
-        t = _cut(region.difference(arch), 0.18)
+        t = _cut(region.difference(arch), 0.9 if lod else 0.18)
         if len(t):
             y = half(t[..., 0], t[..., 1])
             # (x, z) turning left seen from the left of the car means turning right from outside
@@ -300,7 +307,8 @@ def build(kind: str, paint: str = "white") -> Asset:
     lap = body.buffer(-BEVEL_M - 0.015, join_style=1)
     lap = max(getattr(lap, "geoms", [lap]), key=lambda g: g.area).exterior
     inner = np.array([lap.interpolate(lap.project(Point(p))).coords[0] for p in outline])
-    across = np.array([1.0, 0.72, 0.36, 0.0, -0.36, -0.72, -1.0])
+    across = np.array([1.0, 0.72, -0.72, -1.0] if lod
+                      else [1.0, 0.72, 0.36, 0.0, -0.36, -0.72, -1.0])
     rows = []
     for (x, z), (ix, iz) in zip(outline, inner, strict=True):
         y_in = float(half(ix, iz)) + 0.003
@@ -341,7 +349,7 @@ def build(kind: str, paint: str = "white") -> Asset:
         w = float(half((x0 + x1) / 2, z)) - BEVEL_M - 0.06
         parts.quad("dark", (x0, -w, z), (x1, -w, z), (x1, w, z), (x0, w, z))
     for ax in axles:
-        _wheel(parts, ax, float(half(ax, r)) - 0.012, r)
+        _wheel(parts, ax, float(half(ax, r)) - 0.012, r, seg=10 if lod else 24, plain=bool(lod))
     # Door mirrors at the foot of the windscreen, and the plates.
     mx, mz = windows[0].bounds[2] - 0.10, belt + 0.07
     my = float(half(mx, mz))
@@ -358,7 +366,8 @@ def build(kind: str, paint: str = "white") -> Asset:
         x = sign * (length / 2 + 0.012)
         a, b = (x, -0.15 * sign, z - 0.075), (x, 0.15 * sign, z - 0.075)
         parts.quad("plate", a, b, (x, b[1], z + 0.075), (x, a[1], z + 0.075))
-    return Asset(f"car_{kind}_{paint}", "car", parts.primitives(PAINTS[paint][0]),
+    name = f"car_{kind}_{paint}" + ("_far" if lod else "")
+    return Asset(name, "car", parts.primitives(PAINTS[paint][0]),
                  {"source": "drawn for this project", "licence": "own work", "kind": kind,
                   "paint": paint, "size_m": list(CAR_SIZE_M[kind][:3])})
 
@@ -367,15 +376,15 @@ class Fleet:
     """Draws cars by the shares above, building each kind and colour once."""
 
     def __init__(self) -> None:
-        self.built: dict[tuple[str, str], Asset] = {}
+        self.built: dict[tuple[str, str, int], Asset] = {}
 
-    def pick(self, rng) -> Asset:
+    def pick(self, rng, lod: int = 0) -> Asset:
         kinds, paints = list(KIND_SHARE), list(PAINTS)
         kind = kinds[rng.choice(len(kinds), p=[KIND_SHARE[k] for k in kinds])]
         paint = paints[rng.choice(len(paints), p=[PAINTS[p][1] for p in paints])]
         if kind == "delivery":
             paint = "white"
-        key = (kind, paint)
+        key = (kind, paint, lod)
         if key not in self.built:
-            self.built[key] = build(kind, paint)
+            self.built[key] = build(kind, paint, lod)
         return self.built[key]

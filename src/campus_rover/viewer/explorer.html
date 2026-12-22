@@ -512,7 +512,17 @@ function levelOnSlope(cls, slope) {
 // is what this did throughout and which reads 6 % of the ground steeper than the planner
 // does: a mesh normal carries every bump of its triangle and knows nothing of the 1.5 m of
 // unreliable lidar beside a wall or the 1.0 m the planner smooths over.
-const SLOPE_VERT = 'varying vec2 vUv; varying float vDepth; varying vec3 vWN; varying vec3 vWP; void main() { vUv = uv; vWN = mat3(modelMatrix) * normal; vec4 wp = modelMatrix * vec4(position, 1.0); vWP = wp.xyz; vec4 mv = modelViewMatrix * vec4(position, 1.0); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }';
+// (`shareCopies` draws many copies of one shape in a call; each then has its own matrix)
+const SLOPE_VERT = `varying vec2 vUv; varying float vDepth; varying vec3 vWN; varying vec3 vWP;
+void main() {
+  mat4 own = mat4(1.0);
+  #ifdef USE_INSTANCING
+    own = instanceMatrix;
+  #endif
+  vUv = uv; vWN = mat3(modelMatrix) * mat3(own) * normal;
+  vec4 at = own * vec4(position, 1.0); vWP = (modelMatrix * at).xyz;
+  vec4 mv = modelViewMatrix * at; vDepth = -mv.z; gl_Position = projectionMatrix * mv;
+}`;
 const SLOPE_FN = 'uniform float uFree; uniform float uBlock; uniform float uBase; uniform sampler2D uGrade; uniform float uHasGrade; uniform vec4 uGradeXf; uniform float uGradeMax; varying vec3 vWN; varying vec3 vWP; float gradeHere() { if (uHasGrade > 0.5) { vec2 g = vec2(vWP.x * uGradeXf.z + uGradeXf.x, vWP.z * uGradeXf.w + uGradeXf.y); if (g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0) return texture2D(uGrade, g).r * uGradeMax; } vec3 n = normalize(vWN); return length(n.xz) / max(abs(n.y), 1e-4); } float levelHere() { float l = uBase; if (l > 0.5 && l < 2.5) { float g = gradeHere(); if (l > 1.5 && g > uFree) l = 1.0; if (g > uBlock) l = 0.0; } return l; }';
 // Filled in by `loadGrade()` once data.json is in: the texture and the numbers that turn a
 // world position into a pixel in it. Every slope material gets these three uniforms.
@@ -581,7 +591,36 @@ async function loadFile(spec, onProgress) {
   const all = join(packed ? await unzip(bufs) : bufs).buffer;
   return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g.scene), fail));
 }
+// A tree, a car or a bench is one shape placed many times, and drawing each placement by itself
+// was 20,000 calls a frame. Copies of a shape within one square of ground are drawn in one call;
+// by square, not all at once, so that what is out of view is still skipped. A light shape gets
+// a big square, because there the call costs more than the triangles; a heavy one a small.
+const shareM = (tris) => (tris < 800 ? 300 : tris < 2500 ? 150 : 60);
+function shareCopies(root) {
+  root.updateMatrixWorld(true);
+  const sets = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh) return;
+    let named = o;
+    while (named && !(named.name || '').includes('|')) named = named.parent;
+    const e = o.matrixWorld.elements, g = o.geometry;
+    const side = shareM((g.index ? g.index.count : g.attributes.position.count) / 3);
+    // by class, not by name: the loader numbers every repeated name to make it unique
+    const key = [g.uuid, o.material.uuid, named ? named.name.split('|')[1] : '',
+      Math.floor(e[12] / side), Math.floor(e[14] / side)].join('~');
+    if (!sets.has(key)) sets.set(key, { name: named ? named.name : '', items: [] });
+    sets.get(key).items.push(o);
+  });
+  for (const { name, items } of sets.values()) {
+    if (items.length < 2) continue;
+    const m = new THREE.InstancedMesh(items[0].geometry, items[0].material, items.length);
+    items.forEach((o, i) => { m.setMatrixAt(i, o.matrixWorld); o.removeFromParent(); });
+    m.name = name; m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
+    root.add(m);
+  }
+}
 function prepare(root, receive = true) {
+  shareCopies(root);
   root.traverse((o) => {
     if (!o.isMesh) return;
     let named = o;

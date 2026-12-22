@@ -108,6 +108,12 @@ def test_the_fleet_shares_each_car_it_builds():
     assert 6 < len({id(c) for c in cars}) == len(fleet.built) < 32
 
 
+def test_a_car_far_from_the_route_is_lighter_but_the_same_size():
+    near, far = vehicles.build("pickup", "grey"), vehicles.build("pickup", "grey", lod=1)
+    assert far.triangles < near.triangles / 4 and far.name != near.name
+    assert np.allclose(far.size, near.size, atol=0.1)
+
+
 def test_gloss_survives_the_asset_cache(tmp_path):
     from campus_rover.assets import Asset
 
