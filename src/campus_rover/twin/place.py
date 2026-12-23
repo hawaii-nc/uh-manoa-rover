@@ -435,7 +435,8 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
             pose = [theta, tx, ty, scale]
 
     # a stack somebody has checked by eye is left as it was checked
-    moved = {} if gcfg.get("accept_fit") else stranded(stacked, pose, grids)
+    moved = {} if gcfg.get("accept_fit") else stranded(
+        stacked, pose, grids, {n: v["shift_ft"] for n, v in group_place.items()})
     for level, by in moved.items():
         shift_level(stacked, level, *by)
         stacked.setdefault("registration", {})[f"{level}:stranded"] = dict(
@@ -465,18 +466,28 @@ STRANDED_M = 3.0             # a roof this much higher elsewhere is a storey the
 UPPER_SHARE = 0.6            # a floor this much smaller than the biggest has a choice of places
 
 
-def stranded(stacked: dict, pose, grids) -> dict[str, tuple[float, float]]:
+def stranded(stacked: dict, pose, grids, laid=None) -> dict[str, tuple[float, float]]:
     """Upper floors standing on the wrong part of the building, and the move that mends it.
 
     The office tower's top floors are drawn alone in the middle of their sheet, with no wall
     of the floor below to line them up by, so `stack.py` leaves them wherever the sheets
     happen to overlap. The lidar settles it: a floor belongs under a roof high enough to
     cover it. `{level: (dx, dy)}` in plan feet, only for floors whose roof as placed is a
-    storey lower than one they fit under elsewhere on the same building.
+    storey lower than one they fit under elsewhere on the same building. `laid`: what
+    `group_place` already moves each part by, which `levels.json` does not hold; left out of the
+    reckoning, it put the Art Building's plant room 130 m off its roof.
     """
-    plates = {int(L): wkt.loads(v["plate_wkt"]) for L, v in stacked["levels"].items()
-              if int(L) >= 1}
-    plates = {n: p for n, p in plates.items() if not p.is_empty}
+    def plate(said):
+        parts = {n: w for n, w in (said.get("parts") or {}).items() if n in (laid or {})}
+        if not parts:
+            return wkt.loads(said["plate_wkt"])
+        return unary_union([affinity.translate(wkt.loads(w), *laid.get(n, (0.0, 0.0)))
+                            for n, w in said["parts"].items()])
+
+    plates = {int(L): plate(v) for L, v in stacked["levels"].items() if int(L) >= 1}
+    # a stray scrap far from the rooms (a note, a scale) would hold the whole floor back
+    plates = {n: unary_union([q for q in polys(p) if q.area > 0.2 * max(
+        r.area for r in polys(p))]) for n, p in plates.items() if polys(p)}
     if len(plates) < 2:
         return {}
     big = max(p.area for p in plates.values())

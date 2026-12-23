@@ -3,24 +3,52 @@ name: Bilger Hall
 tier: A
 floors: 3
 wall: '#d8d2bf'
-trim: '#c4bda8'
+trim: '#d3cbb8'
 glass: '#2f3940'
+frame: '#2b2c33'
 roof: null
 windows: ribbon
 bay_m: 3.5
 window_ratio: 0.7
-shading: eyebrows
+window_m: {1: [0.95, 3.85], 2: [0.95, 3.85], 3: [0.95, 3.85]}
+pane_rows: [0.167, 0.167, 0.167, 0.167, 0.166, 0.166]
+shading: ledges
+railing: solid
 ground_floor: solid
+corridors: open
+walkway_under: open
+fronts:
+- line: [622738.41, 2355776.07, 622729.71, 2355775.67]      # the stone portal, 1126_02
+  parts:
+  - {kind: panel, z: [-0.8, 3.55], s: [0.15, 1.35], out_m: 0.85, color: '#b9b2a6'}
+  - {kind: panel, z: [-0.8, 3.55], s: [2.6, 3.1], out_m: 0.85, color: '#b9b2a6'}
+  - {kind: panel, z: [-0.8, 3.55], s: [5.4, 5.9], out_m: 0.85, color: '#b9b2a6'}
+  - {kind: panel, z: [-0.8, 3.55], s: [7.0, 8.55], out_m: 0.85, color: '#b9b2a6'}
+  - {kind: panel, z: [3.55, 5.25], s: [0.15, 8.55], out_m: 0.85, color: '#b9b2a6'}
+  - {kind: panel, z: [-0.8, 5.4], s: [0.0, 0.15], out_m: 0.98, color: '#ccc5bb'}
+  - {kind: panel, z: [-0.8, 5.4], s: [8.55, 8.7], out_m: 0.98, color: '#ccc5bb'}
+  - {kind: panel, z: [5.25, 5.4], s: [0.0, 8.7], out_m: 0.98, color: '#ccc5bb'}
+guesses:
+- the lettering cut into the portal (CHEMISTRY, BILGER HALL) is left out
 confidence: high
-notes: '1951. Cream concrete with long dark window bands and no interior corridors. Floor plans show 3
-  floors. Corridors: enclosed (photo 1126_01 shows circulation inside, with the glazing in the outside
-  wall plane.) Walkway under: open. Photo 1126_01 shows a deep entrance recess cut through the base between
-  two piers, open to the air at the front, with the paved walk and a ramp and handrails running into it
-  and doors set back inside. UH''s survey draws 11 m of walkway through this footprint, 8 m under a roof
-  the lidar measures 13.6 m up, which is it.'
+notes: >-
+  1951, chemistry. Cream concrete; dark steel windows of six panes high between narrow piers, with
+  one thin ledge along the heads of each row (1126_01, 1126_03). The corridors on the court are
+  galleries, open to the air behind solid parapets on round posts (1126_04, 1126_06), which corrects
+  the first reading of 1126_01, taken from the front alone. The entrance is a passage through the
+  building: a stone portal with three openings between two piers, a pale border round it (1126_02).
+  The plan draws the piers and the portal's side walls in the same places. Heights scaled by the
+  storey the lidar gives, 4.64 m.
+  Corridors: open (photos 1126_04 and 1126_06). Walkway under: open. Photo 1126_01 shows a deep
+  recess cut through the base between two piers, open to the air at the front, with the paved walk
+  and a ramp and handrails running into it and doors set back inside. UH's survey draws 11 m of
+  walkway through this footprint, 8 m under a roof the lidar measures 13.6 m up, which is it.
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1126_01.jpg
-- UH Mānoa campus map, Buildings layer (year built, description)
+- https://map.hawaii.edu/images/MA/building_images/1126_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1126_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1126_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1126_05.jpg
+- https://map.hawaii.edu/images/MA/building_images/1126_06.jpg
 - https://manoa.hawaii.edu/planning/Public/PDF/1126.pdf
-corridors: enclosed
-walkway_under: open
+- UH Mānoa campus map, Buildings layer (year built, description)

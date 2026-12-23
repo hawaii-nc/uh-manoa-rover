@@ -77,6 +77,11 @@ def test_a_tower_drawn_in_the_middle_of_its_sheet_goes_under_the_high_roof():
     assert set(moved) == {"4", "5"} and moved["4"] == moved["5"]
     assert moved["5"][0] < -85                          # all of it under the high part
     assert stranded(stack_of(5), pose, Roofs()) == {}   # it is there already
+    placed = stack_of(405)                             # a part its own move brings home
+    for level in ("4", "5"):
+        placed["levels"][level]["parts"] = {"T": placed["levels"][level]["plate_wkt"]}
+    assert stranded(placed, pose, Roofs(), {"T": (-400.0, 0.0)}) == {}
+    assert stranded(placed, pose, Roofs(), {"T": (-300.0, 0.0)})["5"][0] < -85
 
 
 def test_a_moved_floor_takes_its_page_along_and_a_roof_is_cut_from_its_sheet():
@@ -271,3 +276,51 @@ def test_new_sheet_fields_are_checked():
                 dict(shutters=[dict(line=SOUTH, doors=[[2, 1, 2.1, "#334455"]])])):
         with pytest.raises(ValueError):
             style(**bad)
+
+
+# ----------------------------------------------- beams on fins, and a storey standing back
+
+def test_a_beam_reaches_the_fins_and_stays_behind_a_big_pier():
+    fins = [box(3, -1.0, 3.3, 0), box(6, -1.0, 6.3, 0)]
+    assert castframe.reach((0, 0), (10, 0), fins) == pytest.approx(1.03)
+    assert castframe.reach((0, 0), (10, 0), [box(4, -1.4, 5.2, 0)]) == pytest.approx(1.1)
+    assert castframe.reach((0, 0), (10, 0), [box(4, 2, 5, 3)]) == 0.0         # inside
+    assert castframe.reach((0, 0), (10, 0), [box(14, -1, 14.3, 0)]) == 0.0    # past its end
+
+
+def test_a_fin_one_sheet_forgot_runs_past_every_floor():
+    from types import SimpleNamespace
+    fin, odd = box(3, -1.0, 3.3, 0), box(8, -1.0, 8.3, 0)
+    floors = {2: SimpleNamespace(piers=[fin, odd]), 3: SimpleNamespace(piers=[fin]),
+              4: SimpleNamespace(piers=[])}
+    rooms = {n: box(0, 0, 10, 10) for n in floors}
+    got = castframe.steady(floors, rooms, [2, 3, 4])
+    assert got == {2: [], 3: [], 4: [fin]}
+    assert castframe.steady(floors, {**rooms, 4: box(0, 3, 10, 10)}, [2, 3, 4])[4] == []
+
+
+def test_a_storey_moves_back_to_where_the_lidar_finds_its_wall():
+    from campus_rover.twin.data import Grids
+    from campus_rover.twin.setback import set_back
+
+    res, n = 0.5, 120
+    x = (np.arange(n) + 0.5) * res
+    gx, gy = np.meshgrid(x, 60.0 - x)
+    dsm = np.where((gx > 10) & (gx < 40) & (gy > 10) & (gy < 30), 20.0, 0.0)
+    dsm = np.where((dsm > 0) & (gy > 13), 24.0, dsm)              # 3 m back on the south
+    grids = Grids(x0=0.0, y1=60.0, res=res, dtm=np.zeros_like(dsm), dsm=dsm, ndsm=dsm)
+    ring = [(10.0, 10.0), (40.0, 10.0), (40.0, 30.0), (10.0, 30.0)]
+    runs = [[("wall", 0, 5, []), ("glass", 5, 25, [15]), ("wall", 25, 30, [])],
+            [("glass", 0, 20, [])], [("wall", 0, 30, [])], [("wall", 0, 20, [])]]
+    f = drawing.Floor(7, solid=[(ring, runs)], slab=[box(10, 10, 40, 30)],
+                      piers=[box(20, 9.6, 20.3, 10.6), box(20, 30, 20.3, 31)])
+    moved = set_back(f, grids, 20.0)
+    assert list(moved.values()) == [pytest.approx(3.0, abs=0.3)]
+    (got, edges), = f.solid
+    assert min(y for _, y in got) == pytest.approx(13.0, abs=0.3)
+    south = next(e for (a, b, e) in zip(got, got[1:] + got[:1], edges, strict=True)
+                 if abs(a[1] - b[1]) < 0.1 and a[1] < 20)
+    assert [(k, round(lo), round(hi)) for k, lo, hi, _ in south] == [
+        ("wall", 0, 5), ("glass", 5, 25), ("wall", 25, 30)]
+    assert len(f.piers) == 1 and f.slab[0].bounds[1] == pytest.approx(13.0, abs=0.3)
+    assert set_back(f, grids, 20.0) == {}                         # and it is there now

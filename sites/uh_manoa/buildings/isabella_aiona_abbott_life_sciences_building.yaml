@@ -2,8 +2,8 @@ id: isabella_aiona_abbott_life_sciences_building
 name: Isabella Aiona Abbott Life Sciences Building
 tier: B
 floors: 4
-wall: '#8f9396'
-trim: '#7b7f82'
+wall: '#dcdad6'
+trim: '#cdd4d3'
 glass: '#4a7fa8'
 roof: null
 windows: curtain
@@ -12,10 +12,16 @@ window_ratio: 0.8
 shading: eyebrows
 ground_floor: storefront
 confidence: medium
-notes: 'Grey panels and blue glass with horizontal sunshades. Floor plans show 4 floors. Corridors: enclosed (photo
-  1263_01 shows circulation inside, with the glazing in the outside wall plane.)'
+notes: 'White panels and blue and teal glass with pale metal sunshades over each row (1263_01, 1263_02); the wall and the
+  shades are measured in the sun on 1263_03 and 1263_05, where the first reading had taken the shaded front
+  for grey. Floor plans show 4 floors; the fourth is the plant behind a louvred metal screen (1263_05).
+  Corridors: enclosed (photo 1263_01 shows circulation inside, with the glazing in the outside wall plane.)
+  Not modelled yet: the tall canopy on splayed posts and the wood-coloured panel over the door (1263_02).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1263_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1263_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1263_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1263_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1263.pdf
 corridors: enclosed

@@ -16,8 +16,9 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 
-from . import drawing
+from . import drawing, posts
 from .data import jload, jsave, mask_to_polys, polys
+from .setback import set_back
 
 OPEN_SKY_M = 1.9          # a floor with nothing measured this far over it has no roof
 MIN_ROOF_M2 = 4.0
@@ -387,14 +388,18 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     footprint = footprints[number]["geom"]
     hanging = supported(floors)
     lent = lend_windows(floors)
-    found = roofs(floors, heights, crop(grids, footprint), footprint,
+    near, back = crop(grids, footprint), {}
+    for n in cfg["plans"].get("set_back", []):
+        back[str(n)] = set_back(floors[n], near, heights["grade"]
+                                + float(heights["floor_z"][str(n)]))
+    found = roofs(floors, heights, near, footprint,
                   flat=bool(cfg["roof"].get("flat")))
     doc = dict(
         number=number, grade=heights["grade"], floor_z=heights["floor_z"],
         storey_m=heights["floor_to_floor_m"], fit_iou=fitted["iou"],
         **backing(out_dir, footprint, grids), accepted=fitted.get("accepted"),
         anchor_miss_m=fitted.get("anchor_miss_m"), open_corridors=open_corridors,
-        windows_lent_m={str(k): round(v, 1) for k, v in lent.items()},
+        windows_lent_m={str(k): round(v, 1) for k, v in lent.items()}, set_back_m=back,
         left_out=hanging, unplaced=fitted.get("unplaced_groups") or [],
         floors=[drawing.to_json(floors[n]) for n in sorted(floors)],
         roofs=[{**r, "z": round(r["z"], 2), "poly": _rings(r["poly"])} for r in found])
@@ -455,9 +460,70 @@ def prepare_site(site_name: str, sites_dir=None) -> dict:        # pragma: no co
     return _SITE
 
 
+FIT_FILES = ("pages.json", "pages.npz", "levels.json", "georef.json")
+
+
+def better_fit(fits: dict[int, dict], off_beat: dict[int, float] | None = None) -> int:
+    """Which of several fits of one plan to keep, each named by how smoothly it was drawn.
+
+    The one that covers UH's surveyed outline best. A floor that had to be moved onto its roof
+    afterwards counts a hundredth against a fit: it stacked worse. So does a column grid that
+    loses its beat where two sheets join (`posts.out_of_step`). A tie goes to the crisp one.
+    """
+    off_beat = off_beat or {}
+
+    def score(smooth):
+        g = fits[smooth]
+        return round(g["iou"] - 0.01 * len(g.get("stranded_ft") or {})
+                     - 0.05 * off_beat.get(smooth, 0.0), 3), -smooth
+
+    return max(fits, key=score)
+
+
+def fit_best(number, pdf, folder, cfg, grids, footprint,
+             points) -> dict:                                    # pragma: no cover - needs a PDF
+    """Parse, stack and place one plan twice, from crisp and from smoothed lines, and keep the
+    better.
+
+    Neither is right for all: smoothing joins a wall's broken strokes on one set of sheets and
+    on another blurs the thin line two floors are matched by. Building 1168 covers 0.93 of its
+    outline crisp and 0.81 smoothed, building 1133 0.87 and 0.93.
+    """
+    import tempfile
+
+    from . import place, sheets, stack
+
+    fits, failed = {}, None
+    with tempfile.TemporaryDirectory(dir=folder) as tmp:
+        for smooth in (0, 8):
+            at = Path(tmp) / str(smooth)
+            try:
+                sheets.parse(number, pdf, at, cfg, smooth)
+                stack.register(number, at, cfg)
+                fits[smooth] = place.georef(number, at, cfg, grids, footprint, points)
+            except Exception as e:                   # one way of drawing it can come out empty
+                failed = e
+        if not fits:
+            raise failed
+        off = {}
+        if len(fits) > 1:
+            for smooth, g in fits.items():
+                at = Path(tmp) / str(smooth)
+                if len(jload(at / "levels.json")["groups"]) > 1:
+                    floors = drawing.read(pdf, at, True).values()
+                    off[smooth] = posts.out_of_step(
+                        [p.centroid.coords[0] for f in floors for p in f.posts], g["theta_deg"])
+        keep = better_fit(fits, off)
+        for name in FIT_FILES:
+            (Path(tmp) / str(keep) / name).replace(folder / name)
+    fitted = {**fits[keep], "smooth": keep, "off_beat": round(off.get(keep, 0.0), 3)}
+    jsave(fitted, folder / "georef.json")
+    return fitted
+
+
 def read_one(job) -> dict:                                       # pragma: no cover - site data
     """`(site, sites_dir, number, redo)`: fit one plan and read it. Never raises."""
-    from . import config, place, sheets, stack, storeys
+    from . import config, place, sheets, storeys
 
     site_name, sites_dir, number, redo = job
     out = dict(number=number)
@@ -473,11 +539,9 @@ def read_one(job) -> dict:                                       # pragma: no co
         stale = (redo or not meta or meta.get("viewport") != list(sheets.VIEWPORT)
                  or not fitted or "anchor_miss_m" not in fitted)
         if stale:
-            sheets.parse(number, ws.pdf(number), folder, cfg)
-            stack.register(number, folder, cfg)
             footprint = s["prints"][number]["geom"]
-            fitted = place.georef(number, folder, cfg, s["grids"], footprint,
-                                  s["points"].get(number, []))
+            fitted = fit_best(number, ws.pdf(number), folder, cfg, s["grids"], footprint,
+                              s["points"].get(number, []))
             levels = {k: v for k, v in place.placed_levels(folder).items()
                       if int(k) >= (0 if cfg["plans"].get("basement") else 1)
                       and not v.is_empty}

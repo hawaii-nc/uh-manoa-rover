@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 from campus_rover.drawnbuild import build_drawn, window_heights
 from campus_rover.meshkit import Scene
 from campus_rover.style import Style
-from campus_rover.twin import drawing, drawn, planes
+from campus_rover.twin import drawing, drawn, planes, posts
 from campus_rover.twin.data import Grids
 
 
@@ -356,3 +356,91 @@ def test_columns_take_the_wall_s_colour_unless_a_photograph_says_otherwise():
             np.abs(np.vstack(mesh.verts)[:, :2] - (8, 14)).max(axis=1) < 0.02).any()]
         assert near
         assert any(max(scene.materials[m]["color"]) < 0.1 for m in near) == dark
+
+
+# --------------------------------------------------------- columns standing free of the walls
+
+def square(x, y, w=2.0):
+    c = [(x, y), (x + w, y), (x + w, y + w), (x, y + w)]
+    return [(*p, *q) for p, q in zip(c, c[1:] + c[:1], strict=True)]
+
+
+def test_columns_repeat_bay_after_bay_and_a_table_does_not():
+    grid = [line for x in (0, 28, 56) for y in (0, 28) for line in square(x, y)]
+    lines = grid + square(13, 9) + square(40, 11, w=2.6) + [(0, 40, 60, 40)]
+    found = posts.find_squares(lines)
+    assert len(found) == 8
+    kept = posts.on_a_grid(found)
+    assert sorted((round(x), round(y)) for x, y, *_ in kept) == [
+        (x + 1, y + 1) for x in (0, 28, 56) for y in (0, 28)]
+
+
+def test_only_columns_that_show_and_carry_something_are_kept():
+    found = [(1.0, 1.0, 2.0, 0.0), (29.0, 1.0, 2.0, 0.0), (57.0, 1.0, 2.0, 0.0)]
+    shapes = posts.clear_of_rooms(found, [box(20, -10, 40, 10)], [box(56, 0, 58, 2)])
+    assert [p.centroid.x for p in shapes] == [1.0]     # one is in a room, one a pier already
+    low, up = drawing.Floor(1), drawing.Floor(2)
+    low.slab, up.slab = [box(20, -10, 40, 10)], [box(0, -10, 40, 10)]
+    low.posts = [box(0, 0, 2, 2), box(-30, 0, -28, 2)]        # the grid drawn on past the edge
+    assert [p.bounds[0] for p in posts.carried({1: low, 2: up})[1]] == [0.0]
+
+
+def test_a_free_column_reaches_the_floor_over_it(tmp_path):
+    low, up = room(1, box(10, 10, 30, 22)), room(2, box(10, 10, 40, 22))
+    low.posts = [box(38, 20, 38.6, 20.6)]
+    roofs = [dict(poly=drawn._rings(box(10, 10, 40, 22)), z=8.0, over=2, kind="roof")]
+    doc = drawn.load(saved(tmp_path, floors=[drawing.to_json(low), drawing.to_json(up)],
+                           floor_z={"1": 0.0, "2": 4.0}, roofs=roofs))
+    assert len(doc["floors"][1].posts) == 1
+    scene, report = built(doc, style(pier="#112233"))
+    got = np.vstack([m.arrays()[0] for m in scene.parts.values() if m.verts])
+    column = got[(np.abs(got[:, 0] - 38.3) < 0.31) & (np.abs(got[:, 1] - 20.3) < 0.31)]
+    assert column[:, 2].min() <= 10.0 and column[:, 2].max() == pytest.approx(13.6, abs=0.05)
+    assert report["piers"] >= 1
+
+
+def test_a_plan_building_takes_a_portal_and_a_ledge_over_its_windows(tmp_path):
+    runs = {0: [("wall", 0, 2, []), ("glass", 2, 6, []), ("wall", 6, 7, []),
+                ("glass", 7, 11, []), ("wall", 11, 12, [])]}
+    front = dict(line=[18, 22, 12, 22], parts=[
+        dict(kind="panel", z=[0, 3.0], s=[1, 2], out_m=0.85, color="#b9b2a6")])
+    doc = doc_of(tmp_path, runs)
+    assert any(k == "glass" for r in doc["floors"][1].solid[0][1] for k, *_ in r)
+    bare, _ = built(doc, style(shading="none"))
+    dressed, _ = built(doc, style(shading="ledges", fronts=[front]))
+    assert len(extent(dressed, "trim")) > len(extent(bare, "trim"))
+    everything = np.vstack([m.arrays()[0] for m in dressed.parts.values() if m.verts])
+    assert everything[:, 1].max() == pytest.approx(22.85, abs=0.02)
+
+
+def test_reading_one_sheet_leaves_the_next_one_drawn_as_smoothly():
+    pymupdf = pytest.importorskip("pymupdf")
+    from campus_rover.twin.sheets import smoothing
+
+    before = pymupdf.TOOLS.show_aa_level()["graphics"]
+    with pytest.raises(RuntimeError), smoothing(0):
+        assert pymupdf.TOOLS.show_aa_level()["graphics"] == 0
+        raise RuntimeError
+    assert pymupdf.TOOLS.show_aa_level()["graphics"] == before
+
+
+def test_the_better_of_two_readings_of_a_plan_is_kept():
+    pick = drawn.better_fit
+    assert pick({0: dict(iou=0.93), 8: dict(iou=0.81)}) == 0
+    assert pick({0: dict(iou=0.87), 8: dict(iou=0.93)}) == 8
+    assert pick({0: dict(iou=0.9592, stranded_ft={"8": [13.3, -28.7]}), 8: dict(iou=0.9601)}) == 8
+    assert pick({0: dict(iou=0.90001), 8: dict(iou=0.90002)}) == 0
+    # half a bay out where the sheets join, however well it covers the outline
+    assert pick({0: dict(iou=0.938), 8: dict(iou=0.948)}, {0: 0.0, 8: 0.45}) == 0
+
+
+def test_a_join_half_a_bay_out_breaks_the_beat_of_the_columns():
+    west = [(9.14 * i, y) for i in range(7) for y in (0.0, 36.6)]
+    good = west + [(9.14 * i, y) for i in range(7, 14) for y in (0.0, 36.6)]
+    bad = west + [(9.14 * i - 4.85, y) for i in range(7, 14) for y in (0.0, 36.6)]
+    assert posts.out_of_step(good, 0.0) == pytest.approx(0.0)
+    assert posts.out_of_step(bad, 0.0) > 0.4
+    c, s = math.cos(math.radians(2.5)), math.sin(math.radians(2.5))
+    turned = [(c * x - s * y + 6e5, s * x + c * y + 2e6) for x, y in good]
+    assert posts.out_of_step(turned, 2.5) == pytest.approx(0.0)
+    assert posts.out_of_step(good[:5], 0.0) == 0.0            # too few to have a beat

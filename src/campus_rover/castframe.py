@@ -20,6 +20,8 @@ are told apart (Kuykendall Hall: a wing of four storeys, a tower of seven).
       window: [2.4, 3.6]
       screen: {color: '#5a4a38', foot_m: 0.5}   # louvres right across the open floors
       edge: {out_m: 0.8, deep_m: 0.25, every_m: 2.0}      # a beam held clear of the roof
+      beam: {z: [-1.4, 0.0], top: [-1.8, 0.5]}  # a beam along every floor and one along the
+                                        # roof, as far out as the plan's fins; the glass is behind
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from .meshkit import polygon_rings, stable_seed
 from .style import BEARINGS
 
 KEYS = {"top", "from", "bay_m", "window", "rows", "panel", "cooler", "tips_m", "columns",
-        "strips", "screen", "edge"}
+        "strips", "screen", "edge", "beam"}
 BLADE_M = 0.14               # louvre blades counted off photo 1192_02: 24 to a 3.3 m opening
 GUESS = "which windows have an air conditioner and how far it stands out"
 
@@ -52,7 +54,8 @@ def check(spec: dict) -> str | None:
         return "cast strips need a window: [sill, head]"
     for key, need in (("strips", {"wide_m", "gap_m"}), ("screen", {"color"}),
                       ("edge", {"out_m", "deep_m", "every_m"}), ("columns", {"neck"}),
-                      ("panel", {"share", "color"}), ("cooler", {"share", "color"})):
+                      ("panel", {"share", "color"}), ("beam", {"z", "top"}),
+                      ("cooler", {"share", "color"})):
         if key in spec and not need <= set(spec[key]):
             return f"cast {key} needs {sorted(need)}"
     return None
@@ -201,6 +204,74 @@ def edge(mesh, outline, z: float, spec: dict, keep_off=None) -> int:
             mesh.box((x, y, z - deep), (0.2, out, deep - 0.02), yaw)
             made += 1
     return made
+
+
+def steady(floors: dict, rooms: dict, levels, least: float = 0.5) -> dict[int, list]:
+    """The fins some sheets leave out: a fin drawn on at least half of the storeys runs past all
+    of them. Returns the ones to add to each storey."""
+    fins = {n: [p for p in floors[n].piers if p.area < 0.6] for n in levels if n in floors}
+    out: dict[int, list] = {n: [] for n in fins}
+    seen: list = []
+    for n in fins:
+        for p in fins[n]:
+            c = p.centroid
+            if any(c.distance(q) < 0.6 for q in seen):
+                continue
+            seen.append(c)
+            on = [m for m in fins if any(c.distance(q.centroid) < 0.6 for q in fins[m])]
+            if len(on) < max(2, least * len(fins)):
+                continue
+            for m in fins:
+                if m not in on and p.distance(rooms[m]) < 0.3:
+                    out[m].append(p)
+    return out
+
+
+def reach(a, b, piers) -> float:
+    """How far the beam on a wall stands out: level with its fins, and a hand's breadth back
+    from the face of a big pier, which runs up past it."""
+    size = math.dist(a, b)
+    u = ((b[0] - a[0]) / size, (b[1] - a[1]) / size)
+    n = (u[1], -u[0])
+    found = []
+    for p in piers:
+        xy = np.asarray(p.exterior.coords)
+        s, o = (xy - a) @ np.array(u), (xy - a) @ np.array(n)
+        if s.max() < 0.3 or s.min() > size - 0.3 or o.min() > 0.4 or o.max() < 0.3:
+            continue
+        found.append(o.max() + 0.03 if np.ptp(s) < 0.6 else o.max() - 0.3)
+    return float(np.median(found)) if found else 0.0
+
+
+def beams(b) -> float:
+    """The beams along the glazed walls, floor by floor and at the roof. Returns metres."""
+    total = 0.0
+    for n in b.order[1:]:
+        for ring, runs in b.floors[n].solid:
+            for p, q, edge in zip(ring, ring[1:] + ring[:1], runs, strict=True):
+                size = math.dist(p, q)
+                if size < 4.0 or sum(h - w for k, w, h, _ in edge if k == "glass") < 0.4 * size:
+                    continue
+                u = ((q[0] - p[0]) / size, (q[1] - p[1]) / size)
+                out = (u[1], -u[0])
+                mid = ((p[0] + q[0]) / 2 - out[0] * 0.4, (p[1] + q[1]) / 2 - out[1] * 0.4)
+                cast = b.cast_at(n, *mid)
+                far = reach(p, q, b.floors[n].piers + b.fins.get(n, [])) \
+                    if cast and "beam" in cast else 0.0
+                if far < 0.3:
+                    continue
+                strip = Polygon([(e[0] + out[0] * o, e[1] + out[1] * o) for e, o in
+                                 ((p, -0.1), (q, -0.1), (q, far), (p, far))])
+                top, is_roof = b.top(n, *mid)
+                spans = [(b.z(n), cast["beam"]["z"])]
+                if is_roof:
+                    spans.append((top, cast["beam"]["top"]))
+                for z, (lo, hi) in spans:
+                    b.walls.prism_walls(strip, z + lo, z + hi)
+                    b.walls.polygon_cap(strip, z + hi)
+                    b.walls.polygon_cap(strip, z + lo, up=False)
+                    total += size
+    return total
 
 
 def _cross(x, y, wide, arm, turn) -> list[tuple[float, float]]:

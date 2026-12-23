@@ -9,7 +9,7 @@ roof: null
 windows: grid
 bay_m: 3.6
 window_ratio: 0.5
-shading: lanai
+shading: none
 ground_floor: solid
 confidence: medium
 notes: '1974. Seven-storey, five-sided grey concrete with open corridors. Floor plans show 8 floors. Corridors:
@@ -26,5 +26,21 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1014_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1014_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1014_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1014_05.jpg
+- airborne lidar (heights of the walls, the terrace on the seventh floor)
 corridors: enclosed
+# A beam along every floor, level with the fins, and the glass a metre behind both (1014_01,
+# 1014_03). Heights against the floor: six openings of 1.9 m under beams of 1.4 m, and the last
+# beam 2.4 m deep, up to the 25.0 m the lidar measures at the wall's edge.
+cast:
+- top: 7
+  from: 2
+  window: [0.05, 2.0]
+  beam: {z: [-1.4, 0.0], top: [-1.85, 0.5]}
+- top: 6
+  from: 2
+  window: [0.05, 2.0]
+  beam: {z: [-1.4, 0.0], top: [-1.55, 1.1]}
+guesses:
+- the north side, which no photograph shows, is taken to have the same beams as the others
 walkway_under: open

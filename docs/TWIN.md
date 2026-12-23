@@ -143,17 +143,30 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   floor below to line them up by, stage 2 leaves them where the sheets happen to overlap:
   Kuykendall Hall's top floors stood on its four-storey wing. The lidar settles it
   (`place.stranded`): a floor whose roof is 3 m lower than one it fits under elsewhere on the
-  same building moves there, and `georef.json` records the move (`stranded_ft`). A pose
+  same building moves there, and `georef.json` records the move (`stranded_ft`), on top of any move its part
+  already has (`group_place`). A pose
   somebody has accepted by eye is left alone. The same sheets draw the wing's roof beside the
   tower's fifth floor with the same pen, which reads as a storey too many; `plans: {roof_drawn:
   [5]}` cuts that sheet to what the floor above stands on, from a photograph that counts the
   storeys.
+- **A top floor can be drawn to the edge of the slab.** Saunders Hall's seventh-floor sheet
+  outlines the slab the storey stands on, and on two sides the wall is 2 m inside it. `plans:
+  {set_back: [7]}` moves that floor's walls back to where the lidar's roof ends
+  (`setback.py`), and `drawn.json` records by how much (`set_back_m`). It is set by hand, from
+  a photograph that shows the terrace.
 - **A sheet can lie further off than the last fine step looks.** `drawing.line_up` slides each
   floor's cut lines onto the floor below's, up to 4 ft. A best match at the very end of that
   reach is the slope of a better one, so it then looks 16 ft out, and takes what it finds only
-  when a fifth more of the lines fall on each other. All 131 plans were read again with this:
-  none fits its footprint worse. One floor is worse placed for it, the top one of building
-  1133, 93 m from the routes, whose overlap with the floor below fell from 1.0 to 0.56.
+  when a fifth more of the lines fall on each other.
+- **How softly a sheet is drawn decides how some buildings stack.** `read-plans` used to switch
+  line smoothing off for the whole process after its first building, so a plan's fit depended on
+  what had been read before it. The setting is put back now (`sheets.smoothing`), and since
+  neither way is right for all, each plan is fitted both ways and the better one kept
+  (`drawn.better_fit`): the overlap with UH's surveyed outline, less a hundredth for each floor
+  that had to be moved onto its roof, less what the column grid says. A building on two sheets
+  carries one grid of columns across the join, and Holmes Hall's sheets joined half a bay out
+  still covered the outline better (0.948 against 0.938). `georef.json` records the choice
+  (`smooth`, `off_beat`). None of the 142 plans fits worse for it; 42 took the smoothed reading.
 - **The lidar nudge is held to the footprint.** Stage 3 ends by sliding the placed plan
   onto the lidar's building cells, because mapped footprints drift. That mask is every
   cell over 2.5 m, so it also holds the neighbours and the tree canopy, and chasing it

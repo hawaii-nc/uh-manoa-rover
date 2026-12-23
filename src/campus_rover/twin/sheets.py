@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import math
 import re
+from contextlib import contextmanager
 
 import numpy as np
 
@@ -263,7 +264,24 @@ def note_boxes(words, arrow=None) -> list[tuple[float, float, float, float]]:
     return out
 
 
-def render(page, ft_per_pt: float):
+@contextmanager
+def smoothing(level: int):
+    """Draw pages with this much smoothing, and put the setting back.
+
+    PyMuPDF keeps it for the whole process. `drawing.read_page` switched it off and left it
+    off, so how a plan was read depended on whether another had been read before it.
+    """
+    import pymupdf
+
+    was = pymupdf.TOOLS.show_aa_level()["graphics"]
+    pymupdf.TOOLS.set_aa_level(level)
+    try:
+        yield
+    finally:
+        pymupdf.TOOLS.set_aa_level(was)
+
+
+def render(page, ft_per_pt: float, smooth: int = 8):
     """Rasterise the drawing frame so one pixel is `RES_FT` feet.
 
     Returns `(plate, line, non)` masks. The page is rendered no coarser than about
@@ -275,8 +293,9 @@ def render(page, ft_per_pt: float):
     boxes = annotation_boxes(page)
     px_per_pt = ft_per_pt / RES_FT
     zoom = max(px_per_pt, 1.4)
-    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom),
-                          clip=pymupdf.Rect(*VIEWPORT), alpha=False)
+    with smoothing(smooth):
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom),
+                              clip=pymupdf.Rect(*VIEWPORT), alpha=False)
     im = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w, 3).copy()
     for (a, b, c, d) in boxes:
         x0 = int(max(0, (a - VIEWPORT[0]) * zoom))
@@ -311,8 +330,11 @@ def room_labels(page, ft_per_pt: float, kinds=("ELEV", "WOMEN", "MEN")) -> list[
     return out
 
 
-def parse(number: str, pdf_path, out_dir, cfg=None) -> dict:
-    """Read every usable page of one building's PDF into masks and metadata."""
+def parse(number: str, pdf_path, out_dir, cfg=None, smooth: int = 8) -> dict:
+    """Read every usable page of one building's PDF into masks and metadata.
+
+    `smooth`: how softly the lines are drawn; `drawn.fit_best` tries both ends.
+    """
     import pymupdf
 
     doc = pymupdf.open(str(pdf_path))
@@ -339,7 +361,7 @@ def parse(number: str, pdf_path, out_dir, cfg=None) -> dict:
             m["skip"] = "no scale"
             continue
         page = doc[m["page"]]
-        plate, line, non = render(page, m["ftpt"])
+        plate, line, non = render(page, m["ftpt"], smooth)
         arrays[f"p{m['page']}_plate"] = plate
         arrays[f"p{m['page']}_line"] = line
         arrays[f"p{m['page']}_non"] = non

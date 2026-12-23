@@ -2,14 +2,15 @@ id: art_building
 name: Art Building
 tier: A
 floors: 4
-wall: '#bdb9ae'
-trim: '#aaa69b'
+wall: '#9c9c9f'
+trim: '#c9c1b0'
+pier: '#c9c1b0'
 glass: '#41525a'
 roof: null
 windows: ribbon
 bay_m: 4.0
 window_ratio: 0.7
-shading: eyebrows
+shading: none
 ground_floor: arcade
 confidence: medium
 notes: '1975. Low grey concrete with glass gallery walls around a garden court. Floor plans show 4 floors.
@@ -29,7 +30,18 @@ notes: '1975. Low grey concrete with glass gallery walls around a garden court. 
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1049_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1049_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1049_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1049_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1049_06.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf
 corridors: enclosed
+# Cream beams between the panels of grey block, off photos 1049_01 and 1049_02: one at the edge of
+# each upper floor and a deeper one under the roof (10.74 m by the lidar).
+belts:
+- [3.15, 3.65, 0.06]
+- [6.7, 7.25, 0.06]
+- [9.6, 10.75, 0.08]
+guesses:
+- the angled block panels of the first and second floor are drawn smooth, not split-faced
 walkway_under: open

@@ -18,7 +18,7 @@ from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from . import castframe, glazing, sunscreen, trimwork
+from . import castframe, fronts, glazing, sunscreen, trimwork
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -176,6 +176,11 @@ class Builder:
                 self.rooms[n] = self.rooms[n].difference(unary_union(inner))
             prepare(self.slab[n])
             prepare(self.rooms[n])
+        self.fins = {}
+        if any("beam" in c for c in style.cast):
+            low = min(c.get("from", self.order[0] + 1) for c in style.cast if "beam" in c)
+            self.fins = castframe.steady(self.floors, self.rooms,
+                                         [n for n in self.order if n >= low])
         self.roofs = doc["roofs"]
         if style.cornice:              # what the lidar saw past the wall is the cornice
             self.roofs = [r for r in self.roofs if r["kind"] != "eave"]
@@ -626,6 +631,11 @@ class Builder:
                 if kind == "glass":
                     c = at((lo + hi) / 2, z0 + head + 0.08, 0.35)
                     self.trim.box(c, (hi - lo + 0.3, 0.7, 0.12), yaw)
+        glass = [r for r in runs if r[0] == "glass"]
+        if self.style.shading == "ledges" and glass \
+                and not self.slab[n].contains(Point(at(length / 2, 0.0, 0.6)[:2])):
+            lo, hi = max(glass[0][1] - 0.3, 0.0), min(glass[-1][2] + 0.3, length)
+            self.trim.box(at((lo + hi) / 2, z0 + head + 0.02, 0.28), (hi - lo, 0.56, 0.14), yaw)
 
     # ------------------------------------------------------------ slabs and roofs
     def deck(self, poly, z: float, thick: float, top, under=None, edge_off=None) -> None:
@@ -708,9 +718,15 @@ class Builder:
                                                   self.style.veil)
         for w in self.style.shutters:
             self.shutter(w)
+        if self.style.fronts:          # a portal or a porch standing before the plan's own wall
+            fronts.build(self.scene, self.group, self.grade, self.style.fronts,
+                         {"glass": self.style.glass, "frame": self.style.frame or "#4a4a48",
+                          "trim": self.style.trim}, self.ground_z)
         for strip in self.style.glass_canopy:
             self.count["canopy_posts"] = self.count.get("canopy_posts", 0) + sunscreen.canopy(
                 self.scene, self.group, strip, self.grade, self.ground_z)
+        if any("beam" in c for c in self.style.cast):
+            self.count["beam_m"] = castframe.beams(self)
         for cast in self.style.cast:
             if "edge" not in cast:
                 continue
@@ -838,7 +854,7 @@ class Builder:
 
     def piers(self, n: int) -> None:
         z0, first = self.z(n), n == self.order[0]
-        for p in self.floors[n].piers:
+        for p in self.floors[n].piers + self.fins.get(n, []):
             c = p.representative_point()
             z1, is_roof = self.top(n, c.x, c.y)
             # a fin against a wall stops where the wall does, not at a storey's guess
@@ -864,6 +880,14 @@ class Builder:
                 cast = self.cast_at(n, c.x, c.y)
                 if cast and cast.get("tips_m") and p.area < 0.3:
                     castframe.horn(mesh, p, z1, cast["tips_m"], self.rooms[n])
+            self.count["piers"] += 1
+        for p in self.floors[n].posts:         # free-standing: up to the first floor over it
+            c = p.centroid
+            up = next((m for m in self.order if m > n
+                       and self.slab[m].buffer(0.4).contains(c)), None)
+            top = self.z(up) - SLAB_M if up else self.top(n, c.x, c.y)[0]
+            low = self.foot((c.x, c.y), (c.x + 0.1, c.y), z0) if first else z0
+            self.pier.prism_walls(p, low, top)
             self.count["piers"] += 1
         for cross in self.floors[n].crosses:
             x, y = cross[:2]

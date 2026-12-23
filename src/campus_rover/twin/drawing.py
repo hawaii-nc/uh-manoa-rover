@@ -43,6 +43,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
+from . import posts
 from .data import polys
 
 PX = 6                        # raster cells to a plan foot, for sorting out what is a room
@@ -69,6 +70,7 @@ class Sheet:
     labels: list = field(default_factory=list)      # (code, x, y)
     rounds: list = field(default_factory=list)      # (x, y, radius) of each circle drawn
     crosses: list = field(default_factory=list)     # as `find_crosses`
+    squares: list = field(default_factory=list)     # as `posts.find_squares`
 
 
 @dataclass
@@ -83,6 +85,7 @@ class Floor:
     courts: list = field(default_factory=list)
     rounds: list = field(default_factory=list)      # (x, y, radius) of round columns outside
     crosses: list = field(default_factory=list)     # (x, y, width, arm, degrees) of the crosses
+    posts: list = field(default_factory=list)       # square columns standing free: `posts.py`
     stats: dict = field(default_factory=dict)
 
 
@@ -311,7 +314,7 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
     import pymupdf
 
     from .marks import find_doors
-    from .sheets import annotation_boxes, key_plan
+    from .sheets import annotation_boxes, key_plan, smoothing
 
     page = doc[number]
     notes = annotation_boxes(page)
@@ -381,8 +384,8 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
         doc.update_stream(xref, re.sub(rb"\bBT\b.*?\bET\b", b"", body, flags=re.S))
     page = doc[number]
     zoom = PX * ft_per_pt
-    pymupdf.TOOLS.set_aa_level(0)
-    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=pymupdf.Rect(viewport))
+    with smoothing(0):                                    # a room's colour, not a blend of two
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), clip=pymupdf.Rect(viewport))
     img = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w, pix.n)[:, :, :3].astype(int)
     rooms = np.zeros(img.shape[:2], np.uint8)
     for c in fills:
@@ -397,7 +400,7 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
     rounds = [c for c in rounds if c not in dots]
     return Sheet(np.array(thick).reshape(-1, 4), np.array(thin).reshape(-1, 4),
                  real_doors(find_doors(swings), rounds), rooms, (pix.x / PX, -pix.y / PX),
-                 labels, rounds, find_crosses(swings))
+                 labels, rounds, find_crosses(swings), posts.find_squares(swings))
 
 
 # --------------------------------------------------------------------- a floor's raster
@@ -413,6 +416,7 @@ class Canvas:
         self.thick, self.thin, self.swings = [], [], []
         self.doors, self.doorways, self.labels, self.rounds = [], [], [], []
         self.crosses: list = []
+        self.squares: list = []
 
     def add(self, sheet: Sheet, shift, keep=None) -> None:
         """`keep`: the part of the page that is this floor, in the shifted frame."""
@@ -456,6 +460,9 @@ class Canvas:
                 self.rounds.append((x + dx, y + dy, r))
         self.crosses += [(x + dx, y + dy, *size) for x, y, *size in sheet.crosses
                          if near is None or near.contains(Point(x + dx, y + dy))]
+        wide = None if keep is None else keep.buffer(60.0)     # under a floor carried far out
+        self.squares += [(x + dx, y + dy, *size) for x, y, *size in sheet.squares
+                         if wide is None or wide.contains(Point(x + dx, y + dy))]
         for code, x, y in sheet.labels:
             if keep is None or keep.contains(Point(x + dx, y + dy)):
                 self.labels.append((code, x + dx, y + dy))
@@ -1252,6 +1259,7 @@ def floor_from(cv: Canvas, level: int, ground: bool, open_corridors: bool,
     # a round column is not also the lump the wall pen made of it
     f.piers = [p for p in f.piers if not any(
         p.distance(Point(x, y)) < 0.5 * r and p.area < 6.0 * r * r for x, y, r in f.rounds)]
+    f.posts = posts.clear_of_rooms(posts.on_a_grid(cv.squares), g["rooms"], f.piers)
     tally = dict.fromkeys(("wall", "glass", "door", "open"), 0.0)
     for p in g["rooms"]:
         for ring in [orient(p, 1.0).exterior, *orient(p, 1.0).interiors]:
@@ -1306,6 +1314,7 @@ def to_world(f: Floor, pose, nudge=(0.0, 0.0)) -> Floor:
     out.air = [poly(p) for p in f.air]
     out.piers = [poly(p) for p in f.piers]
     out.courts = [poly(p) for p in f.courts]
+    out.posts = [poly(p) for p in f.posts]
     out.rounds = [(*pt((x, y)), r * k) for x, y, r in f.rounds]
     out.crosses = [(*pt((x, y)), w * k, arm * k, turn + theta)
                    for x, y, w, arm, turn in f.crosses]
@@ -1433,6 +1442,8 @@ def read(pdf_path, out_dir, open_corridors: bool,
         under = f
         floors[int(level)] = to_world(f, pose, g.get("level_shift_m", {}).get(level, (0.0, 0.0)))
         below = lines + np.array([*slide, *slide])
+    for n, kept in posts.carried(floors).items():
+        floors[n].posts = kept
     return floors
 
 
@@ -1454,6 +1465,7 @@ def to_json(f: Floor) -> dict:
         courts=[poly(p) for p in f.courts], slab=[poly(p) for p in f.slab],
         rounds=[[round(float(v), 2) for v in c] for c in f.rounds],
         crosses=[[round(float(v), 2) for v in c] for c in f.crosses],
+        posts=[poly(p) for p in f.posts],
         rails=[[pt(p) for p in line] for line in f.rails],
         flights=[[pt(a), pt(b), pt(w), int(n)] for a, b, w, n in f.flights],
         stats={k: v for k, v in f.stats.items() if k != "corridors"})
@@ -1470,6 +1482,7 @@ def from_json(d: dict) -> Floor:
                  courts=[poly(p) for p in d["courts"]],
                  rounds=[tuple(c) for c in d.get("rounds", [])],
                  crosses=[tuple(c) for c in d.get("crosses", [])],
+                 posts=[poly(p) for p in d.get("posts", [])],
                  slab=[poly(p) for p in d["slab"]],
                  rails=[[tuple(p) for p in line] for line in d["rails"]],
                  flights=[tuple(v) for v in d["flights"]], stats=d.get("stats", {}))

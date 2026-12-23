@@ -21,6 +21,8 @@ DEFAULTS: dict = {
         "skip_labels": ["ALL"],       # add "400" for a sheet that is only a plant room on
                                       # the roof, or every storey comes out too low
         "basement": False,            # draw the 000 sheet too: it shows above the ground
+        "set_back": [],               # storeys a photograph shows behind a terrace, where the
+                                      # sheet draws the slab's edge: the lidar says how far
         "roof_drawn": [],             # storeys whose sheet also draws a lower wing's roof:
                                       # only what the storey above stands on is kept
         "group_offsets_ft": {},

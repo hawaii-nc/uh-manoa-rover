@@ -20,7 +20,7 @@ WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
                    "framed",               # a glazed bay set back in a frame of piers and bands
                    "panels"}               # a frame of posts and beams filled with solid panels,
                                            # and narrow upright slots of glass between them
-SHADING = {"none", "fins", "eyebrows", "lanai"}
+SHADING = {"none", "fins", "eyebrows", "lanai", "ledges"}
 GROUND_FLOORS = {"solid", "arcade", "storefront",
                  "bays",                   # one window under a deep lintel between two piers
                  "piers"}                  # glass set back behind close-spaced slender piers

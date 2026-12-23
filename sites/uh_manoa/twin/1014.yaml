@@ -1,0 +1,9 @@
+# Saunders Hall. Photo 1014_03, scaled by the lidar's 25.0 m to the top of the wall, shows six rows
+# of openings 3.3 m apart, the lowest standing at the roof of the low annex beside it (4.1 m): the
+# open ground storey is 4.25 m high and not the 3.5 m of eight equal storeys. The terrace that the
+# lidar finds at 20.9 m is the seventh floor's, which photo 1014_05 shows standing back behind it
+# on the two sides that face the Quad.
+plans:
+  set_back: [7]
+heights:
+  floor_z: [0.0, 4.25, 7.55, 10.85, 14.15, 17.45, 20.75, 24.5]

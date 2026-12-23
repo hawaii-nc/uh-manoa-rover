@@ -338,16 +338,18 @@ The cornice follows one outline round the roof and its big piers, and runs strai
 
 ## Fronts read off a photograph (`castframe.py`, `sunscreen.py`, `fronts.py`)
 
-Four buildings beside the routes were the right size and the wrong building: evenly spaced windows in plain walls. What makes each of them recognisable is not in a plan, a footprint or the lidar, only in its photographs. Three small vocabularies on the style sheet say it. Each heading below is a field, and the module's first lines list its keys.
+Seven buildings beside the routes were the right size and the wrong building: evenly spaced windows in plain walls. What makes each of them recognisable is not in a plan, a footprint or the lidar, only in its photographs. Three small vocabularies on the style sheet say it. Each heading below is a field, and the module's first lines list its keys.
 
-- **`cast`**: the fronts of a cast concrete frame, one entry for each part of the building, named by its highest storey (`top`). Stacked panes with a blind leaf beside them, air conditioners in the windows, windows of one width in a plain stretch of wall, louvres across the open floors, fins that run past the roof to a point, a beam held clear of the roof's edge, and the cross-shaped columns, which the plan reader now finds by their twelve strokes (`drawing.find_crosses`). Kuykendall Hall.
+- **`cast`**: the fronts of a cast concrete frame, one entry for each part of the building, named by its highest storey (`top`). Stacked panes with a blind leaf beside them, air conditioners in the windows, windows of one width in a plain stretch of wall, louvres across the open floors, fins that run past the roof to a point, a beam held clear of the roof's edge, and the cross-shaped columns, which the plan reader now finds by their twelve strokes (`drawing.find_crosses`). Kuykendall Hall; Saunders Hall, for its fins and the open frame of `beam`s on its top two storeys.
 - **`veil`** and **`glass_canopy`**: blades on a frame held off the glass, and a strip of frosted planks on Y-shaped posts. The lidar gives how far out and how high. Information Technology Center.
 - **`fronts`**: for a building with no usable plan, a wall put together part by part: `glass`, `doors`, `box` (a glazed bay standing out), `panel`, `ledge`, `fins`, `blades`, `ribs`, `awning`, and `roof` (carried out on posts). Each part has its stretch of the wall and its heights; `at` repeats one. A wall a front describes gets no generated windows, and is drawn clear of whatever the lidar's outline puts past its line. **`roof_lights`** carries one measured profile along each line, in place of the steps the lidar's levels make of a curve. Warrior Recreation Center and its annex.
+- **`shading: ledges`**: one thin ledge running along the heads of a whole row of windows, instead of a hood over each. Bilger Hall, which also has a stone portal put on its plan-built wall with `fronts`: a front works on a building built from its plan as well.
 - **`shutters`** and **`blank_floors`**: roller doors across an opening the plan leaves open, and storeys without windows.
 
-Two faults behind the old look were in the code, not in the sheets:
+Three faults behind the old look were in the code, not in the sheets:
 
 - **A wall piece shorter than 30 cm was left out**, so a jog in a footprint was a slit one could see through, on every building drawn from the lidar. It is drawn now.
+- **A lifted floor hung in the air.** UH's sheets draw a free-standing square column with the thin pen that also draws the furniture, so the reader passed over it. `twin/posts.py` finds the squares that repeat bay after bay under a floor and draws them up to it: the Art Building stands on 27 of them.
 - **Floors on the wrong part of a building.** Kuykendall Hall is a wing of four storeys and a tower of seven on one set of sheets; see "Known limits" in `docs/TWIN.md`.
 
 What the photographs do not settle is on each building's `guesses`: which windows have an air conditioner, where a canopy's posts stand along it, how many bays the annex's far end has.
