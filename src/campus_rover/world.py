@@ -894,7 +894,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
             return
 
         number = str(props.get("PROP_NUM") or "")
-        plan, by_photo = None, False
+        plan, by_photo, ground_rooms = None, False, None
         if campus and cfg.use_twin and has_lidar and style is not None and style.corridors:
             # Read off UH's floor plan line by line: every wall, window, door and railing
             # where it is drawn (`campus-rover read-plans`).
@@ -907,7 +907,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 # Piers, bands and panes measured off photographs, and a plan that draws none
                 # of it: the sheet's own facade on the lidar's shape is the closer building.
                 by_photo = windows_missing(plan, style)
-                plan = None if by_photo else plan
+                if by_photo:             # its rooms still say what stands behind a covered walk
+                    ground_rooms = plan["floors"][1].solid if 1 in plan["floors"] else None
+                    plan = None
         if plan is not None:
             from shapely.geometry import Polygon as _Polygon
             from shapely.ops import unary_union
@@ -998,7 +1000,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      open_depth=style.open_ground_depth_m,
                                      open_region=walk_surface,
                                      croft=next((c for c in crofts if c.building == bid), None),
-                                     ground_z=rasters.ground_z)
+                                     ground_z=rasters.ground_z, ground_rooms=ground_rooms)
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
                            building_tags_for(model, props), said),

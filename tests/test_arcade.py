@@ -112,3 +112,50 @@ def test_a_row_of_close_columns_needs_the_walls_to_agree():
     found = survey.offset(row, seen, [ring], slab)
     assert found["by"] == "columns and walls"
     assert found["move_m"] == pytest.approx([0.7, 0.1], abs=0.05)
+
+
+def opened(rooms=None, region=None, depth=4.0):
+    """A 20 x 12 m block of two floors with its west side open at the ground."""
+    from campus_rover.buildgen import generate_building
+    from campus_rover.massing import Block, Massing
+    from campus_rover.style import Style
+
+    ring = [(0, 0), (12, 0), (12, 20), (0, 20)]
+    massing = Massing(blocks=[Block(Polygon(ring), 8.0)], base_z=0.0, height=8.0)
+    style = Style(id="b", name="B", floors=2, windows="none", bay_m=5.0,
+                  corridors="enclosed", walkway_under="open")
+    scene = Scene()
+    info = generate_building(scene, "b", massing, style, open_faces=["w"], open_depth=depth,
+                             open_region=region, ground_rooms=rooms)
+    return scene, info
+
+
+def walls_at(scene, x, z=1.0):
+    """Metres of upright wall standing on the line at `x`, at height `z`."""
+    total = 0.0
+    for mesh in scene.parts.values():
+        v, f = mesh.arrays()
+        for tri in v[f] if len(f) else []:
+            if np.ptp(tri[:, 0]) < 0.02 and abs(tri[0, 0] - x) < 0.02 \
+                    and tri[:, 2].min() < z < tri[:, 2].max():
+                total += np.ptp(tri[:, 1]) / 2
+    return total
+
+
+def test_an_opening_has_a_wall_behind_it():
+    """Without one the ground floor is hollow and one looks through the building."""
+    scene, _ = opened(region=box(-5, -5, 3.7, 25))
+    assert walls_at(scene, 4.0) == pytest.approx(20, abs=0.5)
+    assert walls_at(scene, 0.0) == pytest.approx(0, abs=0.5)
+
+
+def test_the_plans_rooms_stand_behind_an_opening():
+    """Its recesses and doors where UH's sheet draws them, not a flat wall at the survey's edge."""
+    ring = [(4, 0), (12, 0), (12, 20), (4, 20), (4, 12), (6, 12), (6, 8), (4, 8)]
+    runs = [[("wall", 0.0, float(np.hypot(b[0] - a[0], b[1] - a[1])), [])]
+            for a, b in zip(ring, ring[1:] + ring[:1], strict=True)]
+    runs[5] = [("wall", 0.0, 1.0, []), ("door", 1.0, 3.0, []), ("wall", 3.0, 4.0, [])]
+    scene, info = opened(rooms=[(ring, runs)], depth=6.0)
+    assert info["doors"] == 1
+    assert walls_at(scene, 4.0) == pytest.approx(16, abs=0.5)
+    assert walls_at(scene, 6.0) >= 2.0

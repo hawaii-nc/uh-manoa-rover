@@ -125,15 +125,15 @@ def _coffer(w, p: dict, skin, s0, s1, z0, z1, out) -> None:
         w.bar(bars, a, b, lo + 0.02, hi, o - 0.025, o + 0.025)
 
 
-def footprints(fronts) -> list[Polygon]:
-    """The ground each seat takes up, for the walk network and the traversability labels."""
+def footprints(fronts, kind: str = "seat") -> list[Polygon]:
+    """The ground each part of one kind takes up."""
     from .fronts import _Wall
 
     out = []
     for f in fronts:
         w = _Wall(None, "", f["line"], 0.0)
         for p in f["parts"]:
-            if p["kind"] != "seat":
+            if p["kind"] != kind:
                 continue
             half = p.get("wide_m", 0.0) / 2
             for s0, s1 in ([(s - half, s + half) for s in p["at"]] if "at" in p

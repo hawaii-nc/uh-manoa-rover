@@ -15,7 +15,7 @@ from dataclasses import replace
 import numpy as np
 from shapely.geometry import LineString, Point
 
-from . import fronts, glazing, signs
+from . import arcade, fronts, glazing, signs
 from .massing import Massing
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .style import BEARINGS, Style
@@ -58,7 +58,7 @@ def floor_height(massing: Massing, style: Style) -> tuple[int, float]:
 def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                       door_points=(), roof_color: str | None = None,
                       open_faces=(), open_depth: float | None = None,
-                      open_region=None, croft=None, ground_z=None) -> dict:
+                      open_region=None, croft=None, ground_z=None, ground_rooms=None) -> dict:
     """Build one building. `door_points` are mapped door positions (x, y): doors are
     only placed there, never guessed. `roof_color` is used when the style sheet
     leaves the roof colour open (e.g. a grey measured from lidar).
@@ -70,6 +70,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     `open_region` is UH's surveyed walking surface: without a floor plan it is the only
     thing that says where inside that band the ground is walked rather than built on,
     and the opening is clipped to it.
+    `ground_rooms` are the ground floor's outlines off a floor plan, `(ring, runs)`, where there
+    is one: the opening then ends at the rooms, whose walls and doors stand at its back.
     `croft` is the terrace the building stands over, from `undercroft.find_undercrofts`.
     `ground_z(x, y)` is where a post beside the building stands.
     """
@@ -119,7 +121,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     floors, fh = floor_height(massing, style)
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
-    apron, apron_why = _open_apron(massing, style, open_faces, open_depth, open_region)
+    apron, apron_why = _open_apron(massing, style, open_faces, open_depth, open_region,
+                                   ground_rooms)
     under = _Under(croft, massing, base, fh) if croft is not None else None
     if under is not None:
         apron = croft.region
@@ -127,6 +130,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     soffit = scene.mesh(group, "building", trim_mat)
     open_strips: list = []
     posts: set = set()      # where a column already stands, so two runs do not share one
+    piers = [f for front in style.fronts for f in arcade.footprints([front], "pier")]
 
     eaves = _eaves(massing, style)
     reach: dict = {}
@@ -203,7 +207,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     for strip in _soffit_strip(apron, p, q, nx, ny):
                         soffit.polygon_cap(strip, base + fh, up=False)
                         open_strips.append(strip)
-                    _columns(column, p, q, length, base, fh, style, posts)
+                    _columns(column, p, q, length, base, fh, style, posts, piers)
                 else:
                     walls.wall(p, q, base - FOUNDATION_M if at_ground else base + outside, top)
                 if flat and cap_z < top:                 # inside face of the parapet
@@ -218,6 +222,16 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 n_windows += _facade(p, q, length, base, fh, first, last, look,
                                      glass, trim, dark, extra)
 
+    room_doors = 0
+    if open_strips and under is None:
+        from shapely.ops import unary_union
+
+        plate = unary_union([b.polygon for b in massing.blocks])
+        if ground_rooms:
+            room_doors = _rooms_behind(scene, group, walls, plate, apron, ground_rooms, style,
+                                       base, fh)
+        else:
+            ground_edges += _behind_apron(walls, plate, apron, base, fh)
     if under is not None:
         def inner_wall(p, q, z, high):
             return _facade(p, q, math.dist(p, q), z, high, 0, 1, replace(style, glass_faces=[]),
@@ -239,7 +253,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                      [eaves.get(id(b), b.polygon) for b in massing.blocks])
     elif massing.pitched and massing.roof is not None:
         _pitched_roof(roof, massing)
-    doors = _doors(ground_edges, base, door_points, door)
+    doors = _doors(ground_edges, base, door_points, door) + room_doors
     out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
            "windows": n_windows, "doors": doors, "pitched": massing.pitched}
     if under is not None:
@@ -435,11 +449,14 @@ PANEL_OUT_M = 0.18
 SLOT_M = 0.55           # `panels`: the width of a slot of glass
 
 
+STANDING_M2 = 12.0      # a hole in the walk this small is a pier or a seat, not a room
+ROOM_DOOR_M = 2.4       # the head of a door a plan draws at the back of an opening
 MAX_OPEN_SHARE = 0.5    # past this it is not a portico, and nothing says the building is
                         # on stilts: refused and reported rather than built
 
 
-def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_region=None):
+def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_region=None,
+                rooms=None):
     """The band in from the walls read open, clipped to where UH surveyed people walking.
 
     Returns `(apron, why_not)`. A sheet-built building has no floor plan, so the band and
@@ -450,6 +467,7 @@ def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_reg
     """
     if not open_faces or not massing.blocks:
         return None, ""
+    from shapely.geometry import Polygon
     from shapely.ops import unary_union
 
     from .openground import face_apron
@@ -459,15 +477,77 @@ def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_reg
     apron = face_apron(plate, list(open_faces), depth)
     if apron is None or apron.is_empty:
         return None, ""
-    if open_region is not None:
+    if rooms:                   # a floor plan says where the rooms behind the opening begin
+        built = unary_union([Polygon(ring).buffer(0) for ring, _ in rooms])
+        apron = apron.difference(built).buffer(-0.4).buffer(0.4, join_style="mitre")
+        apron = apron.difference(built)
+        if apron.is_empty:
+            return None, "the plan's rooms fill the ground behind the walls read open"
+    elif open_region is not None:
         apron = apron.intersection(open_region.buffer(0.3))
         if apron.is_empty:
             return None, "no surveyed walking surface behind the walls read open"
+    # a pier or a seat leaves a hole in the walk; the floor above runs over it all the same
+    apron = unary_union([Polygon(g.exterior, [r for r in g.interiors
+                                              if Polygon(r).area > STANDING_M2])
+                         for g in getattr(apron, "geoms", [apron]) if g.geom_type == "Polygon"])
     share = apron.area / plate.area if plate.area else 0.0
     if share > MAX_OPEN_SHARE:
         return None, (f"the walls read open would take {share:.0%} of the ground plate,"
                       f" which is a building on stilts and not a portico")
     return apron, ""
+
+
+def _behind_apron(walls, plate, apron, base: float, fh: float) -> list:
+    """The wall at the back of an opening, facing out into it: `[(length, p, q)]`, for doors.
+    Not along the building's own outline, where the opening is open."""
+    from shapely.geometry import LineString
+    from shapely.geometry.polygon import orient
+
+    inside, made = plate.buffer(-0.4), []
+    for part in getattr(apron, "geoms", [apron]):
+        part = orient(part.simplify(0.05), 1.0)
+        for ring in (part.exterior, *part.interiors):
+            pts = [c[:2] for c in ring.coords]
+            for q, p in zip(pts, pts[1:], strict=False):      # turned round, to face inward
+                line = LineString((p, q))
+                if line.length > 0.05 and inside.contains(line.centroid):
+                    walls.wall(p, q, base - FOUNDATION_M, base + fh)
+                    made.append((line.length, p, q))
+    return made
+
+
+def _rooms_behind(scene, group, walls, plate, apron, rooms, style: Style, base: float,
+                  fh: float) -> int:
+    """The same wall where a floor plan draws it: recesses, doors and windows in their places.
+
+    `rooms` are the plan's ground-floor outlines, `(ring, runs)`. Returns the doors."""
+    from shapely.geometry import LineString
+
+    colors = {"glass": style.glass, "frame": style.frame or "#4a4a48", "trim": style.trim}
+    inside, near, doors = plate.buffer(-0.4), apron.buffer(2.0), 0   # a niche is part of it
+    for ring, runs in rooms:
+        for i, (p, q) in enumerate(zip(ring, ring[1:] + ring[:1], strict=True)):
+            line = LineString((p, q))
+            if line.length < 0.02 or not inside.contains(line.centroid) \
+                    or not near.intersects(line):
+                continue
+            w = fronts._Wall(scene, group, (*p[:2], *q[:2]), base)
+            for kind, lo, hi, *_ in runs[i]:
+                a, b = w.at(lo, 0)[:2], w.at(hi, 0)[:2]
+                if kind not in ("door", "glass") or hi - lo < 0.3:
+                    walls.wall(a, b, base - FOUNDATION_M, base + fh)
+                    continue
+                sill, head = (0.0, ROOM_DOOR_M) if kind == "door" else (0.12, fh - 0.45)
+                fronts.grid(w, {"bay_m": 1.0, "rows": 1}, colors, lo, hi, sill, head, 0.0,
+                            leaf=kind == "door")
+                doors += kind == "door"
+                if kind == "door":
+                    fronts.grid(w, {"bay_m": 1.0, "rows": 1}, colors, lo, hi, head, fh - 0.45,
+                                0.0)
+                walls.wall(a, b, base - FOUNDATION_M, base + sill)
+                walls.wall(a, b, base + fh - 0.45, base + fh)
+    return doors
 
 
 def _strip_area(strips) -> float:
@@ -532,19 +612,22 @@ def _soffit_strip(apron, p, q, nx: float, ny: float) -> list:
 
 
 def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style,
-             posts: set) -> None:
-    """Posts along an opened wall, on the bay the style sheet measured off a photograph.
+             posts: set, piers=()) -> None:
+    """Posts along an opened wall, on the bay the style sheet measured off a photograph, but
+    for where the sheet draws the real `piers`.
 
     `posts` carries the ones already standing: a wall cut into runs shares its ends, and
     two coincident boxes are a z-fighting seam in every renderer that sees them.
     """
+    from shapely.geometry import Point
+
     size = min(max(style.bay_m * 0.12, 0.25), 0.6)
     n = max(int(round(length / max(style.bay_m, 1.0))), 1)
     for k in range(n + 1):
         t = k / n
         x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
         key = (round(x, 2), round(y, 2))
-        if key in posts:
+        if key in posts or any(f.distance(Point(x, y)) < style.bay_m / 2 for f in piers):
             continue
         posts.add(key)
         mesh.box((x, y, base + fh / 2 - FOUNDATION_M / 2),
