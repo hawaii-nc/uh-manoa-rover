@@ -72,6 +72,9 @@ SOURCES = {
     },
 }
 _UH = "https://map.hawaii.edu/server/rest/services"
+# UH puts the date in this service's name and takes the old one down (`..._MIL202606` was gone in
+# December 2026, and with it every fence on campus): the newest is looked up (`newest_service`).
+_UH_MAP = f"{_UH}/MA_Hosted/MA_CommunityMapsPrepHosted_MIL*/MapServer"
 _UH_NAME = "University of Hawaiʻi at Mānoa, campus map services"
 SOURCES.update({
     "uh_landcover": {
@@ -80,9 +83,9 @@ SOURCES.update({
         "url": f"{_UH}/MA/MA_LandcoverLive/FeatureServer/0",
     },
     "uh_basemap_lines": {
-        "title": "MA basemap lines (parking and sports-field lines, fences)",
+        "title": "MA basemap lines (parking and sports-field lines)",
         "publisher": _UH_NAME, "portal": "https://map.hawaii.edu/manoa",
-        "url": f"{_UH}/MA/MA_CommunityMaps_Prep/MapServer/3",
+        "url": [f"{_UH_MAP}/4", f"{_UH_MAP}/6"],
     },
     "uh_light_poles": {
         "title": "MA Light Poles",
@@ -92,12 +95,12 @@ SOURCES.update({
     "uh_fences": {
         "title": "MA fences and gates (chain-link, metal, gate lines)",
         "publisher": _UH_NAME, "portal": "https://map.hawaii.edu/manoa",
-        "url": f"{_UH}/MA_Hosted/MA_CommunityMapsPrepHosted_MIL202606/MapServer/2",
+        "url": f"{_UH_MAP}/2",
     },
     "uh_roads": {
         "title": "MA road centerlines (named streets)",
         "publisher": _UH_NAME, "portal": "https://map.hawaii.edu/manoa",
-        "url": f"{_UH}/MA_Hosted/MA_CommunityMapsPrepHosted_MIL202606/MapServer/21",
+        "url": f"{_UH_MAP}/21",
     },
 })
 PACIOOS_WFS = "https://geo.pacioos.hawaii.edu/geoserver/PACIOOS/ows"
@@ -217,6 +220,28 @@ def _pacioos_json(type_name: str, bbox_lonlat, crs: str) -> dict:  # pragma: no 
         return json.load(resp)
 
 
+def newest_service(url: str, listing) -> str:
+    """`url` with a `*` in its service name filled in with the newest service of that name.
+
+    `listing(folder_url)` gives the folder's service names. The part that varies is a date,
+    written `YYYYMM` or `YYYYMMDD`: as text, the later one sorts last."""
+    if "*" not in url:
+        return url
+    head, tail = url.split("*", 1)
+    folder, stem = head.rsplit("/", 1)
+    names = [n.rsplit("/", 1)[-1] for n in listing(folder)]
+    dates = sorted(n[len(stem):] for n in names if n.startswith(stem))
+    if not dates:
+        raise LookupError(f"no service named {stem}* in {folder}")
+    return head + dates[-1] + tail
+
+
+def _services(folder: str) -> list[str]:  # pragma: no cover - network
+    from .arcgis import http_get_json
+
+    return [s["name"] for s in http_get_json(folder, {"f": "json"}).get("services", [])]
+
+
 def fetch_open_data(site, bbox, out_dir: Path, force: bool = False,
                     progress=print) -> dict:  # pragma: no cover - network
     """Download every source for bbox (x0, y0, x1, y1 in the site CRS)."""
@@ -233,7 +258,10 @@ def fetch_open_data(site, bbox, out_dir: Path, force: bool = False,
         if path.exists() and not force:
             continue
         try:
-            feats = query_layer(src["url"], site.crs, bbox=bbox, pause_s=0.3)
+            urls = [newest_service(u, _services)
+                    for u in ([src["url"]] if isinstance(src["url"], str) else src["url"])]
+            feats = [f for u in urls for f in query_layer(u, site.crs, bbox=bbox, pause_s=0.3)]
+            src = {**src, "url": urls[0] if len(urls) == 1 else urls}
         except Exception as e:      # one source being down must not lose the others
             progress(f"{key:<22} FAILED: {e}")
             prov[key] = {**src, "retrieved": today, "error": str(e)[:200]}

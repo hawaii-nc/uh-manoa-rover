@@ -9,13 +9,13 @@ is the plan to change that, and the record of what is done. Work from the first 
 
 ## Plan
 
-- [ ] **1. The hook.** `viewer/living/<name>.js` modules on one clock (`living` in
+- [x] **1. The hook.** `viewer/living/<name>.js` modules on one clock (`living` in
   `explorer.html`), data in `data.json` under `living`. `?t=12.5` holds the clock for a picture,
   `?living=0` switches everything off.
 - [ ] **2. People with skeletons.** `rocketbox_rig.py`: Rocketbox avatars with their skeleton and
   a set of clips (walk, stroll, fast walk, stand, look round, talk, listen, laugh, text, drink,
   sit). MIT. In the asset cache, never committed.
-- [ ] **3. Where they go.** `motion.py`: every walker the crowd model puts on a path gets a whole
+- [x] **3. Where they go.** `motion.py`: every walker the crowd model puts on a path gets a whole
   walk, from one building's door to another's along the surveyed network, so that at time 0 the
   crowd is exactly the scenario's and it stays that dense. Cyclists, skaters, wheelchair users
   and carts the same, never on stairs.

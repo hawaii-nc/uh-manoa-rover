@@ -318,9 +318,21 @@ def add_bicycle(scene: Scene, group: str, x, y, z, yaw, rng, rider: bool = True)
         add_person(scene, group, rx, ry, z + 0.42, yaw, rng, seated=0.28)
 
 
-def add_skateboarder(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
+def add_board(scene: Scene, group: str, x, y, z, yaw) -> None:
+    """A skateboard: a deck 0.8 x 0.2 m with its ends turned up, on four small wheels."""
     board = scene.mesh(group, "skateboard", scene.material("board", (0.35, 0.22, 0.12)))
-    board.box((x, y, z + 0.08), (0.8, 0.2, 0.03), yaw)
+    board.box((x, y, z + 0.085), (0.56, 0.2, 0.012), yaw)
+    wheels = scene.mesh(group, "skateboard", scene.material("board_wheel", (0.85, 0.82, 0.72)))
+    for end in (1, -1):
+        a, b = _local(x, y, yaw, 0.28 * end, 0.0), _local(x, y, yaw, 0.40 * end, 0.0)
+        _limb(board, (*a, z + 0.085), (*b, z + 0.115), 0.012, 0.010, 6, 8.0, yaw + math.pi / 2)
+        for dy in (0.075, -0.075):
+            wx, wy = _local(x, y, yaw, 0.20 * end, dy)
+            wheel(wheels, wx, wy, z + 0.027, yaw, 0.027, 0.03, segments=8)
+
+
+def add_skateboarder(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
+    add_board(scene, group, x, y, z, yaw)
     add_person(scene, group, x, y, z + 0.11, yaw + math.pi / 2, rng)
 
 
@@ -335,7 +347,8 @@ def add_car(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
         scene.mesh(group, "car", look).add(turned, p.faces)
 
 
-def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None) -> None:
+def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None,
+                   rider: bool = True) -> None:
     """A manual wheelchair with someone in it, facing `yaw`.
 
     A sidewalk rover has to recognise one: it is the width of two walkers, it cannot take a
@@ -375,7 +388,8 @@ def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None) ->
     # a stand-in. A cyclist and a skateboarder have no pose in that library -- nothing in
     # Rocketbox's 400 animations rides anything -- and keep the procedural person rather
     # than wear a chair-sit on a bicycle.
-    put_person(scene, group, sx, sy, z, yaw, rng, pose="sit", seated=0.38, library=library)
+    if rider:
+        put_person(scene, group, sx, sy, z, yaw, rng, pose="sit", seated=0.38, library=library)
 
 
 def add_cart(scene: Scene, group: str, x, y, z, yaw, rng) -> None:

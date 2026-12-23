@@ -561,7 +561,8 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None
 
 def build_world(site, scenario=None, route_key: str | None = None,
                 progress=lambda msg: None, lite: bool = False,
-                focus_m: float | None = None, campus: bool = False) -> World:
+                focus_m: float | None = None, campus: bool = False,
+                alive: bool = False) -> World:
     """Build the world. `lite` makes a lighter copy for sharing: simpler tree crowns and no
     painted ground lines (the same ground, buildings and data). `focus_m` keeps only what lies
     within that many meters of the route: the page host's 64 MiB goes to the ground a rover
@@ -1461,6 +1462,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     agents_scene, agent_counts = None, {}
     if scenario is not None and graph is not None:
         progress("people, bikes and vehicles")
+        from . import living
         from .agents import populate
 
         agents_scene = Scene(origin=scene.origin, meta={**scene.meta, "scenario": scenario.name,
@@ -1478,7 +1480,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
-                                route=route_line, within=focus, pavement=pavement)
+                                route=route_line, within=focus, pavement=pavement,
+                                alive=living.alive_from(site, asset_dir) if alive else None)
 
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}

@@ -186,3 +186,21 @@ def test_every_third_party_import_is_a_declared_dependency():
 
     assert not missing, "imported but not declared in pyproject.toml: " + "; ".join(
         f"{d} ({', '.join(sorted(f))})" for d, f in sorted(missing.items()))
+
+
+def test_a_dated_map_service_is_found_by_its_newest_name():
+    """UH renames its map service with each release; the fences went missing with the old name."""
+    from campus_rover.opendata import newest_service
+
+    names = ["MA_Hosted/Maps_MIL202606", "MA_Hosted/Maps_MIL20261119", "MA_Hosted/Other_2027"]
+    url = "https://x/rest/services/MA_Hosted/Maps_MIL*/MapServer/2"
+    asked = []
+
+    def listing(folder):
+        asked.append(folder)
+        return names
+    assert newest_service(url, listing) == url.replace("*", "20261119")
+    assert asked == ["https://x/rest/services/MA_Hosted"]
+    assert newest_service("https://x/plain/2", listing) == "https://x/plain/2"
+    with pytest.raises(LookupError):
+        newest_service(url, lambda folder: [])

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import networkx as nx
 
-from . import lightbake
+from . import lightbake, living
 from .curbs import CURB_MIN_M
 from .ground import CURB_HEIGHT_M
 from .planner import RoutePlanner, landmark_goals, route_legs
@@ -141,18 +141,19 @@ def pack_glb(raw: bytes) -> bytes:
     return PACK_MAGIC + struct.pack("<I", len(head)) + head + b"".join(out)
 
 
-def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
+def pack_text(path: Path, chunk_bytes: int = 12_000_000, plain: bool = False) -> list[Path]:
     """Replace a binary file by base64 text chunks (`name.000.txt`, ...). Page hosts that only
     serve text, images and fonts can then carry it; the page decodes the chunks back.
 
     A GLB is packed first (`pack_glb`) and everything is gzipped: base64 adds a third, and the
-    download is what a visitor waits for. The page tells a gzipped file by its first two
+    download is what a visitor waits for. `plain` leaves a GLB as it is (`pack_glb` knows
+    static meshes, not skeletons). The page tells a gzipped file by its first two
     bytes and a packed one by its first four."""
     import base64
     import gzip
 
     raw = path.read_bytes()
-    raw = gzip.compress(pack_glb(raw) if raw[:4] == b"glTF" else raw, 9, mtime=0)
+    raw = gzip.compress(pack_glb(raw) if raw[:4] == b"glTF" and not plain else raw, 9, mtime=0)
     chunk_bytes -= chunk_bytes % 3                    # whole base64 groups, so chunks just join
     out = []
     for i in range(0, len(raw), chunk_bytes):
@@ -161,6 +162,19 @@ def pack_text(path: Path, chunk_bytes: int = 12_000_000) -> list[Path]:
         out.append(part)
     path.unlink()
     return out
+
+
+def pack_living(live: dict, files: dict) -> None:
+    """The living campus's own files as text chunks, their names changed in `live` to match."""
+    def pack(name: str, plain: bool) -> list:
+        parts = pack_text(files.pop(name), plain=plain)
+        files.update({p.name: p for p in parts})
+        return [p.name for p in parts]
+
+    live["rigs"]["files"] = {k: pack(n, True) for k, n in live["rigs"]["files"].items()}
+    for key in ("rides", "vehicle_models", "animal_models"):
+        if live.get(key):
+            live[key] = pack(live[key], False)
 
 
 # A grade of 100 % is far past anything the rover can climb (the limits are 8.3 % and 15 %),
@@ -279,6 +293,12 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                      "objects": "world_objects.glb", "agents": agents_file}
     if "world_surroundings.glb" in files:
         data["files"]["surroundings"] = "world_surroundings.glb"
+    if world.agents is not None and world.agents.motion:
+        progress("people who move")
+        data["living"], moving = living.write(
+            world.agents.motion, _Frame(world.report["origin"], world.rasters.ground_z), out_dir,
+            assets)
+        files.update(moving)
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
     if hosted:
         for key, name in list(data["files"].items()):
@@ -286,6 +306,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                 parts = pack_text(files.pop(name))
                 data["files"][key] = [p.name for p in parts]
                 files.update({p.name: p for p in parts})
+        if data.get("living"):
+            pack_living(data["living"], files)
         if light:
             parts = pack_text(files.pop("light.bin"))
             light["file"] = [p.name for p in parts]

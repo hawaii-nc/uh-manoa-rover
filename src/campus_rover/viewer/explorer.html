@@ -617,10 +617,16 @@ void main() {
   #ifdef USE_INSTANCING
     own = instanceMatrix;
   #endif
-  vUv = uv; vWN = mat3(modelMatrix) * mat3(own) * normal;
-  vec4 at = own * vec4(position, 1.0); vWP = (modelMatrix * at).xyz;
+  vec3 P = position, N = normal;
+  /*deform*/
+  vUv = uv; vWN = mat3(modelMatrix) * mat3(own) * N;
+  vec4 at = own * vec4(P, 1.0); vWP = (modelMatrix * at).xyz;
   vec4 mv = modelViewMatrix * at; vDepth = -mv.z; gl_Position = projectionMatrix * mv;
 }`;
+// What moves its own vertices (a person's skeleton, a crown in the wind) says so in
+// `userData.deform` = { head, body, uniforms, defines, key }, GLSL that changes `P` and `N`, so that
+// the class and depth pictures show the pose the real one does.
+const slopeVert = (deform) => (deform ? deform.head + SLOPE_VERT.replace('/*deform*/', deform.body) : SLOPE_VERT);
 const SLOPE_FN = 'uniform float uFree; uniform float uBlock; uniform float uBase; uniform sampler2D uGrade; uniform float uHasGrade; uniform vec4 uGradeXf; uniform float uGradeMax; varying vec3 vWN; varying vec3 vWP; float gradeHere() { if (uHasGrade > 0.5) { vec2 g = vec2(vWP.x * uGradeXf.z + uGradeXf.x, vWP.z * uGradeXf.w + uGradeXf.y); if (g.x >= 0.0 && g.x <= 1.0 && g.y >= 0.0 && g.y <= 1.0) return texture2D(uGrade, g).r * uGradeMax; } vec3 n = normalize(vWN); return length(n.xz) / max(abs(n.y), 1e-4); } float levelHere() { float l = uBase; if (l > 0.5 && l < 2.5) { float g = gradeHere(); if (l > 1.5 && g > uFree) l = 1.0; if (g > uBlock) l = 0.0; } return l; }';
 // Filled in by `loadGrade()` once data.json is in: the texture and the numbers that turn a
 // world position into a pixel in it. Every slope material gets these three uniforms.
@@ -1683,14 +1689,15 @@ function makeDatasetApi() {
     slope: 'uniform sampler2D map; uniform float hasMap; uniform float cut; uniform float code; varying vec2 vUv; varying float vDepth; ' + SLOPE_FN + ' void main() { ' + cutout + ' gl_FragColor = vec4(vec3(levelHere() / 255.0), 1.0); }',
   };
   const passMat = new Map();
-  const made = (m, kind, code) => {
-    const key = m.uuid + kind + code;
+  const made = (m, kind, code, deform) => {
+    const key = m.uuid + kind + code + (deform ? deform.key : '');
     if (!passMat.has(key)) {
       const u = { map: { value: m.map || null }, hasMap: { value: m.map ? 1 : 0 },
                   cut: { value: m.alphaTest || 0 }, code: { value: code } };
       if (kind === 'slope') Object.assign(u, { uFree: { value: FREE_SLOPE },
         uBlock: { value: BLOCK_SLOPE }, uBase: { value: code }, ...gradeUniforms() });
-      passMat.set(key, new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
+      if (deform) Object.assign(u, deform.uniforms);
+      passMat.set(key, new THREE.ShaderMaterial({ vertexShader: slopeVert(deform), defines: { ...(deform && deform.defines) },
         fragmentShader: frags[kind] || frags.flat, uniforms: u, side: m.side }));
     }
     return passMat.get(key);
@@ -1742,7 +1749,7 @@ function makeDatasetApi() {
         const base = LEVEL[D.levels.levels[cls] ?? 'blocked'] ?? 0;
         // a surface the rover stands on gets its level from its own grade, the rest from the table
         const as = kind === 'trav' && graded(cls) && !isTurf(m) ? 'slope' : kind;
-        m.material = made(m.userData.real, as, kind === 'sem' ? id[cls] : kind === 'trav' ? base : 0);
+        m.material = made(m.userData.real, as, kind === 'sem' ? id[cls] : kind === 'trav' ? base : 0, m.userData.deform);
       }
     },
     groundAt(x, z) { const g = groundAt(x, z); return g ? g.y : null; },
@@ -1772,8 +1779,10 @@ async function main() {
   readSlopeRule();
   // Before any mesh is prepared: every slope material is built with these uniforms in it.
   await loadGrade();
-  await loadLight(D.light);
-  const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents, D.files.surroundings].filter(Boolean);
+  if (!q.has('files')) await loadLight(D.light);
+  // `?files=ground,structures` leaves the rest out: a quick look at one thing
+  const wanted = q.has('files') ? q.get('files').split(',') : ['ground', 'structures', 'objects', 'agents', 'surroundings'];
+  const files = wanted.map((k) => D.files[k]).filter(Boolean);
   const prog = files.map(() => 0);
   const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };
   try {
