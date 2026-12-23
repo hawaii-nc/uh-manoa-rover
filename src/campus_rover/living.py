@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 
 RIGS = "rigged"                  # folder in the asset cache (`rigs.py`)
+ROBED = ("male_adult_19", "male_adult_21")      # two avatars in a long robe
+ROBED_ONE_IN = 10                # as often as anybody else, they would be a tenth of campus
 BAG_SHARE = 0.55                 # of people on foot who carry a backpack: an assumption
 
 
@@ -34,7 +36,9 @@ def alive_from(site, assets: Path | None) -> dict | None:
     if not names:
         return None
     npz = site.root / "cache" / "traversability.npz"
-    return {"rigs": names, "clear": free_ground(load_grid(npz) if npz.exists() else None)}
+    often = [n for n in names if n not in ROBED] * ROBED_ONE_IN
+    return {"rigs": often + [n for n in names if n in ROBED],
+            "clear": free_ground(load_grid(npz) if npz.exists() else None)}
 
 
 def rides_scene():

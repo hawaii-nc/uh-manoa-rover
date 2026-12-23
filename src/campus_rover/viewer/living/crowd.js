@@ -14,6 +14,8 @@ const ASIDE_M = 0.95;              // the gap they leave it
 // Clothes: Rocketbox has one outfit an avatar, and with forty copies of each it shows. Shirts and
 // trousers take one of these colours (an assumption: plain campus clothes), the folds stay.
 const SHIRTS = [0x26406e, 0xb52a2a, 0xe8e6e0, 0x23252a, 0x1f7a54, 0xd9b43a, 0x7a5aa0, 0xd97b3a, 0x7a9cc4, 0x9a9ca0, 0x115544, 0xdf9fae];
+// Two wear a long robe and one a hood drawn up: cut at the waist or the neck, another colour would show.
+const OWN_CLOTHES = /^male_adult_(18|19|21)$/;
 const PANTS = [0x2a2f45, 0x3b3c40, 0x8a7757, 0x38507a, 0xbdb6a4, 0x202124];
 const BAGS = [0x1d1e22, 0x27334f, 0x55585c, 0x7c2626, 0x2f4a3a, 0x6b5a3e];
 
@@ -195,8 +197,9 @@ export async function start(ctx) {
     }
     const rig = rigs[p.rig] || rigs[names[id % names.length]], s = p.seed;
     const has = (list) => list.filter((c) => rig.clips[c]);
+    const own = OWN_CLOTHES.test(rig.name);
     const me = { ...p, id, xyz, cum, long: cum[n - 1], rig, dodge: 0, size: 0.95 + 0.1 * rnd(s, 1),
-      shirt: pick(shirts, s, 2), shirtHow: rnd(s, 3) < 0.7 ? 0.92 : 0, pants: pick(pants, s, 4), pantsHow: rnd(s, 5) < 0.55 ? 0.92 : 0, bagColor: pick(bags, s, 6) };
+      shirt: pick(shirts, s, 2), shirtHow: !own && rnd(s, 3) < 0.7 ? 0.92 : 0, pants: pick(pants, s, 4), pantsHow: !own && rnd(s, 5) < 0.55 ? 0.92 : 0, bagColor: pick(bags, s, 6) };
     if (p.act === 'walk') me.clip = pick(has(p.speed < CLIPS.stroll ? ['stroll'] : p.speed > CLIPS.a ? ['fast'] : ['walk_a', 'walk_b', 'walk_c']), s, 7) || 'walk_a';
     else if (p.act === 'talk') me.clip = pick(has(['talk_a', 'talk_b', 'laugh']), s, 7);
     else if (p.act === 'listen') me.clip = pick(has(['listen', 'listen', 'stand_a', 'laugh', 'text', 'talk_b']), s, 7);

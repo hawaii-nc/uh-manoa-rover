@@ -1006,6 +1006,18 @@ def cmd_twin_preview(args) -> int:
     return 0
 
 
+def cmd_fetch_rigs(args) -> int:  # pragma: no cover - needs bpy
+    """Microsoft Rocketbox avatars with their skeleton and a set of clips, for a crowd that moves."""
+    from .rigs import convert
+    from .world import WorldConfig
+
+    site = load_site(args.site, args.sites_dir)
+    folder = site.root / (WorldConfig.from_site(site).assets or "cache/assets")
+    done = convert(Path(args.rocketbox), folder, only=args.only, force=args.force)
+    print(f"{len(done['made'])} rigged, {done['bytes'] / 1e6:.1f} MB in {done['folder']}")
+    return 0
+
+
 def cmd_fetch_people(args) -> int:  # pragma: no cover - network
     """Pose Microsoft Rocketbox avatars into the states the crowd needs."""
     from .people import convert
@@ -1632,6 +1644,15 @@ def build_parser() -> argparse.ArgumentParser:
     ppl.add_argument("--only", nargs="*", help="avatar folder names (default: all listed)")
     ppl.add_argument("--force", action="store_true")
     ppl.set_defaults(func=cmd_fetch_people)
+
+    rg = sub.add_parser("fetch-rigs",
+                        help="the same avatars with a skeleton and clips: people who move")
+    rg.add_argument("--site", required=True)
+    rg.add_argument("--rocketbox", required=True,
+                    help="a checkout of github.com/microsoft/Microsoft-Rocketbox")
+    rg.add_argument("--only", nargs="*", help="avatar folder names (default: all listed)")
+    rg.add_argument("--force", action="store_true")
+    rg.set_defaults(func=cmd_fetch_rigs)
 
     fp = sub.add_parser("fetch-floorplans",
                         help="download UH's published floor-plan PDF for every building")
