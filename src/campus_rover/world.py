@@ -130,6 +130,25 @@ def curb_file(rasters_path) -> Path:
 # ---- geometry inputs ---------------------------------------------------------------
 
 
+def reviewed_footprints(root) -> list[dict]:
+    """`footprints.yaml`: nameless footprints somebody has looked at, each with its source."""
+    import yaml
+
+    path = root / "footprints.yaml"
+    rows = (yaml.safe_load(path.read_text()) or {}).get("footprints", []) if path.exists() else []
+    for v in rows:
+        if len(v.get("at") or []) != 2 or not v.get("source") \
+                or bool(v.get("not_a_building")) == bool(v.get("part_of")):
+            raise ValueError(f"{path}: each footprint needs `at`, a `source` and either "
+                             f"`not_a_building` or `part_of`: {v}")
+    return rows
+
+
+def is_group_outline(poly, others) -> bool:
+    """Is this footprint a line drawn round several buildings that are already there?"""
+    return sum(q.intersection(poly).area > 0.8 * q.area for q in others if q.area > 20) >= 2
+
+
 def _slab_share(uh_slabs, poly) -> float:
     """How much of a footprint UH's own survey covers with a building slab.
 
@@ -1003,16 +1022,33 @@ def build_world(site, scenario=None, route_key: str | None = None,
             extra.append((poly if poly.is_valid else poly.buffer(0), "osm",
                           item.get("height") or 6.0))
     n_background = 0
+    looked_at = reviewed_footprints(site.root)
     placed = list(campus_polys)
     for i, (poly, origin, height) in enumerate(extra):
         c = poly.centroid
         if poly.geom_type != "Polygon" or poly.area < 12 or not inside(c.x, c.y, 3.0):
             continue
         tree = STRtree(placed)
-        if any(placed[int(k)].intersection(poly).area > 0.2 * poly.area for k in tree.query(poly)):
+        beside = [placed[int(k)] for k in tree.query(poly)]
+        if any(q.intersection(poly).area > 0.2 * poly.area for q in beside):
             continue
+        bid = f"{origin}_{i}"
+        seen = next((v for v in looked_at if poly.contains(Point(v["at"]))), {})
+        why = seen.get("not_a_building") or (
+            "an outline drawn round several buildings" if is_group_outline(poly, beside) else "")
+        if why:
+            no_building_here.append({
+                "id": bid, "name": "", "footprint_m2": round(poly.area, 1),
+                "would_have_been_m": round(height, 1), "what": why,
+                "route_m": None if near_route(poly) is None else round(near_route(poly), 1),
+                **({"source": seen["source"]} if seen else {})})
+            if seen.get("tables") == "umbrella":
+                umbrella_areas.append(poly)
+            continue
+        if seen.get("part_of") in styles:
+            styles[bid] = replace(styles[seen["part_of"]], id=bid)
         placed.append(poly)
-        add_building(poly, f"{origin}_{i}", "", height, {}, campus=False)
+        add_building(poly, bid, "", height, {}, campus=False)
         n_background += 1
 
     # What stands round the model, and the wider lidar it stands on (see surroundings.py).

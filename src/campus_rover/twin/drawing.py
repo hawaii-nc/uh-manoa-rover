@@ -86,13 +86,17 @@ class Floor:
 
 # ----------------------------------------------------------------------------- one page
 def find_rounds(segments, small: float = 0.45, large: float = 2.4,
-                share: float = 0.45, longest: float = 1.2) -> list[tuple[float, float, float]]:
+                share: float = 0.45, longest: float = 1.2,
+                bowl: float = 1.0) -> list[tuple[float, float, float]]:
     """The circles among a page's strokes: `(x, y, radius)` in plan feet.
 
     UH's PDFs hold an arc as a string of short straight strokes, each end rounded to the page's
     grid. Every bend where one stroke carries on into the next names a circle; where several name
     the same one it is fitted to all the strokes that lie along it, and kept if they go round at
-    least `share` of it (a column half sunk in a wall is drawn as half a circle). Of rings drawn
+    least `share` of it (a column half sunk in a wall is drawn as half a circle). One smaller
+    than `bowl` has to go nearly all the way round: the front of a toilet is two thirds of a
+    circle 0.55 to 0.9 ft in radius, and there are more of those than of thin columns. The dot a
+    label's leader line ends in is not one either (`leader_dots`). Of rings drawn
     one inside the other the inner is the shaft of the column and the outer its base, unless the
     inner is only a pipe in it.
     """
@@ -112,7 +116,7 @@ def find_rounds(segments, small: float = 0.45, large: float = 2.4,
                 (ka, b, a), (kb, _, c) = met[i], met[j]
                 u, v = b - a, c - b
                 turn = abs(math.atan2(u[0] * v[1] - u[1] * v[0], float(u @ v)))
-                if ka == kb or not 0.6 < np.hypot(*u) / np.hypot(*v) < 1.7 \
+                if ka == kb or not 0.6 * np.hypot(*v) < np.hypot(*u) < 1.7 * np.hypot(*v) \
                         or not 0.05 < turn < 0.9:
                     continue
                 d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
@@ -161,8 +165,13 @@ def find_rounds(segments, small: float = 0.45, large: float = 2.4,
             out = mid[near] - (x, y)
             flat = np.abs((along[near] * out).sum(axis=1)) \
                 < 0.35 * np.hypot(*along[near].T) * np.hypot(*out.T)
-            step = np.floor(np.degrees(np.arctan2(out[flat, 1], out[flat, 0])) / 20.0)
-            if len(np.unique(step)) >= share * 18:
+            turn = np.sort(np.degrees(np.arctan2(out[flat, 1], out[flat, 0])))
+            if r <= bowl:
+                gone = np.diff(np.r_[turn, turn[:1] + 360.0]).max(initial=360.0 * (len(turn) < 2))
+                round_enough = gone < 55.0
+            else:
+                round_enough = len(np.unique(np.floor(turn / 20.0))) >= share * 18
+            if round_enough:
                 whole.append((x, y, r))
     kept: list[list[float]] = []
     for x, y, r in sorted(whole, key=lambda f: -f[2]):
@@ -172,6 +181,23 @@ def find_rounds(segments, small: float = 0.45, large: float = 2.4,
         elif r > 0.6 * ring[2]:
             ring[2] = r
     return [tuple(o) for o in kept]
+
+
+def leader_dots(rounds, segments, most: float = 0.8) -> list:
+    """The circles a straight line runs out of the middle of: the dot at the end of the line
+    that ties a label to its room. A column has walls and rails drawn up to its edge."""
+    seg = np.asarray(segments, float).reshape(-1, 4)
+    size = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
+    out = []
+    for x, y, r in rounds:
+        if r > most:
+            continue
+        long = seg[size > 2.0 * r]
+        ends = np.minimum(np.hypot(long[:, 0] - x, long[:, 1] - y),
+                          np.hypot(long[:, 2] - x, long[:, 3] - y))
+        if (ends < 0.35 * r).any():
+            out.append((x, y, r))
+    return out
 
 
 def wall_pen(lengths: dict[float, float]) -> float:
@@ -303,6 +329,8 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
         r0, r1 = (int((v - y0) * zoom) for v in (b[1], b[3]))
         rooms[max(r0, 0):max(r1, 0), max(c0, 0):max(c1, 0)] = 0
     rounds = find_rounds(swings)
+    dots = leader_dots(rounds, swings)
+    rounds = [c for c in rounds if c not in dots]
     return Sheet(np.array(thick).reshape(-1, 4), np.array(thin).reshape(-1, 4),
                  real_doors(find_doors(swings), rounds), rooms, (pix.x / PX, -pix.y / PX),
                  labels, rounds)

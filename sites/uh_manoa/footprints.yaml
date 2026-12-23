@@ -1,0 +1,19 @@
+# City and OpenStreetMap footprints that UH's map does not name, looked at one by one.
+# `at` is a point inside the footprint (site CRS, metres). Either:
+#   not_a_building: what it is instead  (nothing is drawn; `tables: umbrella` if the tables
+#                                        surveyed in it are seen under sunshades)
+#   part_of: the id of the building it belongs to  (it takes that building's style sheet)
+# Every entry says what was looked at. A footprint nobody has looked at stays plain grey.
+footprints:
+  - at: [622411.0, 2355676.4]
+    not_a_building: the courtyard of Hemenway Hall
+    tables: umbrella
+    source: >-
+      USDA NAIP photograph of 2022-01-27: open paving with a row of round sunshades, between the
+      three wings. UH's furniture survey has 18 tables, 3 benches and 4 trash cans in it, and the
+      lidar finds nothing over 2.3 m.
+  - at: [622732.2, 2355841.6]
+    part_of: edmondson_hall
+    source: >-
+      USDA NAIP photograph of 2022-01-27: the south end of Edmondson Hall, under one roof line
+      with it; the footprints share a wall and the lidar gives both the same height (22-23 m).

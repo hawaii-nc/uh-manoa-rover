@@ -2115,3 +2115,33 @@ def test_a_roof_on_posts_covers_a_terrace_and_the_wall_stands_back():
 def test_a_sheet_with_a_nonsense_porch_is_refused(bad):
     with pytest.raises(ValueError):
         Style.from_dict({"id": "x", "name": "X", "sources": ["a photograph"], **bad})
+
+
+def test_a_line_round_several_buildings_is_not_one_more_building():
+    """OpenStreetMap draws one outline round Bachman Annexes 9-12; drawn as a building it was a
+    17 m box over all of them. One building inside a larger one is not enough to say so."""
+    from campus_rover.world import is_group_outline
+
+    group = box(0, 0, 30, 90)
+    annexes = [box(1, 1, 28, 9), box(1, 20, 28, 28), box(1, 40, 28, 48)]
+    assert is_group_outline(group, annexes)
+    assert not is_group_outline(group, annexes[:1])
+    assert not is_group_outline(group, [box(25, 0, 60, 40), box(25, 50, 60, 90)])   # neighbours
+    assert not is_group_outline(group, [box(1, 1, 4, 4), box(6, 1, 9, 4)])          # two sheds
+
+
+def test_reviewed_footprints_say_what_was_looked_at(tmp_path):
+    from campus_rover.world import reviewed_footprints
+
+    assert reviewed_footprints(tmp_path) == []
+    path = tmp_path / "footprints.yaml"
+    path.write_text("footprints:\n- {at: [1, 2], not_a_building: a court, source: a photo}\n"
+                    "- {at: [3, 4], part_of: hall, source: a photo}\n")
+    assert [r.get("part_of") for r in reviewed_footprints(tmp_path)] == [None, "hall"]
+    for bad in ("{at: [1, 2], not_a_building: a court}",                   # no source
+                "{at: [1, 2], source: a photo}",                           # says nothing
+                "{at: [1], part_of: hall, source: a photo}",               # nowhere
+                "{at: [1, 2], part_of: hall, not_a_building: x, source: a photo}"):
+        path.write_text(f"footprints:\n- {bad}\n")
+        with pytest.raises(ValueError):
+            reviewed_footprints(tmp_path)

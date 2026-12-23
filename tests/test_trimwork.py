@@ -39,6 +39,19 @@ def test_half_a_circle_is_a_column_sunk_in_a_wall_and_a_door_swing_is_not():
     assert drawing.find_rounds(arc(5, 5, 2.0, 0, 90, 8)) == []
 
 
+def test_the_front_of_a_toilet_is_not_a_thin_column():
+    assert drawing.find_rounds(arc(5, 5, 0.55, 0, 250, 16)) == []
+    assert len(drawing.find_rounds(arc(5, 5, 0.55, 0, 360, 16))) == 1      # Bilger's posts
+
+
+def test_the_dot_a_label_s_line_ends_in_is_not_a_column():
+    dot, post = (5.0, 5.0, 0.66), (20.0, 5.0, 0.5)
+    lines = [(5.0, 5.0, 5.0, 14.0),                               # out of the dot's middle
+             (10.0, 5.5, 19.5, 5.5), (20.5, 5.5, 30.0, 5.5)]      # a rail up to the post
+    assert drawing.leader_dots([dot, post], lines) == [dot]
+    assert drawing.leader_dots([(5.0, 5.0, 1.5)], lines) == []    # a column on a grid line
+
+
 def test_of_two_rings_the_inner_is_the_shaft():
     (_, _, r), = drawing.find_rounds(arc(5, 5, 1.5) + arc(5, 5, 1.2))
     assert r == pytest.approx(1.2, abs=0.03)

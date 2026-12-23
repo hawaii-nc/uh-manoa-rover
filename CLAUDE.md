@@ -28,7 +28,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 
 | Area | Files |
 |---|---|
-| Sites and config | `site.py`, `sites/<name>/site.yaml`, `layers.yaml`, `schedule.yaml` |
+| Sites and config | `site.py`, `sites/<name>/site.yaml`, `footprints.yaml` (nameless footprints somebody looked at: not a building, or part of one), `layers.yaml`, `schedule.yaml` |
 | Route planner | `graph.py`, `crowd.py`, `schedule.py`, `planner.py` (`follow`: the walkway nearest to a drawn line; `route_legs`), `sites/<name>/routes.yaml` |
 | Map data in | `arcgis.py` (UH map layers), `floorplans.py` (floor counts from UH Planning PDFs), `opendata.py` (Honolulu, State, HDOT, PacIOOS: data and checks), `scenelayer.py` (the city's 3D building layer: roof type, height), `overture.py` (walkways, footprints), `osm.py`, `lidar.py`, `aerial.py` (public aerial photograph: roof photos, ground tint) |
 | Campus model | `campus_model.py` (buildings, trees, props, closures) |
