@@ -1,0 +1,320 @@
+"""A wall put together from the parts a photograph shows, for buildings without a usable plan.
+
+A style sheet's `fronts` lists walls. Each has the line it stands on, outward to the right of its
+direction, and `parts`, each a stretch of the wall (`s`, from the start, in metres; the whole
+wall when left out) and of its height (`z`, over the ground floor):
+
+    fronts:
+    - line: [E, N, E, N]
+      parts:
+      - {kind: doors, z: [0, 2.45], bay_m: 0.95}
+      - {kind: glass, z: [2.75, 4.6], rows: 3, bay_m: 1.5}
+      - {kind: box, s: [1.9, 30.9], z: [4.6, 9.9], out_m: 2.2, rows: 5, bay_m: 1.5}
+      - {kind: roof, z: [10.3, 10.1], out_m: 8.5, soffit: '#6f4126', posts: 6, post_in_m: 1.5}
+      - {kind: panel, z: [0, 4.3], at: [0.3, 3.8, 7.3], wide_m: 0.7, out_m: 0.12}   # repeated
+
+`roof_lights` are the curved ones on a hall: a profile measured across one (distance from its
+upright face, height) carried along each line.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import replace
+
+import numpy as np
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+from . import glazing
+from .meshkit import wall_normal
+
+KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning"}
+OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
+           "frame", "soffit", "top", "posts", "post_in_m", "count", "at"}
+THICK_M = 0.35               # the edge of a roof carried out over a terrace
+
+
+def check(front: dict) -> str | None:
+    if set(front) != {"line", "parts"} or len(front["line"]) != 4:
+        return "a front needs line [E, N, E, N] and parts"
+    for p in front["parts"]:
+        if p.get("kind") not in KINDS or not set(p) <= OPTIONS or len(p.get("z", ())) != 2:
+            return f"front part {p}: kind is one of {sorted(KINDS)}, with z: [from, to]"
+        if p["kind"] in ("box", "roof", "awning", "fins", "blades") and "out_m" not in p:
+            return f"front part {p['kind']} needs out_m"
+        if "at" in p and "wide_m" not in p:
+            return "a front part repeated `at` several places needs its wide_m"
+    return None
+
+
+def check_lights(spec: dict) -> str | None:
+    if set(spec) != {"foot_m", "profile", "lines", "color"} or len(spec["profile"]) < 3:
+        return "roof_lights needs foot_m, profile, lines and color"
+    if any(len(v) != 4 for v in spec["lines"]) or any(len(v) != 2 for v in spec["profile"]):
+        return "roof_lights: lines are [E, N, E, N], profile is [[distance, height], ...]"
+    return None
+
+
+def covers(fronts, p, q, reach: dict | None = None) -> bool:
+    """Is this wall of the footprint one that a front describes? `reach` collects how far each
+    front's walls stand out past its line, so that the front can be drawn clear of them."""
+    mid = Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+    n = wall_normal(p, q)
+    for i, f in enumerate(fronts):
+        a, b = f["line"][:2], f["line"][2:]
+        m = wall_normal(a, b)
+        if n[0] * m[0] + n[1] * m[1] > 0.95 and LineString((a, b)).distance(mid) < 1.6:
+            if reach is not None:
+                past = max((e[0] - a[0]) * m[0] + (e[1] - a[1]) * m[1] for e in (p, q))
+                reach[i] = max(reach.get(i, -1.0), past)
+            return True
+    return False
+
+
+class _Wall:
+    """One wall's own frame: metres along it, out from it and up."""
+
+    def __init__(self, scene, group, line, base):
+        self.scene, self.group, self.base = scene, group, base
+        self.a, self.b = tuple(line[:2]), tuple(line[2:])
+        self.length = math.dist(self.a, self.b)
+        self.u = ((self.b[0] - self.a[0]) / self.length, (self.b[1] - self.a[1]) / self.length)
+        self.n = wall_normal(self.a, self.b)
+        self.yaw = math.atan2(self.u[1], self.u[0])
+
+    def at(self, s, z, out=0.0):
+        return (self.a[0] + self.u[0] * s + self.n[0] * out,
+                self.a[1] + self.u[1] * s + self.n[1] * out, self.base + z)
+
+    def mesh(self, prefix, color, cls="building", **kw):
+        return self.scene.mesh(self.group, cls, self.scene.color_material(prefix, color, **kw))
+
+    def bar(self, mesh, s0, s1, z0, z1, o0, o1):
+        """A box between two stations, two heights and two distances from the wall."""
+        x, y, z = self.at((s0 + s1) / 2, z0, (o0 + o1) / 2)
+        mesh.box((x, y, z), (s1 - s0, abs(o1 - o0), z1 - z0), self.yaw)
+
+
+def grid(w: _Wall, p: dict, colors: dict, s0, s1, z0, z1, out, leaf: bool = False) -> int:
+    """Glass in a frame of bars, `out` from the wall. With `leaf`, each pane is a door."""
+    glass = glazing.glass(w.scene, w.group, p.get("color", colors["glass"]))
+    blind = glazing.blind(w.scene, w.group)
+    frame = w.mesh("frame", p.get("frame", colors["frame"]), "window", roughness=0.5,
+                   metallic=0.2)
+    n = max(1, round((s1 - s0) / p.get("bay_m", 1.5)))
+    step = (s1 - s0) / n
+    rows = p.get("rows", 1)
+    shares = [1 / rows] * rows if isinstance(rows, int) else list(rows)
+    levels = z0 + (z1 - z0) * np.concatenate([[0.0], np.cumsum(shares)]) / sum(shares)
+    for i in range(0, n, 2):                 # a room is two panes wide
+        a, b = s0 + i * step, min(s0 + (i + 2) * step, s1)
+        glazing.glaze(w.at, glass, blind, a, b, z0, z1, out, [a + step], blinds=False)
+    wide, deep = (min(0.09, 0.11 * step), 0.05) if leaf else (min(0.05, 0.045 * step), 0.09)
+    for i in range(n + 1):
+        s = s0 + i * step
+        w.bar(frame, max(s - wide, s0), min(s + wide, s1), z0, z1, out - 0.02, out + deep)
+    for k, z in enumerate(levels):
+        up = 0.24 if leaf and k == 0 else 2 * wide if step < 1.0 else 0.05
+        lo, hi = (z, z + up) if k == 0 else (z - up, z) if k == len(levels) - 1 \
+            else (z - up / 2, z + up / 2)
+        w.bar(frame, s0, s1, lo, hi, out - 0.02, out + deep)
+    return n
+
+
+def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
+    kind = p["kind"]
+    s0, s1 = p.get("s", (0.0, w.length))
+    s1 = min(s1, w.length + 6.0)
+    z0, z1 = p["z"]
+    out = p.get("out_m", 0.05)
+    trim = p.get("color", colors["trim"])
+    if kind in ("glass", "doors"):
+        return grid(w, p, colors, s0, s1, z0, z1, out, leaf=kind == "doors")
+    if kind == "box":                         # a glazed bay standing out over what is below it
+        skin = w.mesh("band", colors["frame"], roughness=0.6, metallic=0.2)
+        w.bar(skin, s0, s1, z0, z0 + 0.45, 0.0, out)
+        w.bar(skin, s0, s1, z1 - 0.12, z1, 0.0, out)
+        lo, hi = z0 + 0.45, z1 - 0.12
+        made = grid(w, p, colors, s0, s1, lo, hi, out - 0.08)
+        for s, way in ((s0, -1), (s1, 1)):
+            a, b = w.at(s, 0, 0.0), w.at(s, 0, out - 0.08)
+            line = (*b[:2], *a[:2]) if way > 0 else (*a[:2], *b[:2])
+            side = _Wall(w.scene, w.group, line, w.base)
+            made += grid(side, p, colors, 0.0, side.length, lo, hi, 0.0)
+        return made
+    if kind == "panel":
+        w.bar(w.mesh("panel", trim, roughness=0.85, texture="plaster", tint=True),
+              s0, s1, z0, z1, -0.05, out)
+    elif kind == "ledge":
+        w.bar(w.mesh("ledge", trim, roughness=0.9, texture="plaster", tint=True),
+              s0, s1, z0, z1, -0.05, p.get("deep_m", 0.8))
+    elif kind == "fins":
+        skin, deep = w.mesh("fin", trim, roughness=0.8), p.get("deep_m", 0.45)
+        n = max(1, round((s1 - s0) / p.get("every_m", 1.25)))
+        half = p.get("wide_m", 0.08) / 2
+        for i in range(n + 1):
+            s = s0 + half + (s1 - s0 - 2 * half) * i / n
+            w.bar(skin, s - half, s + half, z0, z1, out - deep, out)
+    elif kind == "blades":
+        skin, deep = w.mesh("blade", trim, roughness=0.5, metallic=0.2), p.get("deep_m", 0.12)
+        for z in np.linspace(z0, z1, p.get("count", 8)):
+            w.bar(skin, s0, s1, z - 0.03, z + 0.03, out - deep, out)
+        n = max(1, round((s1 - s0) / p.get("every_m", 1.6)))
+        for i in range(n + 1):
+            s = s0 + 0.04 + (s1 - s0 - 0.08) * i / n
+            w.bar(skin, s - 0.04, s + 0.04, z0 - 0.1, z1 + 0.1, out - deep - 0.05, out - deep)
+    elif kind == "ribs":
+        skin = w.mesh("rib", trim, roughness=0.75)
+        w.bar(skin, s0, s1, z0, z1, 0.0, out - 0.1)
+        n = max(1, round((s1 - s0) / p.get("every_m", 0.4)))
+        for i in range(n + 1):
+            s = s0 + 0.04 + (s1 - s0 - 0.08) * i / n
+            w.bar(skin, s - 0.035, s + 0.035, z0, z1, out - 0.1, out)
+    elif kind in ("roof", "awning"):
+        _carried(w, p, colors, s0, s1, ground_z)
+    return 0
+
+
+def _carried(w: _Wall, p: dict, colors: dict, s0, s1, ground_z) -> None:
+    """A roof carried out from the wall: a solid one on posts, or glass strips in a frame."""
+    z0, z1, out = *p["z"], p["out_m"]
+    frame = w.mesh("metal", p.get("frame", colors["frame"]), roughness=0.5, metallic=0.2)
+
+    def z_at(o):
+        return z0 + (z1 - z0) * o / out
+
+    if p["kind"] == "awning":
+        clear = w.mesh("frosted", p.get("color", "#cfe0db"), "roof", roughness=0.35)
+        for s in (s0, s1 - 0.12):
+            w.bar(frame, s, s + 0.12, z1 - 0.3, z1, 0.0, out)
+        n = max(2, round(out / p.get("bay_m", 0.8)))
+        for i in range(n + 1):
+            o = out * i / n
+            w.bar(frame, s0, s1, z1 - 0.25, z1 - 0.02, max(o - 0.06, 0.0), min(o + 0.06, out))
+        c = [w.at(s0, z1 - 0.06), w.at(s1, z1 - 0.06), w.at(s1, z1 - 0.06, out),
+             w.at(s0, z1 - 0.06, out)]
+        clear.quad(*c[::-1])
+        clear.quad(*[(x, y, z - 0.02) for x, y, z in c])
+        return
+    top = w.mesh("roof_top", p.get("top", "#b9bab6"), "roof", roughness=0.9)
+    wood = w.mesh("soffit", p.get("soffit", colors["trim"]), roughness=0.7)
+    c = [(s0, 0.0), (s1, 0.0), (s1, out), (s0, out)]
+    up = [w.at(s, z_at(o), o) for s, o in c]
+    top.quad(*up[::-1])
+    wood.quad(*[(x, y, z - THICK_M) for x, y, z in up])
+    for i in range(4):
+        j = (i + 1) % 4
+        a, b = up[i], up[j]
+        frame.quad((*b[:2], b[2] - THICK_M), (*a[:2], a[2] - THICK_M), a, b)
+    n, inset = p.get("posts", 0), p.get("post_in_m", 1.0)
+    for i in range(n):
+        s = s0 + inset + (s1 - s0 - 2 * inset) * (i / (n - 1) if n > 1 else 0.5)
+        x, y, z = w.at(s, z_at(out - inset), out - inset)
+        g = float(ground_z(x, y))
+        g = g if math.isfinite(g) and abs(g - w.base) < 3.0 else w.base
+        frame.cylinder((x, y, g - 0.3), 0.11, z - THICK_M - g + 0.3, segments=10)
+
+
+def build(scene, group: str, base: float, fronts, colors: dict, ground_z,
+          reach: dict | None = None) -> int:
+    """Every part of every front. Returns the number of panes."""
+    made = 0
+    for i, f in enumerate(fronts):
+        a, b = f["line"][:2], f["line"][2:]
+        n, d = wall_normal(a, b), max((reach or {}).get(i, 0.0), 0.0)
+        line = [a[0] + n[0] * d, a[1] + n[1] * d, b[0] + n[0] * d, b[1] + n[1] * d]
+        w = _Wall(scene, group, line, base)
+        for p in f["parts"]:
+            half = p.get("wide_m", 0.0) / 2
+            places = [{**p, "s": [s - half, s + half]} for s in p["at"]] if "at" in p else [p]
+            made += sum(_part(w, q, colors, ground_z) for q in places)
+    return made
+
+
+# ------------------------------------------------------------------------------- roof lights
+
+def _light_region(spec: dict):
+    deep = max(d for d, _ in spec["profile"])
+    out = []
+    for v in spec["lines"]:
+        a, b = v[:2], v[2:]
+        n = wall_normal(a, b)                 # the light falls away to the right of its line
+        out.append(Polygon([a, b, (b[0] + n[0] * deep, b[1] + n[1] * deep),
+                            (a[0] + n[0] * deep, a[1] + n[1] * deep)]))
+    return unary_union(out).buffer(0.6, join_style=2)
+
+
+def flatten(massing, spec: dict):
+    """The roof under the lights at its own height, instead of the steps the lidar's levels
+    make of a curve."""
+    from .massing import Block
+
+    region, foot = _light_region(spec), float(spec["foot_m"])
+    under = [b for b in massing.blocks
+             if b.polygon.intersection(region).area > 0.5 * b.polygon.area]
+    if not under:
+        return massing
+    whole = unary_union([b.polygon for b in under]).minimum_rotated_rectangle
+    under += [b for b in massing.blocks if not any(b is u for u in under)
+              and b.polygon.area < 60 and b.polygon.intersection(whole).area
+              > 0.6 * b.polygon.area]
+    # The slits and holes the lidar's levels leave between them are closed: the hall fills its
+    # own rectangle, and pieces of one height grow together.
+    def knit(blocks, grow: float):
+        g = unary_union([b.polygon.buffer(grow, join_style=2) for b in blocks]).buffer(
+            -grow, join_style=2)
+        return unary_union([Polygon(q.exterior, [h for h in q.interiors if Polygon(h).area > 40])
+                            for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon"])
+
+    keep: list = []
+    rest = [b for b in massing.blocks if not any(b is u for u in under)]
+    for b in sorted(rest, key=lambda b: -b.polygon.area):
+        same = next((k for k in keep if abs(k[0].height - b.height) < 0.4), None)
+        keep.append([b]) if same is None else same.append(b)
+    solid = knit(massing.blocks, 0.8)
+    keep = [Block(q, k[0].height) for k in keep for g in [knit(k, 0.8)]
+            for q in getattr(g, "geoms", [g]) if q.area > 1.0]
+    whole = whole.intersection(solid).difference(unary_union([b.polygon for b in keep]))
+    whole = whole.buffer(-0.05, join_style=2).buffer(0.05, join_style=2)
+    parts = [Block(g, foot) for g in getattr(whole, "geoms", [whole]) if g.area > 4.0]
+    roof = massing.roof
+    if roof is not None:
+        import shapely
+        r, c = np.nonzero(roof > foot)
+        inside = shapely.contains_xy(region, massing.x0 + (c + 0.5) * massing.res,
+                                     massing.y0 + (r + 0.5) * massing.res)
+        roof = roof.copy()
+        roof[r[inside], c[inside]] = foot
+    return replace(massing, blocks=[*keep, *parts], roof=roof)
+
+
+def lights(scene, group: str, base: float, spec: dict, glass_color: str) -> int:
+    """Each light: an upright glazed face, a curved back and louvred ends."""
+    skin = scene.mesh(group, "roof", scene.color_material(
+        "light", spec["color"], roughness=0.5, metallic=0.2))
+    end = scene.mesh(group, "building", scene.color_material(
+        "grille", "#6f7678", roughness=0.6, metallic=0.2))
+    profile = [(float(d), float(h)) for d, h in spec["profile"]]
+    foot = float(spec["foot_m"])
+    for v in spec["lines"]:
+        w = _Wall(scene, group, v, base)
+        glass = glazing.glass(scene, group, glass_color)
+        back = [w.at(w.length, foot), w.at(0.0, foot)]
+        top = profile[0][1]
+        n = max(1, round(w.length / 2.0))
+        for i in range(n):                    # the upright face, seen from behind the line
+            a, b = w.length * i / n, w.length * (i + 1) / n
+            glass.quad(w.at(b, foot + 0.3), w.at(a, foot + 0.3), w.at(a, top - 0.15),
+                       w.at(b, top - 0.15))
+        skin.quad(*back, w.at(0.0, foot + 0.3), w.at(w.length, foot + 0.3))
+        skin.quad(w.at(w.length, top - 0.15), w.at(0.0, top - 0.15), w.at(0.0, top),
+                  w.at(w.length, top))
+        for (d0, h0), (d1, h1) in zip(profile[:-1], profile[1:], strict=True):
+            skin.quad(w.at(0.0, h0, d0), w.at(0.0, h1, d1), w.at(w.length, h1, d1),
+                      w.at(w.length, h0, d0))
+            end.quad(w.at(0.0, foot, d0), w.at(0.0, foot, d1), w.at(0.0, h1, d1),
+                     w.at(0.0, h0, d0))
+            end.quad(w.at(w.length, foot, d1), w.at(w.length, foot, d0), w.at(w.length, h0, d0),
+                     w.at(w.length, h1, d1))
+    return len(spec["lines"])

@@ -21,6 +21,8 @@ DEFAULTS: dict = {
         "skip_labels": ["ALL"],       # add "400" for a sheet that is only a plant room on
                                       # the roof, or every storey comes out too low
         "basement": False,            # draw the 000 sheet too: it shows above the ground
+        "roof_drawn": [],             # storeys whose sheet also draws a lower wing's roof:
+                                      # only what the storey above stands on is kept
         "group_offsets_ft": {},
         "composite_min_overlap": 0.8,
         # How much of a sheet part may lie over the parts already placed. The parts of

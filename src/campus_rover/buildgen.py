@@ -14,13 +14,14 @@ from dataclasses import replace
 
 import numpy as np
 
-from . import glazing
+from . import fronts, glazing
 from .massing import Massing
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .style import BEARINGS, Style
 
 MAX_DOOR_SNAP_M = 10.0   # a mapped door further than this from any wall is ignored
 DEFAULT_ROOF = "#8c8c88"
+SHORT_WALL_M = 0.3
 MIN_FACADE_M = 2.4      # shorter wall pieces stay blank
 PARAPET_M = 0.45
 FOUNDATION_M = 2.5      # walls reach below the base so slopes never show a gap
@@ -56,7 +57,7 @@ def floor_height(massing: Massing, style: Style) -> tuple[int, float]:
 def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                       door_points=(), roof_color: str | None = None,
                       open_faces=(), open_depth: float | None = None,
-                      open_region=None, croft=None) -> dict:
+                      open_region=None, croft=None, ground_z=None) -> dict:
     """Build one building. `door_points` are mapped door positions (x, y): doors are
     only placed there, never guessed. `roof_color` is used when the style sheet
     leaves the roof colour open (e.g. a grey measured from lidar).
@@ -69,6 +70,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     thing that says where inside that band the ground is walked rather than built on,
     and the opening is clipped to it.
     `croft` is the terrace the building stands over, from `undercroft.find_undercrofts`.
+    `ground_z(x, y)` is where a post beside the building stands.
     """
     wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster",
                                    tint=True)
@@ -111,6 +113,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     base = massing.base_z
     if style.canopy:
         massing = _without_canopy(massing, style)
+    if style.roof_lights:
+        massing = fronts.flatten(massing, style.roof_lights)
     floors, fh = floor_height(massing, style)
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
@@ -124,6 +128,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     posts: set = set()      # where a column already stands, so two runs do not share one
 
     eaves = _eaves(massing, style)
+    reach: dict = {}
     porch = _porch(scene, group, massing, style, roof, trim, base)
     for block in massing.blocks:
         top = base + block.height
@@ -149,12 +154,26 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                                                 tall=block.height > fh + 1.0
                                                 and (under is None or under.spans(block, *edge))):
                 length = math.dist(p, q)
-                if length < 0.3:
+                if length < 1e-3:
                     continue
                 nx, ny = wall_normal(p, q)
+                if length < SHORT_WALL_M:
+                    # a jog in the wall: too short for a window, but left out it is a slit
+                    # one can see through
+                    mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
+                    low = 0.0 if id(block) in eaves or id(block) in porch \
+                        else massing.height_at(mx, my)
+                    if in_apron:
+                        low = max(low, fh)
+                    if low < block.height - 0.6:
+                        walls.wall(p, q, base - FOUNDATION_M if low < 1.0 else base + low, top)
+                        if flat and cap_z < top:
+                            walls.wall(q, p, cap_z, top)
+                    continue
                 look = face
                 if any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82
-                       for f in style.blank_faces):
+                       for f in style.blank_faces) or fronts.covers(style.fronts, p, q,
+                                                                reach):
                     look = replace(face, windows="none", ground_floor="solid", shading="none")
                 mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
                 # roof height just outside this wall
@@ -205,6 +224,12 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                                   extra.get("infill", walls))
     if style.canopy:
         _canopy(scene, group, massing, style)
+    if style.fronts:
+        n_windows += fronts.build(scene, group, base, style.fronts, {
+            "glass": style.glass, "frame": style.frame or style.trim, "trim": style.trim},
+            ground_z or (lambda x, y: base), reach)
+    if style.roof_lights:
+        fronts.lights(scene, group, base, style.roof_lights, style.glass)
     if massing.pitched and massing.roof is not None:
         _pitched_roof(roof, massing)
     doors = _doors(ground_edges, base, door_points, door)

@@ -16,6 +16,7 @@ footprint, the colours are the floors read off the plans, white is lidar height 
 | A junk sheet or a mezzanine counted as a floor | `plans: {skip_labels: ["500M"], use_mezzanine: false}` |
 | Floors evenly spaced when the ground floor is taller | `heights: {floor_ratio: [20, 13, 13, 13, 12]}` |
 | Floors at the wrong heights on a raised basement | `heights: {floor_z: [-1.3, 1.9, 6.2]}`, metres over the grade of each drawn floor, lowest first, read off a photograph scaled by the lidar's height for the same wall |
+| A wing has a storey too many: its roof is drawn beside the tower's floor | `plans: {roof_drawn: [5]}`, from a photograph that counts the storeys |
 | A basement that shows above the ground is missing | `plans: {basement: true}` draws the 000 sheet too |
 | Every storey too low because the top sheet is only a plant room | `plans: {skip_labels: ["ALL", "400"]}` |
 | Plant on a flat roof read as a slope | `roof: {flat: true}`, when a photograph shows it flat |

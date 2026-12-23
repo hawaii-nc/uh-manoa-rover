@@ -434,6 +434,16 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
             theta, tx, ty = snapped
             pose = [theta, tx, ty, scale]
 
+    # a stack somebody has checked by eye is left as it was checked
+    moved = {} if gcfg.get("accept_fit") else stranded(stacked, pose, grids)
+    for level, by in moved.items():
+        shift_level(stacked, level, *by)
+        stacked.setdefault("registration", {})[f"{level}:stranded"] = dict(
+            overlap=1.0, moved_ft=[round(v, 1) for v in by])
+    cut = [L for L in map(str, cfg["plans"].get("roof_drawn", [])) if cut_to_above(stacked, L)]
+    if moved or cut:
+        jsave(stacked, out_dir / "levels.json")
+
     # report the overlap of the pose actually written, not of the pose the sweep scored:
     # the loose-group refit and the lidar nudge both move it after `fit` has had its say
     best_iou = iou(transform(outline(whole), *pose), outline(footprint))
@@ -445,9 +455,101 @@ def georef(number: str, out_dir, cfg: dict, grids, footprint, anchors=()) -> dic
                   candidates=[(round(a, 3), round(b, 3), [round(x, 2) for x in p])
                               for a, b, p in scored],
                   anchor_miss_m=misses[picked], accepted=gcfg.get("accept_fit"),
-                  level_shift_m=level_shift, unplaced_groups=loose, group_place=group_place)
+                  level_shift_m=level_shift, unplaced_groups=loose, group_place=group_place,
+                  stranded_ft={k: [round(v, 1) for v in by] for k, by in moved.items()})
     jsave(result, out_dir / "georef.json")
     return result
+
+
+STRANDED_M = 3.0             # a roof this much higher elsewhere is a storey the plan left behind
+UPPER_SHARE = 0.6            # a floor this much smaller than the biggest has a choice of places
+
+
+def stranded(stacked: dict, pose, grids) -> dict[str, tuple[float, float]]:
+    """Upper floors standing on the wrong part of the building, and the move that mends it.
+
+    The office tower's top floors are drawn alone in the middle of their sheet, with no wall
+    of the floor below to line them up by, so `stack.py` leaves them wherever the sheets
+    happen to overlap. The lidar settles it: a floor belongs under a roof high enough to
+    cover it. `{level: (dx, dy)}` in plan feet, only for floors whose roof as placed is a
+    storey lower than one they fit under elsewhere on the same building.
+    """
+    plates = {int(L): wkt.loads(v["plate_wkt"]) for L, v in stacked["levels"].items()
+              if int(L) >= 1}
+    plates = {n: p for n, p in plates.items() if not p.is_empty}
+    if len(plates) < 2:
+        return {}
+    big = max(p.area for p in plates.values())
+    lowest = max(n for n, p in plates.items() if p.area > UPPER_SHARE * big)
+    base = plates[lowest].buffer(2.0)
+    x0, y0, x1, y1 = base.bounds
+
+    def tall(geom) -> float:
+        v = grids.values(transform(geom, *pose))
+        return float(np.mean(v)) if len(v) else 0.0
+
+    out: dict[str, tuple[float, float]] = {}
+    last = None
+    for n in sorted((n for n in plates if n > lowest), reverse=True):
+        p = plates[n]
+        if last and iou(p, last[0]) > 0.7:            # the same tower, one floor down
+            if last[1]:
+                out[str(n)] = last[1]
+            continue
+        a0, b0, a1, b1 = p.bounds
+        seen = []
+        for dx in np.arange(x0 - a0, x1 - a1 + 0.01, 3.0):
+            for dy in np.arange(y0 - b0, y1 - b1 + 0.01, 3.0):
+                spot = affinity.translate(p, dx, dy)
+                if spot.intersection(base).area > 0.9 * p.area:
+                    seen.append((tall(spot), float(dx), float(dy)))
+        move = None
+        if seen and max(seen)[0] > tall(p) + STRANDED_M:
+            top = max(seen)[0]
+            near = np.array([s[1:] for s in seen if s[0] > top - 0.3])
+            move = tuple(float(v) for v in np.median(near, axis=0))
+            out[str(n)] = move
+        last = (p, move)
+    return out
+
+
+def shift_level(stacked: dict, level: str, dx: float, dy: float) -> None:
+    """Move one floor of `levels.json`, with its rooms, corridors and page."""
+    said = stacked["levels"][level]
+    for key in ("plate_wkt", "non_wkt"):
+        if key in said:
+            said[key] = affinity.translate(wkt.loads(said[key]), dx, dy).wkt
+    for key in ("parts", "non_parts"):
+        if key in said:
+            said[key] = {k: affinity.translate(wkt.loads(w), dx, dy).wkt
+                         for k, w in said[key].items()}
+    for pages in stacked.get("groups", {}).values():
+        page = str(pages.get(level))
+        if page in stacked.get("page_shift", {}):
+            was = stacked["page_shift"][page]
+            stacked["page_shift"][page] = [was[0] + dx, was[1] + dy]
+
+
+def cut_to_above(stacked: dict, level: str) -> bool:
+    """Leave of one floor only what the floor over it stands on.
+
+    A tower's sheet draws the lower wing's roof beside the tower's own rooms, with the same
+    pen: read as it stands, the wing has a storey too many. A building's config names such
+    sheets (`plans: {roof_drawn: [...]}`), from a photograph that counts the storeys.
+    """
+    up = str(int(level) + 1)
+    if level not in stacked["levels"] or up not in stacked["levels"]:
+        return False
+    keep = wkt.loads(stacked["levels"][up]["plate_wkt"]).buffer(1.5, join_style=2)
+    said = stacked["levels"][level]
+    for key in ("plate_wkt", "non_wkt"):
+        if key in said:
+            said[key] = wkt.loads(said[key]).buffer(0).intersection(keep).wkt
+    for key in ("parts", "non_parts"):
+        if key in said:
+            said[key] = {k: wkt.loads(w).buffer(0).intersection(keep).wkt
+                         for k, w in said[key].items()}
+    return True
 
 
 def _part_geom(stacked: dict, name: str):

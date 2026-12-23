@@ -1,0 +1,6 @@
+# Kuykendall Hall is two buildings on one set of sheets: a classroom wing of four storeys and an
+# office tower of seven (photos 1192_04, 1192_05: count the rows of windows). The 500 sheet draws
+# the wing's roof beside the tower's fifth floor; the lidar agrees: 16.6 m over the wing is four
+# of the tower's storeys (28.5 m in seven).
+plans:
+  roof_drawn: [5]

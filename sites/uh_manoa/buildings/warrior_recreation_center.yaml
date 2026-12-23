@@ -2,26 +2,91 @@ id: warrior_recreation_center
 name: Warrior Recreation Center
 tier: A
 floors: 2
-wall: '#ddd5ca'
+wall: '#ddd6ca'
 trim: '#85837f'
-glass: '#4d6470'
-frame: '#85837f'
+glass: '#3f5660'
+frame: '#7d8387'
 roof: null
 roof_form: levels
-blank_faces: [s]
 windows: curtain
 bay_m: 3.0
 window_ratio: 0.8
 pane_rows: [0.18, 0.3, 0.3, 0.22]
 shading: none
 ground_floor: storefront
-porch: {face: sw, depth_m: 4.7, post_m: 5.4, soffit: '#a9673f'}
-confidence: medium
-notes: '2014. Off-white walls and a two-storey grey-framed glass front standing back under a
-  flat roof on slim steel posts, its underside boarded in warm wood. The roof edge is the
-  footprint; six posts stand along it. The terrace is about five paces deep, judged against the
-  double doors (1.8 m), not measured. The gym behind has six stepped roof lights (lidar).'
+roof_lights:
+  foot_m: 11.1
+  color: '#a9adac'
+  profile: [[0.0, 13.8], [0.5, 13.8], [1.0, 13.75], [1.5, 13.66], [2.0, 13.5], [2.5, 13.35],
+            [3.0, 13.05], [4.0, 12.65], [5.0, 12.15], [5.8, 11.4], [6.2, 10.95]]
+  lines:                      # each one's upright north face, from its west end to its east
+  - [622524.71, 2355717.67, 622555.51, 2355718.92]
+  - [622524.71, 2355710.77, 622555.51, 2355712.02]
+  - [622524.71, 2355703.97, 622555.51, 2355705.22]
+  - [622524.71, 2355697.17, 622555.51, 2355698.42]
+  - [622524.71, 2355690.37, 622555.51, 2355691.62]
+  - [622524.71, 2355683.67, 622555.51, 2355684.92]
+fronts:
+- line: [622525.61, 2355674.42, 622558.41, 2355675.32]         # the terrace front
+  parts:
+  - {kind: doors, s: [1.1, 31.7], z: [0.0, 2.45], bay_m: 0.95, rows: 1}
+  - {kind: panel, s: [1.1, 31.7], z: [2.45, 2.75], out_m: 0.1, color: '#7d8387'}
+  - {kind: glass, s: [1.1, 31.7], z: [2.75, 9.9], rows: 8, bay_m: 1.9}
+  - {kind: box, s: [2.5, 30.4], z: [4.6, 9.9], out_m: 2.2, rows: 5, bay_m: 1.9}
+  - {kind: roof, s: [0.2, 32.0], z: [10.35, 10.1], out_m: 8.6, soffit: '#b57141', posts: 6, post_in_m: 1.6}
+- line: [622558.41, 2355675.32, 622557.31, 2355706.92]         # the plain east wall, over the annex
+  parts:
+  - {kind: ribs, s: [8.4, 30.5], z: [7.4, 10.7], out_m: 0.6, every_m: 0.4, color: '#c3a279'}
+- line: [622524.81, 2355679.42, 622525.01, 2355674.02]         # the end of the white wall beside the door
+  parts:
+  - {kind: panel, s: [0.0, 5.4], z: [0.0, 0.05], out_m: 0.02, color: '#ddd6ca'}
+- line: [622519.91, 2355679.22, 622524.81, 2355679.42]         # the way in from Campus Center
+  parts:
+  - {kind: doors, s: [0.3, 4.6], z: [0.0, 2.45], bay_m: 1.0, rows: 1}
+  - {kind: glass, s: [0.3, 4.6], z: [2.5, 8.6], rows: 6, bay_m: 1.45}
+  - {kind: blades, s: [0.3, 4.6], z: [5.6, 8.4], out_m: 0.5, count: 12}
+  - {kind: panel, s: [0.0, 4.9], z: [8.6, 9.7], out_m: 0.12, color: '#8d959b'}
+  - {kind: awning, s: [0.1, 4.8], z: [4.95, 4.95], out_m: 5.0}
+- line: [622496.31, 2355699.42, 622519.91, 2355679.22]         # beside the steps down from the street
+  parts:
+  - {kind: glass, s: [28.0, 31.0], z: [0.1, 8.0], rows: 7, bay_m: 1.5}
+  - {kind: glass, s: [2.0, 26.0], z: [4.6, 7.4], rows: 2, bay_m: 1.5}
+  - {kind: ledge, s: [0.0, 31.0], z: [7.4, 7.7], deep_m: 0.8, color: '#b0aca0'}
+- line: [622491.81, 2355721.62, 622492.61, 2355702.72]         # the west end
+  parts:
+  - {kind: glass, z: [0.9, 2.9], s: [1.8, 17.2], rows: 1, bay_m: 1.9}
+  - {kind: ledge, z: [3.3, 3.6], deep_m: 0.95, color: '#b0aca0'}
+  - {kind: glass, z: [3.6, 7.4], s: [0.1, 18.8], rows: [0.36, 0.32, 0.32], bay_m: 1.25}
+  - {kind: fins, z: [3.6, 7.4], s: [0.8, 18.4], out_m: 0.8, deep_m: 0.42, every_m: 1.25, color: '#b9ac96'}
+  - {kind: ledge, z: [7.4, 7.7], deep_m: 0.95, color: '#b0aca0'}
+- line: [622519.51, 2355722.52, 622491.81, 2355721.62]         # along the street
+  parts:
+  - {kind: glass, z: [0.9, 2.9], s: [1.8, 26.0], rows: 1, bay_m: 1.9}
+  - {kind: ledge, z: [3.3, 3.6], deep_m: 0.95, color: '#b0aca0'}
+  - {kind: glass, z: [3.6, 7.4], s: [0.1, 27.6], rows: [0.36, 0.32, 0.32], bay_m: 1.25}
+  - {kind: fins, z: [3.6, 7.4], s: [0.8, 27.0], out_m: 0.8, deep_m: 0.42, every_m: 1.25, color: '#b9ac96'}
+  - {kind: ledge, z: [7.4, 7.7], deep_m: 0.95, color: '#b0aca0'}
+guesses:
+- where the row of windows over the steps from the street begins and ends (photo 1250_02 shows one
+  end of it)
+- the spacing of the ribs on the east wall's screen
+confidence: high
+notes: >-
+  2014. The terrace front (1250_01, 1250_03): a row of glass doors, and a glazed box standing out
+  over them under a flat roof on six slim posts, boarded in warm wood. That roof lies outside the
+  building's footprint; the lidar gives it, 31.8 m long and 8.6 m out, 10.1 m up at its edge. The
+  east side is one plain white wall with a tan ribbed screen above the annex (1250_03). The west
+  and street sides carry cream upright fins between two ledges in front of the upper floor
+  (1250_04). The way in from Campus Center has blades over the glass and a steel canopy with
+  frosted glass, 5 m out at 4.95 m (1250_01, 1250_02 and the lidar). Six curved roof lights, 6.8 m
+  apart, 2.9 m high at their upright north side: their profile is the lidar's, their louvred ends
+  the photograph's. Heights on the walls are scaled off the photographs against the lidar's 11.5 m
+  and 9.7 m.
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1250_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1250_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1250_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1250_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1031C_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+- airborne lidar (roof levels, roof lights, the roof over the terrace, the canopy)

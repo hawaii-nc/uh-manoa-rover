@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from shapely.geometry import box
 
-from campus_rover.beds import Beds, measure
+from campus_rover.beds import Beds, measure, tree_reach
 from campus_rover.meshkit import Scene
 from campus_rover.vegetation import GROUND_COVER_HEIGHT_M, kind_for, place_ground_cover
 from campus_rover.world import HEDGE_MIX
@@ -39,8 +39,11 @@ def test_plants_stand_where_the_laser_found_them(tmp_path):
     got = beds.plants(bed)
     assert 25 <= len(got) <= 30
     assert all(y < 203.4 and 0.9 < h < 1.25 for _, y, h in got)
-    trunk = beds.plants(bed, trunks=[(105.5, 201.5)])
+    trunk = beds.plants(bed, trunks=[(105.5, 201.5, tree_reach(12.0, 6.0))])
     assert all(np.hypot(x - 105.5, y - 201.5) > 0.6 for x, y, _ in trunk)
+    low = beds.plants(bed, trunks=[(105.5, 201.5, tree_reach(3.0, 2.5))])        # its own boughs
+    assert 0 < len(low) < len(trunk) - 8
+    assert all(np.hypot(x - 105.5, y - 201.5) > 2.5 for x, y, _ in low)
     assert beds.plants(box(108.1, 204.1, 110, 206)) is None          # nobody knows
     assert beds.plants(box(300, 300, 302, 302)) is None
     assert Beds.load(tmp_path / "none.npz") is None

@@ -22,7 +22,8 @@ CELL_M = 1.0
 LOW_M = (0.25, 2.0)         # above the ground: over mulch and curbs, under the lowest boughs
 MIN_RETURNS = 4             # fewer say nothing about a square metre
 PLANTED_SHARE = 0.3         # of the returns that got below 2 m, how many must stop on the way
-TRUNK_M = 0.6               # a trunk stops them too
+TRUNK_M = 0.6               # a trunk stops them too,
+LOW_TREE_M = 5.0            # and so do the boughs of a tree no taller than this
 SEEN_SHARE = 0.4            # a bed of which less was seen is not judged
 
 
@@ -44,7 +45,8 @@ class Beds:
 
     def plants(self, bed, trunks=()) -> list[tuple[float, float, float]] | None:
         """`(x, y, height)` of what stands in one bed, one plant a square metre, or None where
-        the laser saw too little of it to say."""
+        the laser saw too little of it to say. `trunks` are `(x, y, reach)` of the trees: what
+        stands within a tree's reach is the tree (`tree_reach`)."""
         import shapely
 
         x0, y0, x1, y1 = bed.bounds
@@ -65,11 +67,17 @@ class Beds:
         x, y = (v + rng.uniform(-0.3, 0.3, len(v)) for v in (x, y))
         k = shapely.contains_xy(bed.buffer(-0.15), x, y)
         if len(trunks):
-            near = np.hypot(x[:, None] - np.asarray(trunks)[None, :, 0],
-                            y[:, None] - np.asarray(trunks)[None, :, 1])
-            k &= near.min(axis=1) > TRUNK_M
+            tx, ty, reach = np.asarray(trunks, float).T
+            k &= (np.hypot(x[:, None] - tx, y[:, None] - ty) > reach).all(axis=1)
         return [(float(a), float(b), float(h)) for a, b, h in
                 zip(x[k], y[k], tall[k], strict=True)]
+
+
+def tree_reach(height: float | None, crown_radius: float | None) -> float:
+    """How far from its trunk a tree itself stops the laser below head height."""
+    if height and crown_radius and height < LOW_TREE_M:
+        return max(TRUNK_M, float(crown_radius))
+    return TRUNK_M
 
 
 def measure(x, y, height, bounds) -> Beds:

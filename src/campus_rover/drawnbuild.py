@@ -18,7 +18,7 @@ from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from . import glazing, trimwork
+from . import castframe, glazing, sunscreen, trimwork
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -226,6 +226,15 @@ class Builder:
                 for q in out if q.get("crown"))]
         return out
 
+    def cast_at(self, n: int, x: float, y: float) -> dict | None:
+        """The sheet's `cast` entry for the part of the building over a point."""
+        if not self.style.cast:
+            return None
+        here = Point(x, y)
+        top = max((m for m in self.order if self.slab[m].distance(here) < 0.9), default=0)
+        return next((c for c in self.style.cast
+                     if c["top"] == top and n >= c.get("from", self.order[0] + 1)), None)
+
     # ------------------------------------------------------------------ heights
     def z(self, n: int) -> float:
         lift = self.style.raised_m if n == self.order[0] else 0.0
@@ -299,6 +308,13 @@ class Builder:
         raised = lowest and self.style.raised_m > 0
         base = z0 - RIM_M if raised else self.foot(a, b, z0) if ground else z0
         sill, head = window_heights(self.style, storey, lowest, n)
+        # a wall that looks onto an open floor is not one of the fronts
+        front = (a[0] + b[0]) / 2 + nx * 0.6, (a[1] + b[1]) / 2 + ny * 0.6
+        cast = None if self.slab[n].contains(Point(front)) else self.cast_at(n, *mid)
+        if cast and "window" in cast:
+            sill, head = cast["window"][0], min(cast["window"][1], storey - 0.15)
+        if cast and "strips" in cast:
+            runs = castframe.strips(runs, cast["strips"])
         # a floor that is all painted base is drawn in its colour, a taller one only at its foot
         walls, foot_of = self.walls, self.style.base
         whole = foot_of and z1 <= self.grade + foot_of["to_m"] + 0.15
@@ -360,10 +376,15 @@ class Builder:
                 self.pane(at, rect, bar, lo, hi, za, zb, [])
                 self.count["windows"] += 1
             elif f["kind"] == "door":
-                rect(self.door, lo, hi, za, zb, -back)
+                skin = self.door if "color" not in f else self.scene.mesh(
+                    self.group, "door", self.scene.color_material("leaf", f["color"],
+                                                                  roughness=0.6))
+                rect(skin, lo, hi, za, zb, -back)
                 self.count["doors"] += 1
             else:
                 self.louvre(at, rect, lo, hi, za, zb, back)
+        if n in self.style.blank_floors:
+            runs = [("wall" if k == "glass" else k, lo, hi, m) for k, lo, hi, m in runs]
         # nobody leaves a hole in the wall of a closed building above its ground floor
         if self.style.corridors == "enclosed" and n > max(self.order[0], 1):
             runs = [("wall" if k == "open" else k, lo, hi, m) for k, lo, hi, m in runs]
@@ -377,7 +398,11 @@ class Builder:
                 rect(self.walls, lo, hi, base, za)
                 to_top(self.walls, lo, hi, zb)
                 hole(lo, hi, za, zb, REVEAL_M)
-                self.pane(at, rect, bar, lo, hi, za, zb, posts, hood)
+                if cast and ("panel" in cast or "cooler" in cast):
+                    castframe.bays(self, at, rect, bar, lo, hi, za, zb, REVEAL_M, cast,
+                                   (nx, ny))
+                else:
+                    self.pane(at, rect, bar, lo, hi, za, zb, posts, hood)
                 if self.style.sills_m and za - z0 > 0.2:
                     self.sill(at, max(lo - 0.08, 0.0), min(hi + 0.08, length), za)
                 self.count["windows"] += 1
@@ -644,7 +669,11 @@ class Builder:
         out = {"floors": len(self.order), "floor_height": round(self.doc["storey_m"], 2),
                **{k: round(v, 1) if isinstance(v, float) else v for k, v in self.count.items()},
                "blocks": len(self.order), "fit_iou": round(self.doc["fit_iou"], 3),
-               "guesses": GUESSES + (f"; {trimwork.GUESS}" if self.style.cornice else "")}
+               "guesses": GUESSES + (f"; {trimwork.GUESS}" if self.style.cornice else "")
+               + (f"; {castframe.GUESS}" if any("cooler" in c for c in self.style.cast)
+                  else "")
+               + (f"; {sunscreen.GUESS}" if any("post_m" in c for c in self.style.glass_canopy)
+                  else "")}
         if self.lent:
             out["windows_from"] = "photograph: the floor plan draws none"
         if self.doc.get("windows_lent_m"):
@@ -674,6 +703,29 @@ class Builder:
                     -out, join_style=2)
             for p in trimwork.closed([outline]):
                 trimwork.skirt(skin, p, out, za, zb)
+        if self.style.veil:
+            self.count["veil_m"] = sunscreen.veil(self.scene, self.group, self.rooms, self.z,
+                                                  self.style.veil)
+        for w in self.style.shutters:
+            self.shutter(w)
+        for strip in self.style.glass_canopy:
+            self.count["canopy_posts"] = self.count.get("canopy_posts", 0) + sunscreen.canopy(
+                self.scene, self.group, strip, self.grade, self.ground_z)
+        for cast in self.style.cast:
+            if "edge" not in cast:
+                continue
+            n = cast["top"]
+            over = [r for r in self.roofs if r["over"] == n and r["poly"].area > 3.0
+                    and r["kind"] in ("roof", "cover")]
+            if not over:
+                continue
+            z = max(over, key=lambda r: r["poly"].area)["z"]
+            off = self.slab[n + 1].buffer(1.0) if n + 1 in self.slab else None
+            whole = unary_union([r["poly"].buffer(0.4, join_style=2) for r in over]).buffer(
+                -0.4, join_style=2).simplify(0.2)
+            for p in getattr(whole, "geoms", [whole]):
+                if p.area > 40:
+                    castframe.edge(self.trim, p, self.grade + z, cast["edge"], off)
         spec = self.style.cornice
         if not spec:
             return
@@ -684,6 +736,32 @@ class Builder:
             self.count["brackets"] = self.count.get("brackets", 0) + trimwork.cornice(
                 self.trim, Polygon(r["poly"].exterior), self.grade + r["z"] - spec["drop_m"],
                 spec, taller)              # nobody has shown one in a court
+
+    def shutter(self, spec: dict) -> None:
+        """A wall with doors in it across an opening on the ground floor."""
+        a, b = tuple(spec["line"][:2]), tuple(spec["line"][2:])
+        length, n = math.dist(a, b), self.order[0]
+        z0 = self.z(n)
+        top = self.z(self.order[1]) if len(self.order) > 1 else self.top(n, *a)[0]
+        low = self.foot(a, b, z0)
+
+        def at(s):
+            return a[0] + (b[0] - a[0]) * s / length, a[1] + (b[1] - a[1]) * s / length
+
+        s = 0.0
+        for lo, hi, head, color in sorted(spec["doors"]):
+            self.walls.wall(at(s), at(lo), low, top)
+            self.walls.wall(at(lo), at(hi), z0 + head, top)
+            self.walls.wall(at(lo), at(hi), low, z0)
+            leaf = self.scene.mesh(self.group, "door", self.scene.color_material(
+                "leaf", color, roughness=0.6))
+            leaf.wall(at(lo), at(hi), z0, z0 + head, offset=-0.1)
+            if hi - lo > 2.0:                   # the slats of a roller door
+                for z in np.arange(z0 + 0.3, z0 + head - 0.1, 0.3):
+                    leaf.wall(at(lo), at(hi), z, z + 0.03, offset=-0.07)
+            self.count["doors"] += 1
+            s = hi
+        self.walls.wall(at(s), b, low, top)
 
     def open_floor(self, n: int, below, first: bool) -> None:
         z = self.z(n)
@@ -736,7 +814,16 @@ class Builder:
         for line in f.rails:
             left = LineString(line).difference(off)
             for g in getattr(left, "geoms", [left]):
-                if not g.is_empty and g.length > 0.4:
+                if g.is_empty or g.length <= 0.4:
+                    continue
+                mid = g.interpolate(0.5, normalized=True)
+                cast = self.cast_at(n, mid.x, mid.y)
+                if cast and "screen" in cast:
+                    top = self.top(n, mid.x, mid.y)[0] - FASCIA_M
+                    for part in castframe.clear_of(g.coords, f.piers):
+                        self.count["screen_m"] = self.count.get("screen_m", 0.0) \
+                            + castframe.screen(self, part, z, top, cast["screen"])
+                else:
                     self.rail(list(g.coords), z)
 
     def _wells(self, n: int):
@@ -774,7 +861,19 @@ class Builder:
             mesh.prism_walls(p, max(low, min(foot, z1)), z1)
             if is_roof:
                 mesh.polygon_cap(p, z1)
+                cast = self.cast_at(n, c.x, c.y)
+                if cast and cast.get("tips_m") and p.area < 0.3:
+                    castframe.horn(mesh, p, z1, cast["tips_m"], self.rooms[n])
             self.count["piers"] += 1
+        for cross in self.floors[n].crosses:
+            x, y = cross[:2]
+            low = self.foot((x, y), (x + 0.1, y), z0) if first else z0
+            top = self.top(n, x, y)[0]
+            top = top if n + 1 not in self.floors else top - SLAB_M
+            spec = next((c["columns"] for c in self.style.cast if "columns" in c
+                         and self.cast_at(c.get("from", n + 1), x, y) is c), None)
+            castframe.cross_column(self.pier, cross, low, top, spec)
+            self.count["columns"] = self.count.get("columns", 0) + 1
         for x, y, r in self.floors[n].rounds:
             above = self.floors.get(n + 1)
             low = self.foot((x, y), (x + 0.1, y), z0) if first else z0
@@ -937,7 +1036,14 @@ class Builder:
     # ---------------------------------------------------------------------- roofs
     def cover(self) -> None:
         self.cover_slopes()
+        glazed = unary_union([Polygon([*(q[:2] for q in c["line"]),
+                                       *(q[2:] for q in c["line"][::-1])]).buffer(0.3)
+                              for c in self.style.glass_canopy])
         for r in self.roofs:
+            # the plan's covered walk and the glass over it are one roof, not two
+            if r["kind"] in ("cover", "canopy") and r["over"] <= self.order[0] \
+                    and r["poly"].intersection(glazed).area > 0.4 * r["poly"].area:
+                continue
             z, p = self.grade + r["z"], r["poly"]
             if r in self.slopes:
                 continue

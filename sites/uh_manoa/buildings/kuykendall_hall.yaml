@@ -1,24 +1,58 @@
 id: kuykendall_hall
 name: Kuykendall Hall
-tier: B
+tier: A
 floors: 7
-wall: '#c9c1a8'
-trim: '#b5ad94'
-glass: '#3d464a'
+wall: '#cfc5ab'
+trim: '#c6bca2'
+glass: '#3d5058'
+frame: '#a9aaa4'
 roof: null
 windows: grid
-bay_m: 3.5
+bay_m: 3.05
 window_ratio: 0.5
-shading: lanai
+shading: none
 ground_floor: solid
-confidence: medium
-notes: '1964. Beige concrete classroom wing with open corridors and louvres, plus an office tower. Floor
-  plans show 7 floors. Corridors: open (photos 1192_01, 1192_02, 1192_03 show daylight through
-  the floors behind the louvers, with an open stair and an open ground level.)'
+ledges:
+- [-0.32, 0.0, 0.55]
+- [0.42, 0.54, 0.1]
+cast:
+- top: 7
+  bay_m: 3.05
+  window: [0.55, 3.75]
+  rows: [0.24, 0.16, 0.16, 0.16, 0.28]
+  panel: {share: 0.4, color: '#5c6464', right: [s, n]}
+  cooler: {share: 0.8, color: '#c3c7c6'}
+  tips_m: 0.8
+  columns: {neck: 0.62, cap_m: 1.7, cap_deep_m: 0.45}
+- top: 4
+  strips: {wide_m: 2.55, gap_m: 0.4}
+  window: [2.4, 3.6]
+  screen: {color: '#54432f', foot_m: 0.5}
+  edge: {out_m: 0.8, deep_m: 0.25, every_m: 2.03}
+guesses:
+- which tower windows carry an air conditioner (photo 1192_04 shows one in about four of five), and
+  on which side of the north and east windows the grey leaf sits
+- how far the ledges (0.55 m) and the roof's edge beam (0.8 m) stand out, judged against the fins,
+  whose 0.6 m the plan draws
+confidence: high
+notes: >-
+  1964. Two cast concrete buildings joined by a bridge. A classroom wing of four storeys: piers
+  every 6.1 m (the plan), a ledge at each floor, plain panels with two short windows high up in
+  each bay (1192_05), brown louvres right across the open stairs at both ends (1192_01, 1192_02),
+  and round the roof a beam held clear of its edge on brackets. An office tower of seven storeys
+  standing on eight cross-shaped columns that taper up to a cap (the plan, 1192_04): fins every
+  3.05 m (the plan) that end in points above the roof, a ledge at each floor, and in each bay a
+  grey leaf beside a stack of small panes, most with an air conditioner. Heights: 4.16 m a storey,
+  the lidar's 16.6 m over the wing's four. Corridors: open (photos 1192_01, 1192_02, 1192_03 show
+  daylight through the floors behind the louvres, with an open stair and an open ground level).
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1192_01.jpg
-- UH Mānoa campus map, Buildings layer (year built, description)
-- https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf
 - https://map.hawaii.edu/images/MA/building_images/1192_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1192_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1192_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1192_05.jpg
+- https://manoa.hawaii.edu/campus-environments/kuykendall-hall/
+- UH Mānoa campus map, Buildings layer (year built, description)
+- https://manoa.hawaii.edu/planning/Public/PDF/1192.pdf
+- airborne lidar (roof heights)
 corridors: open

@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from . import palms
-from .beds import Beds
+from .beds import Beds, tree_reach
 from .buildgen import generate_building
 from .curbs import Sides
 from .furniture import (
@@ -993,7 +993,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      open_faces=faces,
                                      open_depth=style.open_ground_depth_m,
                                      open_region=walk_surface,
-                                     croft=next((c for c in crofts if c.building == bid), None))
+                                     croft=next((c for c in crofts if c.building == bid), None),
+                                     ground_z=rasters.ground_z)
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
                            building_tags_for(model, props), said),
@@ -1238,7 +1239,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
         prng = np.random.default_rng(11)
         in_beds = Beds.load(bed_file(raster_path)) if has_lidar else None
-        trunks = [t.xy for t in model.trees]
+        trunks = [(*p["xyz"][:2], tree_reach(p.get("height_m"), p.get("crown_radius_m")))
+                  for p in scene.placements if p["kind"] == "tree"]
         walls = shapely.union_all([building_polygon(b) for b in model.buildings])
         shapely.prepare(walls)
         for part in (q for g in planter_polys for q in getattr(g, "geoms", [g])):

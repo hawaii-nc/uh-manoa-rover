@@ -139,6 +139,21 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   `max_part_overlap` is now placed by footprint instead, like any part with no match
   line. The offset itself is not fixed: a building with several such parts can still
   end up on lidar massing, and will say so.
+- **A tower's floors can be drawn alone in the middle of their sheet.** With no wall of the
+  floor below to line them up by, stage 2 leaves them where the sheets happen to overlap:
+  Kuykendall Hall's top floors stood on its four-storey wing. The lidar settles it
+  (`place.stranded`): a floor whose roof is 3 m lower than one it fits under elsewhere on the
+  same building moves there, and `georef.json` records the move (`stranded_ft`). A pose
+  somebody has accepted by eye is left alone. The same sheets draw the wing's roof beside the
+  tower's fifth floor with the same pen, which reads as a storey too many; `plans: {roof_drawn:
+  [5]}` cuts that sheet to what the floor above stands on, from a photograph that counts the
+  storeys.
+- **A sheet can lie further off than the last fine step looks.** `drawing.line_up` slides each
+  floor's cut lines onto the floor below's, up to 4 ft. A best match at the very end of that
+  reach is the slope of a better one, so it then looks 16 ft out, and takes what it finds only
+  when a fifth more of the lines fall on each other. All 131 plans were read again with this:
+  none fits its footprint worse. One floor is worse placed for it, the top one of building
+  1133, 93 m from the routes, whose overlap with the floor below fell from 1.0 to 0.56.
 - **The lidar nudge is held to the footprint.** Stage 3 ends by sliding the placed plan
   onto the lidar's building cells, because mapped footprints drift. That mask is every
   cell over 2.5 m, so it also holds the neighbours and the tree canopy, and chasing it

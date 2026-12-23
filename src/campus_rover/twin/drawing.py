@@ -68,6 +68,7 @@ class Sheet:
     origin: tuple                           # plan feet of the raster's top left corner
     labels: list = field(default_factory=list)      # (code, x, y)
     rounds: list = field(default_factory=list)      # (x, y, radius) of each circle drawn
+    crosses: list = field(default_factory=list)     # as `find_crosses`
 
 
 @dataclass
@@ -81,6 +82,7 @@ class Floor:
     slab: list = field(default_factory=list)
     courts: list = field(default_factory=list)
     rounds: list = field(default_factory=list)      # (x, y, radius) of round columns outside
+    crosses: list = field(default_factory=list)     # (x, y, width, arm, degrees) of the crosses
     stats: dict = field(default_factory=dict)
 
 
@@ -181,6 +183,68 @@ def find_rounds(segments, small: float = 0.45, large: float = 2.4,
         elif r > 0.6 * ring[2]:
             ring[2] = r
     return [tuple(o) for o in kept]
+
+
+def find_crosses(segments, small: float = 1.2, large: float = 8.0) -> list[tuple]:
+    """The columns drawn as an upright cross: `(x, y, width, arm, degrees)` in plan feet.
+
+    Twelve strokes that close on themselves, turning a right angle at every corner, the four
+    ends of the arms as long as each other. Nothing else on a floor plan looks like that, so
+    the pen they are drawn with does not matter (UH's tower columns carry the thin one).
+    """
+    seg = np.asarray(segments, float).reshape(-1, 4)
+    size = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
+    seg = seg[(size > 0.15 * small) & (size < 0.6 * large)]
+    seg = np.unique(np.round(seg, 3), axis=0)
+    ends: dict[tuple, list] = {}
+    for k, v in enumerate(seg):
+        for at in (v[:2], v[2:]):
+            ends.setdefault((round(at[0] * 20), round(at[1] * 20)), []).append(k)
+    joined: dict[int, set] = {}
+    for met in ends.values():
+        if len(met) == 2 and met[0] != met[1]:
+            joined.setdefault(met[0], set()).add(met[1])
+            joined.setdefault(met[1], set()).add(met[0])
+    out, seen = [], set()
+    for first in joined:
+        if first in seen:
+            continue
+        ring, last = [first], None
+        while True:                               # round the outline, one stroke to the next
+            nxt = [k for k in joined.get(ring[-1], ()) if k != last]
+            if not nxt or nxt[0] == first or len(ring) > 12:
+                break
+            last = ring[-1]
+            ring.append(nxt[0])
+        seen.update(ring)
+        if len(ring) != 12 or first not in joined.get(ring[-1], ()):
+            continue
+        s = seg[ring]
+        d = s[:, 2:] - s[:, :2]
+        long = np.hypot(d[:, 0], d[:, 1])
+        turn = np.degrees(np.arctan2(d[:, 1], d[:, 0])) % 90.0
+        turn = np.where(turn > 45.0, turn - 90.0, turn)
+        if np.ptp(turn) > 4.0:
+            continue
+        a = math.radians(float(np.median(turn)))
+        pts = np.vstack([s[:, :2], s[:, 2:]])
+        u = pts @ np.array([math.cos(a), math.sin(a)])
+        v = pts @ np.array([-math.sin(a), math.cos(a)])
+        wide, tall = np.ptp(u), np.ptp(v)
+        # the ends of the arms are the four strokes on the outline's own edges
+        arm = [w for w, p, q in zip(long, s[:, :2], s[:, 2:], strict=True)
+               for along, lo, hi in ((np.array([math.cos(a), math.sin(a)]), u.min(), u.max()),
+                                     (np.array([-math.sin(a), math.cos(a)]), v.min(), v.max()))
+               for edge in (lo, hi)
+               if abs(p @ along - edge) < 0.05 and abs(q @ along - edge) < 0.05]
+        if len(arm) != 4 or not small <= wide <= large or abs(wide - tall) > 0.15 * wide \
+                or max(arm) - min(arm) > 0.15 * wide or not 0.15 < arm[0] / wide < 0.7:
+            continue
+        cu, cv = (u.min() + u.max()) / 2, (v.min() + v.max()) / 2
+        out.append((float(cu * math.cos(a) - cv * math.sin(a)),
+                    float(cu * math.sin(a) + cv * math.cos(a)),
+                    float((wide + tall) / 2), float(np.mean(arm)), math.degrees(a)))
+    return out
 
 
 def leader_dots(rounds, segments, most: float = 0.8) -> list:
@@ -333,7 +397,7 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
     rounds = [c for c in rounds if c not in dots]
     return Sheet(np.array(thick).reshape(-1, 4), np.array(thin).reshape(-1, 4),
                  real_doors(find_doors(swings), rounds), rooms, (pix.x / PX, -pix.y / PX),
-                 labels, rounds)
+                 labels, rounds, find_crosses(swings))
 
 
 # --------------------------------------------------------------------- a floor's raster
@@ -348,6 +412,7 @@ class Canvas:
         self.rooms = np.zeros(self.shape, np.uint8)
         self.thick, self.thin, self.swings = [], [], []
         self.doors, self.doorways, self.labels, self.rounds = [], [], [], []
+        self.crosses: list = []
 
     def add(self, sheet: Sheet, shift, keep=None) -> None:
         """`keep`: the part of the page that is this floor, in the shifted frame."""
@@ -389,6 +454,8 @@ class Canvas:
         for x, y, r in sheet.rounds:
             if near is None or near.contains(Point(x + dx, y + dy)):
                 self.rounds.append((x + dx, y + dy, r))
+        self.crosses += [(x + dx, y + dy, *size) for x, y, *size in sheet.crosses
+                         if near is None or near.contains(Point(x + dx, y + dy))]
         for code, x, y in sheet.labels:
             if keep is None or keep.contains(Point(x + dx, y + dy)):
                 self.labels.append((code, x + dx, y + dy))
@@ -1180,6 +1247,8 @@ def floor_from(cv: Canvas, level: int, ground: bool, open_corridors: bool,
     f = Floor(level)
     f.air, f.piers, f.courts = g["air"], g["piers"], g["courts"]
     f.rounds = outside_rounds(cv.rounds, g["rooms"], [*g["rooms"], *g["air"], *g["piers"]])
+    f.crosses = [c for c in cv.crosses if (*c[:2], c[2] / 2) in outside_rounds(
+        [(*c[:2], c[2] / 2)], g["rooms"], [*g["rooms"], *g["air"], *g["piers"]])]
     # a round column is not also the lump the wall pen made of it
     f.piers = [p for p in f.piers if not any(
         p.distance(Point(x, y)) < 0.5 * r and p.area < 6.0 * r * r for x, y, r in f.rounds)]
@@ -1238,6 +1307,8 @@ def to_world(f: Floor, pose, nudge=(0.0, 0.0)) -> Floor:
     out.piers = [poly(p) for p in f.piers]
     out.courts = [poly(p) for p in f.courts]
     out.rounds = [(*pt((x, y)), r * k) for x, y, r in f.rounds]
+    out.crosses = [(*pt((x, y)), w * k, arm * k, turn + theta)
+                   for x, y, w, arm, turn in f.crosses]
     out.slab = [poly(p) for p in f.slab]
     out.rails = [[pt(p) for p in line] for line in f.rails]
     out.flights = [(pt(a), vec(b), vec(w), n) for a, b, w, n in f.flights]
@@ -1246,11 +1317,18 @@ def to_world(f: Floor, pose, nudge=(0.0, 0.0)) -> Floor:
 
 # ----------------------------------------------------------------- the whole building
 
-def line_up(ref: np.ndarray, seg: np.ndarray, reach: float = 4.0) -> tuple[float, float]:
+REACH_FT = 4.0               # how far one floor's sheet is normally out,
+FAR_FT = 16.0                # and how far to look when the match lies at the end of that
+
+
+def line_up(ref: np.ndarray, seg: np.ndarray, reach: float = REACH_FT) -> tuple[float, float]:
     """How far to slide one floor's cut lines so that they fall on the floor below's.
 
     `stack.py` lines the floors up by their plates at 0.3 ft a cell. Columns and stair walls
     run straight up through a building, so the cut lines themselves settle the last foot.
+    A match found at the very end of the reach is the slope of a better one further on
+    (Kuykendall Hall's third sheet lies 2.6 m out), so the search goes on, and the better
+    one has to be clearly better: a column bay is only 3 m or so.
     """
     import cv2
 
@@ -1266,9 +1344,27 @@ def line_up(ref: np.ndarray, seg: np.ndarray, reach: float = 4.0) -> tuple[float
                               cv2.TM_CCORR)
     still = float(score[r, r])
     _, best, _, (c, w) = cv2.minMaxLoc(score)
-    if best < 1.03 * still:
-        return 0.0, 0.0
-    return (c - r) / PX, -(w - r) / PX
+    near = (0.0, 0.0) if best < 1.03 * still else ((c - r) / PX, -(w - r) / PX)
+    if reach < FAR_FT and max(map(abs, near)) > reach - 0.7:
+        far = line_up(ref, seg, FAR_FT)
+        if max(map(abs, far)) < FAR_FT - 0.7 \
+                and _on_top(ref, seg, far) > 1.2 * _on_top(ref, seg, near):
+            return far
+    return near
+
+
+def _on_top(ref: np.ndarray, seg: np.ndarray, move) -> float:
+    """How much of one floor's cut lines falls on another's, to about 4 inches."""
+    import cv2
+
+    seg = seg + np.array([*move, *move])
+    lo = np.minimum(ref[:, :2].min(0), seg[:, :2].min(0)) - 2
+    hi = np.maximum(ref[:, 2:].max(0), seg[:, 2:].max(0)) + 2
+    lo = np.minimum(lo, np.minimum(ref[:, 2:].min(0), seg[:, 2:].min(0)) - 2)
+    hi = np.maximum(hi, np.maximum(ref[:, :2].max(0), seg[:, :2].max(0)) + 2)
+    cv = Canvas((*lo, *hi))
+    a = cv2.GaussianBlur(cv.lines(ref, 2).astype(np.float32), (0, 0), 1.5)
+    return float((a * (cv.lines(seg, 2) > 0)).sum())
 
 
 def read(pdf_path, out_dir, open_corridors: bool,
@@ -1357,6 +1453,7 @@ def to_json(f: Floor) -> dict:
         air=[poly(p) for p in f.air], piers=[poly(p) for p in f.piers],
         courts=[poly(p) for p in f.courts], slab=[poly(p) for p in f.slab],
         rounds=[[round(float(v), 2) for v in c] for c in f.rounds],
+        crosses=[[round(float(v), 2) for v in c] for c in f.crosses],
         rails=[[pt(p) for p in line] for line in f.rails],
         flights=[[pt(a), pt(b), pt(w), int(n)] for a, b, w, n in f.flights],
         stats={k: v for k, v in f.stats.items() if k != "corridors"})
@@ -1371,6 +1468,8 @@ def from_json(d: dict) -> Floor:
                         for ring, runs in d["solid"]],
                  air=[poly(p) for p in d["air"]], piers=[poly(p) for p in d["piers"]],
                  courts=[poly(p) for p in d["courts"]],
-                 rounds=[tuple(c) for c in d.get("rounds", [])], slab=[poly(p) for p in d["slab"]],
+                 rounds=[tuple(c) for c in d.get("rounds", [])],
+                 crosses=[tuple(c) for c in d.get("crosses", [])],
+                 slab=[poly(p) for p in d["slab"]],
                  rails=[[tuple(p) for p in line] for line in d["rails"]],
                  flights=[tuple(v) for v in d["flights"]], stats=d.get("stats", {}))

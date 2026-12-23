@@ -130,6 +130,17 @@ class Style:
     # Things on a wall a photograph shows and the plan leaves out: `{kind: louvre, at: [E, N],
     # levels: [2, 3], width_m, sill_m, head_m}`, put on the wall nearest `at`.
     fixtures: list = field(default_factory=list)
+    cast: list = field(default_factory=list)       # the fronts of a cast concrete frame, one
+                                       # entry for each part of the building (`castframe.py`)
+    veil: dict | None = None           # blades on a frame held off the glass (`sunscreen.py`)
+    glass_canopy: list = field(default_factory=list)     # strips of glass on posts, measured
+    fronts: list = field(default_factory=list)  # walls put together part by part off a
+                                       # photograph, on a building with no plan (`fronts.py`)
+    roof_lights: dict | None = None    # curved ones, their profile measured (`fronts.py`)
+    shutters: list = field(default_factory=list)  # walls across what the plan leaves open:
+                                       # {line: [E, N, E, N], doors: [[from, to, head, colour]]}
+    blank_floors: list = field(default_factory=list)     # storeys a photograph shows without
+                                       # windows where the plan draws a thin wall
     raised_m: float = 0.0              # how far the ground floor stands over the ground, read
                                        # off a photograph (a door is 2.1 m, a rail 1.07 m)
     raised: str = "posts"              # what is under it: "posts" in the open, or "slats"
@@ -242,6 +253,25 @@ class Style:
         check(self.undercroft is None or self.ground_passage() == "open",
               "undercroft says how the open ground stands, so a photograph has to say that it"
               " is open: set walkway_under: open")
+        if self.cast:
+            from .castframe import check as cast_wrong
+            wrong = next(filter(None, map(cast_wrong, self.cast)), None)
+            check(wrong is None, wrong)
+        if self.fronts or self.roof_lights:
+            from . import fronts
+            wrong = [fronts.check_lights(self.roof_lights)] if self.roof_lights else []
+            wrong = next(filter(None, wrong + [*map(fronts.check, self.fronts)]), None)
+            check(wrong is None, wrong)
+        if self.veil or self.glass_canopy:
+            from . import sunscreen
+            wrong = [sunscreen.check_veil(self.veil)] if self.veil else []
+            wrong = next(filter(None, wrong + [*map(sunscreen.check_canopy,
+                                                    self.glass_canopy)]), None)
+            check(wrong is None, wrong)
+        check(all({"line", "doors"} == set(w) and len(w["line"]) == 4
+                  and all(len(d) == 4 and d[0] < d[1] and _HEX.match(str(d[3]))
+                          for d in w["doors"]) for w in self.shutters),
+              "shutters need line [E, N, E, N] and doors [[from, to, head, colour], ...]")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
         for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",

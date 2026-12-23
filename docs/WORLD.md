@@ -336,6 +336,22 @@ The cornice follows one outline round the roof and its big piers, and runs strai
 
 **Still missing:** George Hall's arched porch and the arches of its second-floor windows, the panels on Gartley's entrance piers, and the colour of a side no photograph shows (it takes the photographed side's).
 
+## Fronts read off a photograph (`castframe.py`, `sunscreen.py`, `fronts.py`)
+
+Four buildings beside the routes were the right size and the wrong building: evenly spaced windows in plain walls. What makes each of them recognisable is not in a plan, a footprint or the lidar, only in its photographs. Three small vocabularies on the style sheet say it. Each heading below is a field, and the module's first lines list its keys.
+
+- **`cast`**: the fronts of a cast concrete frame, one entry for each part of the building, named by its highest storey (`top`). Stacked panes with a blind leaf beside them, air conditioners in the windows, windows of one width in a plain stretch of wall, louvres across the open floors, fins that run past the roof to a point, a beam held clear of the roof's edge, and the cross-shaped columns, which the plan reader now finds by their twelve strokes (`drawing.find_crosses`). Kuykendall Hall.
+- **`veil`** and **`glass_canopy`**: blades on a frame held off the glass, and a strip of frosted planks on Y-shaped posts. The lidar gives how far out and how high. Information Technology Center.
+- **`fronts`**: for a building with no usable plan, a wall put together part by part: `glass`, `doors`, `box` (a glazed bay standing out), `panel`, `ledge`, `fins`, `blades`, `ribs`, `awning`, and `roof` (carried out on posts). Each part has its stretch of the wall and its heights; `at` repeats one. A wall a front describes gets no generated windows, and is drawn clear of whatever the lidar's outline puts past its line. **`roof_lights`** carries one measured profile along each line, in place of the steps the lidar's levels make of a curve. Warrior Recreation Center and its annex.
+- **`shutters`** and **`blank_floors`**: roller doors across an opening the plan leaves open, and storeys without windows.
+
+Two faults behind the old look were in the code, not in the sheets:
+
+- **A wall piece shorter than 30 cm was left out**, so a jog in a footprint was a slit one could see through, on every building drawn from the lidar. It is drawn now.
+- **Floors on the wrong part of a building.** Kuykendall Hall is a wing of four storeys and a tower of seven on one set of sheets; see "Known limits" in `docs/TWIN.md`.
+
+What the photographs do not settle is on each building's `guesses`: which windows have an air conditioner, where a canopy's posts stand along it, how many bays the annex's far end has.
+
 ## For the rover: network, traversability, physics
 
 The world is also what a rover plans and drives on, so it carries a path network, labels for what can be driven on, and collision and friction for the physics engine. Details of the measurements are in [SIM_READINESS.md](SIM_READINESS.md).
