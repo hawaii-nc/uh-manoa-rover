@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from pathlib import Path
 
@@ -43,6 +43,7 @@ from .physics import MODEL_COLLISION, collision_for, collision_stats
 from .style import Style, background_style, load_styles, slug, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
+from .undercroft import find_undercrofts, raise_ground
 from .vegetation import (
     PALMS,
     archetype_for,
@@ -614,6 +615,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
     ground_report = {}
     covered = None
     planter_polys: list = []
+    styles = load_styles(site.root / cfg.styles)
+    crofts: list = []
+    roofs = rasters
     # UH surveys its own buildings' slabs in the land-cover layer (SURFACE_TYPE "Buildings").
     # That is the only evidence available for whether a city or OSM footprint UH's map does
     # not name is one of UH's buildings at all, and it decides what the explorer asks about:
@@ -640,6 +644,15 @@ def build_world(site, scenario=None, route_key: str | None = None,
             from shapely.strtree import STRtree
 
             uh_slabs = (STRtree(slabs), slabs)
+        if has_lidar:
+            crofts = find_undercrofts([(slug(b.name or ""), building_polygon(b))
+                                       for b in model.buildings], styles, features, rasters)
+        # The roofs are measured over the ground the lidar saw, not over a terrace under them.
+        roofs = replace(rasters)
+        if crofts:
+            moved = raise_ground(rasters, crofts)
+            progress(f"terraces under buildings: {', '.join(c.building for c in crofts)}"
+                     f" ({moved:,} ground cells put at their own level)")
         if focus is not None:
             features = [(g.intersection(focus), c, p) for g, c, p in features
                         if g.intersects(focus)]
@@ -653,7 +666,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         paved = apply_paving(features, load_paving(paving))
         ground_colors = load_ground_colors(paving)
         ground_report = add_landcover(
-            scene, paved, rasters, bbox, colors=ground_colors,
+            scene, paved, rasters, bbox, colors=ground_colors, crofts=crofts,
             tint_for=aerial and aerial.ground_tint(
                 paved, lambda x, y: rasters.height_above_ground(x, y),
                 [building_polygon(b) for b in model.buildings]))
@@ -719,7 +732,6 @@ def build_world(site, scenario=None, route_key: str | None = None,
     add_bed(scene, rasters, None if focus is None else ~outside)
 
     progress("buildings")
-    styles = load_styles(site.root / cfg.styles)
     roof_scale = None
     if has_lidar and rasters.roof_intensity is not None:
         roof_scale = float(np.nanpercentile(rasters.roof_intensity, 97))
@@ -764,11 +776,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # we just measured, and the only thing the roof type changes is the bar
             # for calling that shape pitched.
             levels_only = bid in styles and styles[bid].roof_form == "levels"
-            massing = building_massing(poly, rasters, default_height=default_height,
+            massing = building_massing(poly, roofs, default_height=default_height,
                                        levels_only=levels_only)
             roof_type, why = usable_roof_type(said, massing.height, props.get("YEAR_BUILT"))
             if roof_type:
-                massing = building_massing(poly, rasters, default_height=default_height,
+                massing = building_massing(poly, roofs, default_height=default_height,
                                            roof_type=roof_type, levels_only=levels_only)
             elif why:
                 roof_rejected.append({"id": bid, "name": name,
@@ -913,7 +925,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                      roof_color=roof_grey(poly, rasters, roof_scale),
                                      open_faces=faces,
                                      open_depth=style.open_ground_depth_m,
-                                     open_region=walk_surface)
+                                     open_region=walk_surface,
+                                     croft=next((c for c in crofts if c.building == bid), None))
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
                            building_tags_for(model, props), said),

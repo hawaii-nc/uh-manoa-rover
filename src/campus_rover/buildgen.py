@@ -56,7 +56,7 @@ def floor_height(massing: Massing, style: Style) -> tuple[int, float]:
 def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                       door_points=(), roof_color: str | None = None,
                       open_faces=(), open_depth: float | None = None,
-                      open_region=None) -> dict:
+                      open_region=None, croft=None) -> dict:
     """Build one building. `door_points` are mapped door positions (x, y): doors are
     only placed there, never guessed. `roof_color` is used when the style sheet
     leaves the roof colour open (e.g. a grey measured from lidar).
@@ -68,6 +68,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     `open_region` is UH's surveyed walking surface: without a floor plan it is the only
     thing that says where inside that band the ground is walked rather than built on,
     and the opening is clipped to it.
+    `croft` is the terrace the building stands over, from `undercroft.find_undercrofts`.
     """
     wall_mat = scene.color_material("wall", style.wall, roughness=0.9, texture="plaster",
                                    tint=True)
@@ -98,6 +99,11 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         extra["joint"] = scene.mesh(group, "building", scene.material(
             f"joint_{style.wall.lstrip('#').lower()}",
             tuple(0.32 * v for v in hex_to_linear(style.wall)), roughness=0.95))
+    if style.infill:
+        extra["infill"] = scene.mesh(group, "building", scene.color_material(
+            "infill", style.infill, roughness=0.9, texture="ribbed", tint=True))
+        extra["mullion"] = scene.mesh(group, "window", scene.color_material(
+            "mullion", "#2b2a28", roughness=0.5, metallic=0.3))
     if style.downpipes_every:
         extra["pipe"] = scene.mesh(group, "building", scene.color_material(
             "pipe", "#E4E2DA", roughness=0.5))
@@ -109,6 +115,9 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     ground_edges = []   # (length, p, q) of walls that reach the ground, for doors
     n_windows = 0
     apron, apron_why = _open_apron(massing, style, open_faces, open_depth, open_region)
+    under = _Under(croft, massing, base, fh) if croft is not None else None
+    if under is not None:
+        apron = croft.region
     column = scene.mesh(group, "building", trim_mat)
     soffit = scene.mesh(group, "building", trim_mat)
     open_strips: list = []
@@ -137,7 +146,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
               # An opening runs for part of a wall, not all of it, so the wall is cut at
               # the edge of the apron and each run is built on its own.
               for p, q, in_apron in _split_edge(apron, *edge,
-                                                tall=block.height > fh + 1.0):
+                                                tall=block.height > fh + 1.0
+                                                and (under is None or under.spans(block, *edge))):
                 length = math.dist(p, q)
                 if length < 0.3:
                     continue
@@ -156,6 +166,15 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     continue                             # buried in a taller or equal block
                 at_ground = outside < 1.0
                 open_here = at_ground and in_apron
+                if under is not None and in_apron:
+                    first = under.opening(walls, p, q, top, outside)
+                    if first is not None and length >= MIN_FACADE_M:
+                        n_windows += _facade(p, q, length, base, fh, first,
+                                             int((block.height + 0.4) // fh), look,
+                                             glass, trim, dark, extra)
+                    if flat and cap_z < top:
+                        walls.wall(q, p, cap_z, top)
+                    continue
                 if open_here:
                     # the floor above spans the gap; the wall starts at its underside
                     walls.wall(p, q, base + fh, top)
@@ -177,6 +196,13 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 n_windows += _facade(p, q, length, base, fh, first, last, look,
                                      glass, trim, dark, extra)
 
+    if under is not None:
+        def inner_wall(p, q, z, high):
+            return _facade(p, q, math.dist(p, q), z, high, 0, 1, replace(style, glass_faces=[]),
+                           glass, trim, dark, extra)
+
+        n_windows += under.finish(scene, group, style, walls, soffit, inner_wall,
+                                  extra.get("infill", walls))
     if style.canopy:
         _canopy(scene, group, massing, style)
     if massing.pitched and massing.roof is not None:
@@ -184,13 +210,197 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     doors = _doors(ground_edges, base, door_points, door)
     out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
            "windows": n_windows, "doors": doors, "pitched": massing.pitched}
-    if apron is not None:
+    if under is not None:
+        out["undercroft"] = under.report()
+    elif apron is not None:
         out.update(open_ground_faces=list(open_faces),
                    open_ground_m2=round(_strip_area(open_strips), 1),
                    open_ground_columns=len(posts))
+    if style.guesses:
+        out["guesses"] = list(style.guesses)
     if apron_why:
         out["open_ground_refused"] = apron_why
     return out
+
+
+class _Under:
+    """The terrace under a building (`undercroft.Undercroft`), as its walls are being drawn.
+
+    The openings are the walls with surveyed walking surface behind them; the floor above them
+    is the first floor line that leaves `CLEAR_M` over the terrace. The rooms UH surveyed on it
+    get walls up to that ceiling, and the columns UH surveyed stand under it."""
+
+    def __init__(self, croft, massing: Massing, base: float, fh: float) -> None:
+        from .undercroft import CLEAR_M
+
+        self.croft, self.base, self.fh, self.massing = croft, base, fh, massing
+        self.heads = [base + math.ceil((f.z + CLEAR_M - base) / fh) * fh for f in croft.floors]
+        self.runs: list = []            # (p, q, floor index) of each opening, for its posts
+        self.tall: list = []            # (void, ceiling, p, q): open up through the next floor
+        self.rail_m = 0.0
+
+    def _floor(self, p, q) -> int | None:
+        nx, ny = wall_normal(p, q)
+        x, y = (p[0] + q[0]) / 2 - nx * 0.3, (p[1] + q[1]) / 2 - ny * 0.3
+        for i, f in enumerate(self.croft.floors):
+            if _under(f.region, x, y):
+                return i
+        return None
+
+    def spans(self, block, p, q) -> bool:
+        """Whether this block has a storey over the terrace, and is not the terrace itself."""
+        return self.base + block.height > min(self.heads) + 1.0
+
+    def opening(self, walls, p, q, top: float, outside: float) -> int | None:
+        """The wall over one opening; returns the first storey it has windows on, if any."""
+        i = self._floor(p, q)
+        if i is None:
+            return None
+        z, head = self.croft.floors[i].z, self.heads[i]
+        if self.base + outside > z + 0.6:           # a lower roof stands against it
+            walls.wall(p, q, self.base + outside, top)
+            return math.ceil((outside - 0.3) / self.fh)
+        self.runs.append((p, q, i))
+        if any(self._near(at, p, q) for at in self.croft.tall_at) and math.dist(p, q) > 3.0:
+            nx, ny = wall_normal(p, q)
+            from shapely.geometry import Polygon
+
+            void = Polygon([p, q, (q[0] - nx * TALL_BACK_M, q[1] - ny * TALL_BACK_M),
+                            (p[0] - nx * TALL_BACK_M, p[1] - ny * TALL_BACK_M)]).buffer(0)
+            self.tall.append((void, top - TOP_BEAM_M, p, q))
+            walls.wall(p, q, top - TOP_BEAM_M, top)
+            return None
+        walls.wall(p, q, head, top)
+        return int(round((head - self.base) / self.fh))
+
+    @staticmethod
+    def _near(at, p, q) -> bool:
+        from shapely.geometry import LineString, Point
+
+        return LineString([p, q]).distance(Point(at)) < 3.0
+
+    def finish(self, scene, group: str, style: Style, walls, soffit, inner_wall, infill) -> int:
+        import shapely
+        from shapely.geometry import Point
+
+        from .rails import add_rail
+
+        croft, windows = self.croft, 0
+        over = shapely.union_all([b.polygon.buffer(0.02) for b in self.massing.blocks
+                                  if self.spans(b, None, None)])
+        voids = shapely.union_all([t[0] for t in self.tall]) if self.tall else None
+        for f, head in zip(croft.floors, self.heads, strict=True):
+            lid = f.region.intersection(over)
+            if voids is not None:
+                lid = lid.difference(voids)
+            for part in getattr(lid, "geoms", [lid]):
+                if part.geom_type == "Polygon" and part.area > 0.3:
+                    soffit.polygon_cap(part, head, up=False)
+            for room in croft.rooms:
+                for ring in polygon_rings(room):
+                    for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+                        for p, q, faces in _runs_facing(f.region, a, b):
+                            if not faces or math.dist(p, q) < 0.1:
+                                continue
+                            walls.wall(p, q, f.z - 0.4, head)
+                            if math.dist(p, q) >= MIN_FACADE_M:
+                                windows += inner_wall(p, q, f.z, head - f.z)
+            for c in croft.columns:
+                if f.region.buffer(0.3).intersects(c):
+                    walls.prism_walls(c, f.z - 0.4, head)
+        for void, high, p, q in self.tall:
+            i = self._floor(p, q)
+            low, front = self.heads[i], shapely.LineString([p, q]).buffer(0.3)
+            soffit.polygon_cap(void, high, up=False)
+            for ring in polygon_rings(void):
+                for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+                    if not front.contains(Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)):
+                        infill.wall(b, a, low, high)
+        size, posts = POST_WIDE_M, set()
+        for p, q, i in self.runs:                    # the frame's posts come down to the terrace
+            long = math.dist(p, q)
+            n = max(1, round(long / style.bay_m))
+            ux, uy = (q[0] - p[0]) / long, (q[1] - p[1]) / long
+            nx, ny = wall_normal(p, q)
+            z = croft.floors[i].z
+            for k in range(n + 1 if long > 2 * size else 0):
+                s = min(max(k * long / n, size / 2), long - size / 2)
+                x, y = p[0] + ux * s - nx * 0.2, p[1] + uy * s - ny * 0.2
+                if any(math.dist((x, y), o) < size for o in posts):
+                    continue
+                posts.add((x, y))
+                walls.box((x, y, z - 0.4), (size, size, self.heads[i] - z + 0.4),
+                          math.atan2(uy, ux))
+        for f in croft.floors:
+            if f.raised:
+                for part in getattr(f.region, "geoms", [f.region]):
+                    walls.prism_walls(part, f.z - 0.45, f.z - 0.01)
+        for line, z in croft_edges(croft):
+            self.rail_m += add_rail(scene, group, line, z, style.rail or "#4c4f4d")
+        self.posts = len(posts)
+        return windows
+
+    def report(self) -> dict:
+        return {"level_m": round(self.croft.z, 2), "open_m2": round(self.croft.region.area, 1),
+                "rooms": len(self.croft.rooms), "columns": len(self.croft.columns),
+                "openings": len(self.runs), "posts": self.posts,
+                "rail_m": round(self.rail_m, 1)}
+
+
+def _runs_facing(region, p, q, step: float = 0.5) -> list:
+    """Cut a wall into the runs that have `region` just outside them and those that do not."""
+    long = math.dist(p, q)
+    if long < 0.05:
+        return []
+    nx, ny = wall_normal(p, q)
+    n = max(int(round(long / step)), 1)
+    at = [(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n) for i in range(n + 1)]
+    hit = [_under(region, (a[0] + b[0]) / 2 + nx * 0.35, (a[1] + b[1]) / 2 + ny * 0.35)
+           for a, b in zip(at[:-1], at[1:], strict=True)]
+    out, start = [], 0
+    for i in range(1, n + 1):
+        if i == n or hit[i] != hit[start]:
+            out.append((at[start], at[i], hit[start]))
+            start = i
+    return out
+
+
+def croft_edges(croft) -> list:
+    """Where a terrace ends in the open over a drop, as [(line, height)]: a guard rail's line."""
+    falls = croft.falls
+    out = []
+    for f in croft.floors:
+        if not f.raised:
+            continue
+        for part in getattr(f.region, "geoms", [f.region]):
+            for ring in polygon_rings(part):
+                for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+                    long = math.dist(a, b)
+                    if long < 0.4:
+                        continue
+                    nx, ny = wall_normal(a, b)
+                    n = max(int(round(long / 0.5)), 1)
+                    at = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+                          for i in range(n + 1)]
+                    run: list = []
+                    for u, v in zip(at[:-1], at[1:], strict=True):
+                        mx, my = (u[0] + v[0]) / 2, (u[1] + v[1]) / 2
+                        if falls(mx + nx, my + ny, f.z):
+                            run = [*run, v] if run else [u, v]
+                        elif run:
+                            out.append(([run[0], run[-1]], f.z))
+                            run = []
+                    if run:
+                        out.append(([run[0], run[-1]], f.z))
+    return [([(x, y) for x, y in line], z) for line, z in out]
+
+
+TALL_BACK_M = 6.0       # how far in an opening two storeys high runs: a named guess
+TOP_BEAM_M = 1.25       # `panels`: the beam and parapet over the top floor, against a 2.1 m door
+POST_WIDE_M = 0.75      # `panels`: its posts and the beam at a floor, read the same way
+FRAME_OUT_M = 0.30      # `panels`: how far the frame and the panels stand out from the glass
+PANEL_OUT_M = 0.18
+SLOT_M = 0.55           # `panels`: the width of a slot of glass
 
 
 MAX_OPEN_SHARE = 0.5    # past this it is not a portico, and nothing says the building is
@@ -528,6 +738,49 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
     def block(mesh, s0, s1, z0, z1, depth):
         mesh.box(at((s0 + s1) / 2, z0, depth / 2), (s1 - s0, depth, z1 - z0), yaw)
 
+    if style.windows == "panels":
+        if last <= first or length < 1.0:
+            return 0
+        glazed = any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82 for f in style.glass_faces)
+        n = max(1, round(length / style.bay_m))
+        bay, half = length / n, POST_WIDE_M / 2
+        foot, end, count = base + first * fh, base + last * fh, 0
+        beam = min(TOP_BEAM_M, 0.35 * fh)
+        for i in range(n + 1):
+            c = min(max(i * bay, half), length - half)
+            block(walls, c - half, c + half, foot, end, FRAME_OUT_M)
+        for k in range(first, last):
+            z = base + k * fh
+            low = z + (0.12 if k == 0 else 0.55)
+            high = end - beam if k == last - 1 else z + fh - 0.2
+            block(walls, 0.0, length, z if k == first else z - 0.2, low, FRAME_OUT_M - 0.02)
+            if k == last - 1:
+                block(walls, 0.0, length, high, end, FRAME_OUT_M - 0.02)
+            for i in range(n):
+                s0 = max(i * bay, half) + half
+                s1 = min((i + 1) * bay, length - half) - half
+                if s1 - s0 < 0.6:
+                    continue
+                if glazed:
+                    m = max(1, round((s1 - s0) / 1.2))
+                    ups = [s0 + (s1 - s0) * j / m for j in range(1, m)]
+                    window(s0, s1, low, high, ups)
+                    for u in ups:
+                        block(extra["mullion"], u - 0.04, u + 0.04, low, high, 0.12)
+                    count += 1
+                    continue
+                gaps = int(style.slots[(i + 2 * k) % len(style.slots)])
+                gaps = min(gaps, int((s1 - s0) / (3 * SLOT_M)))
+                each = (s1 - s0 - gaps * SLOT_M) / max(gaps, 1)
+                at_s = s0
+                for _ in range(max(gaps, 1)):
+                    block(extra["infill"], at_s, at_s + each, low, high, PANEL_OUT_M)
+                    at_s += each
+                    if gaps:
+                        window(at_s, at_s + SLOT_M, low, high, [])
+                        at_s += SLOT_M
+                        count += 1
+        return count
     if style.reveal_m:                       # grooves cast across a blank wall
         for i in range(1, int((last * fh) // style.reveal_m) + 1):
             z = base + i * style.reveal_m

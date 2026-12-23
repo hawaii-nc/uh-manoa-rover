@@ -234,6 +234,7 @@ def cmd_build_walknet(args) -> int:
 
     from .lidar import Rasters
     from .style import Style, load_styles, slug
+    from .undercroft import level_terraces
     from .walknet import WalkParams, build_walk_graph, landmark_connectivity
     from .world import WorldConfig, building_polygon, fence_polygons, load_landcover
 
@@ -258,6 +259,8 @@ def cmd_build_walknet(args) -> int:
     # What a photograph of each building's ground floor says, so an edge that runs under one
     # records it. Only `enclosed` stops the planner; no photograph is not a no.
     styles = load_styles(site.root / cfg.styles)
+    level_terraces(rasters, [(slug(b.name or ""), building_polygon(b)) for b in model.buildings],
+                   styles, features)
     corridors = [(building_polygon(b),
                   (styles.get(slug(b.name or "")) or Style(id="")).ground_passage(),
                   b.name) for b in model.buildings]
@@ -412,6 +415,7 @@ def cmd_build_traversal(args) -> int:
         save_lut,
         summarize,
     )
+    from .undercroft import level_terraces
     from .world import WorldConfig, building_polygon, fence_polygons, load_landcover
 
     site = load_site(args.site, args.sites_dir)
@@ -433,6 +437,8 @@ def cmd_build_traversal(args) -> int:
     open_corridors = [building_polygon(b) for b in model.buildings
                       if (styles.get(slug(b.name or "")) or Style(id="")).ground_passage()
                       == "open"]
+    level_terraces(rasters, [(slug(b.name or ""), building_polygon(b)) for b in model.buildings],
+                   styles, features)
     grid = build_traversability(features, rasters, rasters.bounds,
                                 [building_polygon(b) for b in model.buildings], discs,
                                 Limits(args.free_slope, args.blocked_slope, args.rover_radius),

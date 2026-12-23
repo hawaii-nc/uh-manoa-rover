@@ -111,5 +111,12 @@
   "licence": "own work, CC0",
   "tile_m": 1.0,
   "note": "Upright bars of a guard rail, 25 mm at 125 mm centres, as an alpha mask: white where a bar is. One quad a length of railing instead of eight bars a metre."
+ },
+ "ribbed": {
+  "mode": "detail",
+  "tile_m": 1.0,
+  "source": "drawn for this project",
+  "licence": "own work (no third-party content)",
+  "note": "Concrete cast with upright ribs, 62 mm apart (counted across a panel in UH photo 1055_04). Colour comes from the material tint."
  }
 }

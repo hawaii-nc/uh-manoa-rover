@@ -20,6 +20,16 @@ colors:
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1047_05.jpg
       - https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
+  walkway:brick:
+    hex: "#B09E84"                  # sunlit tan pavers, beside the building's pale frame
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1055_04.jpg
+  stairs:green:
+    hex: "#2F6552"                  # deep green in 2014 (1055_02), worn towards teal by 2019
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
   road:
     hex: "#66666A"
     sources:
@@ -55,10 +65,18 @@ regions:
   - name: campus_center_terrace_stairs
     class: stairs
     material: green                 # the terrace steps are painted green (teal in the 2019 photo)
-    center: [622528, 2355628]       # the wide stairs between the building and the plaza
-    radius_m: 24
+    center: [622517, 2355642]       # the wide stairs between the building and the plaza
+    radius_m: 17
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1055_01.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
+    extent: approximate
+  - name: campus_center_lawn_stairs
+    class: stairs
+    material: green                 # the flight up from the lawn on the other side
+    center: [622483, 2355633]
+    radius_m: 10
+    sources:
       - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
     extent: approximate
   - name: holmes_north_lot

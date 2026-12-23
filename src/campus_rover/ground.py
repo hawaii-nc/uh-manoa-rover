@@ -250,7 +250,8 @@ def return_shade(features, rasters, spread: float = SHADE_SPREAD):
 
 
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
-                  bbox, colors: dict[str, str] | None = None, tint_for=None) -> dict:
+                  bbox, colors: dict[str, str] | None = None, tint_for=None,
+                  crofts=()) -> dict:
     """Build the ground from land-cover polygons.
 
     features: [(shapely polygon in site meters, semantic class, paint colour or None)].
@@ -259,8 +260,11 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
     without one still takes the stock photograph's colour whole.
     tint_for: `Aerial.ground_tint`'s answer, which says how each spot's colour differs from
     the rest of its class; without it the lidar's return strength says how bright it is.
+    crofts: terraces under buildings (`undercroft.py`), drawn flat at their own level.
     Returns counts, including how many walls had a measurable height."""
     import shapely
+
+    from .undercroft import on_levels
 
     x0, y0, x1, y1 = bbox
     counts: dict[str, int] = {}
@@ -302,7 +306,8 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
                 shade = shade_for(cls)
-                drape(mesh, part, rasters.ground_z, shade=shade)
+                for piece, at in on_levels(part, crofts, rasters.ground_z):
+                    drape(mesh, piece, at, shade=shade)
                 if shade is not None:
                     shaded[label] = shaded.get(label, 0) + 1
             elif how == "curb":
@@ -611,11 +616,16 @@ def apply_paving(features: list, regions: list[dict]) -> list:
     return out
 
 
+RAIL_APART_M = 2.8      # Campus Center's plaza steps: nine rails across 24 m (photo 1055_02)
+
+
 def add_stair_rails(scene: Scene, treads: list, near: list, rasters, bbox,
                     height: float = 0.95) -> int:
     """Metal handrails along both sides of each flight of stairs within 6 m of the given
     footprints (UH's photos show rails on the Campus Center and Architecture stairs; the survey
-    does not map them, so the rails are drawn only where a photo shows them)."""
+    does not map them, so the rails are drawn only where a photo shows them). A flight wider
+    than two of `RAIL_APART_M` has more of them across it, as photos 1055_02 and 1055_05 show."""
+    from shapely.geometry import LineString
     from shapely.ops import unary_union
 
     x0, y0, x1, y1 = bbox
@@ -650,11 +660,21 @@ def add_stair_rails(scene: Scene, treads: list, near: list, rasters, bbox,
         t0, t1 = min(proj), max(proj)
         if across_len < 1.0 or t1 - t0 < 1.0 or not (x0 < cx < x1 and y0 < cy < y1):
             continue
-        for side in (-1, 1):
-            off = side * max(across_len / 2 - 0.08, 0.3)
+        edge = max(across_len / 2 - 0.08, 0.3)
+        lanes = max(round(across_len / RAIL_APART_M), 1)
+        for lane in range(lanes + 1):
+            off = -edge + 2 * edge * lane / lanes
+            # Only where this line is on the stairs: two flights that meet at a corner are one
+            # shape here, and a line from end to end of it crosses the lawn between them.
+            line = LineString([(cx + ux * t + ax * off, cy + uy * t + ay * off)
+                               for t in (t0, t1)]).intersection(fl)
+            line = max(getattr(line, "geoms", [line]), key=lambda g: g.length)
+            if line.geom_type != "LineString" or line.length < 0.8:
+                continue
+            ends = [(q[0] - cx) * ux + (q[1] - cy) * uy for q in line.coords]
             pts = []
-            steps = max(round((t1 - t0) / 1.3), 1)
-            for t in np.linspace(t0, t1, steps + 1):
+            steps = max(round((ends[-1] - ends[0]) / 1.3), 1)
+            for t in np.linspace(ends[0], ends[-1], steps + 1):
                 px, py = cx + ux * t + ax * off, cy + uy * t + ay * off
                 pts.append((px, py, float(rasters.ground_z(px, py))))
             for px, py, pz in pts:                                   # posts

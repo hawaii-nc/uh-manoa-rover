@@ -17,7 +17,9 @@ from pathlib import Path
 import yaml
 
 WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
-                   "framed"}               # a glazed bay set back in a frame of piers and bands
+                   "framed",               # a glazed bay set back in a frame of piers and bands
+                   "panels"}               # a frame of posts and beams filled with solid panels,
+                                           # and narrow upright slots of glass between them
 SHADING = {"none", "fins", "eyebrows", "lanai"}
 GROUND_FLOORS = {"solid", "arcade", "storefront",
                  "bays",                   # one window under a deep lintel between two piers
@@ -85,6 +87,15 @@ class Style:
     roof_form: str | None = None       # "levels": flat roofs at several heights, from a
                                        # photograph, where the lidar's share of slope says pitched
     reveal_m: float = 0.0              # height between the grooves cast across a wall
+    infill: str | None = None          # `panels`: their colour, cast with upright ribs
+    slots: list[int] = field(default_factory=lambda: [1])  # `panels`: slots of glass in one bay
+                                       # after the next, repeated along a wall
+    glass_faces: list[str] = field(default_factory=list)   # `panels`: sides whose bays are
+                                       # glazed from post to post instead, as compass bearings
+    # The building stands over a terrace people walk on (`undercroft.py`): `{level_at: [E, N],
+    # tall_at: [[E, N]]}`, a spot where the lidar sees that terrace in the open, and the
+    # openings that go up through the floor above, both picked off a photograph.
+    undercroft: dict | None = None
     # A sloped screen carried out past the walls at roof level (sun panels, a trellis):
     # out_m, and its height above the ground at the wall and at its outer edge.
     canopy: dict | None = None
@@ -112,6 +123,7 @@ class Style:
                                        # long windows of the back wall: how tall it is
     tables: str | None = None          # "umbrella": UH's surveyed tables in this building's
                                        # courts are the metal sets with a sun umbrella
+    guesses: list[str] = field(default_factory=list)   # small details no source shows
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
@@ -179,12 +191,25 @@ class Style:
         check(all(f in BEARINGS for f in self.blank_faces),
               f"blank_faces must be bearings from {sorted(BEARINGS)}")
         check(self.roof_form in (None, "levels"), "roof_form must be levels or left out")
+        check(all(f in BEARINGS for f in self.glass_faces),
+              f"glass_faces must be bearings from {sorted(BEARINGS)}")
+        check(self.windows != "panels" or bool(self.infill), "panels need an infill colour")
+        check(bool(self.slots) and all(0 <= int(n) <= 6 for n in self.slots),
+              "slots are counts of 0-6 to a bay")
+        check(self.undercroft is None or (
+            {"level_at"} <= set(self.undercroft) <= {"level_at", "tall_at"}
+            and all(len(p) == 2 for p in [self.undercroft["level_at"],
+                                          *self.undercroft.get("tall_at", [])])),
+              "undercroft needs level_at [E, N] and maybe tall_at, a list of [E, N]")
+        check(self.undercroft is None or self.ground_passage() == "open",
+              "undercroft says how the open ground stands, so a photograph has to say that it"
+              " is open: set walkway_under: open")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
         for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",
-                    "pier"):
+                    "pier", "infill"):
             value = getattr(self, key)
-            if key in ("roof", "frame", "dark_row", "rail", "pier") and value is None:
+            if key in ("roof", "frame", "dark_row", "rail", "pier", "infill") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

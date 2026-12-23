@@ -206,6 +206,38 @@ slope reads as pitched (a gym's stepped roof lights do), and `blank_faces` names
 photograph shows with no windows. The terrace's depth is judged against a double door in the
 photograph, and the sheet says so.
 
+## A building lifted over a terrace (`undercroft.py`)
+
+Campus Center, where the red and yellow routes end, has no floor plan in UH's set, and it was a
+solid block with stairs climbing into its wall. It is really a building over a terrace. Three
+sources give the three things that takes:
+
+- *that it is open*: photographs (`walkway_under: open`, as for every building);
+- *where*: UH's land cover, which draws the walking surface inside the footprint, the rooms that
+  stand on it and, as squares under 3 m², its columns;
+- *how high*: the lidar. Under a roof the ground raster is only its surroundings carried inwards,
+  2 m too low in the middle of this terrace. The café deck is the same floor out in the open, and
+  there the lidar reads it: 48.92 m, against 48.83 m on the alley at the other end. `undercroft:
+  {level_at: [E, N]}` in the sheet names that spot.
+
+`raise_ground` puts the terrace into the ground raster, so the drawn floor, the walk network's
+grades, the traversability grid, the people and the rover's route all agree. The steps inside the
+footprint climb to it from the ground measured outside. Roofs are still measured over the ground
+the lidar saw. Surveyed surface most of a storey away from the terrace (the porch at the
+building's south-east corner) keeps its own ground. Guard rails stand where the terrace ends in
+the open over a drop of more than 0.6 m. `tall_at` names an opening that runs up two storeys.
+
+The upper floors are `windows: panels`: a frame of posts and beams, ribbed panels in the
+`infill` colour, `slots` of glass between them bay by bay, and `glass_faces` glazed from post to
+post. Which bay has how many slots, the fronts of the rooms on the terrace and how deep the tall
+bay runs are marked guesses, listed in the sheet.
+
+**Walls on the mapped line.** A lidar roof is half-metre cells, and Campus Center's 34 m north-east
+wall came out as nineteen short ones wandering 0.5 m. A roof level that comes within 0.9 m of the
+mapped outline now has its wall exactly on it (`massing.on_outline`): 14,844 wall pieces on the
+campus became 12,986, and the floor area grew 0.7 %. Walls between two roof levels stay where the
+lidar measured them.
+
 ## Buildings built from their floor plans
 
 A dozen of UH's sheets draw every outside wall as one unbroken line, on buildings whose

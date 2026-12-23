@@ -37,6 +37,7 @@ MIN_SOLID_SHARE = 0.25
 # moves the bar, because a classification is weaker evidence than a measurement.
 # With no statement the bar is PITCH_SHARE["unstated"], which is what it always was.
 PITCH_SHARE = {"unstated": 0.5, "Pitched": 0.35, "Complex": 0.5, "Flat": 0.65}
+OUTLINE_M = 0.9             # a wall this near the mapped outline is that outline's wall
 PITCH_SLOPE = (0.2, 1.6)    # a roof slope in this band is a pitch, not a wall or a terrace
 
 
@@ -207,8 +208,45 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         # of it in at the height of its one solid corner.
         out.blocks = [Block(q, out.height) for q in
                       _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)]
+    out.blocks = on_outline(out.blocks, polygon)
     out.height = max((b.height for b in out.blocks), default=0.0)
     return out
+
+
+def on_outline(blocks: list[Block], polygon, reach: float = OUTLINE_M) -> list[Block]:
+    """The same blocks, with the walls that follow the mapped outline put exactly on it.
+
+    Half-metre cells draw a 34 m wall as nineteen short ones that wander half a metre, and a
+    facade built on those has no bays. The outline is surveyed and straight, so the strip just
+    inside it goes to the block that reaches it, the largest first; a wall between two roof
+    levels, or round a gap wider than twice the reach, stays where the lidar measured it."""
+    import shapely
+
+    def lay(op, a, b):
+        """One overlay on a millimetre grid, and only the areas it leaves: near-coincident
+        lines otherwise come back as threads that the next overlay refuses."""
+        got = op(a, b, grid_size=1e-3)
+        return shapely.MultiPolygon([g for g in shapely.get_parts(got)
+                                     if g.geom_type == "Polygon" and g.area > 1e-4])
+
+    cut, join, meet = shapely.difference, shapely.union, shapely.intersection
+    rim = lay(cut, polygon, polygon.buffer(-reach, join_style="mitre"))
+    if rim.is_empty or not blocks:
+        return blocks
+    shapes = [b.polygon for b in blocks]
+    grown = dict(enumerate(shapes))
+    claimed = shapely.MultiPolygon()
+    for i in sorted(range(len(shapes)), key=lambda i: -shapes[i].area):
+        more = lay(meet, rim, shapes[i].buffer(reach, join_style="mitre"))
+        for other in (claimed, *(s for j, s in enumerate(shapes) if j != i)):
+            if more.intersects(other):
+                more = lay(cut, more, other)
+        claimed = lay(join, claimed, more)
+        whole = lay(meet, lay(join, shapes[i], more.buffer(0.005, join_style="mitre")), polygon)
+        whole = max(whole.geoms, key=lambda g: g.area, default=shapes[i]).simplify(0.04)
+        if whole.geom_type == "Polygon" and whole.is_valid and whole.area >= shapes[i].area:
+            grown[i] = whole
+    return [Block(grown[i], b.height) for i, b in enumerate(blocks)]
 
 
 def cells_shape(rr, cc, x0: float, y0: float, res: float):
