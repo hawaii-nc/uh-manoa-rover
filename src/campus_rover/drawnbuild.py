@@ -16,9 +16,9 @@ import math
 import numpy as np
 from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import linemerge, unary_union
 
-from . import castframe, fronts, glazing, sunscreen, trimwork
+from . import castframe, fronts, gallery, glazing, sunscreen, trimwork, wallstrips
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -148,7 +148,8 @@ class Builder:
                          for n, ring, i, runs, _ in outer_edges(doc)}
         self.order = sorted(self.floors)
         wall = dict(roughness=0.9, texture="plaster", tint=True)
-        self.walls = scene.mesh(group, "building", scene.color_material("wall", style.wall, **wall))
+        self.walls = scene.mesh(group, "building", scene.color_material(
+            "wall", style.wall, **{**wall, "texture": style.wall_texture}))
         self.trim = scene.mesh(group, "building", scene.color_material("trim", style.trim, **wall))
         self.pier = self.walls if not style.pier else scene.mesh(
             group, "building", scene.color_material("pier", style.pier, **wall))
@@ -181,6 +182,9 @@ class Builder:
             low = min(c.get("from", self.order[0] + 1) for c in style.cast if "beam" in c)
             self.fins = castframe.steady(self.floors, self.rooms,
                                          [n for n in self.order if n >= low])
+        if style.piers_run:
+            for n, more in wallstrips.run_through(self.floors, self.order).items():
+                self.fins[n] = self.fins.get(n, []) + more
         self.roofs = doc["roofs"]
         if style.cornice:              # what the lidar saw past the wall is the cornice
             self.roofs = [r for r in self.roofs if r["kind"] != "eave"]
@@ -315,7 +319,8 @@ class Builder:
         sill, head = window_heights(self.style, storey, lowest, n)
         # a wall that looks onto an open floor is not one of the fronts
         front = (a[0] + b[0]) / 2 + nx * 0.6, (a[1] + b[1]) / 2 + ny * 0.6
-        cast = None if self.slab[n].contains(Point(front)) else self.cast_at(n, *mid)
+        inner = self.slab[n].contains(Point(front))
+        cast = None if inner else self.cast_at(n, *mid)
         if cast and "window" in cast:
             sill, head = cast["window"][0], min(cast["window"][1], storey - 0.15)
         if cast and "strips" in cast:
@@ -325,6 +330,11 @@ class Builder:
         whole = foot_of and z1 <= self.grade + foot_of["to_m"] + 0.15
         if whole:
             self.walls = self.base
+        clad = gallery.clad_at(self.style, n, *mid, (nx, ny)) if self.style.clad else None
+        if clad:
+            self.walls = gallery.skin(self, clad)
+            if castframe.faces((nx, ny), clad.get("blank", [])):
+                runs = [("wall" if k == "glass" else k, lo, hi, []) for k, lo, hi, _ in runs]
         # the back of these buildings is one long window from the sill to the roof
         glazed = sum(hi - lo for kind, lo, hi, _ in runs if kind == "glass")
         hood = self.style.hood_m > 0 and is_roof and glazed > 0.5 * length \
@@ -365,6 +375,14 @@ class Builder:
             """A window bar: only its face, standing just off the glass."""
             rect(self.frame, s0, s1, za, zb, -back + BAR_OUT_M)
 
+        if self.style.wall_columns:
+            runs, stand = wallstrips.columns(runs, self.style.wall_columns)
+            flared = self.style.wall_columns.get("flared")
+            if flared and n in flared["levels"] and not inner:
+                wallstrips.flared(self, flared, stand, at, base)
+        upright = self.walls if not self.style.spandrel or lowest or inner else self.scene.mesh(
+            self.group, "building", self.scene.color_material(
+                "spandrel", self.style.spandrel, roughness=0.7))
         fixed = self.fixtures_on(n, a, b, u, (nx, ny), length)
         for f in fixed:
             runs = _without(runs, f["lo"], f["hi"])
@@ -400,8 +418,8 @@ class Builder:
                 continue
             if kind == "glass" and self.style.windows != "none" and hi - lo > 0.35:
                 za, zb = z0 + sill, z0 + head
-                rect(self.walls, lo, hi, base, za)
-                to_top(self.walls, lo, hi, zb)
+                rect(upright, lo, hi, base, za)
+                to_top(upright, lo, hi, zb)
                 hole(lo, hi, za, zb, REVEAL_M)
                 if cast and ("panel" in cast or "cooler" in cast):
                     castframe.bays(self, at, rect, bar, lo, hi, za, zb, REVEAL_M, cast,
@@ -411,6 +429,8 @@ class Builder:
                 if self.style.sills_m and za - z0 > 0.2:
                     self.sill(at, max(lo - 0.08, 0.0), min(hi + 0.08, length), za)
                 self.count["windows"] += 1
+                if self.style.blades and not inner and hi - lo > 1.0:
+                    wallstrips.blades(self, self.style.blades, at, rect, lo, hi, za, zb, yaw)
             elif kind == "door" and hi - lo > 0.6:
                 zb = z0 + min(DOOR_H_M, storey - 0.3)
                 over = z0 + head if head > DOOR_H_M + 0.35 and self._beside_glass(runs, lo, hi) \
@@ -444,6 +464,8 @@ class Builder:
                 joined.append([lo, hi])
         for lo, hi in joined:
             to_top(self.walls, lo, hi, base)
+            if clad and "ribs" in clad and hi - lo > 0.3:
+                gallery.ribs(self, clad, rect, lo, hi, base, z1)
             if self.style.joints_m and hi - lo > 1.6 * self.style.joints_m:
                 k = max(2, round((hi - lo) / self.style.joints_m))
                 for i in range(1, k):
@@ -459,6 +481,10 @@ class Builder:
             for za, zb, out in self.style.ledges:
                 self.ledge(at, length, z0 + za, z0 + zb, out if full else 0.35 * out)
         self.extras(n, at, length, z0, z1, storey, yaw, runs, sill, head)
+        if self.style.clerestory and inner and not lowest and length > 1.0:
+            gallery.clerestory(self, n, a, u, (nx, ny), length, at, rect, runs)
+        if self.style.jambs and not lowest and not inner:
+            wallstrips.jambs(self, self.style.jambs, runs, length, at, z0, z1)
         self.walls = walls
         if foot_of and not whole and base < self.grade + foot_of["to_m"]:
             top = self.grade + foot_of["to_m"]
@@ -672,6 +698,9 @@ class Builder:
             below = self.rooms.get(self.order[i - 1]) if i else None
             self.open_floor(n, below, first=i == 0)
             self.piers(n)
+            if self.style.cantilevers:
+                self.count["cantilevers"] = self.count.get("cantilevers", 0) \
+                    + gallery.cantilevers(self, n)
         if self.style.raised_m > 0:
             self.underfloor()
         self.cover()
@@ -682,6 +711,8 @@ class Builder:
                "guesses": GUESSES + (f"; {trimwork.GUESS}" if self.style.cornice else "")
                + (f"; {castframe.GUESS}" if any("cooler" in c for c in self.style.cast)
                   else "")
+               + (f"; {wallstrips.GUESS}" if self.style.blades else "")
+               + (f"; {gallery.GUESS}" if "cooler" in (self.style.clerestory or {}) else "")
                + (f"; {sunscreen.GUESS}" if any("post_m" in c for c in self.style.glass_canopy)
                   else "")}
         if self.lent:
@@ -708,6 +739,9 @@ class Builder:
             # on the floor whose wall passes this height, or on the edge of its open floor
             n = max((m for m in self.order if self.z(m) - 0.5 <= za), default=self.order[0])
             outline = self.slab[n] if abs(self.z(n) - za) <= 0.5 else self.rooms[n]
+            if any(r["kind"] == "roof" and r["over"] == n and za < self.grade + r["z"] < zb
+                   for r in self.roofs):       # the edge of the roof, over its galleries too
+                outline = self.slab[n]
             if self.slopes and za > self.z(self.order[-1]) + 2.0:      # the eave of the roof
                 outline = unary_union([r["poly"] for r in self.slopes]).buffer(
                     -out, join_style=2)
@@ -840,7 +874,8 @@ class Builder:
                         self.count["screen_m"] = self.count.get("screen_m", 0.0) \
                             + castframe.screen(self, part, z, top, cast["screen"])
                 else:
-                    self.rail(list(g.coords), z)
+                    for kind, part in gallery.rail_runs(self, n, list(g.coords)):
+                        self.rail(part, z, kind)
 
     def _wells(self, n: int):
         """The holes the stairs of the floor below come up through."""
@@ -871,6 +906,9 @@ class Builder:
                 continue
             z1 = self.under_cornice(z1, low) if is_roof else z1
             mesh = self.pier if p.area < 1.2 else self.walls
+            clad = gallery.clad_at(self.style, n, c.x, c.y) if self.style.clad else None
+            if clad:                            # a wall standing by itself, faced like the rest
+                mesh = gallery.skin(self, clad)
             foot = self.grade + self.style.base["to_m"] if self.style.base else -math.inf
             if low < foot < z1:                 # the painted base goes round it too
                 self.base.prism_walls(p, low, foot)
@@ -921,10 +959,10 @@ class Builder:
         return max(z - (frieze or spec["drop_m"] + spec["deep_m"]), low + 1.0)
 
     # ----------------------------------------------------------- rails and stairs
-    def rail(self, line, z: float) -> None:
+    def rail(self, line, z: float, kind: str | None = None) -> None:
         self.count["rail_m"] += add_rail(
             self.scene, self.group, line, z, self.style.rail or self.style.trim,
-            self.style.railing or "bars", solid=self.trim)
+            kind or self.style.railing or "bars", solid=self.trim, kerb=self.style.kerb_m)
 
     def flight(self, n: int, flight) -> None:
         """A run of stairs, at the treads UH drew. Two runs side by side share a storey."""
@@ -1085,6 +1123,8 @@ class Builder:
                 self.roof.polygon_cap(p, z - (self.parapet_m if walled else 0.02))
                 if walled:
                     self.parapet(p, z, r)
+                if r["over"] in self.style.terraces:
+                    self.terrace(p, z, r["over"])
                 continue
             if r["kind"] == "soffit":           # what the roof carries past the walls
                 if not r.get("drawn"):
@@ -1181,6 +1221,21 @@ class Builder:
                 m = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
                 if not off.contains(m):
                     self.walls.wall(b, a, z - self.parapet_m, z)
+
+    def terrace(self, p, z: float, over: int) -> None:
+        """A rail along the open edge of a roof that the storey above steps out onto.
+
+        The roof's own wall is a piped rail's low wall; any other kind stands on the roof."""
+        above = [self.slab[n].buffer(0.8) for n in self.order if n > over]
+        inner = p.buffer(-0.1, join_style=2)
+        if inner.geom_type != "Polygon" or not above:
+            return
+        left = LineString(inner.exterior.coords).difference(unary_union(above))
+        base = z - (self.style.kerb_m if self.style.railing == "piped" else self.parapet_m)
+        left = linemerge(left) if left.geom_type == "MultiLineString" else left
+        for g in getattr(left, "geoms", [left]):
+            if g.length > 1.0:
+                self.rail(list(g.simplify(0.05).coords), base)
 
     def posts(self, p, z: float) -> None:
         """A canopy the plan does not draw stands on something: one post near each corner."""

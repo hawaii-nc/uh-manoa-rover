@@ -2,20 +2,39 @@ id: marine_sciences_building
 name: Marine Sciences Building
 tier: A
 floors: 9
-wall: '#dcdcd8'
-trim: '#c8c8c4'
-glass: '#2f383d'
+wall: '#d0c6ba'
+wall_texture: ribs_wide
+trim: '#e6e6e0'
+pier: '#ddd2c1'
+piers_run: true
+glass: '#2f3336'
+frame: '#33302f'
+door: '#4d5052'
 roof: null
 windows: grid
 bay_m: 3.0
 window_ratio: 0.55
-shading: fins
+# Scaled by the lidar's 4.57 m from floor to floor (1098_04).
+window_m: {3: [0.85, 3.85], 4: [0.85, 3.85], 5: [0.85, 3.85], 6: [0.85, 3.85]}
+pane_rows: [0.25, 0.75]
+spandrel: '#e6e6e0'
+belts:
+- [26.5, 28.2, 0.9, '#e6e6e0']
+- [28.2, 28.35, 0.92, '#8c4a43']
+parapet_m: 0.9
+shading: none
 ground_floor: solid
 confidence: medium
-notes: '1982. White concrete with vertical fins and dark windows. Floor plans show 9 floors plus mezzanine. Corridors:
+notes: '1982. Panels of pale concrete with upright ribs between strips of dark windows and white bands; slender piers
+  stand before the walls from the ground to a white roof edge with a thin red line along it, and the glazed second
+  floor is set back behind them (1098_01, 1098_04, 1098_05). Floor plans show 9 floors plus mezzanine. Corridors:
   enclosed (photo 1098_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1098_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1098_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1098_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1098_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1098_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1098.pdf
 corridors: enclosed

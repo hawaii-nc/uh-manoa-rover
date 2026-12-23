@@ -2,20 +2,53 @@ id: hawaii_institute_of_geophysics
 name: Hawai`I Institute Of Geophysics
 tier: A
 floors: 6
-wall: '#cfd0cb'
-trim: '#e4e4df'
+wall: '#c2c0b7'
+wall_texture: boarded
+trim: '#dfe0dd'
+pier: '#cbcac3'
 glass: '#3c464b'
+door: '#a9b5c0'
+frame: '#8d9091'
 roof: null
 windows: grid
 bay_m: 3.5
 window_ratio: 0.5
 shading: lanai
+railing: piped
+kerb_m: 0.67
+rail: '#e4e5e2'
+rail_faces: {n: bars, s: bars}
+cantilevers: {deep_m: 0.9, tip_m: 0.3}
+clerestory:
+  z: [2.25, 2.8]
+  cooler: {share: 0.45, color: '#c3c1b8'}
+# The laboratory wing's top storey is dark panels of exposed stone between pale battens (1165_03), and
+# the lecture room at the front stands behind a wall of lava rock (1165_01).
+clad:
+- levels: [3]
+  box: [622754.5, 2355618.5, 622787.5, 2355649.5]
+  faces: [n, e]
+  color: '#54565b'
+  texture: plaster
+  blank: [n]
+  ribs: {every_m: 1.25, wide_m: 0.1, color: '#b9b9b6'}
+- levels: [1]
+  box: [622722.0, 2355611.0, 622728.0, 2355627.5]
+  color: '#6f6660'
+  texture: rock_wall
 ground_floor: solid
 confidence: medium
-notes: '1963. Light grey with open corridors and white railings on each floor. Floor plans show 6 floors
-  plus basement. Corridors: open (Photo 1165_01 shows open walkways with white railings on every floor.)'
+notes: '1963. Galleries on every floor, each edged with a deep white band of concrete and pipes over it, on beams that
+  taper out from the columns; a strip of dark windows runs over the doors from column to column (1165_01, 1165_02).
+  The short sides carry a light metal rail instead (1165_02, 1165_05). The walls are cast in boards, with a groove
+  every 0.2 m (1165_04). Floor plans show 6 floors plus basement. Corridors: open (Photo 1165_01 shows open walkways
+  with white railings on every floor.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1165_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1165_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1165_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1165_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1165_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1165.pdf
 corridors: open

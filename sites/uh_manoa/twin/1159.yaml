@@ -1,0 +1,5 @@
+# Physical Science Building. The ground-floor sheet draws the long east wall as one unbroken line; photos
+# 1159_02 and 1159_03, from its two ends, show the same row of windows and sun blades there as on the two
+# floors above. The west wall is in no photograph and stays as drawn.
+plans:
+  windows_like: {1: 2}

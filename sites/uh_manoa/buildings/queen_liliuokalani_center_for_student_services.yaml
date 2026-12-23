@@ -3,20 +3,42 @@ name: Queen Lili`Uokalani Center For Student Services
 tier: A
 floors: 4
 wall: '#d2bfa3'
-trim: '#bfac90'
+trim: '#cdbfa8'
 glass: '#3e474b'
+frame: '#d9d6cd'
+door: '#33393c'
+pier: '#cdbfa8'
 roof: null
 windows: ribbon
 bay_m: 3.5
 window_ratio: 0.7
-shading: eyebrows
+window_m: {2: [0.45, 3.8], 3: [0.45, 3.8], 4: [0.45, 3.8]}
+pane_rows: [0.2, 0.8]
+shading: none
+railing: piped
+terraces: [2, 3]
+rail: '#e4e1d9'
 ground_floor: arcade
 confidence: medium
-notes: '1993. Tan, curved front with horizontal tiers of windows and sunshades. Floor plans show 4 floors plus
-  basement. Corridors: open (photo 1020_01 shows a walkway outside the wall, open to the air, so the glazing sits
-  behind it.)'
+notes: '1993. Pale tan cast concrete. The front steps back floor by floor behind terraces, each edged with a low
+  wall and white pipes over it (1020_01, 1020_02, 1020_05); the back is flat, three rows of tall dark panes between
+  cast bands, a pale bar across the top of each (1020_03, 1020_04). Doors onto the terraces are glazed like the
+  windows. Floor plans show 4 floors plus basement. Corridors: open (photo 1020_01 shows a walkway outside the
+  wall, open to the air, so the glazing sits behind it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1020_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1020_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1020_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1020_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1020_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1020.pdf
 corridors: open
+# The cast bands between the rows of windows (1020_04): a slab's edge and the wall under the sills.
+belts:
+- [3.85, 5.05, 0.12]
+- [8.5, 9.7, 0.12]
+- [13.1, 14.3, 0.12]
+- [17.75, 18.5, 0.12]
+guesses:
+- how far apart the posts of the terrace rails stand

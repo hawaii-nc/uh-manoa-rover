@@ -102,9 +102,26 @@ class Style:
     # What stands along the edge of an open floor, and its colour. Only `drawnbuild` uses it:
     # the plan says where a railing runs and a photograph says what it is.
     railing: str | None = None         # "bars" (upright metal bars), "mesh" (wooden posts and
-                                       # a rail with wire between), "solid" (a low wall) or
+                                       # a rail with wire between), "solid" (a low wall),
+                                       # "piped" (a lower one with two pipes over it), "panel"
+                                       # (sheets of `rail` colour in a frame of the trim's) or
                                        # "balusters" (turned stone ones under a stone rail)
     rail: str | None = None            # colour of the bars; None = the trim's
+    kerb_m: float = 0.45               # `piped`: how high the low wall under the pipes is
+    rail_faces: dict = field(default_factory=dict)     # {n: bars}: another rail on these sides
+    cantilevers: dict | None = None    # beams under a gallery, a strip of windows over its
+    clerestory: dict | None = None     # doors, and walls faced in another material: all in
+    clad: list = field(default_factory=list)           # `gallery.py`
+    wall_columns: dict | None = None   # columns the plan draws like narrow windows, the wall
+    spandrel: str | None = None        # between windows one over another, and the bands beside
+    jambs: dict | None = None          # them, and upright sun blades before them: all in
+    blades: dict | None = None         # `wallstrips.py`
+    wall_texture: str = "plaster"      # "boarded": cast with a groove every 0.2 m; "ribs_wide":
+                                       # panels with narrow upright ribs 0.3 m apart
+    piers_run: bool = False            # a photograph shows the piers standing right through a
+                                       # storey whose sheet leaves them out
+    terraces: list = field(default_factory=list)       # storeys whose roof the next one steps out
+                                       # onto: a rail runs along its open edge
     pier: str | None = None            # colour of the free-standing columns; None = the wall's
     # Ledges cast along the outside walls, each `[from, to, out]`: metres over the floor (a
     # negative one is on the slab's edge) and metres out from the wall. From a photograph.
@@ -189,8 +206,23 @@ class Style:
         check(len(self.window_band) == 2 and 0 <= self.window_band[0] < self.window_band[1] <= 1,
               "window_band is [sill, head] as shares of the floor height")
         check(0.0 <= self.eave_m <= 4.0, "eave_m must be 0-4 m")
-        check(self.railing in (None, "bars", "mesh", "solid", "balusters"),
-              "railing must be bars, mesh, solid, balusters or left out")
+        rails = ("bars", "mesh", "solid", "piped", "panel", "balusters")
+        check(self.railing is None or self.railing in rails,
+              f"railing must be one of {rails} or left out")
+        check(all(f in BEARINGS and k in rails for f, k in self.rail_faces.items()),
+              "rail_faces gives a compass bearing one of the railings")
+        check(0.1 <= self.kerb_m <= 0.95, "kerb_m must be 0.1-0.95 m")
+        check(self.wall_texture in ("plaster", "boarded", "ribs_wide"),
+              "wall_texture must be plaster, boarded or ribs_wide")
+        from .wallstrips import check as strips_wrong
+        wrong = strips_wrong(self)
+        check(wrong is None, wrong)
+        if self.cantilevers or self.clerestory or self.clad:
+            from .gallery import check as gallery_wrong
+            wrong = gallery_wrong(self)
+            check(wrong is None, wrong)
+        check(all(type(n) is int and n > 0 for n in self.terraces),
+              "terraces names storeys: [2, 3]")
         check(0.0 <= self.raised_m <= 3.0 and self.raised in ("posts", "slats"),
               "raised_m must be 0-3 m, on posts or behind slats")
         check(self.panel is None or ({"color", "share"} <= set(self.panel)
@@ -275,10 +307,10 @@ class Style:
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
         for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",
-                    "pier", "infill", "roof_flat"):
+                    "pier", "infill", "roof_flat", "spandrel"):
             value = getattr(self, key)
             if key in ("roof", "frame", "dark_row", "rail", "pier", "infill",
-                       "roof_flat") and value is None:
+                       "roof_flat", "spandrel") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

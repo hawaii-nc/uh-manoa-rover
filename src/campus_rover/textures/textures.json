@@ -118,5 +118,19 @@
   "source": "drawn for this project",
   "licence": "own work (no third-party content)",
   "note": "Concrete cast with upright ribs, 62 mm apart (counted across a panel in UH photo 1055_04). Colour comes from the material tint."
+ },
+ "boarded": {
+  "mode": "detail",
+  "tile_m": 2.0,
+  "source": "drawn for this project",
+  "licence": "own work (no third-party content)",
+  "note": "Concrete cast in boards, with a groove 0.2 m from the next (counted down a gable in UH photo 1165_04, scaled by the lidar's height of the same wall). Colour comes from the material tint."
+ },
+ "ribs_wide": {
+  "mode": "detail",
+  "tile_m": 1.5,
+  "source": "drawn for this project",
+  "licence": "own work (no third-party content)",
+  "note": "Concrete panel with narrow upright ribs 0.3 m apart (14 counted across a 4.1 m panel in UH photo 1098_04). Colour comes from the material tint."
  }
 }

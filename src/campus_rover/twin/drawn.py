@@ -324,26 +324,41 @@ def _houses(found: list[dict], grids, grade: float) -> list[dict]:
     return out
 
 
-def lend_windows(floors: dict, least_m: float = 6.0) -> dict[int, float]:
+def _cut(runs, lo: float, hi: float) -> list:
+    """A wall's runs with one stretch taken out."""
+    out = []
+    for k, w, h, extra in runs:
+        for a, b in ((w, min(h, lo)), (max(w, hi), h)):
+            if b - a > 0.02:
+                out.append((k, a, b, [m for m in extra if a < m < b]))
+    return out
+
+
+def lend_windows(floors: dict, least_m: float = 6.0, like: dict | None = None
+                 ) -> dict[int, float]:
     """Give a wall its neighbours' windows where one sheet forgot to draw them.
 
     Sakamaki Hall's third-floor sheet draws the west wing's outer wall solid from end to end;
     the second and fourth draw the same wall as windows between piers, and so does UH's
     photograph of it. Only a stretch over `least_m` with windows on the next floor up or down
-    is filled in, and how much is returned so that the record can say so.
+    is filled in, and how much is returned so that the record can say so. A ground floor is left
+    alone, being the one that does differ, unless a photograph has shown its windows to be those
+    of another storey: `like` is `{1: 2}` then. Doors that are drawn stay.
     """
+    like = like or {}
     lent: dict[int, float] = {}
     edges = {n: [(np.array(ring[i]), np.array(ring[(i + 1) % len(ring)]), runs[i])
                  for ring, runs in f.solid for i in range(len(ring))]
              for n, f in floors.items()}
     for n, f in floors.items():
-        beside = [e for m in (n + 1, n - 1) if m in edges and m >= 2 for e in edges[m]]
+        near = (like[n],) if n in like else (n + 1, n - 1)
+        beside = [e for m in near if m in edges and (m >= 2 or n in like) for e in edges[m]]
         for ring, runs in f.solid:
             for i, edge in enumerate(runs):
                 a, b = np.array(ring[i]), np.array(ring[(i + 1) % len(ring)])
                 length = float(np.hypot(*(b - a)))
                 if length < least_m or any(k == "glass" and hi - lo > 0.5
-                                           for k, lo, hi, _ in edge) or n < 2:
+                                           for k, lo, hi, _ in edge) or (n < 2 and n not in like):
                     continue
                 u = (b - a) / length
                 nrm = np.array([u[1], -u[0]])
@@ -366,6 +381,10 @@ def lend_windows(floors: dict, least_m: float = 6.0) -> dict[int, float]:
                                         [m + s0 for m in extra if w < m + s0 < h]))
                     if hi < length - 0.01:
                         new.append(("wall", hi, length, []))
+                    for k, w, h, _ in edge:
+                        if k == "door":
+                            new = sorted([*_cut(new, w, h), ("door", w, h, [])],
+                                         key=lambda r: r[1])
                     runs[i] = new
                     lent[n] = lent.get(n, 0.0) + glass
                     break
@@ -387,7 +406,7 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     fitted = jload(out_dir / "georef.json")
     footprint = footprints[number]["geom"]
     hanging = supported(floors)
-    lent = lend_windows(floors)
+    lent = lend_windows(floors, like=cfg["plans"].get("windows_like"))
     near, back = crop(grids, footprint), {}
     for n in cfg["plans"].get("set_back", []):
         back[str(n)] = set_back(floors[n], near, heights["grade"]

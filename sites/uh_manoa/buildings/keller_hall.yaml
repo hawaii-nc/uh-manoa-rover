@@ -2,21 +2,48 @@ id: keller_hall
 name: Keller Hall
 tier: A
 floors: 5
-wall: '#e4e0d2'
-trim: '#cfcab8'
-glass: '#4f6672'
+# Colours are scaled against the building's own white piers in the same photograph (1158_01, 1158_04).
+wall: '#bcb18f'
+trim: '#b9ab86'
+pier: '#e2e0d8'
+glass: '#3f4c53'
+frame: '#e2e0d8'
+door: '#8b8069'
 roof: null
-windows: grid
+windows: ribbon
 bay_m: 2.8
 window_ratio: 0.6
-shading: fins
+window_m: {2: [0.7, 2.3], 3: [0.7, 2.3], 4: [0.7, 2.3]}
+joints_m: 1.2
+ledges:
+- [0.6, 0.7, 0.14]
+- [2.3, 2.38, 0.14]
+blades: {every_m: 0.25, color: '#dcdcd8', shut: 0.45, gone: 0.2, cooler: '#c9cac6'}
+clad:
+- levels: [1]
+  box: [622812.0, 2355772.0, 622846.0, 2355775.0]
+  faces: [s]
+  color: '#a8977a'
+  texture: ribbed
+# The stair hall behind glass at the front, in the opening the plan draws between the two parts (1158_01).
+fronts:
+- line: [622812.4, 2355790.95, 622808.0, 2355790.7]
+  parts:
+  - {kind: doors, z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
+  - {kind: panel, z: [2.3, 2.95], color: '#dcd8cb', out_m: 0.12}
+  - {kind: glass, z: [2.95, 12.9], rows: 14, bay_m: 0.55, frame: '#dfe0dc'}
+shading: none
 ground_floor: solid
 confidence: medium
-notes: '1959 modernist: white-cream walls, vertical window strips, glazed stair tower. Floor plans show 5 floors.
-  Corridors: open (photo 1158_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
-  it.)'
+notes: '1959 modernist. Tan panels and rows of windows behind upright white sun blades, some shut, some open, some
+  taken away for an air conditioner (1158_04, 1158_05); white piers on the side of the lawn, and a stair hall four
+  storeys high behind glass (1158_01). Floor plans show 5 floors. Corridors: open (photo 1158_01 shows a walkway
+  outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1158_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1158_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1158_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1158_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1158.pdf
 corridors: open

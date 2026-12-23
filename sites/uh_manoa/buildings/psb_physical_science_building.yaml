@@ -2,21 +2,35 @@ id: psb_physical_science_building
 name: Psb Physical Science Building
 tier: A
 floors: 4
+# Colours are scaled against the building's own white sun blades in the same photograph (1159_02).
 wall: '#b5aa94'
-trim: '#a39883'
+trim: '#c3b89c'
+pier: '#bdb39d'
 glass: '#39434a'
+frame: '#d9d8d2'
+door: '#6f6c64'
 roof: null
-windows: slit
+windows: ribbon
 bay_m: 4.5
 window_ratio: 0.3
+window_m: {1: [0.5, 2.2], 2: [0.5, 2.2], 3: [0.5, 2.2]}
+ledges:
+- [0.4, 0.5, 0.16]
+- [2.2, 2.3, 0.16]
+blades: {every_m: 0.25, color: '#dbdcda', shut: 0.6, gone: 0.12, cooler: '#c9cac6'}
+railing: solid
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1960. Large blank precast panels; open stair bay in the middle of the front. Floor plans show 4 floors.
-  Corridors: open (photo 1159_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
-  it.)'
+notes: '1960. Large blank precast panels on the ends, with an open stair bay; along the sides three rows of windows
+  behind upright white sun blades, most of them shut, between bands of tan concrete (1159_02, 1159_03); solid fronts
+  to the galleries (1159_01, 1159_03). Floor plans show 4 floors. Corridors: open (photo 1159_01 shows a walkway
+  outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1159_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1159_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1159_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1159_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1159.pdf
 corridors: open

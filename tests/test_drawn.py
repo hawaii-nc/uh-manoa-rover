@@ -444,3 +444,21 @@ def test_a_join_half_a_bay_out_breaks_the_beat_of_the_columns():
     turned = [(c * x - s * y + 6e5, s * x + c * y + 2e6) for x, y in good]
     assert posts.out_of_step(turned, 2.5) == pytest.approx(0.0)
     assert posts.out_of_step(good[:5], 0.0) == 0.0            # too few to have a beat
+
+
+def test_a_terrace_gets_its_rail_where_the_storey_above_steps_back(tmp_path):
+    low, up = room(1, box(10, 10, 40, 22)), room(2, box(10, 16, 40, 22))
+    roofs = [dict(poly=drawn._rings(box(10, 10, 40, 16)), z=4.0, over=1, kind="roof"),
+             dict(poly=drawn._rings(box(10, 16, 40, 22)), z=8.0, over=2, kind="roof")]
+    doc = drawn.load(saved(tmp_path, floors=[drawing.to_json(low), drawing.to_json(up)],
+                           floor_z={"1": 0.0, "2": 4.0}, roofs=roofs))
+    look = dict(railing="piped", rail="#eeeeee")
+    scene, report = built(doc, style(terraces=[1], **look))
+    assert report["rail_m"] == pytest.approx(30 + 2 * 5.1, abs=1.0)     # not along the wall
+    pipe = extent(scene, "pipe")
+    assert pipe[:, 1].max() < 15.5 and pipe[:, 1].min() < 10.2
+    assert pipe[:, 2].max() == pytest.approx(14.0 + 1.07 - 0.45, abs=0.02)   # over the edge
+    _, bare = built(doc, style(**look))
+    assert bare["rail_m"] == 0
+    with pytest.raises(ValueError):
+        style(terraces=["2"])

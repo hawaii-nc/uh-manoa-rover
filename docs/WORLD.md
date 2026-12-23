@@ -329,6 +329,26 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `window_m: {floor: [sill, head]}`, `sills_m` | each floor's own window heights |
 | `round_piers` | the columns are round in the photograph where the plan draws squares |
 | `railing: balusters` | turned stone balusters |
+| `railing: piped`, `kerb_m`; `railing: panel` | a low wall with two pipes over it; pale sheets in a frame, hung before the floor's edge |
+| `rail_faces: {n: bars}` | another rail on the sides that look that way |
+| `terraces: [2, 3]` | the roof of these storeys is a terrace of the next one: a rail runs along its open edge |
+| `cantilevers: {deep_m, tip_m}` | a tapered beam under a gallery at every column the plan draws along its wall |
+| `clerestory: {z: [from, to], cooler}` | a strip of windows over the doors of a gallery, from column to column |
+| `clad: [{levels, box, color, faces, texture, blank, ribs}]` | part of a wall faced in another material |
+| `wall_texture: boarded` or `ribs_wide` | concrete cast with a groove every 0.2 m, or panels with ribs 0.3 m apart |
+| `wall_columns: {under_m, flared}` | the narrow breaks in a wall are columns set in it, not windows; on some floors they flare out |
+| `spandrel`, `jambs: {wide_m, out_m, color}` | the wall over and under each window, and the bands beside it |
+| `blades: {every_m, color, shut, gone, cooler}` | upright sun blades before the windows; which groups are shut or gone is a marked guess |
+| `piers_run: true` | the piers stand right through a storey whose sheet leaves them out |
+
+**A column that looks like a window.** UH's plans draw a column set in a wall as a short break in it, which
+is also how they draw a slit window. Watanabe Hall's ground floor had a 0.46 m "window" every 5.9 m; its
+photographs show flared piers there and no window at all. Width alone does not settle it (Everly Hall's
+0.52 m breaks are real slits), so `wall_columns` is set per building, from a photograph.
+
+**Colours from a photograph taken in the shade.** A white blade on the Physical Science Building reads
+(148, 161, 181) in photo 1159_02: dark and blue. Where a photograph shows something painted white on the
+same wall in the same light, the wall's colour is its share of that white, taken in linear light.
 
 The floors' own levels are `heights.floor_z` in `sites/<site>/twin/<number>.yaml`, with `plans.basement: true` where the 000 sheet shows above the ground and `skip_labels: ["400"]` where the top sheet is only a plant room.
 
