@@ -141,6 +141,7 @@
   <div class="panel">
     <select id="route" aria-label="Route to play"></select>
     <button id="play" title="Drive the route from the rover's camera">▶ Play</button>
+    <button id="sound" aria-pressed="false" hidden title="Wind, steps, voices, cars and birds, made in the browser">Sound</button>
     <button id="helpbtn" title="Controls (?)">?</button>
   </div>
 </div>
@@ -585,7 +586,7 @@ const MARK = { ok: '#2e7d32', bad: '#c62828', '?': '#f9a825' };
 const LABEL = { grass: 0x4caf50, walkway: 0xffd54f, road: 0x455a64, building: 0xb0703c,
   window: 0x29b6f6, door: 0x6d4c41, roof: 0x8d6e63, tree: 0x1b5e20, canopy: 0x66bb6a, person: 0xe53935,
   bicycle: 0xab47bc, skateboard: 0xec407a, car: 0x1e88e5, cart: 0x00acc1, chicken: 0xff7043,
-  cat: 0xffa726, curb: 0xff6f00, stairs: 0xd500f9, ramp: 0x00e5ff, wall: 0x795548,
+  cat: 0xffa726, bird: 0xffcc80, curb: 0xff6f00, stairs: 0xd500f9, ramp: 0x00e5ff, wall: 0x795548,
   planter: 0x8bc34a, gravel: 0xbdbdbd, rock: 0x616161, dirt: 0xa1887f, water: 0x2962ff,
   sports_court: 0x00bfa5, road_marking: 0xffffff, street_light: 0xffeb3b, bench: 0x9c27b0 };
 const TRAV = { traversable: 0x2e9e4f, conditional: 0xf2b01e, blocked: 0xc62828, dynamic: 0x1e6bd6, overhead: 0x8e7cc3 };
@@ -751,8 +752,54 @@ function turfNear(at) {
   const real = state.look === 'real';
   for (const m of turf) m.visible = real && m.boundingSphere.distanceToPoint(at) < TURF_M;
 }
-const shareM = (tris) => (tris < 800 ? 300 : tris < 2500 ? 150 : 60);
+const shareM = (tris, cls) => (cls === 'background' ? 2500 : tris < 800 ? 300 : tris < 2500 ? 150 : 60);
+// A car is eight parts, each in a plain colour, and each part was a draw of its own: 1,800 of them
+// for the parked cars alone. Parts that are always placed together become one shape with the
+// colours in its corners, in two kinds of surface (shiny and dull).
+const PLAIN = {};
+function plainParts(root) {
+  const copies = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+    let named = o;
+    while (named && !(named.name || '').includes('|')) named = named.parent;
+    const [who, cls] = (named ? named.name : '').split('|'), m = o.material;
+    if (!/^asset/.test(who || '') || ['tree', 'canopy', 'grass', 'planter', 'background'].includes(cls)) return;
+    if (m.map || m.alphaTest > 0 || m.transparent || m.normalMap || /^banner_/.test(m.name) || (m.emissive && m.emissive.getHex())) return;
+    const kind = `${m.roughness < 0.45 ? 'shiny' : 'dull'}-${m.metalness > 0.5 ? 'metal' : 'plain'}-${m.side}`;
+    const key = [cls, kind, ...o.matrixWorld.elements.map((v) => v.toFixed(3))].join('~');
+    if (!copies.has(key)) copies.set(key, { kind, name: named.name, parts: [] });
+    copies.get(key).parts.push(o);
+  });
+  const shapes = new Map();
+  for (const { kind, name, parts } of copies.values()) {
+    if (parts.length < 2) continue;
+    const key = parts.map((o) => o.geometry.uuid).sort().join('~');
+    if (!shapes.has(key)) {
+      const V = [], N = [], C = [];
+      for (const o of parts) {
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, c = o.material.color, own = g.attributes.color;
+        if (!g.attributes.normal) g.computeVertexNormals();
+        for (let i = 0; i < g.attributes.position.count; i++) {
+          for (let k = 0; k < 3; k++) { V.push(g.attributes.position.getComponent(i, k)); N.push(g.attributes.normal.getComponent(i, k)); }
+          C.push(c.r * (own ? own.getX(i) : 1), c.g * (own ? own.getY(i) : 1), c.b * (own ? own.getZ(i) : 1));
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      for (const [n, a] of [['position', V], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), 3));
+      const rough = parts.reduce((s, o) => s + o.material.roughness, 0) / parts.length;
+      const mat = PLAIN[kind] ??= new THREE.MeshStandardMaterial({ name: `parts_${kind}`, vertexColors: true, roughness: rough, metalness: /metal/.test(kind) ? parts[0].material.metalness : 0, side: parts[0].material.side });
+      shapes.set(key, [g, mat]);
+    }
+    const one = new THREE.Mesh(...shapes.get(key));
+    one.name = name; one.applyMatrix4(parts[0].matrixWorld);
+    for (const o of parts) o.removeFromParent();
+    root.add(one);
+  }
+}
 function shareCopies(root) {
+  root.updateMatrixWorld(true);
+  plainParts(root);
   root.updateMatrixWorld(true);
   const sets = new Map();
   root.traverse((o) => {
@@ -760,7 +807,7 @@ function shareCopies(root) {
     let named = o;
     while (named && !(named.name || '').includes('|')) named = named.parent;
     const e = o.matrixWorld.elements, g = o.geometry;
-    const side = isTurf(o) ? 12 : shareM((g.index ? g.index.count : g.attributes.position.count) / 3);
+    const side = isTurf(o) ? 12 : shareM((g.index ? g.index.count : g.attributes.position.count) / 3, named ? named.name.split('|')[1] : '');
     // by class, not by name: the loader numbers every repeated name to make it unique
     const key = [g.uuid, o.material.uuid, named ? named.name.split('|')[1] : '',
       Math.floor(e[12] / side), Math.floor(e[14] / side)].join('~');
@@ -1625,18 +1672,19 @@ addEventListener('resize', () => {
 // People, traffic, wind and animals, each a module in `living/` on one clock (docs/LIVING_CAMPUS.md).
 // Everything drawn follows from that clock, so `?t=12.5` holds one moment for a picture and the four
 // images of a dataset frame show the same one. `?living=0` leaves it all out.
-const LIVING = ['wind', 'crowd', 'traffic', 'animals'];
+const LIVING = ['wind', 'crowd', 'traffic', 'animals', 'sound'];
 const living = { parts: [], t: +(q.get('t') || 0), run: !q.has('t'), group: new THREE.Group() };
 async function startLiving() {
   if (q.get('living') === '0') return;
   scene.add(living.group);
   const only = q.has('living') ? q.get('living').split(',') : LIVING;
-  const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer,
+  const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer, camera,
     adopt: (root, receive = true) => { prepare(root, receive); return root; },
     rover: () => ({ x: state.x, y: state.foot, z: state.z, on: state.mode !== 'fly' }) };
   await Promise.all(LIVING.filter((n) => only.includes(n)).map(async (name) => {
     try {
-      const part = await (await import(`./living/${name}.js`)).start(ctx);
+      const from = performance.now(), part = await (await import(`./living/${name}.js`)).start(ctx);
+      living.took = { ...living.took, [name]: Math.round(performance.now() - from) };
       if (part) living.parts.push({ name, ...part });
     } catch (e) { console.warn(`living/${name}.js: ${e.message}`); }     // the campus still stands without it
   }));
@@ -1647,8 +1695,10 @@ function liveAt(t, dt) { living.t = t; for (const p of living.parts) p.update(t,
 
 // ---------------------------------------------------------------- main
 let last = performance.now(), hudAt = 0, miniAt = 0, meterAt = 0;
+let opened = false;                 // nothing is drawn behind the loading screen: it only holds the loading up
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!opened) { requestAnimationFrame(frame); return; }
   if (D) {
     if (state.playing && play) playStep(dt); else if (state.mode !== 'fly') walk(dt);
     else orbit.update();
@@ -1663,6 +1713,13 @@ function frame(now) {
   }
   draw(camera);
   requestAnimationFrame(frame);
+}
+// One picture of the campus at `t` and nothing else: the page stops drawing by itself (for scripts).
+function still(t) {
+  opened = false;
+  if (t != null) liveAt(t, 0);
+  fitShadows(state.mode === 'fly' ? orbit.target : camera.position); turfNear(camera.position);
+  mirrorWorld(true); autoExpose(1); draw(camera);
 }
 function hud() {
   let t;
@@ -1807,10 +1864,11 @@ async function main() {
   if (q.get('overcast') === '1') { overcast = true; setTime(+$('hour').value); }
   if (q.get('wet') === '1') { wet = true; $('wet').setAttribute('aria-pressed', true); applyWet(); }
   $('route').innerHTML = Object.entries(D.routes).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
+  $('loadmsg').textContent = 'People, cars, birds and wind…';
   await startLiving();
   renderTally(); renderList(); renderBuildings(); legend();
   if (!sun.castShadow || !shadowsOn) { $('l-shadow').setAttribute('aria-pressed', shadowsOn); sun.castShadow = shadowsOn; }
-  $('loading').style.display = 'none';
+  $('loading').style.display = 'none'; opened = true;
   // URL options for scripted screenshots
   if (q.has('net')) { $('net').value = state.net = q.get('net'); recolorNetwork(); legend(); }
   if (q.has('look')) { $('look').value = state.look = q.get('look'); applyLook(); }
@@ -1821,7 +1879,7 @@ async function main() {
   if (q.has('check')) select(q.get('check'), true);
   if (q.has('building')) openBuilding(q.get('building'), true);
   if (q.has('tab')) setTab(q.get('tab'));
-  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt };
+  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still };
   window.__dataset = makeDatasetApi();
 
   window.__ready = true;

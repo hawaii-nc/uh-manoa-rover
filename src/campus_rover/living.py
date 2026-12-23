@@ -99,7 +99,7 @@ def people(motion: list, frame, seed: int = 11) -> list:
 
 def write(motion: list, frame, out_dir: Path, assets: Path | None) -> tuple[dict, dict]:
     """(`living` for data.json, files written). Empty when nothing can move."""
-    from . import roadmotion
+    from . import roadmotion, wildlife
     from .world import export_glb
 
     live, files = {}, {}
@@ -123,4 +123,10 @@ def write(motion: list, frame, out_dir: Path, assets: Path | None) -> tuple[dict
     if cars:
         live["vehicles"] = roadmotion.for_page(cars, frame)
         live["vehicle_models"] = put("vehicles.glb", partial(roadmotion.write_models, cars))
+    fauna = [m["animal"] for m in motion if m["act"] == "animal"]
+    if fauna:
+        to = out_dir / "animals.glb"
+        live["animal_models"] = wildlife.export_models(to, Path(assets) / "wildlife"
+                                                       if assets else None)
+        live["animals"], files[to.name] = wildlife.for_page(fauna, frame), to
     return live, files

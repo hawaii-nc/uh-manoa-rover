@@ -318,6 +318,113 @@ def add_bicycle(scene: Scene, group: str, x, y, z, yaw, rng, rider: bool = True)
         add_person(scene, group, rx, ry, z + 0.42, yaw, rng, seated=0.28)
 
 
+# Parked bicycles: (frame type, frame colour linear, steering turned deg, lean deg, front wheel
+# gone, locked, share of the racks). Which bikes are on campus is not surveyed: a marked guess.
+PARKED_BIKES = (
+    ("road", (0.42, 0.04, 0.03), 14.0, 6.0, False, True, 0.20),
+    ("mountain", (0.03, 0.03, 0.035), -22.0, -4.0, False, False, 0.22),
+    ("step", (0.04, 0.22, 0.24), 30.0, 9.0, False, True, 0.20),
+    ("road", (0.62, 0.63, 0.62), -8.0, -7.0, False, False, 0.17),
+    ("step", (0.62, 0.52, 0.36), -35.0, 3.0, False, False, 0.15),
+    ("mountain", (0.05, 0.11, 0.38), 40.0, -3.0, True, True, 0.06),
+)
+
+
+def parked_bicycle(n: int):
+    """One of the six parked bicycles as a shared model, facing +x, standing at the origin.
+
+    The same 1.04 m wheelbase as `add_bicycle`, with the frame's type, the bars turned as they
+    were left, a lean on the rack, now and then a lock or a wheel gone."""
+    from .assets import Asset, Primitive
+
+    kind, colour, steer, lean, stripped, locked, _ = PARKED_BIKES[n]
+    frame, tire, metal, fork, ftire, fmetal, lock = (Mesh() for _ in range(7))
+    wide = {"road": 0.032, "mountain": 0.066, "step": 0.046}[kind]
+    for d, t, m in ((-0.52, tire, metal), (0.52, ftire, fmetal)):
+        if not (stripped and d > 0):
+            wheel(t, d, 0.0, 0.34, 0.0, 0.34, wide, segments=16, band=0.03 + wide / 3,
+                  spokes=18, spoke_mesh=m)
+
+    def tube(mesh, a, b, r, dy=0.0):
+        _limb(mesh, (a[0], dy, a[1]), (b[0], dy, b[1]), r, r, 5, 1.0, 0.0)
+
+    bb, seat_top = (-0.05, 0.27), (-0.21, 0.80)
+    head_lo, head_hi = (0.37, 0.56), (0.44, 0.78)
+    rear, front = (-0.52, 0.34), (0.52, 0.34)
+    thick = 0.022 if kind == "mountain" else 0.016
+    if kind == "step":                                   # a low bar, swept down to the bracket
+        tube(frame, (-0.12, 0.50), (0.39, 0.64), 0.015)
+    else:
+        tube(frame, seat_top if kind == "road" else (-0.18, 0.72), head_hi, thick - 0.003)
+    tube(frame, bb, head_lo, thick + 0.002)
+    tube(frame, bb, seat_top, thick)
+    tube(frame, head_lo, head_hi, 0.020)
+    for dy in (0.028, -0.028):
+        tube(frame, seat_top, rear, 0.010, dy)
+        tube(frame, bb, rear, 0.011, dy)
+        tube(fork, head_lo, front, 0.013, dy)
+    tube(metal, seat_top, (-0.23, 0.90), 0.013)
+    frame.box((-0.23, 0.0, 0.875), (0.24, 0.10 if kind == "road" else 0.16, 0.05), 0.0)
+    wheel(metal, bb[0], 0.0, bb[1], 0.0, 0.085, 0.07, segments=8)
+    for side in (1, -1):                                 # cranks and pedals
+        tube(metal, bb, (bb[0] + 0.13 * side, bb[1] - 0.10 * side), 0.010, 0.07 * side)
+        tire.box((bb[0] + 0.13 * side, 0.10 * side, bb[1] - 0.10 * side - 0.01),
+                 (0.09, 0.07, 0.02), 0.0)
+    top = 0.94 if kind == "road" else 1.06 if kind == "step" else 0.98
+    tube(fork, head_hi, (0.45, top), 0.012)
+    half = 0.20 if kind == "road" else 0.33 if kind == "mountain" else 0.27
+    _limb(fork, (0.45, -half, top), (0.45, half, top), 0.012, 0.012, 5, 1.0, 0.0)
+    for side in (1, -1):
+        if kind == "road":                               # drops
+            _limb(tire, (0.45, side * half, top), (0.54, side * half, top - 0.03),
+                  0.014, 0.014, 5, 1.0, 0.0)
+            _limb(tire, (0.54, side * half, top - 0.03), (0.50, side * half, top - 0.13),
+                  0.014, 0.014, 5, 1.0, 0.0)
+        else:                                            # grips, swept back on a step-through
+            back = 0.10 if kind == "step" else 0.0
+            _limb(tire, (0.45, side * half, top), (0.45 - back, side * (half + 0.05), top),
+                  0.017, 0.017, 5, 1.0, 0.0)
+    if locked:                                           # a U-lock through the rear wheel
+        for a, b in (((-0.30, -0.07, 0.36), (-0.30, -0.07, 0.56)),
+                     ((-0.30, 0.07, 0.36), (-0.30, 0.07, 0.56)),
+                     ((-0.30, -0.07, 0.56), (-0.30, 0.07, 0.56)),
+                     ((-0.30, -0.07, 0.36), (-0.30, 0.07, 0.36))):
+            _limb(lock, a, b, 0.011, 0.011, 5, 1.0, 0.0)
+
+    foot = np.array([head_lo[0], 0.0, head_lo[1]])
+    axis = np.array([head_hi[0] - head_lo[0], 0.0, head_hi[1] - head_lo[1]])
+    axis /= np.linalg.norm(axis)
+    a = math.radians(steer)
+    cross = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    turn = np.eye(3) + math.sin(a) * cross + (1 - math.cos(a)) * cross @ cross
+    roll = math.radians(lean)
+    over = np.array([[1, 0, 0], [0, math.cos(roll), -math.sin(roll)],
+                     [0, math.sin(roll), math.cos(roll)]])
+    # without its front wheel a bike tips forward on to the fork's ends
+    tip = math.atan2(rear[1] - 0.02, front[0] - rear[0]) if stripped else 0.0
+    hub = np.array([rear[0], 0.0, rear[1]])
+    nose = np.array([[math.cos(tip), 0, math.sin(tip)], [0, 1, 0],
+                     [-math.sin(tip), 0, math.cos(tip)]])
+    black = (0.015, 0.015, 0.015)
+    prims = []
+    for mesh, steered, color, rough, metallic in (
+            (frame, False, colour, 0.4, 0.0), (fork, True, colour, 0.4, 0.0),
+            (tire, False, black, 0.9, 0.0), (ftire, True, black, 0.9, 0.0),
+            (metal, False, (0.45, 0.46, 0.48), 0.3, 0.7), (fmetal, True, (0.45, 0.46, 0.48),
+                                                          0.3, 0.7),
+            (lock, False, (0.55, 0.36, 0.02), 0.5, 0.0)):
+        if not mesh.verts:
+            continue
+        v, f = mesh.arrays()
+        if steered:
+            v = (v - foot) @ turn.T + foot
+        v = (v - hub) @ nose.T + hub
+        prims.append(Primitive(v @ over.T, f, None, color, roughness=rough, metallic=metallic))
+    return Asset(f"bicycle_parked_{n}", "bicycle", prims,
+                 {"archetype": "bicycle", "source": "drawn for this project",
+                  "guess": "frame types, colours, locks and how each was left"})
+
+
 def add_board(scene: Scene, group: str, x, y, z, yaw) -> None:
     """A skateboard: a deck 0.8 x 0.2 m with its ends turned up, on four small wheels."""
     board = scene.mesh(group, "skateboard", scene.material("board", (0.35, 0.22, 0.12)))
@@ -394,21 +501,10 @@ def add_wheelchair(scene: Scene, group: str, x, y, z, yaw, rng, library=None,
 
 def add_cart(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
     """Utility / golf cart, the kind campus staff drive on walkways."""
-    paint = _mat(scene, "paint", [(0.92, 0.92, 0.9), (0.1, 0.35, 0.2)][rng.integers(2)])
-    body = scene.mesh(group, "cart", paint)
-    body.box((x, y, z + 0.25), (2.4, 1.2, 0.45), yaw)
-    sx, sy = _local(x, y, yaw, -0.2, 0.0)
-    body.box((sx, sy, z + 0.7), (0.5, 1.1, 0.5), yaw)                     # seat
-    body.box((x, y, z + 1.75), (1.9, 1.25, 0.06), yaw)                    # roof
-    for dx in (0.75, -0.95):
-        for dy in (0.55, -0.55):
-            px, py = _local(x, y, yaw, dx, dy)
-            body.box((px, py, z + 0.7), (0.05, 0.05, 1.05), yaw)
-    tire = scene.mesh(group, "cart", scene.material("rubber", (0.06, 0.06, 0.06)))
-    for dx in (0.8, -0.8):
-        for dy in (0.55, -0.55):
-            wx, wy = _local(x, y, yaw, dx, dy)
-            wheel(tire, wx, wy, z + 0.22, yaw, 0.22, 0.16)
+    from .roadmotion import add_cart_model
+
+    add_cart_model(scene, group, x, y, z, yaw,
+                   [(0.92, 0.92, 0.9), (0.1, 0.35, 0.2)][rng.integers(2)])
 
 
 def add_chicken(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
@@ -455,7 +551,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     centrelines the cars follow come from another map, which runs some of them over a walkway.
     `alive` = `{"rigs": [names of people with a skeleton], "clear": free ground or None}`: people
     then go to `scene.motion` with what they do and the walk they are on, instead of being drawn
-    in one pose. It is the same crowd either way, person for person.
+    in one pose. It is the same crowd either way, person for person. Driven cars go there too;
+    the chickens and cats are left to `wildlife.plan`, which knows where the birds are as well.
     """
     from .crowd import CrowdModel
     from .schedule import WeekTime
@@ -642,16 +739,25 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 counts["person"] += 1
                 seated += 1
 
-    # Parked bikes at bike racks.
+    # Parked bikes at bike racks: how many is the dice of the scenario; which bike, which of the
+    # rack's four places and how it was left have their own, so nothing drawn after them moves.
+    bikes_made: dict = {}
+    pick = np.random.default_rng(scenario.seed + 3)
+    share = np.array([b[-1] for b in PARKED_BIKES])
     for prop in model.props if model else []:
         if prop.cls == "bike_rack" and inside(*prop.xy):
             base = rng.uniform(0, math.pi)
-            for i in range(int(rng.integers(1, 5))):
+            held = int(rng.integers(1, 5))
+            for i in sorted(pick.choice(4, held, replace=False)):
+                rng.integers(len(CAR_PAINT))                      # the die a frame's paint was
                 px, py = _local(prop.xy[0], prop.xy[1], base, 0.0, (i - 1.5) * 0.55)
-                add_bicycle(scene, "agents/bicycles", px, py, z_at(px, py),
-                            base + math.pi / 2, rng, rider=False)
-                scene.record("agent", "parked_bicycle", px, py, z_at(px, py), base + math.pi / 2,
-                             cls="bicycle", activity="parked")
+                n = int(pick.choice(len(share), p=share / share.sum()))
+                if n not in bikes_made:
+                    bikes_made[n] = parked_bicycle(n)
+                face = base + math.pi / 2 + pick.normal(0, 0.07) + math.pi * (pick.random() < 0.4)
+                scene.place(bikes_made[n], "agents/bicycles", px, py, z_at(px, py), face)
+                scene.record("agent", "parked_bicycle", px, py, z_at(px, py), face,
+                             cls="bicycle", activity="parked", model=bikes_made[n].name)
                 counts["bicycle"] += 1
 
     # Cars: parked in mapped stalls, and a few driving on the roads.
@@ -723,12 +829,12 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             continue
         yaw = rng.uniform(0, 2 * math.pi)
         if placed < scenario.chickens:
-            add_chicken(scene, "agents/animals", px, py, z_at(px, py), yaw, rng)
-            scene.record("agent", "chicken", px, py, z_at(px, py), yaw, cls="chicken")
+            add_chicken(pen, "agents/animals", px, py, z_at(px, py), yaw, rng)
+            pen.record("agent", "chicken", px, py, z_at(px, py), yaw, cls="chicken")
             counts["chicken"] += 1
         else:
-            add_cat(scene, "agents/animals", px, py, z_at(px, py), yaw, rng)
-            scene.record("agent", "cat", px, py, z_at(px, py), yaw, cls="cat")
+            add_cat(pen, "agents/animals", px, py, z_at(px, py), yaw, rng)
+            pen.record("agent", "cat", px, py, z_at(px, py), yaw, cls="cat")
             counts["cat"] += 1
         placed += 1
     if alive:

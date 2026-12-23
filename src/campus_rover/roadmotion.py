@@ -656,6 +656,8 @@ def plan(road_segments, crossings, ground_z, pavement, bbox, rng, count: int | N
     middles = passable = None
     if pavement is not None:
         pavement = pavement.buffer(SEAM_M)              # hairlines between surveyed pieces
+        if len(parked):              # a car standing by the kerb takes that much off the road
+            pavement = pavement.difference(shapely.union_all(list(parked)).buffer(0.15))
         shapely.prepare(pavement)
         seen: dict[int, tuple] = {}
 
@@ -939,7 +941,13 @@ def models(rng, n: int = N_MODELS):
             name = scene.material(f"vehicle_{look}_" + "".join(f"{int(c * 255):02x}"
                                                                for c in colour),
                                   colour, roughness=p.roughness, metallic=p.metallic)
-            scene.mesh(group, "car", name).add(p.verts, p.faces)
+            # Two-sided pieces share their corners between front and back, whose normals then
+            # cancel to nothing and light up as white specks: each triangle gets its own.
+            verts, faces = p.verts, p.faces
+            if look == "dark":
+                verts = verts[faces].reshape(-1, 3)
+                faces = np.arange(len(verts)).reshape(-1, 3)
+            scene.mesh(group, "car", name).add(verts, faces)
 
     paints = list(vehicles.PAINTS)
     share = [vehicles.PAINTS[p][1] for p in paints]

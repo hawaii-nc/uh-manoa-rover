@@ -56,6 +56,7 @@ export async function start(ctx) {
     root.traverse((o) => { if (o.isSkinnedMesh) found[/far/i.test(o.name) ? 'far' : 'near'] = o; });
     const near = found.near || found.far, far = found.far || near;
     const bones = near.skeleton.bones, nb = bones.length;
+    const feet = ['foot_l', 'foot_r'].map((n) => bones.find((b) => b.name === n));   // a heel strikes where they are furthest apart
     const mixer = new THREE.AnimationMixer(root), clips = {};
     let rows = 0;
     for (const c of g.animations) { const n = Math.max(2, Math.round(c.duration * FPS)); clips[c.name] = { row: rows, n, s: c.duration }; rows += n; }
@@ -63,8 +64,11 @@ export async function start(ctx) {
     for (const c of g.animations) {
       const act = mixer.clipAction(c); act.play();
       const { row, n } = clips[c.name];
+      let wide = -1;
       for (let f = 0; f < n; f++) {
         mixer.setTime(f / n * c.duration); root.updateMatrixWorld(true);
+        const apart = feet[0] && feet[1] ? Math.abs(feet[0].matrixWorld.elements[12] - feet[1].matrixWorld.elements[12]) : 0;
+        if (apart > wide) { wide = apart; clips[c.name].strike = f / n; }
         for (let b = 0; b < nb; b++) {
           const e = m.multiplyMatrices(bones[b].matrixWorld, near.skeleton.boneInverses[b]).elements;
           const at = ((row + f) * nb + b) * 12;
@@ -207,7 +211,7 @@ export async function start(ctx) {
     else if (p.act === 'drive') me.clip = has(['sit_a'])[0];
     else if (['ride', 'skate', 'wheel'].includes(p.act)) me.clip = has([p.act, p.act === 'wheel' ? 'sit_a' : 'stand_a'])[0];
     else me.clip = pick(has(['text', 'wait', 'look', 'stand_a', 'stand_b', 'drink']), s, 7);
-    const c = rig.clips[me.clip] || Object.values(rig.clips)[0], info = (rig.info.clips || {})[me.clip] || (L.rigs.info.clips || {})[me.clip] || {};
+    const c = rig.clips[me.clip] || Object.values(rig.clips)[0], info = { ...(L.rigs.info.clips || {})[me.clip], ...(rig.info.clips || {})[me.clip] };   // an avatar's own pace over the general one
     me.frames = c;
     // Metres to one loop of the clip: the feet then stand still on the ground they step on.
     me.stride = p.act === 'walk' ? (info.m_per_s || p.speed) * c.s * me.size : 0;
@@ -277,10 +281,12 @@ export async function start(ctx) {
   // Everyone on foot near the eye, as x, z pairs: the cars look here before they drive on.
   const near = new Float32Array(folk.length * 2); let nearN = 0;
   ctx.walkers = () => near.subarray(0, nearN);
+  const steps = []; ctx.steppers = () => steps;          // walkers close by and where in the stride: sound.js
 
   function update(t, dt, eye) {
     for (const s of sets) s.n = 0;
     nearN = 0;
+    steps.length = 0;
     const rover = ctx.rover();
     for (const p of folk) {
       p.out = false;
@@ -310,8 +316,9 @@ export async function start(ctx) {
       }
       if (far < WALKERS_M) { near[nearN++] = P.x; near[nearN++] = P.z; }
       p.out = true; p.x = P.x; p.y = P.y; p.z = P.z; p.turn = yaw;
+      if (p.act === 'walk' && p.stride && far < 12) steps.push({ id: p.id, x: P.x, y: P.y, z: P.z, cycle: phase - (p.frames.strike || 0) });
       if (p.act === 'sit') P.y += (p.seat || 0.44) - p.rig.sit * p.size;
-      else if (p.act === 'drive') { P.x -= Math.cos(yaw) * 0.2; P.z += Math.sin(yaw) * 0.2; P.y += 0.95 - p.rig.sit * p.size; }
+      else if (p.act === 'drive') { P.x -= Math.sin(yaw) * 0.25; P.z -= Math.cos(yaw) * 0.25; P.y += 0.75 - p.rig.sit * p.size; }     // at the wheel, on the left
       const set = byRig.get(p.rig.name + (far > NEAR_M)), k = set.n++, c = p.frames;
       M.compose(P, Q.setFromAxisAngle(UP, yaw + (turnBy[p.act] || 0)), S.setScalar(p.size)); set.mesh.setMatrixAt(k, M);
       const f = (phase - Math.floor(phase)) * c.n, f0 = Math.floor(f) % c.n;

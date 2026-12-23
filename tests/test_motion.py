@@ -87,7 +87,9 @@ def test_the_living_crowd_is_the_frozen_one():
     args = (site, graph, model, lambda x, y: 0.0, box, Scenario(people_scale=1.0))
     a = populate(still, *args)
     b = populate(moving, *args, alive={"rigs": ["one", "two"], "clear": None})
-    assert a == b and still.placements == moving.placements
+    # person for person, and bike for bike; the chickens and cats are `wildlife.plan`'s to place
+    fauna = ("chicken", "cat")
+    assert a == b and [p for p in still.placements if p["key"] not in fauna] == moving.placements
     assert not still.motion
     people = [m for m in moving.motion if m["who"] != "cart"]
     assert len(people) == b["person"]

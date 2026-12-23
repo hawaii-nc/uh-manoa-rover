@@ -196,3 +196,12 @@ def test_a_car_moves_over_for_a_notch_in_the_road():
     for clock in np.arange(0, rm.LOOP_S, 0.5):
         for _, (x, y), yaw, _ in poses(tracks, clock):
             assert notch.buffer(0.1).covers(rm.footprint(x, y, yaw, 4.8, 1.9))
+
+
+def test_no_vehicle_corner_is_left_without_a_normal():
+    from campus_rover.world import gltf_normals
+
+    scene, _ = rm.models(np.random.default_rng(0))
+    for key, mesh in scene.parts.items():
+        normals = gltf_normals(*mesh.arrays())
+        assert np.linalg.norm(normals, axis=1).min() > 0.5, key

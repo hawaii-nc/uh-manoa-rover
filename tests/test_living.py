@@ -65,3 +65,43 @@ def test_every_ride_stands_on_the_ground_and_faces_east():
         v = np.vstack(vs)
         assert v[:, 2].min() == pytest.approx(0.0, abs=0.02), name
         assert np.ptp(v[:, 0]) > np.ptp(v[:, 1]), name           # longer than it is wide
+
+
+def test_animals_and_cars_come_along_without_any_people(tmp_path):
+    from campus_rover import wildlife
+    from campus_rover.explorer import pack_living
+
+    lawn = __import__("shapely").box(1000, 2000, 1060, 2060)
+    fauna = wildlife.plan({"grass": [lawn]}, [], [], np.random.default_rng(3),
+                          ground_z=lambda x, y: 10.0, month=wildlife.MONTH)
+    assert fauna
+    live, files = living.write([{"act": "animal", "animal": a} for a in fauna], FRAME,
+                               tmp_path, None)
+    assert "rigs" not in live and len(live["animals"]) == len(fauna)
+    assert {a["sp"] for a in live["animals"]} <= set(live["animal_models"]["species"])
+    pack_living(live, files)
+    assert all(files[n].exists() for n in live["animal_models"]["file"])
+
+
+def test_a_world_built_alive_holds_the_same_crowd_but_moving(tmp_path, assets):
+    """On demo_campus: nobody is drawn frozen, everybody is handed over, birds come too."""
+    import shutil
+    from collections import Counter
+    from pathlib import Path
+
+    from campus_rover.agents import Scenario
+    from campus_rover.site import load_site
+    from campus_rover.world import build_world
+
+    sites = Path(__file__).parents[1] / "sites"
+    shutil.copytree(sites / "demo_campus", tmp_path / "demo_campus")
+    shutil.copytree(assets, tmp_path / "demo_campus" / "cache" / "assets")
+    site = load_site("demo_campus", tmp_path)
+    when = Scenario(name="test", time="Mon 09:20")
+    still = build_world(site, when, progress=lambda m: None)
+    alive = build_world(site, when, progress=lambda m: None, alive=True)
+    acts = Counter(m["act"] for m in alive.agents.motion)
+    drawn = {key[0] for key in alive.agents.parts}
+    assert still.agents.motion == [] and "agents/people" in {k[0] for k in still.agents.parts}
+    assert "agents/people" not in drawn and "agents/animals" not in drawn
+    assert acts["walk"] > 0

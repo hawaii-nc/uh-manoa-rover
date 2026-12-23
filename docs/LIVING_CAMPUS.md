@@ -27,9 +27,13 @@ is the plan to change that, and the record of what is done. Work from the first 
 - [x] **6. Wind.** `living/wind.js`: crowns, fronds, grass and flags in the trade wind; clouds
   that drift and shade the ground. Direction and mean speed are the airport's (ENE, 4.6 m/s);
   how far a branch moves is an assumption.
-- [ ] **7. Animals.** `living/animals.js`: the birds and chickens really seen at Mānoa.
+- [x] **7. Animals.** `wildlife.py` + `living/animals.js`: mynas, doves, bulbuls, cardinals, plovers
+  in their months, egrets, white terns overhead, chickens and a few cats. Species from published counts;
+  how many stand where is an assumption.
 - [ ] **8. The same in Isaac Sim.** `UsdSkel` people and time-sampled vehicles from the same
   tracks, with colliders the rover can meet.
+- [x] **Sound.** `living/sound.js`: wind, steps, voices, cars and birds, made in the browser; off until
+  the person presses *Sound*. Nobody has listened to it with real ears yet.
 - [ ] **9. The missing small things.** An audit of UH's photographs against the page, ranked by
   how often a thing appears beside the routes; then build the top of the list.
 

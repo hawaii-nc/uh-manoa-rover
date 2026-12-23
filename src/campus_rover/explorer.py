@@ -173,9 +173,11 @@ def pack_living(live: dict, files: dict) -> None:
 
     if live.get("rigs"):
         live["rigs"]["files"] = {k: pack(n, True) for k, n in live["rigs"]["files"].items()}
-    for key in ("rides", "vehicle_models", "animal_models"):
+    for key in ("rides", "vehicle_models"):
         if live.get(key):
             live[key] = pack(live[key], False)
+    if live.get("animal_models"):
+        live["animal_models"]["file"] = pack(live["animal_models"]["file"], False)
 
 
 # A grade of 100 % is far past anything the rover can climb (the limits are 8.3 % and 15 %),

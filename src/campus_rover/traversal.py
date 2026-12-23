@@ -56,7 +56,7 @@ LEVELS = {
     # things that move
     "person": DYNAMIC, "bicycle": DYNAMIC, "skateboard": DYNAMIC, "wheelchair": DYNAMIC,
     "car": DYNAMIC,
-    "cart": DYNAMIC, "chicken": DYNAMIC, "cat": DYNAMIC,
+    "cart": DYNAMIC, "chicken": DYNAMIC, "cat": DYNAMIC, "bird": DYNAMIC,
 }
 
 

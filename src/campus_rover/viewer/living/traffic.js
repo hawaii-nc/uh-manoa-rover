@@ -121,7 +121,11 @@ export async function start(ctx) {
   const euler = new THREE.Euler(0, 0, 0, 'YZX'), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const spin = new THREE.Euler(0, 0, 0, 'YZX'), hub = new THREE.Vector3(), size = new THREE.Vector3();
 
+  const heard = [];                                    // the cars as they really are, for `sound.js`
+  ctx.cars = () => heard;
+
   function update(t, dt) {
+    heard.length = 0;
     const obstacles = [];
     const walkers = dt > 0 && ctx.walkers ? ctx.walkers() : null;      // none while the clock is held
     if (!(dt > 0)) for (const tr of tracks) { tr.delay = 0; tr.rate = 1; }
@@ -145,6 +149,7 @@ export async function start(ctx) {
       if (dt > 0 && (obstacles.length || (walkers && walkers.length) || tr.rate < 1)) braking = wait(tr, d, speed, dt, obstacles, walkers) || braking;
 
       const p = at(tr, d), h = heading(tr, d);
+      heard.push({ who: tr, model: tr.model, x: p[0], y: p[1], z: p[2], speed: Math.max(0, speed) });
       const nose = at(tr, d + 1.5), tail = at(tr, d - 1.5);
       const run = Math.hypot(nose[0] - tail[0], nose[2] - tail[2]);
       euler.set(p[3], h, run > 0.5 ? Math.atan2(nose[1] - tail[1], run) : 0);

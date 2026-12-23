@@ -1469,7 +1469,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     agents_scene, agent_counts = None, {}
     if scenario is not None and graph is not None:
         progress("people, bikes and vehicles")
-        from . import living
+        from . import living, wildlife
         from .agents import populate
 
         agents_scene = Scene(origin=scene.origin, meta={**scene.meta, "scenario": scenario.name,
@@ -1482,13 +1482,30 @@ def build_world(site, scenario=None, route_key: str | None = None,
         agent_box = tuple(focus.bounds) if focus is not None else bbox
         import shapely
 
-        pavement = shapely.union_all([g.buffer(0.05) for g, cls, _ in features
-                                      if cls.split(":")[0] == "road"]) if features else None
+        from .roadmotion import road_surface
+
+        pavement = road_surface(features, segments) if features else None
+        life = living.alive_from(site, asset_dir) if alive else None
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
                                 route=route_line, within=focus, pavement=pavement,
-                                alive=living.alive_from(site, asset_dir) if alive else None)
+                                alive=life)
+        if life:
+            ground_of = {}
+            for geom, cls, _ in features or []:
+                ground_of.setdefault(cls.split(":")[0], []).append(geom)
+            fauna = wildlife.plan(
+                ground_of, [p for p in scene.placements if p["kind"] == "tree"],
+                [p["xyz"][:2] for p in scene.placements if p.get("cls") == "bench"],
+                np.random.default_rng(scenario.seed), ground_z=rasters.ground_z,
+                buildings=[building_polygon(b) for b in model.buildings], route=route_line,
+                within=focus if focus is not None else shapely.box(*bbox),
+                month=wildlife.MONTH)
+            agents_scene.motion += [{"act": "animal", "animal": a} for a in fauna]
+            agent_counts |= {"chicken": 0, "cat": 0}
+            for a in fauna:
+                agent_counts[a["sp"]] = agent_counts.get(a["sp"], 0) + 1
 
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}

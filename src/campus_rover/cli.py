@@ -1007,7 +1007,7 @@ def cmd_twin_preview(args) -> int:
 
 
 def cmd_fetch_rigs(args) -> int:  # pragma: no cover - needs bpy
-    """Microsoft Rocketbox avatars with their skeleton and a set of clips, for a crowd that moves."""
+    """Rocketbox avatars with their skeleton and a set of clips, for people who move."""
     from .rigs import convert
     from .world import WorldConfig
 
@@ -1123,10 +1123,22 @@ def cmd_build_isaac(args) -> int:
     when = dt.datetime.fromisoformat(args.time)
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
                         lite=args.lite, focus_m=None if args.campus else args.focus or None,
-                        campus=args.campus)
+                        campus=args.campus, alive=not args.no_living)
     out = Path(args.out)
     files = write_world(world, out, usd=True, assets=assets, when=when, sky=args.sky,
                         camera=camera)
+    if world.agents is not None and not args.no_living:
+        from .usd_living import add_living
+
+        drawn = [line for r in site.routes.values() for line in r.follow]
+        moving = add_living(files["world.usd"], world.agents.motion, world.agents.origin, assets,
+                            drawn or [(world.report.get("route") or {}).get("xy") or []],
+                            args.living_seconds, args.living_people,
+                            args.living_clips)
+        if moving:
+            print(f"  living: {moving['animated']} people animated, {moving['still']} still, "
+                  f"{moving['vehicles']} vehicles, {moving['animals']} animals, "
+                  f"{moving['bytes'] / 1e6:.0f} MB ({moving['clips']})")
     info = world.report["isaac"]
     print(f"  sun {info['lighting']['sun_elevation_deg']}° up, "
           f"{info['lighting']['sun_azimuth_deg']}° from north; sky {args.sky}"
@@ -1765,6 +1777,13 @@ def build_parser() -> argparse.ArgumentParser:
                      choices=["partly_cloudy", "clear", "overcast"])
     isa.add_argument("--camera", help="camera file (default: sites/<site>/camera.yaml)")
     isa.add_argument("--lite", action="store_true", help="textures on the ground only")
+    isa.add_argument("--living-seconds", type=float, default=120.0,
+                     help="how much of the campus clock the moving crowd and traffic cover")
+    isa.add_argument("--living-people", type=int, default=None,
+                     help="animate this many people nearest the routes (default: all within 80 m)")
+    isa.add_argument("--living-clips", default="baked", choices=["baked", "clips"],
+                     help="time samples (default), or smaller USD value clips (docs/ISAAC.md)")
+    isa.add_argument("--no-living", action="store_true", help="a frozen crowd, as before")
     isa.set_defaults(func=cmd_build_isaac)
 
     rov = sub.add_parser("build-rover",

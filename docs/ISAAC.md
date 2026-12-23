@@ -98,3 +98,42 @@ track scores in photo-real scanned ones, and that what dominates is the *volume*
 sidewalk-specific training data: 50 hours took a model from 15% to 78% route completion, and
 1,000 hours reached 87%. So the effort goes into geometry that is right and episodes that
 vary, rather than into chasing a photograph.
+
+## The moving crowd and traffic
+
+With a `--scenario` and rigged people in the asset cache (`rigs.py`), `build-isaac` also writes
+`living.usdc` (and a `living/` folder) beside `world.usdc`, which references it at
+`/World/living`. It is the page's crowd, traffic and animals: the same walks, the same clip,
+size, pace and backpack for each person, the same vehicle tracks and animal paths.
+
+**Check this first on your PC.** Open `out/isaac/world.usdc` in Isaac Sim and press play. People
+should walk with their legs moving (not glide in a T-pose or stand frozen), cars should drive
+with turning wheels, and birds should peck on the lawns. Then drive the rover, with a contact
+sensor on its chassis, into a standing person: the sensor should report a hit on that person's
+`Collider` capsule. If the crowd is frozen and you built with `--living-clips clips`, rebuild
+without it.
+
+| | |
+|---|---|
+| Clock | 30 time codes a second; stage time is the page's `t`. `--living-seconds` (120) sets the length, after which it starts again with a jump |
+| People | one UsdSkel asset per avatar; each animated person has a SkelAnimation that loops a clip at the pace that keeps their feet still |
+| Clothes and bags | five dyes of each avatar's photograph beside the original (the nearest to what the person wears on the page), and a backpack on those who carry one |
+| Limit | everybody within 80 m of a route is animated, or `--living-people N` nearest a route. The rest stand in their first pose, so the crowd is not thinner |
+| Physics | animated people, vehicles, chickens and cats are kinematic rigid bodies; people a 0.25 m capsule, the others a box. Still figures have a static capsule; small birds have no collider |
+| Out of sight | between two walks or drives a body is invisible and parked 100 m under the ground, so nothing hits it |
+| Labels | `person`, `car`, `bicycle`, `chicken`, `cat`, `bird`, ... with `campus:traversability = dynamic` |
+
+`--living-clips baked` (the default) writes ordinary time samples. `--living-clips clips` uses
+USD value clips and is much smaller, but we found no NVIDIA documentation that says Isaac Sim
+plays value clips on a `SkelAnimation`, so it is not the default.
+
+`--no-living` gives the frozen crowd as before; so does a cache without rigged people. With the
+living layer on, `agents_<scenario>.usdc` no longer holds the people or animals: they are in
+`living.usdc`.
+
+What differs from the page: nothing reacts. The page's walkers step round the viewer, its birds
+take fright and its cars wait for people in their lane; here everything keeps to its timetable,
+and a car can drive through a walker. Brake lights and the snap to the drawn ground are not
+carried over. `randomize.py` does not yet thin this crowd.
+
+Not yet tried in Isaac Sim (it needs a GPU); checked with `pxr` only.

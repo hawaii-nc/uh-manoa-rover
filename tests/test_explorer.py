@@ -788,7 +788,7 @@ def test_the_page_carries_its_moving_parts(tmp_path):
     viewer = pathlib.Path(campus_rover.__file__).parent / "viewer"
     page = (viewer / "explorer.html").read_text()
     names = re.findall(r"'(\w+)'", re.search(r"const LIVING = \[(.*?)\]", page).group(1))
-    assert names == ["wind", "crowd", "traffic", "animals"]
+    assert names == ["wind", "crowd", "traffic", "animals", "sound"]
     for f in (viewer / "living").glob("*.js"):
         assert f.stem in names or f.stem.startswith("_"), f"{f.name} is never loaded"
         if f.stem in names:
