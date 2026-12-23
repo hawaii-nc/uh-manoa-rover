@@ -431,7 +431,7 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
-             route=None, within=None, pavement=None) -> dict:
+             route=None, within=None, pavement=None, alive=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
@@ -439,6 +439,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     `within` is the ground that is drawn, a polygon: nothing is put down outside it.
     `pavement` is the surveyed road surface: a driven car stands on it with all four wheels. The
     centrelines the cars follow come from another map, which runs some of them over a walkway.
+    `alive` = `{"rigs": [names of people with a skeleton], "clear": free ground or None}`: people
+    then go to `scene.motion` with what they do and the walk they are on, instead of being drawn
+    in one pose. It is the same crowd either way, person for person.
     """
     from .crowd import CrowdModel
     from .schedule import WeekTime
@@ -455,6 +458,16 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
         import shapely
 
         shapely.prepare(within)
+
+    pen = Scene() if alive else scene       # drawn all the same, so that the dice fall alike
+    dice = np.random.default_rng(scenario.seed + 1)
+
+    def live(who, act, x, y, z, yaw, **more) -> None:
+        """Someone who is animated: `act` as in docs/LIVING_CAMPUS.md."""
+        if alive:
+            rig = alive["rigs"][int(dice.integers(len(alive["rigs"])))] if alive["rigs"] else None
+            scene.motion.append({"who": who, "act": act, "rig": rig, "yaw": round(float(yaw), 3),
+                                 "xyz": [round(float(v), 3) for v in (x, y, z)], **more})
 
     def inside(x, y) -> bool:
         return (x0 + 2 < x < x1 - 2 and y0 + 2 < y < y1 - 2
@@ -495,6 +508,7 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                  else fleet.pick(rng, lod=int(far)))
         scene.place(model, "agents/cars", x, y, z_at(x, y), yaw)
 
+    setting_out: list = []             # walks are planned once it is known who stands where
     # People (and riders) along walkways, as many as the crowd model expects.
     for u, v, data in graph.g.edges(data=True):
         (ax, ay), (bx, by) = graph.xy(u), graph.xy(v)
@@ -511,7 +525,13 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             t = rng.uniform(0, 1)
             side = rng.uniform(-1.1, 1.1) + (3.2 if roadside else 0.0)   # roadside = sidewalk
             px, py = _local(ax + (bx - ax) * t, ay + (by - ay) * t, yaw, 0.0, side)
-            heading = yaw + (math.pi if rng.random() < 0.5 else 0.0) + rng.normal(0, 0.15)
+            turned = rng.random() < 0.5
+            heading = yaw + (math.pi if turned else 0.0) + rng.normal(0, 0.15)
+
+            def goes(who, act, x=px, y=py, face=heading, turned=turned, t=t, side=side,
+                     ends=(u, v)) -> None:
+                setting_out.append((who, act, x, y, face,
+                                    (*ends[::-1], 1 - t, -side) if turned else (*ends, t, side)))
             # Cumulative shares over one draw, so a scenario's shares mean what they say.
             on_foot = data.get("kind") != "stairs"
             roll = rng.random()
@@ -521,7 +541,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     (scenario.wheeled_share - bikes) if on_foot else 0.0]
             edge = [sum(cuts[:k + 1]) for k in range(len(cuts))]
             if roll < edge[0]:
-                add_wheelchair(scene, "agents/wheelchairs", px, py, z_at(px, py), heading,
+                goes("wheelchair_user", "wheel")
+                add_wheelchair(pen, "agents/wheelchairs", px, py, z_at(px, py), heading,
                                rng, library=library)
                 scene.record("agent", "wheelchair_user", px, py, z_at(px, py), heading,
                              cls="wheelchair", activity="rolling", path=data.get("kind"))
@@ -540,25 +561,30 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     if not inside(gx, gy):
                         continue
                     face = a + math.pi + rng.normal(0, 0.2)     # turned in, towards the others
-                    put_person(scene, "agents/people", gx, gy, z_at(gx, gy), face,
+                    live("person", "listen" if k else "talk", gx, gy, z_at(gx, gy), face,
+                         group=groups)
+                    put_person(pen, "agents/people", gx, gy, z_at(gx, gy), face,
                                rng, pose="stand", library=library)
                     scene.record("agent", "person", gx, gy, z_at(gx, gy), face, cls="person",
                                  activity="standing", group=groups, path=data.get("kind"))
                     counts["person"] += 1
             elif roll < edge[2]:
-                add_bicycle(scene, "agents/bicycles", px, py, z_at(px, py), heading, rng)
+                goes("cyclist", "ride")
+                add_bicycle(pen, "agents/bicycles", px, py, z_at(px, py), heading, rng)
                 scene.record("agent", "cyclist", px, py, z_at(px, py), heading, cls="bicycle",
                              activity="riding", path=data.get("kind"))
                 counts["bicycle"] += 1
                 counts["person"] += 1
             elif roll < edge[3]:
-                add_skateboarder(scene, "agents/skateboards", px, py, z_at(px, py), heading, rng)
+                goes("skateboarder", "skate")
+                add_skateboarder(pen, "agents/skateboards", px, py, z_at(px, py), heading, rng)
                 scene.record("agent", "skateboarder", px, py, z_at(px, py), heading,
                              cls="skateboard", activity="riding", path=data.get("kind"))
                 counts["skateboard"] += 1
                 counts["person"] += 1
             else:
-                put_person(scene, "agents/people", px, py, z_at(px, py), heading, rng,
+                goes("walking", "walk")
+                put_person(pen, "agents/people", px, py, z_at(px, py), heading, rng,
                            pose="walk", library=library)
                 scene.record("agent", "person", px, py, z_at(px, py), heading, cls="person",
                              activity="walking", path=data.get("kind"))
@@ -592,7 +618,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 # The bench sits at the ground under its own centre, so a sitter has to use
                 # that height too: on a slope the ground under the seat is not the same.
                 bz = z_at(bx, by)
-                put_person(scene, "agents/people", sx, sy, bz, face, rng,
+                live("person", "sit", sx, sy, bz, face, seat=0.43 if not table else 0.44,
+                     table=table)
+                put_person(pen, "agents/people", sx, sy, bz, face, rng,
                            pose="sit", seated=0.43 if not table else 0.44, library=library)
                 scene.record("agent", "person", sx, sy, bz, face, cls="person",
                              activity="seated", on="picnic_table" if table else "bench")
@@ -663,7 +691,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
         (ax, ay), (bx, by) = graph.xy(u), graph.xy(v)
         t = rng.uniform(0.2, 0.8)
         px, py = ax + (bx - ax) * t, ay + (by - ay) * t
-        add_cart(scene, "agents/carts", px, py, z_at(px, py), math.atan2(by - ay, bx - ax), rng)
+        setting_out.append(("cart", "drive", px, py, math.atan2(by - ay, bx - ax),
+                            (u, v, t, 0.0)))
+        add_cart(pen, "agents/carts", px, py, z_at(px, py), math.atan2(by - ay, bx - ax), rng)
         scene.record("agent", "cart", px, py, z_at(px, py), math.atan2(by - ay, bx - ax),
                      cls="cart")
         counts["cart"] += 1
@@ -685,4 +715,13 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             scene.record("agent", "cat", px, py, z_at(px, py), yaw, cls="cat")
             counts["cat"] += 1
         placed += 1
+    if alive:
+        from .motion import Walks, round_people
+
+        still = [m["xyz"][:2] for m in scene.motion]
+        walks = Walks(graph, [e.xy for e in model.entrances] if model else [], inside, z_at,
+                      round_people(alive.get("clear"), still))
+        for who, act, x, y, face, start in setting_out:
+            way = walks.walk(*start, who, dice)
+            live(who, act if way else "stand", x, y, z_at(x, y), face, **(way or {}))
     return counts

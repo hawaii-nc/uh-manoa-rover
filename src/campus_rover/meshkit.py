@@ -228,6 +228,8 @@ class Scene:
     # sculpture (kind, key, x, y, z, yaw and sizes). Simulators that dress the world with their
     # own models (unity_export) read this instead of the meshes.
     placements: list = field(default_factory=list)
+    # The people, vehicles and animals that move, for whoever can animate them (`motion.py`).
+    motion: list = field(default_factory=list)
     # Pictures laid over the site (`aerial.Photo`), for materials that name one in `photo`.
     photos: dict = field(default_factory=dict)
 
