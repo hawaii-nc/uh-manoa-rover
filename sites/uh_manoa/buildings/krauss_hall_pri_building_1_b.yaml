@@ -2,8 +2,12 @@ id: krauss_hall_pri_building_1_b
 name: Krauss Hall Pri Building 1
 tier: C
 floors: 2
-wall: '#55524c'
-trim: '#45423c'
+# Olive-grey upright boards in sun, green window frames, louvred gable vents (1046B_03, 1046B_04).
+wall: '#76776a'
+wall_texture: ribs_wide
+frame: '#4f655c'
+gable_louvres: true
+trim: '#55524a'
 glass: '#2c3032'
 roof: '#b3b0aa'
 windows: grid
@@ -15,6 +19,10 @@ confidence: medium
 notes: 'Dark-walled low building under a large light-grey ribbed roof. Floor plans show 2 floors. Corridors: open
   (photo 1046B_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1046B_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046B_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046B_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1046B_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1046B.pdf

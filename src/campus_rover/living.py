@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 RIGS = "rigged"                  # folder in the asset cache (`rigs.py`)
-ROBED = ("male_adult_19", "male_adult_21")      # two avatars in a long robe
+ROBED = ("female_adult_10", "male_adult_19", "male_adult_21")      # avatars in a long robe
 ROBED_ONE_IN = 10                # as often as anybody else, they would be a tenth of campus
 BAG_SHARE = 0.55                 # of people on foot who carry a backpack: an assumption
 

@@ -3,6 +3,7 @@
 import io
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -113,6 +114,28 @@ def test_walkers_are_where_the_page_has_them_and_their_feet_hold(tmp_path, asset
     moved = [np.linalg.norm(b[:2] - a[:2]) for (i, a), (j, b) in zip(held, held[1:], strict=False)
              if j - i == 3]
     assert np.mean(np.array(moved) < 0.005) > 0.8          # the clip really loops all along
+
+
+def test_the_randomiser_thins_the_moving_crowd_and_brings_it_back(tmp_path, assets):
+    import importlib.util
+    import random
+    from datetime import datetime
+
+    path = Path(usd_living.__file__).parent / "isaac_scripts" / "randomize.py"
+    spec = importlib.util.spec_from_file_location("campus_randomize", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    stage, _ = stage_of(tmp_path, assets)
+    people = stage.GetPrimAtPath("/World/living/People")
+    everybody = len(people.GetChildren())
+    site = {"latitude": 21.3, "longitude": -157.8, "utc_offset_h": -10}
+    for share in (0.0, 0.5, 1.0):
+        random.seed(2)
+        said = script.apply(stage, {"when": datetime(2026, 3, 21, 10, 30), "overcast": False,
+                                    "wet": False, "wear": 0.0, "people_share": share}, site)
+        here = len(people.GetChildren())
+        assert said["people_shown"] == here and said["people_hidden"] == everybody - here
+        assert here == {0.0: 0, 1.0: everybody}.get(share, here)
 
 
 def test_people_and_cars_can_be_bumped_into(tmp_path, assets):

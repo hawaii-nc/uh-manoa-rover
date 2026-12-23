@@ -125,6 +125,7 @@ class _Parts:
 
     def __init__(self) -> None:
         self.tris: dict[str, list] = {}
+        self.linings: dict[str, list[int]] = {}
 
     def add(self, look: str, tris) -> None:
         self.tris.setdefault(look, []).append(np.asarray(tris, float).reshape(-1, 3, 3))
@@ -132,18 +133,24 @@ class _Parts:
     def quad(self, look: str, a, b, c, d) -> None:
         self.add(look, [(a, b, c), (a, c, d)])
 
-    def both_sides(self, look: str, tris) -> None:
-        """A piece of the left side and its mirror image on the right."""
+    def both_sides(self, look: str, tris, lining: bool = False) -> None:
+        """A piece of the left side and its mirror image on the right. A `lining` is the back of
+        another piece: kept apart from it, or the shared corners would face nowhere at all."""
         t = np.asarray(tris, float).reshape(-1, 3, 3)
-        self.add(look, t)
-        self.add(look, (t * (1, -1, 1))[:, ::-1])
+        for piece in (t, (t * (1, -1, 1))[:, ::-1]):
+            self.add(look, piece)
+            if lining:
+                self.linings.setdefault(look, []).append(len(self.tris[look]) - 1)
 
     def primitives(self, paint) -> list[Primitive]:
         out = []
         for look in sorted(self.tris):
             pts = np.vstack(self.tris[look]).reshape(-1, 3)
-            _, first, index = np.unique(np.round(pts, 4), axis=0, return_index=True,
-                                        return_inverse=True)
+            back = self.linings.get(look, ())
+            side = np.concatenate([np.full(len(t) * 3, float(i in back))
+                                   for i, t in enumerate(self.tris[look])])
+            _, first, index = np.unique(np.column_stack([np.round(pts, 4), side]), axis=0,
+                                        return_index=True, return_inverse=True)
             faces = index.reshape(-1, 3)
             ok = ((faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2])
                   & (faces[:, 0] != faces[:, 2]))
@@ -296,8 +303,8 @@ def build(kind: str, paint: str = "white", lod: int = 0) -> Asset:
         for (xa, za), (xb, zb) in zip(c[:-1], c[1:], strict=True):
             ya, yb = float(half(xa, za)), float(half(xb, zb))
             q = [(xa, ya, za), (xb, yb, zb), (xb, yb - 0.3, zb), (xa, ya - 0.3, za)]
-            parts.both_sides("dark", [(q[0], q[1], q[2]), (q[0], q[2], q[3]),
-                                      (q[2], q[1], q[0]), (q[3], q[2], q[0])])
+            parts.both_sides("dark", [(q[0], q[1], q[2]), (q[0], q[2], q[3])])
+            parts.both_sides("dark", [(q[2], q[1], q[0]), (q[3], q[2], q[0])], lining=True)
     well = _cut(arch.intersection(side), 0.5)
     parts.both_sides("dark", np.stack([well[..., 0], np.full(well.shape[:2], width / 2 - 0.29),
                                        well[..., 1]], axis=-1)[:, ::-1])

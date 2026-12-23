@@ -180,6 +180,81 @@ def pack_living(live: dict, files: dict) -> None:
         live["animal_models"]["file"] = pack(live["animal_models"]["file"], False)
 
 
+def opening_view(data: dict) -> dict | None:
+    """Where the page opens: on foot on one of the routes, looking where the most is going on.
+
+    From the air the people are specks. So every few metres of the drawn routes, in every
+    direction, count who and what moves in view over a minute (nearer counts more, a wall in
+    between hides them), and take the best spot that also has open ground ahead. Page metres;
+    None when nothing moves."""
+    import numpy as np
+    import shapely
+    from shapely.geometry import Polygon
+
+    live, times = data.get("living") or {}, np.arange(0.0, 60.0, 5.0)
+
+    def along(pts, s):
+        cum = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(pts, axis=0).T))])
+        at = np.column_stack([np.interp(s, cum, pts[:, 0]), np.interp(s, cum, pts[:, 1])])
+        return at, cum[-1]
+
+    tracks, worth = [], []
+    for m in live.get("people", ()):
+        pts = np.cumsum(np.reshape(m["pts"], (-1, 3)), axis=0)[:, [0, 2]] / 100
+        if m.get("speed") and len(pts) > 1:
+            total = along(pts, [0.0])[1]
+            trip = total / m["speed"] + m["gap"]
+            s = ((m["at"] / m["speed"] + times) % trip) * m["speed"]
+            tracks.append(np.where((s <= total)[:, None], along(pts, s)[0], np.inf))
+            worth.append(1.0)
+        else:
+            tracks.append(np.repeat(pts[:1], len(times), axis=0))
+            worth.append(0.35)                             # they talk or sit: less to see
+    for v in live.get("vehicles", ()):
+        pts, t = np.asarray(v["pts"], float)[:, [0, 2]], np.asarray(v["t"], float)
+        if len(t) > 1 and np.ptp(pts, axis=0).max() > 3.0:
+            u = (v["at"] + times) % t[-1]
+            tracks.append(np.column_stack([np.interp(u, t, pts[:, 0]), np.interp(u, t, pts[:, 1])]))
+            worth.append(1.2)
+    if not any(w >= 1.0 for w in worth):
+        return None
+    tracks, worth = np.stack(tracks), np.array(worth)
+    walls = shapely.union_all([Polygon(b["ring"]).buffer(0) for b in data["buildings"]
+                               if len(b.get("ring") or ()) > 3])
+    shapely.prepare(walls)
+    best = (0.0, None)
+    for route in data["routes"].values():
+        for leg in route["legs"]:
+            if len(leg.get("pts") or ()) < 2:
+                continue
+            pts = np.asarray(leg["pts"], float)[:, [0, 2]]
+            for x, z in along(pts, np.arange(0.0, along(pts, [0.0])[1], 8.0))[0]:
+                off = tracks - (x, z)
+                far = np.hypot(off[..., 0], off[..., 1])
+                i, j = np.nonzero((far > 4.0) & (far < 45.0))
+                if not len(i) or shapely.contains_xy(walls, x, z):
+                    continue
+                rays = np.stack([np.tile((x, z), (len(i), 1)), tracks[i, j]], axis=1)
+                seen = ~shapely.intersects(walls, shapely.linestrings(rays))
+                i, j = i[seen], j[seen]
+                bearing = np.arctan2(off[i, j, 0], -off[i, j, 1])
+                gain = worth[i] * np.minimum(1.0, 12.0 / far[i, j])
+                for yaw in np.radians(np.arange(0, 360, 15)):
+                    aside = np.abs((bearing - yaw + np.pi) % (2 * np.pi) - np.pi)
+                    score = gain[aside < 0.6].sum() / len(times)
+                    if score <= best[0]:
+                        continue
+                    fan = [((x, z), (x + 18 * np.sin(yaw + a), z - 18 * np.cos(yaw + a)))
+                           for a in (-0.35, 0.0, 0.35)]
+                    if not shapely.intersects(walls, shapely.linestrings(fan)).any():
+                        best = (score, (x, z, yaw))
+    if best[1] is None:
+        return None
+    x, z, yaw = best[1]
+    return {"x": round(float(x), 1), "z": round(float(z), 1), "yaw": round(float(-yaw), 3),
+            "in_view": round(float(best[0]), 1)}
+
+
 # A grade of 100 % is far past anything the rover can climb (the limits are 8.3 % and 15 %),
 # so one byte over 0..1 leaves 0.4 % steps where the thresholds need 0.1 %, which is finer
 # than the lidar resolves.
@@ -302,6 +377,7 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
             world.agents.motion, _Frame(world.report["origin"], world.rasters.ground_z), out_dir,
             assets)
         files.update(moving)
+        data["opening"] = opening_view(data)
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
     if hosted:
         for key, name in list(data["files"].items()):

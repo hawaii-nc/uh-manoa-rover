@@ -19,6 +19,20 @@ frame: '#3a332c'
 belts:
 - [3.45, 4.2, 0.55]
 - [6.55, 7.35, 0.35]
+# The north side on Dole Street (1142_03, 1142_02): windows on both floors behind square piers that run
+# the whole height, proud of the bands. About 5.8 m apart and 0.5 m wide, read against the 3.9 m storey;
+# the ground floor windows are 0.9-3.2 m, under the lower band.
+fronts:
+- keep: true
+  line: [622554.1, 2355431.8, 622502.7, 2355433.2]
+  parts:
+  - {kind: glass, z: [0.9, 3.2], bay_m: 1.45, out_m: 0.06}
+  - {kind: fins, z: [0, 7.0], every_m: 5.8, wide_m: 0.5, out_m: 0.7, deep_m: 0.75, color: '#b6b0a3'}
+- keep: true
+  line: [622502.6, 2355431.0, 622485.9, 2355431.4]
+  parts:
+  - {kind: glass, z: [0.9, 3.2], bay_m: 1.45, out_m: 0.06}
+  - {kind: fins, z: [0, 7.0], every_m: 5.8, wide_m: 0.5, out_m: 0.7, deep_m: 0.75, color: '#b6b0a3'}
 notes: '1983. Exposed concrete with deep overhangs and an open, shaded ground level. Floor plans show 3 floors.
   Corridors: open (photo 1142_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
   it.)'

@@ -19,8 +19,9 @@ is the plan to change that, and the record of what is done. Work from the first 
   walk, from one building's door to another's along the surveyed network, so that at time 0 the
   crowd is exactly the scenario's and it stays that dense. Cyclists, skaters, wheelchair users
   and carts the same, never on stairs.
-- [ ] **4. People in the page.** `living/crowd.js`: feet that do not slide, knots of people who
-  talk, sitters who look round, people who make room for the rover.
+- [x] **4. People in the page.** `living/crowd.js`: feet that do not slide, knots of people who
+  talk, sitters who look round, people who make room for the rover. The page opens on foot where
+  the most is going on (`explorer.opening_view` counts it along the routes), not from the air.
 - [x] **5. Traffic.** `roadmotion.py` + `living/traffic.js`: cars that drive the mapped roads in
   their lane, slow at crossings, wheels that turn; TheBus and the Rainbow Shuttle call at UH's
   mapped stops. Speeds, one-way streets and right of way are assumptions: no layer has them.
@@ -30,12 +31,15 @@ is the plan to change that, and the record of what is done. Work from the first 
 - [x] **7. Animals.** `wildlife.py` + `living/animals.js`: mynas, doves, bulbuls, cardinals, plovers
   in their months, egrets, white terns overhead, chickens and a few cats. Species from published counts;
   how many stand where is an assumption.
-- [ ] **8. The same in Isaac Sim.** `UsdSkel` people and time-sampled vehicles from the same
-  tracks, with colliders the rover can meet.
+- [x] **8. The same in Isaac Sim.** `usd_living.py`: `UsdSkel` people, time-sampled vehicles and
+  animals from the same tracks, with colliders the rover can meet; `randomize.py` thins them for
+  an episode. Checked as USD only: nobody has opened it in Isaac Sim yet.
 - [x] **Sound.** `living/sound.js`: wind, steps, voices, cars and birds, made in the browser; off until
   the person presses *Sound*. Nobody has listened to it with real ears yet.
-- [ ] **9. The missing small things.** An audit of UH's photographs against the page, ranked by
-  how often a thing appears beside the routes; then build the top of the list.
+- [x] **9. The missing small things.** UH's photographs against the page, ranked by how often a
+  thing stands beside the routes, and the top of that list built (`streetkit.py`): towers, bins by
+  type, Biki docks, banners, mopeds, fences and parking lines. Left out: wheel stops, which no
+  layer has, and a yellow pipe rail (1049_02) no source places within 2 m.
 
 ## Rules here
 

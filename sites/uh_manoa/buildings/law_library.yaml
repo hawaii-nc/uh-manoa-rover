@@ -7,7 +7,19 @@ wear: 0.3  # slight darkening of concrete at the base (1143_02)
 trim: '#9c9688'
 glass: '#3a4a50'
 roof: null
-windows: curtain
+windows: ribbon
+# Concrete with a low strip of windows under the roof, above the planting bank (1143_02, 1143_04,
+# 1143_03): sill and head read against the 5.55 m roof height.
+window_m: {1: [2.3, 3.9]}
+# Piers, the beam ends over them and the deep edge of the roof on the north side (1143_02, 1143_04);
+# spacing about 3 m and reach about 1.6 m, scaled the same way.
+fronts:
+- keep: true
+  line: [622728.9, 2355416.0, 622617.9, 2355425.4]
+  parts:
+  - {kind: fins, z: [0, 4.5], every_m: 6.0, wide_m: 0.45, out_m: 0.35, deep_m: 0.4, color: '#b0aa9c'}
+  - {kind: fins, z: [4.3, 5.0], every_m: 3.0, wide_m: 0.3, out_m: 1.6, deep_m: 1.65, color: '#b0aa9c'}
+  - {kind: ledge, z: [5.0, 5.75], deep_m: 1.9, color: '#b6b0a2'}
 bay_m: 4.0
 window_ratio: 0.6
 shading: none
@@ -23,6 +35,7 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1143_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1143_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1143_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1143_04.jpg
 corridors: enclosed
 signs:
 # 1143_01.jpg: on the beam over the west entrance; height +-0.7 m

@@ -4,6 +4,10 @@ tier: A
 floors: 1
 wall: '#dcd3ad'
 trim: '#3b3f3a'
+# A dark fascia along the flat roof and a red-brown foot to the cream panels (1190_01).
+belts:
+- [3.4, 3.8, 0.2, '#3b3f3a']
+base: {to_m: 0.3, color: '#6e4636'}
 glass: '#3a4248'
 roof: null
 windows: slit

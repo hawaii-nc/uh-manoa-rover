@@ -124,6 +124,13 @@ def apply(stage, conditions: dict, site: dict) -> dict:
         pi.ActivateIds([ids[i] for i in keep])
         shown += len(keep)
         hidden += len(ids) - len(keep)
+    # People who walk and talk are one prim each (usd_living.py). Switched off, not made invisible:
+    # an unseen person would still stop the rover with the collider they carry.
+    living = stage.GetPrimAtPath("/World/living/People")
+    for prim in list(living.GetAllChildren()) if living else []:
+        stay = random.random() < conditions["people_share"]
+        prim.SetActive(stay)
+        shown, hidden = shown + stay, hidden + (not stay)
     return {"when": conditions["when"].isoformat(timespec="minutes"),
             "sun_elevation_deg": round(elevation, 2), "sun_azimuth_deg": round(azimuth, 2),
             "overcast": overcast, "wet": conditions["wet"],

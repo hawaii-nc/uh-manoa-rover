@@ -1,6 +1,7 @@
 """What moves reaches the page as the page expects it (docs/LIVING_CAMPUS.md)."""
 
 import json
+import math
 from types import SimpleNamespace
 
 import numpy as np
@@ -105,3 +106,24 @@ def test_a_world_built_alive_holds_the_same_crowd_but_moving(tmp_path, assets):
     assert still.agents.motion == [] and "agents/people" in {k[0] for k in still.agents.parts}
     assert "agents/people" not in drawn and "agents/animals" not in drawn
     assert acts["walk"] > 0
+
+
+def test_the_page_opens_where_something_moves():
+    """On foot on a route, looking at the people, not at the wall they walk behind."""
+    from campus_rover.explorer import opening_view
+
+    def walk(x0, z, x1):
+        first = [round(v * 100) for v in (x0, 0, z)]
+        return {"act": "walk", "pts": [*first, round((x1 - x0) * 100), 0, 0],
+                "speed": 1.4, "at": 3.0, "gap": 0.0}
+
+    route = {"legs": [{"pts": [[0, 0, 0], [0, 0, 80]]}]}
+    data = {"routes": {"red": route}, "living": {"people": [walk(-12, 60, 12)] * 5
+                                                 + [walk(-12, 15, -30)]},
+            "buildings": [{"ring": [[-9, 0], [-3, 0], [-3, 30], [-9, 30], [-9, 0]]}]}
+    got = opening_view(data)
+    ahead = (-math.sin(got["yaw"]), -math.cos(got["yaw"]))      # what the page's camera does
+    assert got["x"] == 0 and ahead[1] * (60 - got["z"]) > 0     # towards the five of them
+    assert abs(60 - got["z"]) < 30 and got["in_view"] > 1
+    data["living"]["people"] = []
+    assert opening_view(data) is None

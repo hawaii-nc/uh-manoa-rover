@@ -14,8 +14,8 @@ const ASIDE_M = 0.95;              // the gap they leave it
 // Clothes: Rocketbox has one outfit an avatar, and with forty copies of each it shows. Shirts and
 // trousers take one of these colours (an assumption: plain campus clothes), the folds stay.
 const SHIRTS = [0x26406e, 0xb52a2a, 0xe8e6e0, 0x23252a, 0x1f7a54, 0xd9b43a, 0x7a5aa0, 0xd97b3a, 0x7a9cc4, 0x9a9ca0, 0x115544, 0xdf9fae];
-// Two wear a long robe and one a hood drawn up: cut at the waist or the neck, another colour would show.
-const OWN_CLOTHES = /^male_adult_(18|19|21)$/;
+// Three wear a long robe and one a hood drawn up: cut at the waist or the neck, another colour would show.
+const OWN_CLOTHES = /^(male_adult_(18|19|21)|female_adult_10)$/;
 const PANTS = [0x2a2f45, 0x3b3c40, 0x8a7757, 0x38507a, 0xbdb6a4, 0x202124];
 const BAGS = [0x1d1e22, 0x27334f, 0x55585c, 0x7c2626, 0x2f4a3a, 0x6b5a3e];
 

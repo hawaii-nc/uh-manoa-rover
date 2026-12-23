@@ -205,3 +205,20 @@ def test_no_vehicle_corner_is_left_without_a_normal():
     for key, mesh in scene.parts.items():
         normals = gltf_normals(*mesh.arrays())
         assert np.linalg.norm(normals, axis=1).min() > 0.5, key
+
+
+def test_no_corner_of_a_car_faces_nowhere():
+    """The lining of a wheel arch has a front and a back in one place. Welded together their
+    directions cancelled, and such a corner is lit at random: specks round every parked wheel."""
+    from campus_rover import vehicles
+
+    for kind in ("sedan", "suv", "pickup"):
+        for part in vehicles.build(kind).prims:
+            v, f = np.asarray(part.verts), np.asarray(part.faces)
+            across = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+            total, size = np.zeros_like(v), np.zeros(len(v))
+            for corner in range(3):
+                np.add.at(total, f[:, corner], across)
+                np.add.at(size, f[:, corner], np.linalg.norm(across, axis=1))
+            used = size > 0
+            assert (np.linalg.norm(total, axis=1)[used] > 1e-3 * size[used]).all(), kind

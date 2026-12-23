@@ -49,7 +49,7 @@ SHIRTS = (0x26406e, 0xb52a2a, 0xe8e6e0, 0x23252a, 0x1f7a54, 0xd9b43a, 0x7a5aa0, 
           0x7a9cc4, 0x9a9ca0, 0x115544, 0xdf9fae)
 PANTS = (0x2a2f45, 0x3b3c40, 0x8a7757, 0x38507a, 0xbdb6a4, 0x202124)
 BAGS = (0x1d1e22, 0x27334f, 0x55585c, 0x7c2626, 0x2f4a3a, 0x6b5a3e)
-OWN_CLOTHES = re.compile(r"^male_adult_(18|19|21)$")    # robes and a hood: no dye
+OWN_CLOTHES = re.compile(r"^(male_adult_(18|19|21)|female_adult_10)$")    # robes and a hood: no dye
 STROLL_UNDER, FAST_OVER = 1.05, 1.55
 RIDES = {"ride": "bicycle", "skate": "skateboard", "wheel": "wheelchair", "drive": "cart"}
 TURN = {"skate": -math.pi / 2}
