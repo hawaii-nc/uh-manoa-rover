@@ -132,6 +132,7 @@ class Style:
                                        # bracket_m: spacing, frieze_m: from the roof's edge down
                                        # to the columns' tops, over an open gallery}
     parapet_m: float | None = None     # how far the wall's edge stands over a flat roof
+    top_m: float | None = None         # no roof stands higher over the ground floor (a photograph)
     base: dict | None = None           # {to_m, color}: the painted foot of the walls
     belts: list = field(default_factory=list)              # belt courses, each [from, to, out]
                                        # and maybe a colour, else the trim's
@@ -254,6 +255,7 @@ class Style:
             and 0.0 <= self.cornice["drop_m"] <= 3.0),
               "cornice needs out_m, deep_m and drop_m, and maybe bracket_m and frieze_m")
         check(self.parapet_m is None or 0.0 <= self.parapet_m <= 2.0, "parapet_m must be 0-2 m")
+        check(self.top_m is None or self.top_m > 2.0, "top_m must be over 2 m")
         check(self.base is None or ({"to_m", "color"} == set(self.base)
                                     and bool(_HEX.match(str(self.base["color"])))),
               "base needs to_m and a color")

@@ -512,3 +512,17 @@ def test_a_terrace_gets_its_rail_where_the_storey_above_steps_back(tmp_path):
     assert bare["rail_m"] == 0
     with pytest.raises(ValueError):
         style(terraces=["2"])
+
+
+def test_a_roof_the_lidar_took_off_a_tree_comes_down_to_the_buildings_own():
+    from shapely.geometry import box
+
+    from campus_rover.drawnbuild import under
+
+    roofs = [dict(kind="roof", over=1, z=3.7, poly=box(0, 0, 30, 30)),
+             dict(kind="roof", over=1, z=3.0, poly=box(30, 0, 33, 3)),
+             dict(kind="cover", over=1, z=12.8, poly=box(0, 30, 5, 48)),
+             dict(kind="house", over=1, z=9.8, poly=box(3, 40, 5, 43))]
+    assert [(r["kind"], r["z"]) for r in under(roofs, 5.0)] == [
+        ("roof", 3.7), ("roof", 3.0), ("cover", 3.7)]
+    assert roofs[2]["z"] == 12.8                             # the reading itself is untouched

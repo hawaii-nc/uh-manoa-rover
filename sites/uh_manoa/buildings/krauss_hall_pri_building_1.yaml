@@ -2,6 +2,8 @@ id: krauss_hall_pri_building_1
 name: Krauss Hall Pri Building 1
 tier: C
 floors: 2
+# One storey; the lidar's 11 m over the south wing is a tree (1046B_03, 1046B_04).
+top_m: 8.0
 # Olive-grey upright boards in sun, green window frames, louvred gable vents (1046B_03, 1046B_04).
 wall: '#76776a'
 wall_texture: ribs_wide

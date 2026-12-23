@@ -120,6 +120,16 @@ def _without(runs, lo: float, hi: float) -> list:
     return out
 
 
+def under(roofs: list, top_m: float) -> list:
+    """The roofs without what a tree gave the lidar: over an open walk its highest return is the
+    crown. A flat piece above `top_m` comes down to the building's own main roof; anything else up
+    there (a stair house, a slope's stray end) is not there."""
+    flat = [r for r in roofs if r["kind"] in ("roof", "cover") and r["z"] <= top_m]
+    main = max(flat, key=lambda r: r["poly"].area)["z"] if flat else None
+    return [{**r, "z": main} if r["z"] > top_m else r for r in roofs
+            if r["z"] <= top_m or (main is not None and r["kind"] in ("roof", "cover"))]
+
+
 def _tilted(mesh, poly, height, drop: float, down: bool = False) -> None:
     """A flat-shaded polygon laid on a slope: capped flat, then each corner lifted."""
     before = len(mesh.verts)
@@ -185,7 +195,7 @@ class Builder:
         if style.piers_run:
             for n, more in wallstrips.run_through(self.floors, self.order).items():
                 self.fins[n] = self.fins.get(n, []) + more
-        self.roofs = doc["roofs"]
+        self.roofs = doc["roofs"] if style.top_m is None else under(doc["roofs"], style.top_m)
         if style.cornice:              # what the lidar saw past the wall is the cornice
             self.roofs = [r for r in self.roofs if r["kind"] != "eave"]
         self.parapet_m = PARAPET_M if style.parapet_m is None else style.parapet_m
