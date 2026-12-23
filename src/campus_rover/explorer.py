@@ -24,6 +24,7 @@ from pathlib import Path
 import networkx as nx
 
 from .planner import RoutePlanner, landmark_goals, route_legs
+from .surroundings import GROUP as SURROUNDINGS
 from .traversal import CODE, LEVELS, slope_rule
 from .world import LITE_TEXTURED_WALLS, PLANAR_GROUPS, World, export_glb
 
@@ -46,7 +47,8 @@ def split_files() -> dict:
     return {
         "world_ground.glb": lambda k: _ground(k) and k[1] not in STRUCTURE_CLASSES,
         "world_structures.glb": lambda k: _ground(k) and k[1] in STRUCTURE_CLASSES,
-        "world_objects.glb": lambda k: not _ground(k),
+        "world_objects.glb": lambda k: not _ground(k) and k[0] != SURROUNDINGS,
+        "world_surroundings.glb": lambda k: k[0] == SURROUNDINGS,
     }
 
 
@@ -233,6 +235,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     out_dir.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     for name, keep in split_files().items():
+        if name == "world_surroundings.glb" and not any(map(keep, world.scene.parts)):
+            continue                        # a site nobody fetched the surroundings of
         progress(f"writing {name}")
         files[name] = out_dir / name
         export_glb(world.scene, files[name], lite=True, only=keep,
@@ -260,6 +264,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     data["grade"] = grade
     data["files"] = {"ground": "world_ground.glb", "structures": "world_structures.glb",
                      "objects": "world_objects.glb", "agents": agents_file}
+    if "world_surroundings.glb" in files:
+        data["files"]["surroundings"] = "world_surroundings.glb"
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
     if hosted:
         for key, name in list(data["files"].items()):

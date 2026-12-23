@@ -704,6 +704,26 @@ def cmd_fetch_aerial(args) -> int:  # pragma: no cover - network
     return 0
 
 
+def cmd_fetch_surroundings(args) -> int:  # pragma: no cover - network
+    """The ground and the aerial picture round the site, out to the ridges and the sea."""
+    from .surroundings import fetch
+    from .world import campus_bbox
+
+    site = load_site(args.site, args.sites_dir)
+    folder = site.root / "cache" / "surroundings"
+    if (folder / "surroundings.json").exists() and not args.force:
+        print(f"already in {folder} (--force reads it again)")
+        return 0
+    if not (site.root / "aerial.yaml").exists():
+        print(f"{site.name} has no aerial.yaml naming the photograph's tiles")
+        return 1
+    x0, y0, x1, y1 = campus_bbox(site.load_model())
+    meta = fetch(site, ((x0 + x1) / 2, (y0 + y1) / 2), folder)
+    for name, r in meta["rings"].items():
+        print(f"  {name}: {r['side'] / 1000:.1f} km across, a height every {r['step']:.0f} m")
+    return 0
+
+
 def cmd_fetch_roofs(args) -> int:  # pragma: no cover - network
     """Read the city's 3D building layer: a surveyed roof type and height per building."""
     import datetime as dt
@@ -1503,6 +1523,12 @@ def build_parser() -> argparse.ArgumentParser:
                     help="metres to keep round the outermost buildings (default 120)")
     ae.add_argument("--force", action="store_true", help="read it again even when cached")
     ae.set_defaults(func=cmd_fetch_aerial)
+
+    sr = sub.add_parser("fetch-surroundings",
+                        help="the ground and aerial picture round the site (ridges, city, sea)")
+    sr.add_argument("--site", required=True)
+    sr.add_argument("--force", action="store_true", help="read it again even when cached")
+    sr.set_defaults(func=cmd_fetch_surroundings)
 
     rf = sub.add_parser("fetch-roofs",
                         help="read the city's 3D building layer: roof type and height")

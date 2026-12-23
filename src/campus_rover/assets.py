@@ -197,6 +197,7 @@ class Instance:
     z: float
     yaw: float = 0.0
     scale: float | tuple = 1.0       # one number, or (sx, sy, sz) for a model stretched to fit
+    tint: list | None = None         # this copy's colour over the model's own (r, g, b)
 
 
 def of_class(library: dict, cls: str) -> list:

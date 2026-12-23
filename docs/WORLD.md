@@ -162,7 +162,58 @@ The demo campus builds with no downloads: `campus-rover build-world --site demo_
 
 Open `world.usdc`, add `agents_class_change.usdc` as a sublayer or reference, add a Physics Scene, and drop in the rover. Site coordinates are recentred; the offset is stored in the layer metadata as `campus:originOffset`.
 
+## What stands round the model (`surroundings.py`)
+
+The detailed model ends 160 m from the rover's routes (`--focus`), and a camera does not. It used
+to look out on grey nothing. `campus-rover fetch-surroundings --site uh_manoa` reads two public
+sources once (about a minute) and `build-world`, `build-explorer` and `build-isaac` lay them round the model:
+
+| Ring | Reaches | Made of |
+|---|---|---|
+| Past the edge | the campus lidar, 2 km square | the lidar's bare ground at 2 m; every building upright on its surveyed footprint at its lidar height, its roof wearing the aerial photograph; a tree of the measured height and crown width at each crown the lidar saw, in the colour the photograph shows it |
+| `near` | 1.6 km each way | USGS 10 m ground under the photograph at 1.2 m a pixel |
+| `far` | 9 km each way | the same at 40 m and 9.6 m a pixel: the Koʻolau ridge, Tantalus, Diamond Head, Waikīkī, the sea |
+
+- All of it has the class `background`: blocked, no collision, never a place for a route or a
+  training frame. UH's own buildings out there keep the look of their style sheets; the city's
+  take the plain background look, as every building over 120 m from a route may.
+- A building the lidar calls a building and no footprint map lists is drawn from the lidar's own
+  outline and counted (`surroundings.town.from_lidar_only` in `world.json`).
+- The two height references differ by a constant, measured where they overlap and recorded as
+  `height_reference_shift_m`.
+- Dark earth lies 15 cm under everything the ground is made of (`add_bed`). Surveyed pieces
+  that meet edge to edge leave a hairline now and then, and the sky showed through it as a row
+  of bright dots along the curb.
+- Far out to sea the photograph is filler (stretched pixels, bare corners). Past a kilometre or
+  so from shore the water takes the median colour the photograph shows nearer in.
+
+## Fan palms
+
+UH surveys 138 fan palms, most of them loulu. They were fourteen flat cards in a ring, which
+from the path is a green umbrella. Each is now a ball of pleated fans on stalks (`fan_leaf` in
+`palms.py`), with the leaf counts, blade and stalk lengths the
+[Hawaiian native plant database](https://nativeplants.hawaii.edu/plants/pritchardia-lanigera/) and
+[CTAHR's forest tree guide](https://www.ctahr.hawaii.edu/gsp/doc/Forestry/Little_Skolmen_CFT/CFT_Pritchardia_spp.pdf)
+give for *Pritchardia*. Positions and crown widths are UH's survey; heights are the lidar's.
+
+## A roof carried out over a terrace
+
+`porch` in a style sheet (`{face, depth_m, post_m, soffit}`) stands the wall on one side back
+under the roof, on posts, with the underside in its own colour: the Warrior Recreation Center,
+three metres from the red route. The footprint is the roof's edge there, as it is with `eave_m`.
+`roof_form: levels` says a roof is flat pieces at several heights where the lidar's share of
+slope reads as pitched (a gym's stepped roof lights do), and `blank_faces` names the sides a
+photograph shows with no windows. The terrace's depth is judged against a double door in the
+photograph, and the sheet says so.
+
 ## Buildings built from their floor plans
+
+A dozen of UH's sheets draw every outside wall as one unbroken line, on buildings whose
+photographs show glass on every side: POST came out as a blank beige box at the start of the red
+route. Where a plan draws windows in under 5.5 % of its outside wall and the style sheet says
+there are some, the windows come from the photograph's rhythm (`photo_windows` in
+`drawnbuild.py`) and the building's record says so (`windows_from`). Where the sheet describes a
+whole framed facade, as POST's does, that facade is built on the lidar's shape instead.
 
 > **Superseded by `build-twin`.** This chapter describes the first pass at building from
 > the plans (`plans.py`, `planbuild.py`, `campus-rover build-plans`), which fitted six
@@ -726,8 +777,19 @@ makes absolute brightness meaningless):
   177.7 but the whole frame goes with it, 96.4 to 158.1.
 
 So there is no per-material lever here to turn, and the scene-wide one cannot brighten the
-glazing without washing out the pavement. The dialled-down value stands. If this is ever
-wanted, it needs a real `envMap` assigned per window material, not an intensity.
+glazing without washing out the pavement. The dialled-down value stands for everything else, and
+since 2026-12-23 each window material has the sky as its own `envMap` (`mirrorSky`), which does
+answer to an intensity. On foot the glass goes further: it mirrors a picture of the street taken
+from where the camera stands, again every 30 m it walks (`mirrorWorld`), so a ground-floor
+window shows the trees across the path. One picture serves every window in sight: a reflection
+is there, but not exactly placed. `build-dataset` and `sim-rig` leave it off (`&mirror=0`), since
+a fresh picture per frame doubles their time. Isaac Sim traces the real thing, with the glass's
+`ior` set for a pane's two faces.
+
+A wall of identical dark panels was the other half of the problem. `glazing.py` gives each
+window its own room: darker towards the ceiling, lighter at the sill, no two alike, and a blind
+part way down in about a third. Which windows is a marked guess, the same on every build. The
+colour is still the one read off the building's photograph.
 
 ## The explorer (walk through it and check it)
 
@@ -783,7 +845,7 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 
 | Limit | Why | Fix |
 |---|---|---|
-| Still not a photo | Textures are generic tiling materials, lighting is simple, windows are flat dark panels. The State's aerial imagery is licensed from Maxar, so it is not used; roofs and ground take their colour from USDA's NAIP photograph instead (public domain, 60 cm a pixel, `campus-rover fetch-aerial`). | Splats from your own footage |
+| Still not a photo | Textures are generic tiling materials, lighting is simple, there are no rooms behind the windows. The State's aerial imagery is licensed from Maxar, so it is not used; roofs and ground take their colour from USDA's NAIP photograph instead (public domain, 60 cm a pixel, `campus-rover fetch-aerial`). | Splats from your own footage |
 | 581 of 830 walls are drawn at the assumed curb height | The lidar measured a top on 249 of them (median 1.13 m). Of the rest, 270 have something taller standing over the strip, 212 show nothing standing above the grid's resolution, and 99 are too thin to hold three lidar cells. They are drawn 15 cm high rather than draped flat, so a surveyed obstacle the planner blocks is at least something the camera can see; `world.json` counts each reason under `ground.walls` | Your photos or notes of wall heights |
 | The world file is about 50 MB | Each textured building face needs its own vertices | Fine for Isaac Sim; slower to load in a browser |
 | Cyclists, skateboarders and vehicles are blocky | Walkers, standing groups, people on benches and wheelchair users are posed Rocketbox avatars. Nobody rides anything in Rocketbox's animation library, so a cyclist and a skateboarder keep the procedural person; carts are drawn from boxes; the cars are drawn to real sizes (`vehicles.py`) but carry no make | A rigged rider from somewhere licensed, or Isaac Sim's bundled people and vehicles |
@@ -807,6 +869,8 @@ sources: [https://map.hawaii.edu/images/MA/building_images/1163_01.jpg, ...]
 
 | Source | Used for |
 |---|---|
+| USGS 3D Elevation Program, 1/3 arc-second DEM (public domain) | The ground from the lidar's edge out to 9 km: the ridges, the city, the shore |
+| USDA NAIP 2021-2023 aerial photographs, served by NOAA (public domain) | Roofs, lawn colour, tree crown colours, painted crossings, and everything round the model |
 | 2022–2023 NOAA/USGS Hawaiʻi lidar (public domain) | Terrain, roof shapes, tree heights, ground type, roof lightness |
 | University of Hawaiʻi at Mānoa campus map | 59 of its 76 layers. Land cover (surfaces, curbs, stair treads, walls, ramps); painted lines; building footprints, names, numbers and abbreviations; trees and every other surveyed plant, with the canopy width measured for each and UH's
 cultural and conservation headings; props; automatic doors; parking stalls, moped bays and

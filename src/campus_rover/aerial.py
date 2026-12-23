@@ -460,12 +460,16 @@ class _Range(io.RawIOBase):                                     # pragma: no cov
         return out
 
 
-def read_window(page, fh, x0: float, y0: float, x1: float, y1: float):
-    """`(array, x0, y1)`: the part of a deflated, tiled GeoTIFF page inside a box."""
+def read_window(page, fh, x0: float, y0: float, x1: float, y1: float, place=None):
+    """`(array, x0, y1)`: the part of a deflated, tiled GeoTIFF page inside a box. `place` is
+    `(metres a pixel, left, top)` for an overview, which carries no position of its own."""
     import zlib
 
-    res = float(page.tags["ModelPixelScaleTag"].value[0])
-    _, _, _, left, top, _ = page.tags["ModelTiepointTag"].value
+    if place is not None:
+        res, left, top = place
+    else:
+        res = float(page.tags["ModelPixelScaleTag"].value[0])
+        _, _, _, left, top, _ = page.tags["ModelTiepointTag"].value
     h, w, bands = page.shape
     n = page.tilewidth
     across = math.ceil(w / n)

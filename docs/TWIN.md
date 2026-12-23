@@ -158,9 +158,10 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
 - **Roofs are textured from the lidar's return strength**, which shows roof materials,
   vents, ducts and parapets but is half-metre data and has no colour. An aerial image
   gives a sharper, colour roof: `build.py` carries the relief-shift and crop code for
-  one, and records which was used. The State's Vivid 2022 mosaic is the obvious source
-  and is **not** fetched by default — it is licensed Maxar data whose terms forbid
-  commercial use, so taking it on is the owner's call, not the pipeline's.
+  one, and records which was used. In the assembled world every roof wears USDA's NAIP
+  photograph instead (`campus-rover fetch-aerial`, public domain, 60 cm a pixel, leaned to
+  each roof's height). The State's sharper Vivid 2022 mosaic is licensed Maxar data and is
+  not used.
 - **Lidar massing glazes a building whether or not a photograph says so.** A plan is
   only used once a photograph has answered the corridors question, but the massing path
   is built for any footprint, and 99 of the 110 `PASS-B` buildings have no style sheet

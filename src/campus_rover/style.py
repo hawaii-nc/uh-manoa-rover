@@ -76,6 +76,14 @@ class Style:
     eave_m: float = 0.0                # how far a flat roof stands out past the walls. The
                                        # footprint is then the roof's outline, as the lidar and
                                        # the city trace it, and the walls stand in from it
+    # A roof carried out over an open terrace on posts, as deep as the building is tall there:
+    # `{face: SW, depth_m, post_m, soffit}`. The footprint is again the roof's outline; the
+    # walls on that side stand `depth_m` in from it, and the posts `post_m` apart at its edge.
+    porch: dict | None = None
+    blank_faces: list[str] = field(default_factory=list)   # sides a photograph shows with no
+                                       # windows at all, as compass bearings: [s, e]
+    roof_form: str | None = None       # "levels": flat roofs at several heights, from a
+                                       # photograph, where the lidar's share of slope says pitched
     reveal_m: float = 0.0              # height between the grooves cast across a wall
     # A sloped screen carried out past the walls at roof level (sun panels, a trellis):
     # out_m, and its height above the ground at the wall and at its outer edge.
@@ -161,6 +169,16 @@ class Style:
               "a fixture needs kind (louvre, window, door, wall), at, levels, width_m, sill_m"
               " and head_m")
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
+        check(self.porch is None or (
+            {"face", "depth_m", "post_m"} <= set(self.porch) <= {"face", "depth_m", "post_m",
+                                                                 "soffit"}
+            and self.porch["face"] in BEARINGS and 1.0 <= self.porch["depth_m"] <= 12.0
+            and 2.0 <= self.porch["post_m"] <= 15.0
+            and _HEX.match(str(self.porch.get("soffit", "#000000")))),
+              "porch needs a face (compass), depth_m 1-12, post_m 2-15 and maybe a soffit colour")
+        check(all(f in BEARINGS for f in self.blank_faces),
+              f"blank_faces must be bearings from {sorted(BEARINGS)}")
+        check(self.roof_form in (None, "levels"), "roof_form must be levels or left out")
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
         for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",

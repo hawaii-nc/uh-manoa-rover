@@ -2,17 +2,26 @@ id: warrior_recreation_center
 name: Warrior Recreation Center
 tier: A
 floors: 2
-wall: '#a3a5a4'
-trim: '#8c6a4a'
+wall: '#ddd5ca'
+trim: '#85837f'
 glass: '#4d6470'
+frame: '#85837f'
 roof: null
+roof_form: levels
+blank_faces: [s]
 windows: curtain
 bay_m: 3.0
 window_ratio: 0.8
-shading: eyebrows
+pane_rows: [0.18, 0.3, 0.3, 0.22]
+shading: none
 ground_floor: storefront
+porch: {face: sw, depth_m: 4.7, post_m: 5.4, soffit: '#a9673f'}
 confidence: medium
-notes: 2014. Grey metal panels and tall glass walls under a large oversailing roof with a wood soffit.
+notes: '2014. Off-white walls and a two-storey grey-framed glass front standing back under a
+  flat roof on slim steel posts, its underside boarded in warm wood. The roof edge is the
+  footprint; six posts stand along it. The terrace is about five paces deep, judged against the
+  double doors (1.8 m), not measured. The gym behind has six stepped roof lights (lidar).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1250_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1031C_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)

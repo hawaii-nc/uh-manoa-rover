@@ -44,7 +44,7 @@ from .style import Style, background_style, load_styles, slug, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
 from .vegetation import (
-    FEATHER_PALMS,
+    PALMS,
     archetype_for,
     place_ground_cover,
     place_tree,
@@ -295,6 +295,46 @@ def add_terrain(scene: Scene, rasters: Rasters, surface: np.ndarray, res: float,
         mat = scene.material(name, SURFACE_COLORS[name], roughness=1.0,
                              texture=SURFACE_TEXTURES[name])
         scene.mesh("terrain", name, mat).add(verts[used], remap.reshape(-1, 3))
+
+
+BED_STEP_M, BED_DROP_M = 2.0, 0.15
+
+
+def add_bed(scene: Scene, rasters: Rasters, within: np.ndarray | None = None) -> None:
+    """Dark earth just under everything the ground is made of.
+
+    Surveyed paving, curbs and lawns are separate pieces that meet edge to edge, and between
+    two of them there is now and then a hairline: from the path it was a row of bright dots,
+    the sky seen through the ground. Real joints are dark because there is earth in them. Each
+    corner takes the lowest ground round it, so the bed never shows above a surface."""
+    from scipy.ndimage import minimum_filter
+
+    from .surroundings import CLASS, slim
+
+    step = max(1, round(BED_STEP_M / rasters.res))
+    low = minimum_filter(np.where(np.isfinite(rasters.dtm), rasters.dtm, np.inf),
+                         size=2 * step + 1)
+    rs, cs = np.arange(0, low.shape[0], step), np.arange(0, low.shape[1], step)
+    if len(rs) < 2 or len(cs) < 2:
+        return
+    z = low[np.ix_(rs, cs)] - BED_DROP_M
+    gx, gy = np.meshgrid(rasters.x0 + (cs + 0.5) * rasters.res,
+                         rasters.y0 + (rs + 0.5) * rasters.res)
+    at = np.arange(z.size).reshape(z.shape)
+    good = np.isfinite(z)
+    keep = good[:-1, :-1] & good[1:, :-1] & good[:-1, 1:] & good[1:, 1:]
+    if within is not None:
+        w = within[np.ix_(rs, cs)]
+        keep &= w[:-1, :-1] & w[1:, :-1] & w[:-1, 1:] & w[1:, 1:]
+    a, b, c, d = at[:-1, :-1][keep], at[:-1, 1:][keep], at[1:, :-1][keep], at[1:, 1:][keep]
+    faces = np.r_[np.c_[a, b, d], np.c_[a, d, c]]
+    used, faces = np.unique(faces, return_inverse=True)
+    if not len(used):
+        return
+    verts = np.c_[gx.ravel(), gy.ravel(), z.ravel()][used]
+    verts, faces = slim(verts, faces.reshape(-1, 3), max(len(faces) // 6, 200))
+    earth = scene.material("bed_earth", (0.035, 0.032, 0.028), roughness=1.0)
+    scene.mesh("terrain", CLASS, earth).add(verts, faces)
 
 
 def add_tree(scene: Scene, x, y, z, height, radius, trunk_d, family: str, habit: str,
@@ -635,6 +675,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
         stall_lines = []
         if lines_cfg and (site.root / lines_cfg["file"]).exists():
             stall_lines = load_ground_lines(site.root / lines_cfg["file"], lines_cfg)
+            if focus is not None:
+                stall_lines = [ln for ln in stall_lines if all(inside(*p) for p in ln[0])]
             if not lite:
                 ground_report["painted_line_segments"] = add_painted_lines(
                     scene, stall_lines, rasters, bbox)
@@ -674,6 +716,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         covered = outside if covered is None else (covered | outside)
     # Lidar-classified terrain fills whatever the land-cover layer does not cover.
     add_terrain(scene, rasters, surface, cfg.terrain_res, skip=covered)
+    add_bed(scene, rasters, None if focus is None else ~outside)
 
     progress("buildings")
     styles = load_styles(site.root / cfg.styles)
@@ -720,11 +763,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # classification is even about this building: the check needs the height
             # we just measured, and the only thing the roof type changes is the bar
             # for calling that shape pitched.
-            massing = building_massing(poly, rasters, default_height=default_height)
+            levels_only = bid in styles and styles[bid].roof_form == "levels"
+            massing = building_massing(poly, rasters, default_height=default_height,
+                                       levels_only=levels_only)
             roof_type, why = usable_roof_type(said, massing.height, props.get("YEAR_BUILT"))
             if roof_type:
                 massing = building_massing(poly, rasters, default_height=default_height,
-                                           roof_type=roof_type)
+                                           roof_type=roof_type, levels_only=levels_only)
             elif why:
                 roof_rejected.append({"id": bid, "name": name,
                                       "roof_type": said.get("roof_type"), "why": why})
@@ -766,13 +811,20 @@ def build_world(site, scenario=None, route_key: str | None = None,
             return
 
         number = str(props.get("PROP_NUM") or "")
-        plan = None
+        plan, by_photo = None, False
         if campus and cfg.use_twin and has_lidar and style is not None and style.corridors:
             # Read off UH's floor plan line by line: every wall, window, door and railing
             # where it is drawn (`campus-rover read-plans`).
             from .twin.drawn import load as load_drawn
 
             plan = load_drawn(twin_dir / number / "drawn.json")
+            if plan is not None and style.windows == "framed":
+                from .drawnbuild import windows_missing
+
+                # Piers, bands and panes measured off photographs, and a plan that draws none
+                # of it: the sheet's own facade on the lidar's shape is the closer building.
+                by_photo = windows_missing(plan, style)
+                plan = None if by_photo else plan
         if plan is not None:
             from shapely.geometry import Polygon as _Polygon
             from shapely.ops import unary_union
@@ -801,7 +853,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 **info})
             used_ids.add(bid)
             return
-        if campus and number in twin_models:
+        if campus and number in twin_models and not by_photo:
             group = f"buildings/{bid}"
             qa = twin_models[number]
             info = add_twin_to_scene(scene, group, twin_dir, number)
@@ -928,6 +980,20 @@ def build_world(site, scenario=None, route_key: str | None = None,
         add_building(poly, f"{origin}_{i}", "", height, {}, campus=False)
         n_background += 1
 
+    # What stands round the model, and the wider lidar it stands on (see surroundings.py).
+    around, wide = None, None
+    if has_lidar:
+        from .surroundings import Surroundings
+
+        around = Surroundings.load(site.root / "cache" / "surroundings")
+    if around is not None:
+        wide, wide_path = rasters, site.root / cfg.campus_rasters
+        if not campus and wide_path.exists():
+            wide = Rasters.load(wide_path)
+            if cfg.vertical_shift_m:
+                wide.shift_z(cfg.vertical_shift_m)
+    beyond: list = []                  # UH's surveyed trees past the model's edge: (x, y, radius)
+
     progress("trees and props")
     from .assets import load_assets
     from .vegetation import photo_leaf_sources, use_photo_leaves
@@ -949,15 +1015,19 @@ def build_world(site, scenario=None, route_key: str | None = None,
     crown_reach: dict = {}
     for t in model.trees:
         x, y = t.xy
-        if not inside(x, y, 1.0):
-            continue
+        here, grids = inside(x, y, 1.0), rasters
+        if not here:
+            if wide is None or not (wide.bounds[0] + 4 < x < wide.bounds[2] - 4
+                                    and wide.bounds[1] + 4 < y < wide.bounds[3] - 4):
+                continue
+            grids = wide
         p = t.props
-        z = float(rasters.ground_z(x, y))
+        z = float(grids.ground_z(x, y))
         height = p.get("height_m")
         tree_size["surveyed" if height else "lidar" if has_lidar else "default"] += 1
         if not height and has_lidar:
-            r, c = rasters.cell(x, y)
-            top = rasters.dsm_veg[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3]
+            r, c = grids.cell(x, y)
+            top = grids.dsm_veg[max(r - 2, 0):r + 3, max(c - 2, 0):c + 3]
             height = float(np.nanmax(top) - z) if np.isfinite(top).any() else None
         height = float(min(max(height or 6.0, 1.0), 40.0))
         # UH measures a crown for 3414 of its 3617 trees (`CANOPY_DIAMETER_M`). Use it;
@@ -968,9 +1038,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
         crown_size["measured" if measured else "from_height"] += 1
         radius = float(min(max(measured or height * 0.3, 0.6), 21.5))
         crown_from = p.get("canopy_source") or "height"
-        if archetype_for(p.get("species"), str(p.get("family") or "")) in FEATHER_PALMS:
+        if archetype_for(p.get("species"), str(p.get("family") or "")) in PALMS:
             # A palm's own shape says what a reading over it can mean: see `palms.believable`.
-            seen = palms.crown_radius(rasters, x, y, height) if has_lidar else None
+            seen = palms.crown_radius(grids, x, y, height) if has_lidar else None
             if seen and seen > radius:
                 radius, crown_from = seen, "lidar"
             height, radius, replaced = palms.believable(
@@ -993,6 +1063,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
                      size_from=("surveyed" if p.get("height_m") else "lidar" if has_lidar
                                 else "default"),
                      crown_from=crown_from)
+        if not here:
+            beyond.append((x, y, radius))
+            continue
         tree_shapes[arch] = tree_shapes.get(arch, 0) + 1
         n_trees += 1
 
@@ -1189,10 +1262,26 @@ def build_world(site, scenario=None, route_key: str | None = None,
                          size_from=height_from)
             n_models["street_light"] = n_models.get("street_light", 0) + 1
 
-    roofs_photographed = 0
+    roofs_photographed = crowns_tinted = 0
     if aerial is not None:
         roofs_photographed = photograph_roofs(scene, aerial, rasters, roof_outlines)
         progress(f"roofs: the aerial photograph on {roofs_photographed} buildings")
+        crowns_tinted = tint_crowns(scene, aerial, rasters)
+
+    if around is not None:
+        import shapely
+
+        from .surroundings import add_surroundings
+
+        progress("surroundings")
+        within = focus if focus is not None else shapely.box(*bbox)
+        around.report = add_surroundings(
+            scene, around, within, rasters, wide, aerial,
+            shapely.union_all([p.buffer(1.5) for p in roof_outlines.values()])
+            if roof_outlines else None,
+            footprints=footprints_beyond(model, styles, extra, within, wide.bounds,
+                                         list(roof_outlines.values())), planted=beyond)
+        around.report["surveyed_trees"] = len(beyond)
 
     agents_scene, agent_counts = None, {}
     if scenario is not None and graph is not None:
@@ -1261,8 +1350,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
                    for k, xy in routes_xy.items()},
         "open_areas": open_areas,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
-        "sources": _sources(site, cfg, has_lidar, aerial),
-        "roofs_photographed": roofs_photographed,
+        "sources": _sources(site, cfg, has_lidar, aerial, around),
+        "roofs_photographed": roofs_photographed, "crowns_tinted": crowns_tinted,
+        "surroundings": around.report if around is not None else None,
         "buildings": sorted(buildings_report,
                             key=lambda r: (r["tier"], r["route_distance_m"] or 0)),
         "mesh": scene.stats(),
@@ -1319,6 +1409,61 @@ def _point(xy):
 
 
 ROOF_PHOTO = "roof_aerial"       # the material of every roof that wears its own photograph
+
+
+def tint_crowns(scene: Scene, aerial, rasters: Rasters) -> int:
+    """Give each tree the colour its own crown has on the aerial photograph.
+
+    A species' leaf photograph is one green; from the air no two crowns are. What is kept is
+    how this crown differs from the campus's middle one, held to a third either way, so a leaf
+    stays the colour of its species and the picture's own exposure drops out."""
+    crowns = [i for i in scene.instances if i.group.split("/")[0] == "trees"
+              and scene.assets[i.asset].cls in ("canopy", "tree")]
+    leaves = aerial.leaves()
+    if not crowns or leaves is None:
+        return 0
+    turn = np.linspace(0, 2 * np.pi, 9)[:-1]
+    ring = np.r_[[(0.0, 0.0)], np.c_[np.cos(turn), np.sin(turn)] * 0.35,
+                 np.c_[np.cos(turn + 0.4), np.sin(turn + 0.4)] * 0.65]
+    sizes = {name: np.asarray(scene.assets[name].size) for name in {i.asset for i in crowns}}
+    seen, colours = [], []
+    for inst in crowns:
+        size = sizes[inst.asset] * np.asarray(inst.scale)
+        x, y = (np.array([inst.x, inst.y]) + ring * max(size[:2].max() / 2, 0.8)).T
+        up = float(inst.z + size[2] * 0.8 - rasters.ground_z(inst.x, inst.y))
+        cells = aerial.cells(*aerial.on_photo(x, y, max(up, 0.0)))
+        green = leaves[cells]
+        if green.sum() >= 5:
+            seen.append(inst)
+            colours.append(np.median(aerial.linear[cells][green], axis=0))
+    if len(seen) < 20:
+        return 0
+    ratio = np.clip(colours / np.median(colours, axis=0), 0.67, 1.5)
+    for inst, tint in zip(seen, ratio, strict=True):
+        inst.tint = [round(float(t), 2) for t in tint]
+    return len(seen)
+
+
+def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn) -> list:
+    """`[(footprint, style)]` of the buildings outside `inner`: UH's own, in the look their
+    style sheet gives them, then the city's in the plain background look."""
+    from shapely import STRtree
+    from shapely.geometry import box
+
+    reach = box(*bounds).buffer(-6.0)
+    out, placed = [], list(drawn)
+    mine = [(building_polygon(b), styles.get(slug(b.name or str(b.id)))) for b in model.buildings]
+    for poly, style in [*mine, *((p, None) for p, *_ in extra)]:
+        if poly.geom_type != "Polygon" or poly.area < 12 or not reach.covers(poly) \
+                or inner.covers(poly.centroid) or (style is not None and not style.solid):
+            continue
+        tree = STRtree(placed)
+        if any(placed[int(k)].intersection(poly).area > 0.2 * poly.area
+               for k in tree.query(poly)):
+            continue
+        placed.append(poly)
+        out.append((poly, style or background_style(f"beyond_{len(out)}", "", poly.area)))
+    return out
 
 
 def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> int:
@@ -1415,7 +1560,7 @@ def _checks(site, cfg, rasters, report, polys, cch_heights) -> dict:
     return out
 
 
-def _sources(site, cfg, has_lidar: bool, aerial=None) -> dict:
+def _sources(site, cfg, has_lidar: bool, aerial=None, around=None) -> dict:
     """Where every part of the world came from."""
     out = {}
     folder = site.root / cfg.open_data if cfg.open_data else None
@@ -1423,6 +1568,14 @@ def _sources(site, cfg, has_lidar: bool, aerial=None) -> dict:
         out.update(json.loads((folder / "provenance.json").read_text()))
     if has_lidar:
         out["lidar"] = {"title": "Airborne lidar point cloud", "tiles": cfg.lidar_tiles}
+    if around is not None:
+        out["terrain_round"] = {**around.meta["ground"], "retrieved": around.meta["retrieved"],
+                                "used_for": "the ridges, the city and the sea round the campus"}
+        out["picture_round"] = {"title": around.meta["picture"]["source"],
+                                **{k: around.meta["picture"][k]
+                                   for k in ("url", "licence", "credit")},
+                                "retrieved": around.meta["retrieved"],
+                                "used_for": "the same ground, seen from above"}
     if aerial is not None:
         out["aerial"] = {"title": aerial.meta.get("source"), "used_for": "roofs, ground colour",
                          **{k: aerial.meta.get(k) for k in
@@ -1535,6 +1688,34 @@ def part_shade(scene, key, n: int):
     return shade
 
 
+def shade_groups(shade: np.ndarray, faces: np.ndarray, most: int = 12) -> list:
+    """`[(rgb, face indices)]`: a part's faces sorted into at most `most` tones.
+
+    USD's preview material cannot multiply a colour per vertex into a texture, so a surface
+    whose colour drifts wears a few shades of its material instead of one. The tones are the
+    median cut of what is there, on steps of 0.04: enough that a lawn does not show the seams,
+    few enough that materials are shared between parts."""
+    if shade.ndim == 1:
+        shade = np.repeat(shade[:, None], 3, axis=1)
+    tone = shade[faces].mean(axis=1)
+    boxes = [np.arange(len(tone))]
+    while len(boxes) < most:
+        spread = [np.ptp(tone[b], axis=0).max() * (len(b) > 1) for b in boxes]
+        k = int(np.argmax(spread))
+        if spread[k] < 0.08:
+            break
+        b = boxes.pop(k)
+        axis = int(np.argmax(np.ptp(tone[b], axis=0)))
+        cut = (tone[b, axis].min() + tone[b, axis].max()) / 2
+        low = tone[b, axis] <= cut
+        boxes += [b[low], b[~low]]
+    out: dict = {}
+    for b in boxes:
+        rgb = tuple((np.round(tone[b].mean(axis=0) / 0.04) * 0.04).round(2).tolist())
+        out.setdefault(rgb, []).append(b)
+    return [(rgb, np.concatenate(bs)) for rgb, bs in sorted(out.items())]
+
+
 def _glb_scale(scale) -> list:
     """Node scale in glTF's Y-up axes from a world scale (one number or (sx, sy, sz))."""
     sx, sy, sz = (scale, scale, scale) if np.isscalar(scale) else scale
@@ -1634,10 +1815,10 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         if m.get("cutout"):
             entry.update(alphaMode="BLEND", doubleSided=True)
         if m.get("photo") in scene.photos:
-            label = m["photo"]
+            label = hashlib.sha1(scene.photos[m["photo"]].jpeg).hexdigest()[:12]
             if label not in texture_index:
-                images.append({"bufferView": view(scene.photos[label].jpeg),
-                               "mimeType": "image/jpeg", "name": label})
+                images.append({"bufferView": view(scene.photos[m["photo"]].jpeg),
+                               "mimeType": "image/jpeg", "name": m["photo"]})
                 textures.append({"source": len(images) - 1, "sampler": 0})
                 texture_index[label] = len(textures) - 1
             pbr["baseColorFactor"] = [1.0, 1.0, 1.0, m["opacity"]]
@@ -1761,7 +1942,8 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             meshes.append({"name": f"asset|{asset.cls}|{asset.name}", "primitives": prims})
             asset_mesh[inst.asset] = len(meshes) - 1
         half = inst.yaw / 2.0
-        nodes.append({"name": f"{inst.group}|{asset.cls}|{asset.name}",
+        extras = {"extras": {"tint": inst.tint}} if inst.tint else {}
+        nodes.append({**extras, "name": f"{inst.group}|{asset.cls}|{asset.name}",
                       "mesh": asset_mesh[inst.asset],
                       "translation": [inst.x - ox, inst.z - oz, -(inst.y - oy)],
                       "rotation": [0.0, math.sin(half), 0.0, math.cos(half)],
@@ -1836,23 +2018,27 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         "campus:note": "world xyz = CRS xyz - originOffset; Z up; meters",
     }
     looks = {}
-    for name, m in scene.materials.items():
-        base = f"/World/Looks/{_usd_name(name)}"
+
+    def look(name: str, shade=(1.0, 1.0, 1.0), suffix: str = ""):
+        """The material `name`, or that material a shade lighter, darker or greener."""
+        m = scene.materials[name]
+        base = f"/World/Looks/{_usd_name(name)}{suffix}"
         mat = UsdShade.Material.Define(stage, base)
         pbr = pbr_sets.get(m.get("texture") or "")
         if pbr and m.get("tint"):
             ensure_tint(pbr)
         if pbr and isaac.bind_pbr(stage, base, pbr, m["color"], path.parent, UsdShade, Sdf, Gf,
                                   copied_maps, paint=bool(m.get("paint")),
-                                  as_tint=bool(m.get("tint"))):
-            looks[name] = mat
+                                  as_tint=bool(m.get("tint")), shade=shade):
             used_pbr.append(m["texture"])
-            continue
+            return mat
         shader = UsdShade.Shader.Define(stage, f"{base}/Shader")
         shader.CreateIdAttr("UsdPreviewSurface")
         diffuse = shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f)
         shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(m["roughness"])
         shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(m["metallic"])
+        if m.get("ior"):
+            shader.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(m["ior"])
         photo = scene.photos.get(m.get("photo"))
         if m.get("texture") or photo:
             (path.parent / "textures").mkdir(exist_ok=True)
@@ -1872,8 +2058,9 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
             gain = 1.0 / tile_mean(m["texture"]) if m.get("tint") and not photo else 1.0
             tex.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(
-                Gf.Vec4f(1.0, 1.0, 1.0, 1.0) if photo
-                else Gf.Vec4f(*_raised(m["color"], gain), 1.0))
+                Gf.Vec4f(*map(float, shade), 1.0) if photo
+                else Gf.Vec4f(*_raised([c * float(k) for c, k in zip(m["color"], shade,
+                                                                     strict=True)], gain), 1.0))
             tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(
                 reader.ConnectableAPI(), "result")
             tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
@@ -1884,9 +2071,12 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
                 opacity.ConnectToSource(tex.ConnectableAPI(), "a")
                 shader.CreateInput("opacityThreshold", Sdf.ValueTypeNames.Float).Set(0.5)
         else:
-            diffuse.Set(Gf.Vec3f(*m["color"]))
+            diffuse.Set(Gf.Vec3f(*(float(c * k) for c, k in zip(m["color"], shade, strict=True))))
         mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
-        looks[name] = mat
+        return mat
+
+    for name in scene.materials:
+        looks[name] = look(name)
     for key in sorted(scene.parts):
         group, cls, material = key
         local, faces, uv = part_arrays(scene, key, tiles)
@@ -1917,6 +2107,16 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             st.Set(Vt.Vec2fArray.FromNumpy(uv.astype(np.float32)))
         UsdSemantics.LabelsAPI.Apply(m.GetPrim(), "class").CreateLabelsAttr().Set([cls])
         UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(looks[material])
+        shade = part_shade(scene, key, len(local))
+        if shade is not None:                    # what COLOR_0 carries in the GLB
+            binding = UsdShade.MaterialBindingAPI(m.GetPrim())
+            for i, (tone, mine) in enumerate(shade_groups(shade, faces)):
+                label = "_" + "_".join(f"{round(v * 100):03d}" for v in tone)
+                if material + label not in looks:
+                    looks[material + label] = look(material, tone, label)
+                part = binding.CreateMaterialBindSubset(
+                    f"shade_{i}", Vt.IntArray.FromNumpy(mine.astype(np.int32)))
+                UsdShade.MaterialBindingAPI.Apply(part.GetPrim()).Bind(looks[material + label])
         _tag_traversability(m.GetPrim(), cls, Sdf)
         approx = collision_for(cls, material) if collision else None
         if approx:
@@ -1963,6 +2163,9 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
                 tex = UsdShade.Shader.Define(stage, f"{proto}/Looks/part_{i}/Texture")
                 tex.CreateIdAttr("UsdUVTexture")
                 tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(f"./textures/{tex_name}")
+                if tuple(p.color) != (1.0, 1.0, 1.0):       # as `baseColorFactor` in the GLB
+                    tex.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(
+                        Gf.Vec4f(*map(float, p.color), 1.0))
                 tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(
                     reader.ConnectableAPI(), "result")
                 tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)

@@ -51,6 +51,7 @@ LEVELS = {
     "skateboard_rack": BLOCKED, "bike_share_dock": BLOCKED, "emergency_call_box": BLOCKED,
     "ev_charger": BLOCKED, "mailbox": BLOCKED, "bulletin_board": BLOCKED, "art_piece": BLOCKED,
     "street_light": BLOCKED, "fence": BLOCKED, "gate": CONDITIONAL, "rail": BLOCKED,
+    "background": BLOCKED,      # scenery round the model: measured, but nothing to drive on
     # things that move
     "person": DYNAMIC, "bicycle": DYNAMIC, "skateboard": DYNAMIC, "wheelchair": DYNAMIC,
     "car": DYNAMIC,

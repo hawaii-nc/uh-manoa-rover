@@ -18,9 +18,11 @@ from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
+from . import glazing
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .style import Style
 
+BLIND_PLAN = 0.055        # a plan with less window than this in its outside walls draws none
 REVEAL_M = 0.18           # how far glass stands back from the face of its wall
 SLAB_M = 0.40             # the edge of a floor, as seen from outside
 FASCIA_M = 0.55           # the edge of a roof
@@ -34,7 +36,7 @@ RIM_M = 0.35              # the beam round the edge of a floor that stands on po
 POST_M = 2.6              # between those posts: a named guess, the photographs show 2-3 m
 FOOTING_M = 0.6           # walls reach this far under the ground beside them
 GUESSES = ("window reveals 0.18 m, door leaves 2.13 m high, guard rails 1.07 m high, slab "
-           "edges 0.40 m: no plan or photograph gives them to scale")
+           "edges 0.40 m: no plan or photograph gives them to scale; " + glazing.GUESS)
 
 
 def window_heights(style: Style, storey: float, ground: bool) -> tuple[float, float]:
@@ -48,6 +50,56 @@ def window_heights(style: Style, storey: float, ground: bool) -> tuple[float, fl
     if style.windows == "slit":
         return 0.6, storey - 0.5
     return 0.95, min(storey - 0.6, 0.95 + storey * 0.48)
+
+
+def outer_edges(doc: dict):
+    """`(floor, ring, edge index, runs, length)` for every outside wall a plan draws."""
+    for n, f in doc["floors"].items():
+        for ring, edges in f.solid:
+            if not Polygon(ring).exterior.is_ccw:
+                continue
+            for i, runs in enumerate(edges):
+                yield n, ring, i, runs, math.dist(ring[i], ring[(i + 1) % len(ring)])
+
+
+def glass_share(doc: dict) -> float:
+    """How much of a plan's outside wall is drawn as window."""
+    glass = whole = 0.0
+    for *_, runs, length in outer_edges(doc):
+        whole += length
+        glass += sum(hi - lo for kind, lo, hi, _ in runs if kind in ("glass", "open"))
+    return glass / whole if whole else 0.0
+
+
+def windows_missing(doc: dict, style: Style) -> bool:
+    """Did the draughtsman leave the windows out? A dozen of UH's sheets draw every outside
+    wall as one unbroken line, on buildings whose photographs show glass on every side."""
+    return style.windows != "none" and glass_share(doc) < BLIND_PLAN
+
+
+def photo_windows(runs, style: Style) -> list:
+    """A wall's runs with windows at the rhythm its photograph shows, in what is plain wall."""
+    out = []
+    for kind, lo, hi, posts in runs:
+        width = hi - lo
+        if kind != "wall" or width < 1.8:
+            out.append((kind, lo, hi, posts))
+            continue
+        if style.windows in ("ribbon", "curtain"):
+            spans = [(lo + 0.4, hi - 0.4)]
+        else:
+            n = max(1, int(width // style.bay_m))
+            bay = min(style.bay_m, width / n)
+            w = min(0.7 if style.windows == "slit" else bay * style.window_ratio, bay - 0.3)
+            start = lo + (width - n * bay) / 2
+            spans = [(start + (i + 0.5) * bay - w / 2, start + (i + 0.5) * bay + w / 2)
+                     for i in range(n)]
+        at = lo
+        for a, b in spans:
+            out += [("wall", at, a, []), ("glass", a, b, [])]
+            at = b
+        out.append(("wall", at, hi, []))
+    return out
 
 
 def _without(runs, lo: float, hi: float) -> list:
@@ -86,14 +138,18 @@ class Builder:
         self.scene, self.group, self.doc, self.style = scene, group, doc, style
         self.ground_z = ground_z
         self.floors, self.grade = doc["floors"], doc["grade"]
+        self.lent = {}                 # (floor, ring, edge) -> runs, where the plan has no windows
+        if windows_missing(doc, style):
+            self.lent = {(n, id(ring), i): photo_windows(runs, style)
+                         for n, ring, i, runs, _ in outer_edges(doc)}
         self.order = sorted(self.floors)
         wall = dict(roughness=0.9, texture="plaster", tint=True)
         self.walls = scene.mesh(group, "building", scene.color_material("wall", style.wall, **wall))
         self.trim = scene.mesh(group, "building", scene.color_material("trim", style.trim, **wall))
         self.pier = self.walls if not style.pier else scene.mesh(
             group, "building", scene.color_material("pier", style.pier, **wall))
-        self.glass = scene.mesh(group, "window", scene.color_material(
-            "glass", style.glass, roughness=0.12, metallic=0.4))
+        self.glass = glazing.glass(scene, group, style.glass)
+        self.blind = glazing.blind(scene, group)
         self.frame = scene.mesh(group, "window", scene.color_material(
             "frame", style.frame or "#4a4a48", roughness=0.5, metallic=0.2))
         self.roof = scene.mesh(group, "roof", scene.color_material(
@@ -242,7 +298,7 @@ class Builder:
             back = REVEAL_M if f["kind"] == "window" else 0.1
             hole(lo, hi, za, zb, back)
             if f["kind"] == "window":
-                self.pane(rect, bar, lo, hi, za, zb, [])
+                self.pane(at, rect, bar, lo, hi, za, zb, [])
                 self.count["windows"] += 1
             elif f["kind"] == "door":
                 rect(self.door, lo, hi, za, zb, -back)
@@ -259,7 +315,7 @@ class Builder:
                 rect(self.walls, lo, hi, base, za)
                 to_top(self.walls, lo, hi, zb)
                 hole(lo, hi, za, zb, REVEAL_M)
-                self.pane(rect, bar, lo, hi, za, zb, posts, hood)
+                self.pane(at, rect, bar, lo, hi, za, zb, posts, hood)
                 self.count["windows"] += 1
             elif kind == "door" and hi - lo > 0.6:
                 zb = z0 + min(DOOR_H_M, storey - 0.3)
@@ -387,7 +443,7 @@ class Builder:
         return any(k == "glass" and (abs(b - lo) < 0.4 or abs(a - hi) < 0.4)
                    for k, a, b, _ in runs)
 
-    def pane(self, rect, bar, lo, hi, za, zb, posts, back: bool = False) -> None:
+    def pane(self, at, rect, bar, lo, hi, za, zb, posts, back: bool = False) -> None:
         """Glass between its drawn mullions, and one a `PANE_M` where none is drawn."""
         if self.style.panel:
             split = za + min(zb - za, 2.2) * self.style.panel["share"]
@@ -405,12 +461,12 @@ class Builder:
                 rect(self.walls, max(s - 0.04, lo), min(s + 0.04, hi), za, split, -0.03)
             rect(self.walls, lo, hi, split - 0.03, split + 0.03, -0.03)
             za = split
-        rect(self.glass, lo, hi, za, zb, -REVEAL_M)
         marks = [lo, *[p for p in posts if lo + 0.2 < p < hi - 0.2], hi]
         full = [lo]
         for p, q in zip(marks[:-1], marks[1:], strict=True):
             n = max(1, math.ceil((q - p) / PANE_M - 0.15))
             full += [p + (q - p) * k / n for k in range(1, n + 1)]
+        glazing.glaze(at, self.glass, self.blind, lo, hi, za, zb, -REVEAL_M, full)
         w = 0.03
         for s in full:
             bar(max(s - w, lo), min(s + w, hi), za, zb, REVEAL_M)
@@ -460,7 +516,8 @@ class Builder:
             f = self.floors[n]
             for ring, runs in f.solid:
                 for i, edge in enumerate(runs):
-                    self.wall_edge(n, ring[i], ring[(i + 1) % len(ring)], edge)
+                    self.wall_edge(n, ring[i], ring[(i + 1) % len(ring)],
+                                   self.lent.get((n, id(ring), i), edge))
         for i, n in enumerate(self.order):
             below = self.rooms.get(self.order[i - 1]) if i else None
             self.open_floor(n, below, first=i == 0)
@@ -472,6 +529,8 @@ class Builder:
                **{k: round(v, 1) if isinstance(v, float) else v for k, v in self.count.items()},
                "blocks": len(self.order), "fit_iou": round(self.doc["fit_iou"], 3),
                "guesses": GUESSES}
+        if self.lent:
+            out["windows_from"] = "photograph: the floor plan draws none"
         if self.doc.get("windows_lent_m"):
             out["windows_from_next_floor_m"] = self.doc["windows_lent_m"]
         return out

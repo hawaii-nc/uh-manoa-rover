@@ -85,12 +85,15 @@ def box_massing(polygon, base_z: float, height: float) -> Massing:
 
 def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float = 14.0,
                      default_height: float = 10.0, roof_type: str = "",
-                     min_solid_share: float = MIN_SOLID_SHARE) -> Massing:
+                     min_solid_share: float = MIN_SOLID_SHARE, levels_only: bool = False
+                     ) -> Massing:
     """Split one footprint into roof levels using the lidar roof and ground grids.
 
     `roof_type` is what the city's 3D layer published for this building, if
     anything: `Flat`, `Pitched` or `Complex`. It moves the bar for calling a roof
     pitched (`PITCH_SHARE`); it never overrides the lidar, which is the measurement.
+    `levels_only` is a photograph's word that the roof is flat pieces at several heights: a
+    gym's stepped roof lights slope as much as a gable does, as far as a share can tell.
     The result records what was said and whether the lidar agreed, so the two can be
     compared instead of one quietly winning.
     """
@@ -165,7 +168,7 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         lo, hi = PITCH_SLOPE
         share = float(np.mean((slope[core] > lo) & (slope[core] < hi)))
         out.pitch_share = round(share, 3)
-        out.pitched = share > bar
+        out.pitched = share > bar and not levels_only
         # Agreement only means something for the two plain answers. `Complex` says
         # the roof is neither, so it can honestly come out either way.
         if roof_type in ("Pitched", "Flat"):

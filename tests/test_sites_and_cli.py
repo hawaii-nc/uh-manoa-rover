@@ -159,7 +159,7 @@ def test_every_third_party_import_is_a_declared_dependency():
     supplies = {"cv2": "opencv-python-headless", "skimage": "scikit-image",
                 "PIL": "pillow", "yaml": "pyyaml", "fitz": "pymupdf",
                 "pxr": "usd-core", "mapbox_earcut": "mapbox-earcut",
-                "mpl_toolkits": "matplotlib"}
+                "mpl_toolkits": "matplotlib", "fast_simplification": "fast-simplification"}
     # `bpy`, `bmesh` and `mathutils` ship inside Blender, which `fetch-people` and the
     # twin's Blender stages ask the user to install themselves (see CLAUDE.md); numpy
     # comes with every extra that needs it.

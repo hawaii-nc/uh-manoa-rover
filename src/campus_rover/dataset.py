@@ -425,7 +425,9 @@ def _page_for(pw, explorer_dir: Path, camera: CameraSpec, spec: DatasetSpec):
     page = browser.new_page(viewport={"width": camera.width, "height": camera.height})
     page.set_default_timeout(600_000)
     page.add_init_script(STOP_PAGE_ANIMATION)
-    page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html?shot=1&aa=0&shadows=1")
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/index.html"
+              "?shot=1&aa=0&shadows=1&mirror=0")        # windows mirror the sky, not the street:
+    #                                       a fresh street picture per frame doubles its time
     # polling by the clock, not by animation frame: STOP_PAGE_ANIMATION took the
     # frames away, and playwright's default polling waits for one of them.
     page.wait_for_function("window.__ready === true", polling=200)

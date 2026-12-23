@@ -91,17 +91,11 @@ CROWN_CLASSES = {"umbrella": (5.0, 8.0, 11.5, 16.0), "dome": (2.0, 4.0, 7.0, 11.
 # class lists above can follow the survey without changing how dense a crown looks.
 CROWN_REF = {"umbrella": 10.0, "dome": 5.5, "spreading": 4.5, "plumeria": 2.8,
              "narrow": 2.6, "screwpine": 2.4}
-# A fan palm's crown is its fans: these are the stalk length and fan width the prototype is
-# drawn with at radius 1.0, so `place_tree` can scale it to a measured crown radius instead
-# of to an arbitrary reference. Feather palms are drawn in `palms.py`, one metre in radius.
-FROND_LENGTH = {"fan_palm": 1.6}
-FROND_WIDTH = {"fan_palm": 1.6}
 # The archetypes `palms.py` draws, each split there into the kinds of palm UH grows.
-FEATHER_PALMS = ("coconut", "feather_palm")
+PALMS = ("coconut", "feather_palm", "fan_palm")
 
 
-BARK = {"default": (0.36, 0.29, 0.22), "fan_palm": (0.45, 0.4, 0.34),
-        "umbrella": (0.28, 0.22, 0.17), "narrow": (0.78, 0.73, 0.63),
+BARK = {"default": (0.36, 0.29, 0.22), "umbrella": (0.28, 0.22, 0.17), "narrow": (0.78, 0.73, 0.63),
         "plumeria": (0.5, 0.46, 0.4), "screwpine": (0.45, 0.38, 0.3)}
 
 
@@ -351,43 +345,31 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
     """
     rng = np.random.default_rng(seed * 7919 + int(radius * 10))
     b = _Builder()
-    if archetype == "fan_palm":
-        length, width = FROND_LENGTH[archetype] * radius, FROND_WIDTH[archetype] * radius
-        n = 14 if lod == 0 else 8
-        for i in range(n):                          # a round fan held out on a stalk
+    counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
+              "screwpine": 0}[archetype]
+    counts = int(counts * (radius / CROWN_REF[archetype]) ** 1.2)
+    counts = max(18, counts // (1 if lod == 0 else 3))
+    size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
+            "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
+    thickness = {"umbrella": radius * 0.55, "dome": radius * 1.3, "spreading": radius * 1.0,
+                 "plumeria": radius * 0.9, "narrow": radius * 3.2, "screwpine": 0.5}[archetype]
+    if archetype == "screwpine":
+        n = 12 if lod == 0 else 7
+        for i in range(n):
             a = 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
             d_ = np.array([math.cos(a), math.sin(a), 0.0])
-            c = d_ * length * 0.55 + np.array([0, 0, 0.2])
-            u, v = _frame(np.array([d_[0] * 0.5, d_[1] * 0.5, 1.0]), a)
-            b.card(c, u * width / 2, v * width / 2)
-        tex = "fan"
-        height = length * 0.6
+            side = np.array([-math.sin(a), math.cos(a), 0.0])
+            pts = [d_ * radius * 1.4 * t + np.array([0, 0, radius * (0.9 * t - 0.8 * t * t)])
+                   for t in np.linspace(0, 1, 5)]
+            b.strip(pts, [0.35 * radius * (1 - 0.8 * t) for t in np.linspace(0, 1, 5)], side)
+        tex, height = "strap", radius
     else:
-        counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
-                  "screwpine": 0}[archetype]
-        counts = int(counts * (radius / CROWN_REF[archetype]) ** 1.2)
-        counts = max(18, counts // (1 if lod == 0 else 3))
-        size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
-                "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
-        thickness = {"umbrella": radius * 0.55, "dome": radius * 1.3, "spreading": radius * 1.0,
-                     "plumeria": radius * 0.9, "narrow": radius * 3.2, "screwpine": 0.5}[archetype]
-        if archetype == "screwpine":
-            n = 12 if lod == 0 else 7
-            for i in range(n):
-                a = 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
-                d_ = np.array([math.cos(a), math.sin(a), 0.0])
-                side = np.array([-math.sin(a), math.cos(a), 0.0])
-                pts = [d_ * radius * 1.4 * t + np.array([0, 0, radius * (0.9 * t - 0.8 * t * t)])
-                       for t in np.linspace(0, 1, 5)]
-                b.strip(pts, [0.35 * radius * (1 - 0.8 * t) for t in np.linspace(0, 1, 5)], side)
-            tex, height = "strap", radius
-        else:
-            _crown_cards(b, rng, radius, thickness, counts, size,
-                         flat=0.5 if archetype == "umbrella" else 0.0)
-            tex = {"umbrella": "fine_flower", "dome": "pale" if seed % 2 else "broad",
-                   "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
-                   "narrow": "fine"}[archetype]
-            height = thickness
+        _crown_cards(b, rng, radius, thickness, counts, size,
+                     flat=0.5 if archetype == "umbrella" else 0.0)
+        tex = {"umbrella": "fine_flower", "dome": "pale" if seed % 2 else "broad",
+               "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
+               "narrow": "fine"}[archetype]
+        height = thickness
     asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}_{cls}", cls,
                   [b.primitive(texture(tex))],
                   {"archetype": archetype, "height": float(height), "radius": float(radius)})
@@ -468,14 +450,6 @@ def trunk_tube(points, radii, segments: int = 8):
 def trunk_shape(archetype: str, height: float, radius: float, trunk_r: float, rng):
     """Trunk and limbs as [(points, radii)]: where the crown starts and what holds it up."""
     tubes = []
-    if archetype == "fan_palm":
-        lean = rng.uniform(-0.12, 0.12, size=2) * 0.6
-        top = height * 0.9
-        pts = [np.array([lean[0] * (k / 6) ** 2 * height, lean[1] * (k / 6) ** 2 * height,
-                         top * k / 6]) for k in range(7)]
-        r = [trunk_r * (1.15 - 0.3 * k / 6) for k in range(7)]
-        tubes.append((pts, r))
-        return tubes, pts[-1]
     if archetype == "screwpine":
         top = max(height * 0.5, 1.0)
         pts = [np.array([0, 0, top * k / 3]) for k in range(4)]
@@ -544,8 +518,10 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             if report is not None:
                 report["scan_not_split"] = report.get("scan_not_split", 0) + 1
             return arch
-    if arch in FEATHER_PALMS:
+    if arch in PALMS:
         kind = "coconut" if arch == "coconut" else palms.palm_kind(species)
+        if arch == "fan_palm" and kind == "feather":
+            kind = "fan"
         got_cls = palms.place(scene, cache, kind, x, y, z, max(height, 1.2), radius, trunk_d,
                               seed, lod, clearance_m)
         if report is not None:
@@ -553,8 +529,7 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
             report[key_r] = report.get(key_r, 0) + 1
         return arch
     rng = np.random.default_rng(seed)
-    palm = arch == "fan_palm"
-    trunk_r = min(max(trunk_d / 2, 0.12 if palm else 0.08), 0.32 if palm else 1.1)
+    trunk_r = min(max(trunk_d / 2, 0.08), 1.1)
     height = max(height, 2.0)
     tubes, top = trunk_shape(arch, height, radius, trunk_r, rng)
     tint = BARK.get(arch, BARK["default"])
@@ -572,17 +547,6 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     if report is not None:
         key_r = "crown_overhead" if crown_cls == "canopy" else "crown_within_reach"
         report[key_r] = report.get(key_r, 0) + 1
-    if palm:
-        key = (arch, 1.0, lod, seed % 2, crown_cls)
-        if key not in cache:
-            cache[key] = crown(arch, 1.0, lod, seed % 2, crown_cls)
-        # The prototype's stalks are FROND_LENGTH long at radius 1.0, so dividing by that
-        # makes the crown the radius the survey measured. `world` floors the radius at
-        # 0.6 m first, so the lower bound only has to clear 0.6 / the stalk length.
-        s = min(max(radius / FROND_LENGTH[arch], 0.15), 2.6)
-        scene.place(cache[key], "trees", x + top[0], y + top[1], z + top[2], rng.uniform(0, 6.283),
-                    scale=s)
-        return arch
     classes = CROWN_CLASSES[arch]
     cls = min(classes, key=lambda c: abs(c - radius))
     key = (arch, cls, lod, seed % 2, crown_cls)

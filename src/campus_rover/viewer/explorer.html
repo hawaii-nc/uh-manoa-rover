@@ -132,7 +132,7 @@
   </div>
   <div class="panel" role="group" aria-label="Layers">
     <button id="l-route" aria-pressed="true" title="Planned route and its blocked stretches">Route</button>
-    <button id="l-checks" aria-pressed="true" title="Things to check (C)">Check markers</button>
+    <button id="l-checks" aria-pressed="false" title="Things to check (C)">Check markers</button>
     <button id="l-build" aria-pressed="true">Buildings</button>
     <button id="l-trees" aria-pressed="true">Trees</button>
     <button id="l-agents" aria-pressed="true">People &amp; cars</button>
@@ -233,7 +233,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const skyColor = new THREE.Color(0x9fc4e8);
 scene.background = null;
-scene.fog = new THREE.Fog(skyColor, 300, 1500);
+const edgeFog = new THREE.Fog(skyColor, 300, 1500), haze = new THREE.FogExp2(skyColor, 9.4e-5);
+scene.fog = edgeFog;
 // Clear tropical noon puts roughly 900 W/m2 of direct sun against 100-150 W/m2 of diffuse
 // sky: the sun is about 6-8x the fill, which is why a shadow in Manoa is a hole. Light the
 // scene the other way round and the sun stops mattering -- a flat ambient fill cannot be
@@ -411,8 +412,51 @@ function autoExpose(rate = 1.0) {
     Math.min(EXPOSURE_RANGE[1], Math.max(EXPOSURE_RANGE[0], next));
 }
 
+// A window mirrors what stands across from it at its own brightness, while
+// `environmentIntensity` holds the sky down to a fill for everything else. So glass carries its
+// own picture: the sky seen from the air, and on foot the trees, walls and people around, taken
+// from where the camera stands and again every `MIRROR_M` it walks. One picture serves every
+// window in sight, so a tree's reflection is there but not exactly placed. A pane throws back
+// about 9 % off its two faces where the material's one face gives 4 %; dust takes some of that.
+const glass = new Set(), GLASS_SKY = q.get('glass') ? parseFloat(q.get('glass')) : 1.6;
+// Eight bits a channel on purpose: the sun's own glint off a car or a pane is past what a half
+// float holds, and one infinite pixel, once blurred, turned every window in sight black.
+const MIRROR_M = 30, MIRROR_PX = 128;
+const mirrorCube = new THREE.WebGLCubeRenderTarget(MIRROR_PX, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
+const mirror = { cam: null, face: -1, at: new THREE.Vector3(NaN, 0, 0), env: null };
+function dressGlass(texture) {
+  for (const m of glass) {
+    if (!m.envMap) m.needsUpdate = true;
+    m.envMap = texture; m.envMapIntensity = overcast ? 1.8 : GLASS_SKY;
+  }
+}
+function mirrorSky() { mirror.at.x = NaN; mirror.face = -1; dressGlass(skyEnv.texture); }
+// `all`: every side now (a still picture); otherwise one side a frame, so walking stays smooth.
+function mirrorWorld(all = false) {
+  if (!glass.size || q.get('mirror') === '0') return;
+  const g = state.mode === 'fly' ? null : camera.position;
+  if (!g) { if (mirror.env && !Number.isNaN(mirror.at.x)) mirrorSky(); return; }
+  if (mirror.face < 0) {
+    if (mirror.at.distanceTo(g) < MIRROR_M) return;
+    if (!mirror.cam) { mirror.cam = new THREE.CubeCamera(0.4, 26000, mirrorCube); mirror.cam.coordinateSystem = renderer.coordinateSystem; mirror.cam.updateCoordinateSystem(); }
+    mirror.at.copy(g); mirror.cam.position.copy(g); mirror.cam.position.y += 1.2; mirror.cam.updateMatrixWorld(true);
+    mirror.face = 0;
+  }
+  const was = renderer.getRenderTarget(), shadows = renderer.shadowMap.autoUpdate;
+  const drawn = [routeGroup, checkGroup, markGroup].map((o) => [o, o.visible]);
+  for (const [o] of drawn) o.visible = false;
+  renderer.shadowMap.autoUpdate = false;
+  do {
+    renderer.setRenderTarget(mirrorCube, mirror.face); renderer.clear(); renderer.render(scene, mirror.cam.children[mirror.face]);
+  } while (++mirror.face < 6 && all);
+  renderer.shadowMap.autoUpdate = shadows; renderer.setRenderTarget(was);
+  for (const [o, v] of drawn) o.visible = v;
+  if (mirror.face < 6) return;
+  mirror.face = -1;
+  const old = mirror.env; mirror.env = pmrem.fromCubemap(mirrorCube.texture); dressGlass(mirror.env.texture); if (old) old.dispose();
+}
 // A still frame has no previous frame to lag from.
-function settleExposure() { autoExpose(1.0); }
+function settleExposure() { mirrorWorld(true); autoExpose(1.0); }
 function setTime(hour) {
   const { el, dir } = sunDirection(hour);
   const e = Math.max(el, 0.04);
@@ -426,8 +470,8 @@ function setTime(hour) {
   // Under cloud the sky becomes the light source and the sun stops casting; in clear air
   // the fill stays low so a shadow is still a hole.
   hemi.intensity = (overcast ? HEMI_OVERCAST : HEMI_CLEAR) * (0.35 + 0.65 * Math.min(1, Math.sin(e) * 2));
-  scene.fog.color.setHSL(0.58, 0.45, 0.55 + 0.25 * Math.min(1, Math.sin(e) * 2));
-  skyColor.copy(scene.fog.color);
+  skyColor.setHSL(0.58, 0.45, 0.55 + 0.25 * Math.min(1, Math.sin(e) * 2));
+  edgeFog.color.copy(skyColor); haze.color.copy(skyColor);
   const key = Math.round(hour * 100);                        // one sky environment per time, drawn once
   if (!envCache.has(key)) {
     const probe = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(6000);
@@ -435,13 +479,14 @@ function setTime(hour) {
     probe.add(s2); envCache.set(key, pmrem.fromScene(probe, 0.02)); s2.geometry.dispose();
   }
   skyEnv = envCache.get(key);
+  mirrorSky();
   scene.environment = skyEnv.texture; scene.environmentIntensity = overcast ? 0.75 : ENV_CLEAR;
   // A first guess only, so the first frame after a time change is not wild; `autoExpose`
   // replaces it from the scene itself on the very next meter.
   renderer.toneMappingExposure = (0.42 + 0.38 * Math.min(1, Math.sin(e) * 2)) * 0.52;
 }
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 4000);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 26000);
 camera.position.set(-260, 260, 380);
 const orbit = new OrbitControls(camera, canvas);
 orbit.target.set(0, 20, 0);
@@ -627,6 +672,7 @@ async function loadFile(spec, onProgress) {
 // was 20,000 calls a frame. Copies of a shape within one square of ground are drawn in one call;
 // by square, not all at once, so that what is out of view is still skipped. A light shape gets
 // a big square, because there the call costs more than the triangles; a heavy one a small.
+const isLeaf = (o, cls) => cls === 'canopy' || (cls === 'tree' && o.material.alphaTest > 0);
 const shareM = (tris) => (tris < 800 ? 300 : tris < 2500 ? 150 : 60);
 function shareCopies(root) {
   root.updateMatrixWorld(true);
@@ -641,15 +687,39 @@ function shareCopies(root) {
     const key = [g.uuid, o.material.uuid, named ? named.name.split('|')[1] : '',
       Math.floor(e[12] / side), Math.floor(e[14] / side)].join('~');
     if (!sets.has(key)) sets.set(key, { name: named ? named.name : '', items: [] });
+    o.userData.tint = named && named.userData.tint;
     sets.get(key).items.push(o);
   });
   for (const { name, items } of sets.values()) {
     if (items.length < 2) continue;
     const m = new THREE.InstancedMesh(items[0].geometry, items[0].material, items.length);
-    items.forEach((o, i) => { m.setMatrixAt(i, o.matrixWorld); o.removeFromParent(); });
+    // Each crown in the colour the aerial photograph shows it (`tint_crowns` in world.py).
+    const dyed = isLeaf(m, name.split('|')[1]) && items.some((o) => o.userData.tint);
+    items.forEach((o, i) => {
+      m.setMatrixAt(i, o.matrixWorld); o.removeFromParent();
+      if (dyed) m.setColorAt(i, new THREE.Color(...(o.userData.tint || [1, 1, 1])));
+    });
     m.name = name; m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere();
     root.add(m);
   }
+}
+// A leaf passes about as much light through as it throws back, and what goes through one lands
+// on the next. Lit as if it were card, a crown's shaded half is black. `LEAF_GLOW` is the light
+// that has come through other leaves, as a share of the sun's. At 0.4 a crown seen from above
+// stands as bright against the lawn as on the aerial photograph (0.75 of it), but it reaches
+// leaves in a building's shade too, and those glowed: 0.2 is the two weighed against each other.
+const LEAF_GLOW = q.get('leaf') ? parseFloat(q.get('leaf')) : 0.2;
+function litThrough(mat) {
+  if (mat.userData.leaf) return;
+  mat.userData.leaf = true;
+  mat.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+#if NUM_DIR_LIGHTS > 0
+      reflectedLight.directDiffuse += ${LEAF_GLOW.toFixed(3)} * directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * vec3(0.85, 1.05, 0.5);
+#endif`);
+  };
+  mat.customProgramCacheKey = () => 'leaf';
 }
 function prepare(root, receive = true) {
   shareCopies(root);
@@ -666,6 +736,8 @@ function prepare(root, receive = true) {
     if (cls === 'building' || cls === 'window' || cls === 'door') {
       o.material.side = THREE.DoubleSide; o.material.shadowSide = THREE.BackSide;
     }
+    if (isLeaf(o, cls)) litThrough(o.material);
+    if (cls === 'window' && /^glass/.test(o.material.name)) glass.add(o.material);
     if (o.material.map) o.material.map.anisotropy = 8;
     if (o.material.alphaTest > 0) {
       // A leaf card shrinks through its mipmaps, and each step averages the gaps between
@@ -685,7 +757,7 @@ function prepare(root, receive = true) {
                       cC: { value: new THREE.Color(TRAV.conditional).convertSRGBToLinear() },
                       cB: { value: new THREE.Color(TRAV.blocked).convertSRGBToLinear() } } })
       : new THREE.MeshBasicMaterial({ color: TRAV[lvl] ?? TRAV.blocked, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
-    o.castShadow = true; o.receiveShadow = receive;
+    o.castShadow = cls !== 'background'; o.receiveShadow = receive && cls !== 'background';
     meshes.push(o);
     if (GROUND.has(cls)) groundMeshes.push(o);
   });
@@ -926,7 +998,11 @@ const byId = (id) => allChecks().find((c) => c.id === id);
 function applyLook() {
   const key = state.look === 'trav' ? 'trav' : state.look === 'class' ? 'label' : 'real';
   for (const m of meshes) m.material = m.userData[key];
-  scene.fog.near = state.look === 'real' ? 300 : 1e6; scene.fog.far = state.look === 'real' ? 1500 : 2e6;
+  // With the valley round it the air is as clear as Manoa's: a fifth of the way to the sky's
+  // colour at 5 km. A model that stops at its own edge hides the edge in haze instead.
+  const far = D && D.files.surroundings;
+  scene.fog = far && state.look === 'real' ? haze : edgeFog;
+  edgeFog.near = state.look === 'real' ? 300 : 1e6; edgeFog.far = state.look === 'real' ? 1500 : 2e6;
   scene.background = state.look === 'real' ? null : new THREE.Color(0xf3f5f7);
   sky.visible = state.look === 'real';
   scene.environment = state.look === 'real' ? skyEnv?.texture : null;
@@ -1394,6 +1470,7 @@ function frame(now) {
     if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
     fitShadows(state.mode === 'fly' ? orbit.target : camera.position);
+    mirrorWorld(q.has('shot'));
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
     if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
   }
@@ -1519,7 +1596,7 @@ async function main() {
   readSlopeRule();
   // Before any mesh is prepared: every slope material is built with these uniforms in it.
   await loadGrade();
-  const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents].filter(Boolean);
+  const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents, D.files.surroundings].filter(Boolean);
   const prog = files.map(() => 0);
   const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };
   try {

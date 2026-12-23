@@ -228,14 +228,12 @@ def test_no_tree_uh_measured_is_too_big_for_its_crown_prototype():
     stretch `place_tree` allows.
     """
     from campus_rover.palms import KINDS
-    from campus_rover.vegetation import CROWN_CLASSES, FEATHER_PALMS, FROND_LENGTH
+    from campus_rover.vegetation import CROWN_CLASSES, PALMS
 
     for arch, widest in UH_WIDEST_CROWN_M.items():
-        if arch in FEATHER_PALMS:                     # drawn at the radius itself, up to a limit
-            kind = arch if arch in KINDS else "feather"
+        if arch in PALMS:                     # drawn at the radius itself, up to a limit
+            kind = {"coconut": "coconut", "fan_palm": "loulu"}.get(arch, "feather")
             assert widest <= KINDS[kind].crown_m[1], f"{arch} palm is clamped at {widest} m"
-        elif arch in FROND_LENGTH:                      # a palm scales off its frond length
-            assert widest / FROND_LENGTH[arch] <= 2.6, f"{arch} palm is clamped at {widest} m"
         else:
             top = max(CROWN_CLASSES[arch])
             assert widest / top <= 1.5, (

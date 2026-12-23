@@ -11,6 +11,11 @@ what a frond is: seen from the end it is an upside-down V, and seen from the sid
 hang. No free scan or photograph of a frond exists, so the leaflets are drawn (`leaf`), in the
 olive the palms along Holmes Hall photograph as.
 
+A fan palm holds each leaf out on a stalk about as long as its blade, and the crown is a ball.
+The figures for loulu (*Pritchardia*) are off the Hawaiian native plant database and CTAHR's
+forest tree guide: twenty to forty leaves, blades two to four feet long on two- to three-foot
+stalks, split into as many as sixty or seventy segments.
+
 Positions come from UH's tree survey, heights and crown widths from the lidar. The numbers in
 `KINDS` -- how many fronds, how far they droop, how tall the kind ever grows -- are ordinary
 horticulture, not measurements of UH's plants, and are here so a wrong one is easy to find.
@@ -36,6 +41,9 @@ TRUNK_BROWN, TRUNK_GREY = "#8A7A6B", "#8E8B84"
 SHAFT_GREEN = (0.16, 0.25, 0.07)          # linear light
 NUT = (0.20, 0.20, 0.05)
 CANE = (0.30, 0.30, 0.11)
+STALK = (0.16, 0.19, 0.06)
+# A Bismarck palm is grown for its colour, a waxy blue-grey: ordinary horticulture, like `KINDS`.
+SILVER = [(120, 136, 126), (134, 150, 140), (148, 163, 154), (160, 172, 164)]
 
 
 @dataclass(frozen=True)
@@ -58,6 +66,8 @@ class Palm:
     crown_m: tuple[float, float] = (1.0, 7.5)     # crown radii this kind is ever seen with
     ceiling_m: float = 25.0                # taller than this is a reading of something else
     usual_m: float = 8.0                   # what it is drawn at when that happens
+    stalk: float = 0.0                     # a fan leaf's stalk, over stalk and blade together
+    tips: float = 0.0                      # how far a fan's tips hang, over the blade's length
 
 
 KINDS = {
@@ -85,6 +95,15 @@ KINDS = {
                       fold=20, crown_m=(0.9, 4.2), ceiling_m=9.0, usual_m=5.0),
     "lady": Palm(("bamboo palm", "lady palm", "rhapis"), canes=22, fronds=5, leaf="fan",
                  crown_m=(0.7, 3.0), ceiling_m=4.0, usual_m=2.4),
+    # The fans. Pritchardia first: UH's "Nihoa", "Fiji" and "Lau" fan palms are all loulu.
+    "loulu": Palm(("loulu", "nihoa", "fiji fan", "lau fan", "pritchardia"), fronds=30,
+                  leaf="fan_green", up=82, down=-38, bend=16, stalk=0.46, tips=0.16,
+                  crown_m=(1.3, 4.0), ceiling_m=14, usual_m=6),
+    "bismarck": Palm(("bismarck",), fronds=22, leaf="fan_silver", up=80, down=-25, bend=10,
+                     stalk=0.42, tips=0.06, crown_m=(1.8, 4.0), ceiling_m=16, usual_m=7),
+    "fan": Palm(("fan palm", "washingtonia", "livistona"), fronds=34, leaf="fan_green", up=80,
+                down=-52, bend=18, stalk=0.48, tips=0.34, trunk=TRUNK_BROWN,
+                crown_m=(1.3, 4.0), ceiling_m=28, usual_m=9),
     # A feather palm the survey names and nothing above knows better.
     "feather": Palm((), fronds=16, up=75, down=-15, bend=70, crown_m=(0.9, 7.4),
                     ceiling_m=20, usual_m=8),
@@ -148,6 +167,8 @@ def leaf(kind: str, height: int = 1024) -> bytes:
     so a distant, shrunken copy fades to olive and not to a black outline."""
     from PIL import Image, ImageDraw
 
+    if kind in FANS:
+        return _fan_card(kind, height)
     n, lean, bare, thick = CARDS[kind]
     rng = np.random.default_rng(sum(map(ord, kind)))
     w, h = height // 4 * 2, height * 2
@@ -187,6 +208,50 @@ def leaf(kind: str, height: int = 1024) -> bytes:
     out = Image.fromarray(px)
     buf = io.BytesIO()
     out.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+# segments, how much of the circle they fill (degrees either side of the midrib), how far out
+# they are joined, and their colours
+FANS = {"fan_green": (58, 138.0, 0.52, LEAFLET), "fan_silver": (46, 150.0, 0.58, SILVER)}
+FAN_HUB = 0.44                             # where the stalk meets the card, up from its foot
+
+
+def _fan_card(kind: str, size: int) -> bytes:
+    """A pleated fan, its hub at (0.5, `FAN_HUB`): joined segments that part into fingers.
+
+    A fan is folded like paper, so one side of every pleat is lit and the other is not. At the
+    size a leaf has on camera that striping is what says "fan" and not "disc"."""
+    from PIL import Image, ImageDraw
+
+    n, spread, joined, colours = FANS[kind]
+    rng = np.random.default_rng(sum(map(ord, kind)))
+    s = size * 2
+    img = Image.new("RGBA", (s, s), (*colours[1], 0))
+    d = ImageDraw.Draw(img)
+    step = math.radians(2 * spread / n)
+
+    def at(a, r):
+        return s * (0.5 + 0.5 * r * math.sin(a)), s * (1 - FAN_HUB - 0.5 * r * math.cos(a))
+
+    for k in range(n):
+        a = math.radians(-spread) + (k + 0.5) * step
+        long = (0.80 + 0.17 * math.cos(a * 0.75)) * rng.uniform(0.95, 1.0)   # longest in front
+        base = np.array(colours[int(rng.integers(len(colours)))], float) + rng.uniform(-6, 6)
+        for side, light in ((-1, 0.80), (1, 1.10)):
+            fill = (*(int(min(max(c * light, 0), 255)) for c in base), 255)
+            edge = a + side * step * 0.52
+            d.polygon([at(a, 0.0), at(edge, joined * long), at(a + side * step * 0.30, 0.8 * long),
+                       at(a, long), at(a, joined * long)], fill=fill)
+        if rng.random() < 0.3:                                   # a dry tip
+            d.polygon([at(a - step * 0.2, 0.88 * long), at(a, long),
+                       at(a + step * 0.2, 0.88 * long)], fill=(150, 130, 84, 255))
+    px = np.array(img.resize((size, size), Image.LANCZOS))
+    solid = px[..., 3] > 100
+    px[~solid] = (*colours[1], 0)
+    px[solid, 3] = 255
+    buf = io.BytesIO()
+    Image.fromarray(px).save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
 
@@ -279,11 +344,51 @@ def frond(mesh: _Mesh, foot, azimuth: float, elevation: float, length: float, pa
     return np.array(spine)
 
 
+def fan_leaf(mesh: _Mesh, stalks: _Mesh, foot, azimuth: float, elevation: float,
+             length: float, palm: Palm, rng, lod: int = 0) -> None:
+    """One fan from `foot`: a stalk that sags a little, and a pleated blade at the end of it,
+    folded up along its midrib and hanging at the tips."""
+    out = np.array([math.cos(azimuth), math.sin(azimuth), 0.0])
+    side = np.array([-out[1], out[0], 0.0])
+    sag = math.radians(palm.bend) * rng.uniform(0.7, 1.3)
+    stalk = length * palm.stalk
+    first = out * math.cos(elevation) + UP * math.sin(elevation)
+    then = out * math.cos(elevation - sag) + UP * math.sin(elevation - sag)
+    foot = np.asarray(foot, float)
+    hub = foot + (first + then) * stalk / 2
+    stalks.tube([foot, foot + first * stalk / 2, hub] if not lod else [foot, hub],
+                [0.012, 0.010, 0.008] if not lod else [0.011, 0.008], 3)
+    tilt = elevation - sag * rng.uniform(1.5, 2.6)               # the blade nods past its stalk
+    ahead = out * math.cos(tilt) + UP * math.sin(tilt)
+    over = -out * math.sin(tilt) + UP * math.cos(tilt)
+    roll = rng.uniform(-0.45, 0.45)
+    side, over = (side * math.cos(roll) + over * math.sin(roll),
+                  over * math.cos(roll) - side * math.sin(roll))
+    blade = length - stalk
+    spread = math.radians(FANS[palm.leaf][1] + 4)
+    angles = np.linspace(-spread, spread, 9 if not lod else 5)
+    rings = (0.0, 0.55, 0.82, 1.0) if not lod else (0.0, 1.0)
+    base = len(mesh.v)
+    for r in rings:
+        for a in angles:
+            p = hub + blade * r * (math.cos(a) * ahead + math.sin(a) * side)
+            p = p + over * blade * r * (0.30 * abs(math.sin(a)))
+            mesh.v.append(p - UP * blade * palm.tips * r ** 3)
+            mesh.uv.append((0.5 + 0.5 * r * math.sin(a), FAN_HUB + 0.5 * r * math.cos(a)))
+    n = len(angles)
+    for k in range(len(rings) - 1):
+        for i in range(n - 1):
+            a = base + k * n + i
+            if k:                                                # at the hub a ring is a point
+                mesh.f.append((a, a + 1, a + n + 1))
+            mesh.f.append((a, a + n + 1, a + n))
+
+
 def crown(kind: str, lod: int, seed: int, cls: str = "canopy") -> Asset:
     """The head of a single-trunk palm, one metre in radius, the trunk's top at the origin."""
     palm = KINDS[kind]
     rng = np.random.default_rng(seed * 7919 + sum(map(ord, kind)))
-    leaves, solid = _Mesh(), _Mesh()
+    leaves, solid, stalks = _Mesh(), _Mesh(), _Mesh()
     n = palm.fronds if lod == 0 else max(palm.fronds * 3 // 5, 7)
     shaft = palm.shaft
     for i in range(n):
@@ -292,10 +397,15 @@ def crown(kind: str, lod: int, seed: int, cls: str = "canopy") -> Asset:
         az = i * 2.39996 + rng.uniform(-0.15, 0.15)  # the golden angle, as they grow
         size = (0.72 + 0.28 * min(f * 3, 1.0)) * rng.uniform(0.92, 1.05)
         foot = np.array([0.02 * math.cos(az), 0.02 * math.sin(az), shaft + 0.05 * (1 - f)])
-        frond(leaves, foot, az, el, size, palm, rng, lod)
+        if palm.stalk:
+            fan_leaf(leaves, stalks, foot, az, el, size, palm, rng, lod)
+        else:
+            frond(leaves, foot, az, el, size, palm, rng, lod)
     # one metre across the tips, whatever the bend made of it
     reach = float(np.percentile(np.hypot(*np.asarray(leaves.v)[:, :2].T), 99.5))
-    prims = [leaves.leaves(leaf(palm.leaf))]
+    prims = [leaves.leaves(leaf(palm.leaf, 512 if palm.stalk else 1024))]
+    if palm.stalk:
+        prims.append(stalks.solid(STALK))
     if shaft:
         solid.tube([(0, 0, -0.02), (0, 0, shaft * 0.35), (0, 0, shaft + 0.05)],
                    [0.055, 0.062, 0.03], 9 if lod == 0 else 6)
@@ -397,7 +507,7 @@ def place(scene, cache: dict, kind: str, x, y, z, height: float, radius: float, 
         sh = min(max(radius / own["radius"], sv * 0.55), sv * 1.7)      # keep it a palm
         scene.place(cache[key], "trees", x, y, z, yaw, scale=(sh, sh, sv))
         return "tree"
-    head = radius * (palm.shaft + 0.55)              # what the fronds add above the trunk
+    head = radius * (palm.shaft + (0.85 if palm.stalk else 0.55))      # above the trunk's top
     top = max(height - head, height * 0.45)
     r = min(max(trunk_d / 2, 0.11), 0.24)
     pts, radii = trunk(kind, top, r, rng)

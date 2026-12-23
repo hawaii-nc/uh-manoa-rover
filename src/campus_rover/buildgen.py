@@ -14,9 +14,10 @@ from dataclasses import replace
 
 import numpy as np
 
+from . import glazing
 from .massing import Massing
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
-from .style import Style
+from .style import BEARINGS, Style
 
 MAX_DOOR_SNAP_M = 10.0   # a mapped door further than this from any wall is ignored
 DEFAULT_ROOF = "#8c8c88"
@@ -72,7 +73,6 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                                    tint=True)
     trim_mat = scene.color_material("trim", style.trim, roughness=0.85, texture="plaster",
                                    tint=True)
-    glass_mat = scene.color_material("glass", style.glass, roughness=0.15, metallic=0.4)
     roof_mat = scene.color_material("roof", style.roof or roof_color or DEFAULT_ROOF,
                                     roughness=0.95,
                                     texture="roof_tiles" if massing.pitched else "gravel",
@@ -83,11 +83,11 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     walls = scene.mesh(group, "building", wall_mat)
     trim = scene.mesh(group, "building", trim_mat)
     dark = scene.mesh(group, "building", dark_mat)
-    glass = scene.mesh(group, "window", glass_mat)
+    glass = glazing.glass(scene, group, style.glass)
     roof = scene.mesh(group, "roof", roof_mat)
     door = scene.mesh(group, "door", door_mat)
 
-    extra = {"walls": walls}
+    extra = {"walls": walls, "blind": glazing.blind(scene, group)}
     if style.frame:
         extra["frame"] = scene.mesh(group, "window", scene.color_material(
             "frame", style.frame, roughness=0.5, metallic=0.2))
@@ -115,12 +115,16 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     posts: set = set()      # where a column already stands, so two runs do not share one
 
     eaves = _eaves(massing, style)
+    porch = _porch(scene, group, massing, style, roof, trim, base)
     for block in massing.blocks:
         top = base + block.height
         flat = not massing.pitched
         cap_z = top - (PARAPET_M if flat and block.polygon.area > 40 else 0.0)
         outline = eaves.get(id(block), block.polygon)
-        if id(block) in eaves:
+        if id(block) in porch:
+            outline = porch[id(block)]
+            cap_z = top                                  # `_porch` drew the roof already
+        elif id(block) in eaves:
             _roof_slab(roof, trim, block.polygon, top)
             cap_z = top                                  # the slab is the roof: no parapet
         else:
@@ -138,9 +142,16 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 if length < 0.3:
                     continue
                 nx, ny = wall_normal(p, q)
+                look = face
+                if any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82
+                       for f in style.blank_faces):
+                    look = replace(face, windows="none", ground_floor="solid", shading="none")
                 mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
                 # roof height just outside this wall
-                outside = 0.0 if id(block) in eaves else massing.height_at(mx, my)
+                outside = 0.0 if id(block) in eaves or (
+                    porch and (id(block) in porch
+                               or block.polygon.intersection(porch["over"]).area < 1.0)
+                    and _under(porch["over"], mx, my)) else massing.height_at(mx, my)
                 if outside >= block.height - 0.6:
                     continue                             # buried in a taller or equal block
                 at_ground = outside < 1.0
@@ -163,7 +174,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 first = 0 if at_ground and not open_here else \
                     1 if open_here else math.ceil((outside - 0.3) / fh)
                 last = int((block.height + 0.4) // fh)
-                n_windows += _facade(p, q, length, base, fh, first, last, face,
+                n_windows += _facade(p, q, length, base, fh, first, last, look,
                                      glass, trim, dark, extra)
 
     if style.canopy:
@@ -313,6 +324,74 @@ def _eaves(massing: Massing, style: Style) -> dict:
     return {id(main): inner} if inner.area > 0.4 * main.polygon.area else {}
 
 
+def _under(over, x: float, y: float) -> bool:
+    from shapely.geometry import Point
+
+    return over.intersects(Point(x, y).buffer(0.05))
+
+
+def _porch(scene, group: str, massing: Massing, style: Style, roof, trim, base: float) -> dict:
+    """The roof carried out over a terrace: its slab, its wooden underside and its posts.
+
+    Returns the wall outline of the block it belongs to, by `id`, and `over`, the ground it
+    covers. The block is the one with the longest outside wall on that side."""
+    if not style.porch or not massing.blocks:
+        return {}
+    import shapely
+    from shapely.geometry import Polygon
+
+    face, depth = style.porch["face"], float(style.porch["depth_m"])
+    want = BEARINGS[face]
+
+    def edges(block):
+        for ring in polygon_rings(block.polygon)[:1]:
+            for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+                if math.dist(p, q) < 2.0:
+                    continue
+                nx, ny = wall_normal(p, q)
+                mid = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
+                if nx * want[0] + ny * want[1] > 0.87 and massing.height_at(*mid) < 1.0:
+                    yield p, q, nx, ny
+
+    main = max(massing.blocks, key=lambda b: sum(math.dist(p, q) for p, q, *_ in edges(b)))
+    sides = list(edges(main))
+    # A plant room standing on this roof is a hole in its outline; the wall runs on under it.
+    plate = Polygon(main.polygon.exterior)
+    over = shapely.union_all([Polygon([
+        p, q, (q[0] - nx * depth, q[1] - ny * depth), (p[0] - nx * depth, p[1] - ny * depth)])
+        for p, q, nx, ny in sides]).intersection(plate).buffer(0)
+    if over.is_empty:
+        return {}
+    walls = plate.difference(over.buffer(0.02))
+    walls = max(getattr(walls, "geoms", [walls]), key=lambda g: g.area)
+    if walls.area < 0.4 * main.polygon.area:
+        return {}
+    top = base + main.height
+    roof.polygon_cap(main.polygon, top)
+    wood = scene.mesh(group, "building", scene.color_material(
+        "soffit", style.porch.get("soffit", style.trim), roughness=0.7))
+    for piece in getattr(over, "geoms", [over]):
+        if piece.geom_type == "Polygon":
+            wood.polygon_cap(piece, top - EAVE_THICK_M, up=False)
+    for ring in polygon_rings(main.polygon):
+        for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+            trim.wall(p, q, top - EAVE_THICK_M, top)
+    post = scene.mesh(group, "building", scene.color_material("post", style.trim, roughness=0.5))
+    for p, q, nx, ny in sides:
+        long = math.dist(p, q)
+        n = max(round(long / float(style.porch["post_m"])), 1)
+        for k in range(n):
+            t = (k + 0.5) / n
+            x = p[0] + (q[0] - p[0]) * t - nx * POST_IN_M
+            y = p[1] + (q[1] - p[1]) * t - ny * POST_IN_M
+            post.cylinder((x, y, base - FOUNDATION_M), POST_R_M,
+                          main.height - EAVE_THICK_M + FOUNDATION_M, segments=10)
+    return {id(main): walls, "over": over}
+
+
+POST_IN_M, POST_R_M = 0.6, 0.11    # a slim steel post just in from the roof's edge: a guess
+
+
 def _roof_slab(roof, edge, outline, top: float) -> None:
     """A flat roof that stands out past its walls: top, underside and the edge between."""
     roof.polygon_cap(outline, top)
@@ -404,6 +483,7 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
     yaw = math.atan2(uy, ux)
     extra = extra or {}
     walls, frame = extra.get("walls", trim), extra.get("frame")
+    blinds = extra["blind"]
     bays = max(1, int(length // style.bay_m))
     bay = style.bay_m
     if style.windows == "framed":            # piers run corner to corner, so the bays fill it
@@ -416,6 +496,16 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
 
     def rect(mesh, s0, s1, z0, z1, out):
         mesh.quad(at(s0, z0, out), at(s1, z0, out), at(s1, z1, out), at(s0, z1, out))
+
+    def window(s0, s1, z0, z1, uprights=None):
+        if uprights is None:                 # no bars known: a room changes every 2.4 m or so
+            n = max(1, round((s1 - s0) / 2.4))
+            uprights = [s0 + (s1 - s0) * i / n for i in range(1, n)]
+            if n > 1:
+                for a, b in zip([s0, *uprights], [*uprights, s1], strict=True):
+                    glazing.glaze(at, glass, blinds, a, b, z0, z1, 0.04)
+                return
+        glazing.glaze(at, glass, blinds, s0, s1, z0, z1, 0.04, uprights)
 
     def slab(s0, s1, z, depth, thick):       # horizontal shelf sticking out of the wall
         c = at((s0 + s1) / 2, z, depth / 2)
@@ -465,7 +555,7 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
                 block(walls, i * bay, (i + 1) * bay, z + fh * 0.76, z + fh, 0.55)   # lintel
                 block(trim, s0, s1, z, z + 0.35, 0.30)                              # sill
                 w0, w1, head = z + 0.35, z + fh * 0.55, z + fh * 0.72
-                rect(glass, s0, s1, w0, w1, 0.04)
+                window(s0, s1, w0, w1)
                 rect(trim, s0, s1, w1, head, 0.04)              # the glass-block strip
                 bars(s0, s1, w0, w1, (0.0, 0.12, 0.5, 0.88, 1.0), (0.0, 1.0))
                 bars(s0, s1, w1, head, [j / 10 for j in range(1, 10)], (0.5, 1.0), 0.06, 0.03)
@@ -473,7 +563,7 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
             continue
         if ground and style.ground_floor == "piers":
             head = z + fh * 0.82
-            rect(glass, 0.0, length, z + 0.1, head, 0.04)
+            window(0.0, length, z + 0.1, head)
             n = max(1, round(length / style.panel_m))
             for i in range(n + 1):
                 s = min(max(i * length / n, 0.16), length - 0.16)
@@ -499,7 +589,9 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
             for i in range(bays):
                 s0, s1 = i * bay + pier / 2, (i + 1) * bay - pier / 2
                 split = low + (high - low) * (rows[-1] if style.dark_row else 0.0)
-                rect(glass, s0, s1, split, high, 0.04)
+                window(s0, s1, split, high,
+                       [s0 + (s1 - s0) * j / style.pane_columns
+                        for j in range(1, style.pane_columns)])
                 if style.dark_row and "dark_row" in extra:
                     rect(extra["dark_row"], s0, s1, low, split, 0.04)
                 block(trim, s0, s1, high + fh * 0.10, high + fh * 0.14, 0.32)   # ledges along
@@ -520,7 +612,11 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
                 post(margin + i * bay, z, z + fh - 0.55, (0.45, 0.45), 0.25)
             continue
         if ground and style.ground_floor == "storefront":
-            rect(glass, 0.3, length - 0.3, z + 0.15, z + fh - 0.7, 0.04)
+            window(0.3, length - 0.3, z + 0.15, z + fh - 0.7)
+            for i in range(1, bays * 2):                # shopfront posts, and a bar over the doors
+                post(margin + i * bay / 2, z + 0.15, z + fh - 0.7, (0.07, 0.08), 0.06)
+            if fh > 3.3:
+                bars(0.3, length - 0.3, z, z + 2.35, [], [1.0], out=0.08)
             slab(0.0, length, z + fh - 0.6, 1.2, 0.15)
             count += 1
             continue
@@ -537,20 +633,25 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
             w = bay * style.window_ratio
             for i in range(bays):
                 s = margin + i * bay + (bay - w) / 2
-                rect(glass, s, s + w, sill, head, 0.04)
+                window(s, s + w, sill, head)
             count += bays
         elif style.windows == "slit":
             for i in range(bays):
                 s = margin + i * bay + bay / 2 - 0.35
-                rect(glass, s, s + 0.7, z + 0.6, z + fh - 0.5, 0.04)
+                window(s, s + 0.7, z + 0.6, z + fh - 0.5)
             count += bays
         elif style.windows == "ribbon":
-            rect(glass, max(margin * 0.5, 0.3), length - max(margin * 0.5, 0.3), sill, head, 0.04)
+            window(max(margin * 0.5, 0.3), length - max(margin * 0.5, 0.3), sill, head)
             count += 1
         elif style.windows == "curtain":
-            rect(glass, 0.25, length - 0.25, z + 0.2, z + fh - 0.35, 0.04)
+            z0, z1 = z + 0.2, z + fh - 0.35
+            window(0.25, length - 0.25, z0, z1)
             for i in range(1, bays * 2):
-                post(margin + i * bay / 2, z + 0.2, z + fh - 0.35, (0.08, 0.1), 0.08)
+                post(margin + i * bay / 2, z0, z1, (0.08, 0.1), 0.08)
+            # Cross bars: at the heights a photograph shows (`pane_rows`, from the top), or one
+            # at the desk rail, a marked guess (`BAR_GUESS`).
+            rows = np.cumsum(style.pane_rows or [0.68, 0.32])[:-1]
+            bars(0.25, length - 0.25, z0, z1, [], [1 - float(v) for v in rows], out=0.08)
             count += 1
 
         if style.shading == "eyebrows" and style.windows != "none":

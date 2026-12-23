@@ -8,6 +8,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 - Check: `pytest -q && ruff check .` (line length 100; both must pass before a commit)
 - Walk network (run it first: without it every UH route falls back to the car roads): `campus-rover build-walknet --site uh_manoa`
 - Aerial photograph (USDA NAIP, public domain: roofs, ground colour, crossing paint): `campus-rover fetch-aerial --site uh_manoa`
+- What stands round the model (USGS ground and NAIP photograph out to the ridges and the sea): `campus-rover fetch-surroundings --site uh_manoa`
 - Route planner: `campus-rover plan --site demo_campus --route A --time "Mon 09:20"`
 - The rover's routes at UH are the lines the owner drew, `sites/uh_manoa/routes.yaml` (`red`, `blue`, `yellow`, dashed alternates): `campus-rover blockers --site uh_manoa --route red`
 - 3D world: `campus-rover build-world --site uh_manoa --out out/uh_manoa --scenario class_change` (needs `fetch-layers` and `fetch-world-data` first; `demo_campus` needs neither)
@@ -36,6 +37,8 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Explorer page | `explorer.py` (split GLBs, `data.json`: network, routes, buildings, things to check) + `viewer/explorer.html` |
 | People | `people.py` (which avatars and poses, the conversion), `rocketbox_pose.py` (runs inside Blender's Python) |
 | Plants, furniture and cars | `vegetation.py` (species-shaped trees, ground cover, leaf textures drawn here), `palms.py` (palms by species: fronds, clumps, height ceilings), `plantings.py` + `sites/<site>/plantings.yaml` (rows a photo shows in a surveyed bed), `furniture.py` (lamps, trash can read from photos), `vehicles.py` (cars drawn to published sizes); route photo notes in `docs/ROUTE_PHOTOS.md` |
+| Beyond the model's edge | `surroundings.py` (rings of measured ground, the city's buildings on their footprints, a tree per lidar crown; class `background`) |
+| Windows | `glazing.py` (each pane its own room and blind, a marked guess), `drawnbuild.photo_windows` (a plan that draws no windows takes the photograph's rhythm) |
 | Isaac Sim | `isaac.py` (sky and sun over Manoa, PBR binding, angle-weighted normals, physics scene, camera prim), `rover_usd.py` (the rover as an articulation), `isaac_scripts/randomize.py` (per-episode sun, cloud, wet, wear, crowd) |
 | Unity | `unity_export.py` (geometry GLBs, placements, fallback models, classes, site frame) + `unity/com.uhmanoa.campusrover` (C# importer, Dress Map, randomizer); every placed thing is recorded with `Scene.record` in `world.py` / `agents.py` |
 | Where a ground floor is open | `openground.py` (which walls UH's survey puts walking surface behind), `Style.open_ground_faces` / `open_ground_depth_m`, `twin/facade.face_apron` |

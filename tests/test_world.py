@@ -11,7 +11,7 @@ from shapely.geometry import box
 from campus_rover.agents import Scenario, add_car, add_person
 from campus_rover.buildgen import generate_building
 from campus_rover.lidar import Gridder, Rasters, fill_holes
-from campus_rover.massing import box_massing, building_massing
+from campus_rover.massing import Block, Massing, box_massing, building_massing
 from campus_rover.meshkit import (
     Mesh,
     Scene,
@@ -23,7 +23,7 @@ from campus_rover.meshkit import (
 from campus_rover.overture import segments_to_campus_graph
 from campus_rover.site import load_site
 from campus_rover.style import Style, background_style, load_styles, slug, unverified_style
-from campus_rover.world import build_world, export_glb, export_usd, write_world
+from campus_rover.world import add_bed, build_world, export_glb, export_usd, write_world
 
 
 def mesh_area(mesh: Mesh) -> float:
@@ -2034,3 +2034,58 @@ def test_grid_cells_join_into_the_same_shape_row_by_row():
     want = shapely.union_all(shapely.box(10 + cc * 0.5, 20 + rr * 0.5, 10 + (cc + 1) * 0.5,
                                          20 + (rr + 1) * 0.5))
     assert got.symmetric_difference(want).area < 1e-9
+
+
+def test_the_ground_has_dark_earth_just_under_it_and_never_above():
+    """Two surveyed pieces that meet leave a hairline now and then, and the sky showed through."""
+    y, x = np.mgrid[0:80, 0:80]
+    rasters = synthetic_rasters(lambda gx, gy: np.zeros(gx.shape))
+    rasters.dtm = np.where(x < 40, 0.0, 0.04 * (x - 40)) + 0.02 * y            # a bank
+    scene, half = Scene(), x < 60
+    add_bed(scene, rasters, half)
+    (group, cls, _), mesh = next(iter(scene.parts.items()))
+    assert (group, cls) == ("terrain", "background")
+    v, f = mesh.arrays()[:2]
+    under = rasters.ground_z(v[:, 0], v[:, 1]) - v[:, 2]
+    assert under.min() > 0.05 and under.max() < 0.6
+    assert v[:, 0].max() <= rasters.x0 + 60 * rasters.res
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    assert (n[:, 2] > 0).all()
+
+
+def test_a_roof_on_posts_covers_a_terrace_and_the_wall_stands_back():
+    """The Warrior Recreation Center: its footprint is the roof's edge, not the glass."""
+    from dataclasses import replace
+
+    plate = box(0, 0, 30, 20)
+    tower = box(8, 1, 16, 8)                       # a plant room close to the front
+    heights = np.full((40, 60), 5.0)
+    heights[2:16, 16:32] = 8.0
+    massing = Massing(0.0, 8.0, [Block(plate.difference(tower), 5.0), Block(tower, 8.0)],
+                      roof=heights, res=0.5)
+    style = replace(background_style("rec", "", 600), windows="curtain", ground_floor="solid",
+                    frame="#808080", blank_faces=["n"],
+                    porch={"face": "s", "depth_m": 4.0, "post_m": 6.0, "soffit": "#a9673f"})
+    style.validate()
+    scene = Scene()
+    got = generate_building(scene, "buildings/b", massing, style)
+    parts = {k[2]: m.arrays()[0] for k, m in scene.parts.items() if len(m.arrays()[0])}
+    wood = next(v for k, v in parts.items() if k.startswith("soffit"))
+    assert np.ptp(wood[:, 1]) == pytest.approx(4.0, abs=0.05) and wood[:, 2].max() < 5.0
+    posts = next(v for k, v in parts.items() if k.startswith("post"))
+    assert len(posts) and posts[:, 1].max() < 1.0 and posts[:, 2].max() < 5.0
+    glass = np.vstack([v for k, v in parts.items() if k.startswith("glass")])
+    low = glass[glass[:, 2] < 4.5]
+    assert low[:, 1].min() == pytest.approx(4.0, abs=0.2)       # nothing at the roof's edge
+    front = low[np.abs(low[:, 1] - 4.0) < 0.2]
+    assert front[:, 0].min() < 2 and front[:, 0].max() > 28     # unbroken under the plant room
+    assert not (np.abs(low[:, 1] - 20.0) < 0.2).any()           # the blank side has no window
+    assert got["windows"] > 0
+
+
+@pytest.mark.parametrize("bad", [{"porch": {"face": "up", "depth_m": 4, "post_m": 5}},
+                                 {"porch": {"face": "s"}}, {"blank_faces": ["left"]},
+                                 {"roof_form": "round"}])
+def test_a_sheet_with_a_nonsense_porch_is_refused(bad):
+    with pytest.raises(ValueError):
+        Style.from_dict({"id": "x", "name": "X", "sources": ["a photograph"], **bad})

@@ -11,11 +11,14 @@ from shapely.geometry import box
 from campus_rover import palms, vehicles
 from campus_rover.meshkit import Scene
 from campus_rover.plantings import load_plantings, row_positions
+from campus_rover.vegetation import place_tree
 
 
 @pytest.mark.parametrize(("name", "kind"), [
     ("Coconut Palm", "coconut"), ("Foxtail Palm", "foxtail"), ("Areca Palm", "areca"),
-    ("Royal Palm", "royal"), ("Some Palm Nobody Listed", "feather"), (None, "feather")])
+    ("Royal Palm", "royal"), ("Loulu, Nihoa Fan Palm", "loulu"), ("Fiji Fan Palm", "loulu"),
+    ("Bismarck Palm", "bismarck"), ("Chinese Fan Palm", "fan"),
+    ("Some Palm Nobody Listed", "feather"), (None, "feather")])
 def test_a_palm_is_drawn_as_the_kind_uh_names(name, kind):
     assert palms.palm_kind(name) == kind
 
@@ -36,6 +39,25 @@ def test_a_crown_is_a_metre_across_its_fronds_and_arches_then_droops(kind):
     assert np.hypot(v[:, 0], v[:, 1]).max() == pytest.approx(1.0, abs=0.12)
     assert v[:, 2].max() > 0 > v[:, 2].min()
     assert palms.crown(kind, 1, 0).triangles < c.triangles
+
+
+def test_a_fan_palm_is_a_ball_of_pleated_fans_on_stalks():
+    """It used to be fourteen flat cards in a ring, which from the path is a green umbrella."""
+    c = palms.crown("loulu", 0, 0)
+    fans, stalks = c.prims[:2]
+    assert fans.alpha and fans.image and not stalks.image
+    assert np.ptp(fans.verts[:, 2]) > 1.2                       # as deep as it is wide, nearly
+    img = np.asarray(Image.open(io.BytesIO(palms.leaf("fan_green", 256))).convert("RGBA"))
+    solid = img[..., 3] > 127
+    assert 0.25 < solid.mean() < 0.75
+    light = img[solid][:, :3].mean(axis=1)
+    assert light.std() > 8                                      # pleats, not a disc
+
+    scene = Scene(origin=(0, 0, 0))
+    place_tree(scene, {}, 0.0, 0.0, 0.0, height=7.0, radius=2.0, trunk_d=0.3,
+               species="Loulu", family="Arecaceae", habit="Palm", seed=1, lod=0)
+    crown = scene.instances[0]
+    assert crown.asset.startswith("palm_loulu") and crown.scale == pytest.approx(2.0)
 
 
 def test_a_clump_stands_on_the_ground_with_many_canes():
