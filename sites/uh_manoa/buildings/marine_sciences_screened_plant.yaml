@@ -1,0 +1,46 @@
+id: marine_sciences_screened_plant
+name: Screened plant building north-east of Marine Sciences
+tier: A
+floors: 1
+wall: '#a68c6c'
+trim: '#bc9b77'
+glass: '#3a4a55'
+windows: none
+ground_floor: solid
+corridors: enclosed
+fronts:
+# east: dark louvred screens between tan posts, ground to fascia; posts about 2.7 m apart
+- keep: true
+  line: [622883.0, 2355577.4, 622882.0, 2355598.9]
+  parts:
+  - {kind: panel, z: [0, 2.8], color: '#24221f', out_m: 0.03}
+  - {kind: blades, z: [0.2, 2.6], out_m: 0.09, deep_m: 0.05, count: 18, every_m: 0.9, color: '#3a3732'}
+  - {kind: panel, z: [0, 2.8], at: [0.15, 2.8, 5.45, 8.1, 10.75, 13.4, 16.05, 18.7, 21.35], wide_m: 0.3,
+     color: '#a08465', out_m: 0.16}
+# the deep fascia, round the building
+- keep: true
+  line: [622872.1, 2355598.7, 622872.9, 2355577.4]
+  parts:
+  - {kind: ledge, s: [-0.2, 21.52], z: [2.8, 3.75], deep_m: 0.2}
+- keep: true
+  line: [622872.9, 2355577.4, 622883.0, 2355577.4]
+  parts:
+  - {kind: ledge, s: [-0.2, 10.3], z: [2.8, 3.75], deep_m: 0.2}
+- keep: true
+  line: [622883.0, 2355577.4, 622882.0, 2355598.9]
+  parts:
+  - {kind: ledge, s: [-0.2, 21.72], z: [2.8, 3.75], deep_m: 0.2}
+- keep: true
+  line: [622882.0, 2355598.9, 622872.1, 2355598.7]
+  parts:
+  - {kind: ledge, s: [-0.2, 10.1], z: [2.8, 3.75], deep_m: 0.2}
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1098_03.jpg
+- City and County of Honolulu building footprints
+- airborne lidar (roof 3.7 m)
+confidence: medium
+notes: >-
+  Nameless one-storey building south of Health Services, seen below Marine Sciences in 1098_03.
+  Corridors: enclosed (photo 1098_03 shows screens set between the posts and no walkway outside
+  them). The photo shows the side facing away from Marine Sciences, taken as the east; the other
+  faces are left plain tan under the same fascia.

@@ -1471,3 +1471,21 @@ def test_with_no_face_read_the_ground_floor_is_left_closed():
     opened = plate.area - solid.area
     assert 100 < opened < 250, opened       # one wall's strip, not the whole ring
     assert columns, "an opened ground floor stands on something"
+
+
+def test_a_nameless_neighbours_sheet_is_not_the_named_buildings_evidence(tmp_path):
+    """It cites the named building's photograph, because that is where it can be seen."""
+    from campus_rover.twin import evidence
+
+    folder = tmp_path / "buildings"
+    folder.mkdir()
+    url = "https://map.hawaii.edu/images/MA/building_images/1125_03.jpg"
+    (folder / "annex.yaml").write_text(f"id: annex\ncorridors: open\nsources: ['{url}']\n")
+    (folder / "low_block.yaml").write_text(
+        f"id: low_block\ncorridors: enclosed\nsources: ['{url}']\n")
+    evidence._CACHE.clear()
+    with pytest.raises(ValueError):
+        evidence.load(folder)
+    (tmp_path / "footprints.yaml").write_text(
+        "footprints:\n- {at: [1, 2], sheet: low_block, source: a photo}\n")
+    assert evidence.load(folder)["1125"]["corridors"] == "open"

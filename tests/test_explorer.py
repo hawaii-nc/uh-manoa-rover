@@ -817,3 +817,13 @@ def test_the_curve_from_light_to_picture_does_what_the_photographs_do():
     assert curve(0.004) < 0.004 and curve(3.0) > 0.9         # black stays black, white is white
     lit = [curve(0.01 * 1.3 ** k) for k in range(24)]
     assert lit == sorted(lit)
+
+
+def test_nothing_pale_lies_behind_the_picture():
+    """A leaf's smoothed edge is part see-through; the page's sky blue shone through every one."""
+    import re
+
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    assert "background:#000" in re.search(r"canvas#view \{(.*?)\}", page).group(1)

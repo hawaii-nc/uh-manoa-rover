@@ -39,6 +39,11 @@ The sun is computed from the date, the hour and Mānoa's latitude, so `--time 20
 is lit the way campus is lit on a December morning. Mānoa is inside the tropics: in June the
 sun passes *north* of straight up, which the tests pin.
 
+The browser page has a tone curve and a light meter fitted to UH's photographs (`docs/WORLD.md`,
+"From light to picture" and "Exposure"). Isaac Sim draws with its own, so set its tone mapping and
+exposure against the same numbers: a lawn in shade about a quarter as bright as the same lawn in
+sun, and a middle brightness near 110 of 255 whether the picture is of sun or of shade.
+
 ## Varying it between episodes
 
 ```bash

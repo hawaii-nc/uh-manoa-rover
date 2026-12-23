@@ -1,0 +1,48 @@
+id: saunders_low_wing
+name: Low wing west of Saunders Hall
+tier: A
+floors: 1
+wall: '#99958b'
+trim: '#aca89e'
+glass: '#1f1c1a'
+roof: '#dcdcd6'
+windows: none
+ground_floor: solid
+corridors: enclosed
+# One level parapet in 1014_03: the 7.1 and 11.2 m lidar returns lie where a tree stands.
+top_m: 5.4
+# West face, the one 1014_03 shows with Saunders behind it. Stations from the north corner, read off
+# the photo against the footprint's 24.3 m; heights against the lidar's 5.2 m.
+fronts:
+- keep: true
+  line: [622435.7, 2355901.9, 622436.7, 2355877.6]
+  parts:
+  - {kind: glass, s: [3.5, 21.4], z: [0, 3.4], bay_m: 1.0, frame: '#6d6a62', out_m: 0.05}
+  - {kind: panel, s: [3.5, 21.4], z: [3.4, 5.4], color: '#aca89e', out_m: 0.15}
+  - {kind: panel, s: [0, 3.5], z: [0, 5.4], color: '#8d8a81', out_m: 0.35}
+  - {kind: panel, z: [0, 5.4], at: [9.85, 17.0], wide_m: 0.55, color: '#8d8a81', out_m: 0.35}
+  - {kind: panel, s: [21.4, 24.3], z: [0, 5.4], color: '#8d8a81', out_m: 0.35}
+  - {kind: panel, z: [0, 3.8], at: [1.8, 22.7], wide_m: 0.14, color: '#5e3c2a', out_m: 0.45}
+# the beam stands up as a parapet on the other three sides too
+- keep: true
+  line: [622436.7, 2355877.6, 622449.0, 2355877.8]
+  parts:
+  - {kind: panel, z: [5.15, 5.5], color: '#aca89e', out_m: 0.08}
+- keep: true
+  line: [622449.0, 2355877.8, 622447.7, 2355902.4]
+  parts:
+  - {kind: panel, z: [5.15, 5.5], color: '#aca89e', out_m: 0.08}
+- keep: true
+  line: [622447.7, 2355902.4, 622435.7, 2355901.9]
+  parts:
+  - {kind: panel, z: [5.15, 5.5], color: '#aca89e', out_m: 0.08}
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1014_03.jpg
+- City and County of Honolulu building footprints
+- airborne lidar (roof 5.2 m)
+confidence: medium
+notes: >-
+  Nameless low wing half sunk in the slope beside Saunders Hall: rough grey concrete end walls and
+  square piers, dark tall glass with thin mullions (drawn by `fronts`), a deep beam standing up as a parapet round a
+  white roof. Corridors: enclosed (photo 1014_03 shows glass between the piers and no walkway
+  outside it). The roof's skylights are not drawn; the other faces are plain concrete.

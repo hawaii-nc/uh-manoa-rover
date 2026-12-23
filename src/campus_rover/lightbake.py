@@ -134,7 +134,8 @@ def gather(rays: Rays, points, suns, before=None, n_rays: int = RAYS, seed: int 
     `sky[0] + 2 * sky[1:] @ m`, 1 on open ground. `bounce` is red, green, blue and the
     direction of their mean, of sunlight of 1. `before(p, normal)` gives the sky and the
     bounce already found, for the next bounce. `inside`: the share of rays that met a surface
-    from behind, which is what being shut in a wall or a floor looks like."""
+    from behind, which is what being shut in a wall or a floor looks like, and 1 where not one
+    ray gets out: a closed room, whose dark would show through its wall as a smudge outside."""
     rng = np.random.default_rng(seed)
     base = _directions(n_rays)
     sky = np.zeros((len(points), 4))
@@ -159,7 +160,8 @@ def gather(rays: Rays, points, suns, before=None, n_rays: int = RAYS, seed: int 
         p = o[met] + d[met] * far[met, None] + face * 0.03
         back = np.zeros(len(d))
         back[met] = behind
-        inside[i:i + n] = back.reshape(n, -1).mean(axis=1)
+        inside[i:i + n] = np.where(met.reshape(n, -1).all(axis=1), 1.0,
+                                   back.reshape(n, -1).mean(axis=1))
         old_sky = old_bounce = None
         if before is not None:
             old_sky, old_bounce = before(p, face)

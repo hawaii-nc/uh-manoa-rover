@@ -154,9 +154,9 @@ def reviewed_footprints(root) -> list[dict]:
     rows = (yaml.safe_load(path.read_text()) or {}).get("footprints", []) if path.exists() else []
     for v in rows:
         if len(v.get("at") or []) != 2 or not v.get("source") \
-                or bool(v.get("not_a_building")) == bool(v.get("part_of")):
-            raise ValueError(f"{path}: each footprint needs `at`, a `source` and either "
-                             f"`not_a_building` or `part_of`: {v}")
+                or sum(bool(v.get(k)) for k in ("not_a_building", "part_of", "sheet")) != 1:
+            raise ValueError(f"{path}: each footprint needs `at`, a `source` and one of "
+                             f"`not_a_building`, `part_of` and `sheet`: {v}")
     return rows
 
 
@@ -901,12 +901,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
             from .twin.drawn import load as load_drawn
 
             plan = load_drawn(twin_dir / number / "drawn.json")
-            if plan is not None and style.windows == "framed":
+            if plan is not None and (style.windows == "framed" or style.lidar_shape):
                 from .drawnbuild import windows_missing
 
                 # Piers, bands and panes measured off photographs, and a plan that draws none
                 # of it: the sheet's own facade on the lidar's shape is the closer building.
-                by_photo = windows_missing(plan, style)
+                by_photo = style.lidar_shape or windows_missing(plan, style)
                 if by_photo:             # its rooms still say what stands behind a covered walk
                     ground_rooms = plan["floors"][1].solid if 1 in plan["floors"] else None
                     plan = None
@@ -1078,8 +1078,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
             if seen.get("tables") == "umbrella":
                 umbrella_areas.append(poly)
             continue
-        if seen.get("part_of") in styles:
-            styles[bid] = replace(styles[seen["part_of"]], id=bid)
+        whose = seen.get("part_of") or seen.get("sheet")
+        if whose in styles:
+            styles[bid] = replace(styles[whose], id=bid)
         placed.append(poly)
         add_building(poly, bid, "", height, {}, campus=False)
         n_background += 1

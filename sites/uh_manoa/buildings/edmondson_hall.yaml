@@ -2,8 +2,8 @@ id: edmondson_hall
 name: Edmondson Hall
 tier: A
 floors: 5
-wall: '#c9c9c4'
-trim: '#b6b6b0'
+wall: '#c5c7c3'
+trim: '#b9a98a'
 glass: '#333b40'
 roof: null
 windows: grid
@@ -15,7 +15,23 @@ confidence: medium
 notes: '1962. Light grey panels with deep recessed balconies. Floor plans show 5 floors. Corridors: open (photo
   1164_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1164_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1164_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1164_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1164_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1164.pdf
 corridors: open
+# 1164_01: the gallery end is pale grey with solid panel parapets. 1164_02-04: the long sides are tan,
+# with brown piers running up and grey upright sun blades before the windows (spacing about 0.7 m
+# against the 4.1 m storey).
+railing: solid
+rail: '#c5c7c3'
+frame: '#c9cbc8'
+clad:
+- levels: [1, 2, 3, 4, 5]
+  box: [622715, 2355835, 622760, 2355900]
+  faces: [e, w]
+  color: '#b4a283'
+pilasters: {least_m: 0.35, out_m: 0.3, from_m: 0.0, to_m: 17.0, color: '#8d7658'}
+blades: {every_m: 0.7, color: '#b4b9bc', shut: 0.0, gone: 0.0}

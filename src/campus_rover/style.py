@@ -80,8 +80,11 @@ class Style:
                                        # the city trace it, and the walls stand in from it
     # A roof carried out over an open terrace on posts, as deep as the building is tall there:
     # `{face: SW, depth_m, post_m, soffit}`. The footprint is again the roof's outline; the
-    # walls on that side stand `depth_m` in from it, and the posts `post_m` apart at its edge.
+    # walls on that side stand `depth_m` in from it, and the posts `post_m` apart at its edge
+    # (left out: none are drawn, because the sheet's `fronts` have the columns).
     porch: dict | None = None
+    lidar_shape: bool = False          # a theatre's halls are as tall as three of its storeys,
+                                       # which its plan cannot say: the shape is the lidar's
     blank_faces: list[str] = field(default_factory=list)   # sides a photograph shows with no
                                        # windows at all, as compass bearings: [s, e]
     roof_form: str | None = None       # "levels": flat roofs at several heights, from a
@@ -285,12 +288,11 @@ class Style:
               "a sign needs text, line, z and high_m")
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.porch is None or (
-            {"face", "depth_m", "post_m"} <= set(self.porch) <= {"face", "depth_m", "post_m",
-                                                                 "soffit"}
+            {"face", "depth_m"} <= set(self.porch) <= {"face", "depth_m", "post_m", "soffit"}
             and self.porch["face"] in BEARINGS and 1.0 <= self.porch["depth_m"] <= 12.0
-            and 2.0 <= self.porch["post_m"] <= 15.0
+            and 2.0 <= self.porch.get("post_m", 5.0) <= 15.0
             and _HEX.match(str(self.porch.get("soffit", "#000000")))),
-              "porch needs a face (compass), depth_m 1-12, post_m 2-15 and maybe a soffit colour")
+              "porch needs a face (compass) and depth_m 1-12, maybe post_m 2-15 and a soffit")
         check(all(f in BEARINGS for f in self.blank_faces),
               f"blank_faces must be bearings from {sorted(BEARINGS)}")
         check(self.roof_form in (None, "levels"), "roof_form must be levels or left out")

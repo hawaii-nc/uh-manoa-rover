@@ -3,6 +3,8 @@
 #   not_a_building: what it is instead  (nothing is drawn; `tables: umbrella` if the tables
 #                                        surveyed in it are seen under sunshades)
 #   part_of: the id of the building it belongs to  (it takes that building's style sheet)
+#   sheet: a style sheet of its own in buildings/  (by place: the city's numbers are only the
+#                                        order of its file, and change with the next download)
 # Every entry says what was looked at. A footprint nobody has looked at stays plain grey.
 footprints:
   - at: [622411.0, 2355676.4]
@@ -17,3 +19,23 @@ footprints:
     source: >-
       USDA NAIP photograph of 2022-01-27: the south end of Edmondson Hall, under one roof line
       with it; the footprints share a wall and the lidar gives both the same height (22-23 m).
+  - at: [622836.6, 2355528.5]
+    sheet: marine_sciences_plant
+    source: >-
+      USDA NAIP photograph of 2022-01-27: south of Marine Sciences, between its terrace and the parking strip.
+      UH's photographs 1098_04 (west side) and 1098_05 (east side) show it.
+  - at: [622877.5, 2355588.1]
+    sheet: marine_sciences_screened_plant
+    source: >-
+      USDA NAIP photograph of 2022-01-27: north-east of Marine Sciences: a flat roof with one square opening.
+      UH's photographs 1098_03 (the side away from Marine Sciences) show it.
+  - at: [622642.1, 2355610.8]
+    sheet: kuykendall_low_block
+    source: >-
+      USDA NAIP photograph of 2022-01-27: the brown flat roof between Kuykendall Hall and its annex.
+      UH's photographs 1125_03 (its east end) show it.
+  - at: [622442.3, 2355889.9]
+    sheet: saunders_low_wing
+    source: >-
+      USDA NAIP photograph of 2022-01-27: beside Saunders Hall: a flat roof with cooling units and a white part.
+      UH's photographs 1014_03 (the side away from Saunders) show it.

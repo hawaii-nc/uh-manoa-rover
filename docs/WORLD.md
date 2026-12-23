@@ -223,6 +223,8 @@ A scanned plant is several thousand triangles, so scans are only used within 18 
 `porch` in a style sheet (`{face, depth_m, post_m, soffit}`) stands the wall on one side back
 under the roof, on posts, with the underside in its own colour: the Warrior Recreation Center,
 three metres from the red route. The footprint is the roof's edge there, as it is with `eave_m`.
+Without `post_m` no posts are drawn: Kennedy Theatre's four square columns, main beams and balcony
+are in its `fronts`, where UH's outline and the photograph have them.
 `roof_form: levels` says a roof is flat pieces at several heights where the lidar's share of
 slope reads as pitched (a gym's stepped roof lights do), and `blank_faces` names the sides a
 photograph shows with no windows. The terrace's depth is judged against a double door in the
@@ -356,6 +358,8 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `columns_at: [{at, r_m, z, plinth_m}]` | round columns a photograph shows where the sheet draws only their plinths |
 | `fronts` parts `roof` with `hip: true`, `pediment` | a porch roof sloped on three sides; a low gable on a parapet |
 | `eave_m` on a building without a plan | with a sloped roof: how far its sides stand out over the walls (its planes are fitted to the lidar, `massing._sloped_sides`; the raw samples are the fallback) |
+| `lidar_shape: true` | the building takes its shape from the lidar though UH has a plan of it: a theatre's hall is as tall as three of its storeys, which a plan drawn storey by storey cannot say (Kennedy Theatre, whose 25 m stage tower was missing) |
+| `deep_m` on a `fronts` panel | it stands free of the wall, that far back from `out_m`: a beam, a column, the edge of a roof |
 | `texture` on a `fronts` panel | `plaster`, `ribbed`, `ribs_wide`, or `pierced` for a cast screen with holes (Hemenway Hall's doorways) |
 | `plans: {windows_like: {2: 1}}` in `sites/<site>/twin/<number>.yaml` | a storey whose sheet leaves out windows a photograph shows in line with another storey's; what is drawn there stays |
 
@@ -1068,7 +1072,7 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 
 **Ground.** `groundwear.py` does the same within 14 m of a route: soil where paving meets a lawn or a bed, blotches, stains under crowns, a lawn trodden bare in places at its edge, cracks, patched slabs, gum and fallen leaves. Every mark is cut against the triangles already drawn, so it lies on the surveyed ground to within 4 mm, and keeps the surface's material and label. How many there are, and where, is a guess (`wear.ground.guess` in `world.json`).
 
-**Light.** The page used to light every shaded spot by the same open sky, so the inside of an arcade was as bright as the open air. `lightbake.py` casts rays from points on a 2.5 m grid along the routes and keeps, for each, how much sky it sees and how much sunlight the surfaces round it throw back in their own colours, for three times of day. Checked on a made-up scene: open ground sees 0.89 of the sky, a spot under a roof 0.1, and the light beside a red wall is red. Crowns are domes that let 22 % of the light through, an assumption. Isaac Sim does all of this live and does not use the file.
+**Light.** The page used to light every shaded spot by the same open sky, so the inside of an arcade was as bright as the open air. `lightbake.py` casts rays from points on a 2.5 m grid along the routes and keeps, for each, how much sky it sees and how much sunlight the surfaces round it throw back in their own colours, for three times of day. Checked on a made-up scene: open ground sees 0.89 of the sky, a spot under a roof 0.1, and the light beside a red wall is red. Crowns are domes that let 22 % of the light through, an assumption. Isaac Sim does all of this live and does not use the file. A point no ray gets out of stands in a closed room; it takes the light of the points round it, or its dark shows on the wall outside as a smudge.
 
 **Signs.** 13 buildings whose name is legible on the wall in UH's photographs have it as raised letters (`signs` in the sheet). Heights and colours are read off the photographs by eye.
 

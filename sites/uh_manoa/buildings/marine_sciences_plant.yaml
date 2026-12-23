@@ -1,0 +1,90 @@
+id: marine_sciences_plant
+name: Plant building south of Marine Sciences
+tier: A
+floors: 1
+wall: '#d2d0c9'
+trim: '#dcdbd5'
+glass: '#3a4a55'
+windows: none
+ground_floor: solid
+corridors: enclosed
+reveal_m: 0.6
+# Sizes read off the photos against the 5.5 m of wall the lidar measures.
+fronts:
+# west: two louvre panels with a double steel door between them, and the pipe rail on the slab
+- keep: true
+  line: [622828.8, 2355548.7, 622830.7, 2355509.8]
+  parts:
+  - {kind: panel, s: [1.8, 3.5], z: [0, 3.0], color: '#8f928e', out_m: 0.04}
+  - {kind: blades, s: [1.8, 3.5], z: [0.2, 2.8], out_m: 0.12, deep_m: 0.06, count: 14, every_m: 1.7, color: '#b9bbb6'}
+  - {kind: panel, s: [3.5, 5.3], z: [0, 3.0], color: '#c2c3bf', out_m: 0.05}
+  - {kind: panel, s: [4.39, 4.41], z: [0, 3.0], color: '#777a76', out_m: 0.07}
+  - {kind: panel, s: [5.3, 7.2], z: [0, 3.0], color: '#8f928e', out_m: 0.04}
+  - {kind: blades, s: [5.3, 7.2], z: [0.2, 2.8], out_m: 0.12, deep_m: 0.06, count: 14, every_m: 1.9, color: '#b9bbb6'}
+  - {kind: blades, z: [5.6, 6.0], out_m: 0.75, deep_m: 0.05, count: 2, every_m: 1.6, color: '#e8e8e4'}
+# east: the recessed entrance with its glass doors, drawn as a dark recess on the wall
+- keep: true
+  line: [622844.6, 2355509.7, 622843.0, 2355544.3]
+  parts:
+  - {kind: panel, s: [29.0, 31.6], z: [0, 3.4], color: '#4a4d4b', out_m: 0.04}
+  - {kind: doors, s: [29.4, 31.2], z: [0, 2.5], bay_m: 0.9, out_m: 0.08}
+# the ribbed metal screen on the roof, round the roof boxes the lidar finds; louvres on its west
+- keep: true
+  line: [622832.9, 2355532.6, 622832.9, 2355515.5]
+  parts:
+  - {kind: panel, z: [5.5, 10.6], color: '#dcdcd8', texture: ribs_wide, out_m: 0.06}
+  - {kind: blades, s: [1.0, 8.0], z: [6.0, 8.6], out_m: 0.2, deep_m: 0.1, count: 10, every_m: 3.5, color: '#b4b5b1'}
+- keep: true
+  line: [622838.2, 2355515.5, 622838.2, 2355532.6]
+  parts:
+  - {kind: panel, z: [5.5, 10.6], color: '#dcdcd8', texture: ribs_wide, out_m: 0.06}
+- keep: true
+  line: [622838.2, 2355532.6, 622832.9, 2355532.6]
+  parts:
+  - {kind: panel, z: [5.5, 10.6], color: '#dcdcd8', texture: ribs_wide, out_m: 0.06}
+- keep: true
+  line: [622832.9, 2355515.5, 622838.2, 2355515.5]
+  parts:
+  - {kind: panel, z: [5.5, 10.6], color: '#dcdcd8', texture: ribs_wide, out_m: 0.06}
+# the roof slab on its stepped moulding, round the building
+- keep: true
+  line: [622828.8, 2355548.7, 622830.7, 2355509.8]
+  parts:
+  - {kind: ledge, s: [-0.35, 39.3], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 39.75], z: [5.15, 5.55], deep_m: 0.8}
+- keep: true
+  line: [622830.7, 2355509.8, 622844.6, 2355509.7]
+  parts:
+  - {kind: ledge, s: [-0.35, 14.25], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 14.7], z: [5.15, 5.55], deep_m: 0.8}
+- keep: true
+  line: [622844.6, 2355509.7, 622843.0, 2355544.3]
+  parts:
+  - {kind: ledge, s: [-0.35, 34.99], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 35.44], z: [5.15, 5.55], deep_m: 0.8}
+- keep: true
+  line: [622843.0, 2355544.3, 622837.1, 2355544.4]
+  parts:
+  - {kind: ledge, s: [-0.35, 6.25], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 6.7], z: [5.15, 5.55], deep_m: 0.8}
+- keep: true
+  line: [622837.1, 2355544.4, 622837.1, 2355549.0]
+  parts:
+  - {kind: ledge, s: [-0.35, 4.95], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 5.4], z: [5.15, 5.55], deep_m: 0.8}
+- keep: true
+  line: [622837.1, 2355549.0, 622828.8, 2355548.7]
+  parts:
+  - {kind: ledge, s: [-0.35, 8.66], z: [4.95, 5.15], deep_m: 0.35}
+  - {kind: ledge, s: [-0.8, 9.11], z: [5.15, 5.55], deep_m: 0.8}
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1098_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1098_05.jpg
+- City and County of Honolulu building footprints
+- airborne lidar (roof 5.5 m, roof screen 10.5-12 m)
+confidence: medium
+notes: >-
+  Nameless one-storey plant building just south of Marine Sciences, seen in that building's photos.
+  Corridors: enclosed (photo 1098_04 shows louvres and a steel door in a blank wall with no walkway
+  outside it). Off-white concrete with joints cast across it; white read against a parked van in
+  1098_05. The north and south faces are not in either photo.

@@ -2,15 +2,15 @@ id: kennedy_theatre
 name: Kennedy Theatre
 tier: A
 floors: 5
-wall: '#ecebe6'
-trim: '#dad9d3'
+wall: '#cdbc9c'
+trim: '#e8e6de'
 glass: '#4a4440'
 roof: null
 windows: none
 bay_m: 6.0
 window_ratio: 0.5
 shading: none
-ground_floor: arcade
+ground_floor: solid
 confidence: medium
 notes: '1962 by I. M. Pei: white, tall columned portico under a wide flat roof, few windows. Floor plans
   show 5 floors. Corridors: enclosed (photo 1183_01 shows circulation inside, with no walkway outside
@@ -19,8 +19,104 @@ notes: '1962 by I. M. Pei: white, tall columned portico under a wide flat roof, 
   in it, and the box office and lobby doors set back behind. It is open on two sides, so UH''s surveyed
   walkway through this footprint is outdoor surface.'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1183_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1183_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1183_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1183_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1183.pdf
 corridors: enclosed
 walkway_under: open
+# 1183_01-04: walls are tan cast panels; the roof, its beams and the portico's columns are off-white; the
+# portico doors are dark red.
+door: '#672b30'
+# The auditorium and the stage are as tall as three of the plan's storeys. The lidar has their real shape:
+# wings of 11.3 m, the hall and its big roof at 14.0 m, the stage tower at 25.3 m, all over the lowest
+# ground (28.2 m). The portico's floor is 1.5 m above that; `z` below counts from the lowest ground.
+lidar_shape: true
+# UH's outline has the portico's four columns at its corners; the plan draws the lobby wall 7.7 m behind.
+porch: {face: e, depth_m: 7.7, soffit: '#dcd8cc'}
+fronts:
+# The big roof: a clean rectangle of 40 x 38 m in the lidar, about 5 m past the walls. 1183_01, against its
+# 12.5 m over the paving: edge 1.7 m deep, main beams 2.1 m deep over columns of 8.7 m.
+- line: [622902.7, 2355716.1, 622942.8, 2355717.5]
+  keep: true
+  parts:
+  - {kind: panel, z: [13.4, 13.98], out_m: 0.0, deep_m: 5.6, color: '#e8e6de'}
+  - {kind: panel, z: [12.3, 14.0], out_m: 0.0, deep_m: 0.35, color: '#e8e6de'}
+  - {kind: fins, s: [1.0, 27.0], z: [12.7, 13.4], out_m: -0.35, deep_m: 4.6, every_m: 2.1, wide_m: 0.3,
+     color: '#e0dccf'}
+- line: [622942.8, 2355717.5, 622941.5, 2355755.5]
+  keep: true
+  parts:
+  - {kind: panel, z: [13.4, 13.98], out_m: 0.0, deep_m: 5.0, color: '#e8e6de'}
+  - {kind: panel, z: [12.3, 14.0], out_m: 0.0, deep_m: 0.35, color: '#e8e6de'}
+- line: [622941.5, 2355755.5, 622901.4, 2355754.1]
+  keep: true
+  parts:
+  - {kind: panel, z: [13.4, 13.98], out_m: 0.0, deep_m: 5.6, color: '#e8e6de'}
+  - {kind: panel, z: [12.3, 14.0], out_m: 0.0, deep_m: 0.35, color: '#e8e6de'}
+  - {kind: fins, s: [13.0, 39.0], z: [12.7, 13.4], out_m: -0.35, deep_m: 4.6, every_m: 2.1, wide_m: 0.3,
+     color: '#e0dccf'}
+# south side: the main beam running out past the portico, its two columns, the ribs of the portico's
+# ceiling and the off-white piers of the closed wall (each where UH's outline has it)
+- line: [622903.5, 2355721.05, 622940.3, 2355722.5]
+  keep: true
+  parts:
+  - {kind: panel, z: [10.2, 12.8], out_m: 0.0, deep_m: 1.0, color: '#e8e6de'}
+  - {kind: panel, s: [26.7, 27.65], z: [0.9, 10.2], out_m: 0.0, deep_m: 1.15, color: '#e8e6de'}
+  - {kind: panel, s: [33.4, 34.35], z: [0.9, 10.2], out_m: 0.0, deep_m: 1.15, color: '#e8e6de'}
+  - {kind: fins, s: [27.6, 38.6], z: [12.7, 13.4], out_m: -1.0, deep_m: 25.6, every_m: 1.5, wide_m: 0.3,
+     color: '#dcd8cc'}
+  - {kind: panel, at: [0.45, 7.1, 13.75, 20.4], wide_m: 0.95, z: [0.9, 10.2], out_m: 0.06, color: '#e8e6de'}
+- line: [622939.2, 2355750.45, 622902.3, 2355748.95]
+  keep: true
+  parts:
+  - {kind: panel, z: [10.2, 12.8], out_m: 0.0, deep_m: 1.0, color: '#e8e6de'}
+  - {kind: panel, s: [2.5, 3.45], z: [0.9, 10.2], out_m: 0.0, deep_m: 1.15, color: '#e8e6de'}
+  - {kind: panel, s: [9.2, 10.15], z: [0.9, 10.2], out_m: 0.0, deep_m: 1.15, color: '#e8e6de'}
+  - {kind: panel, at: [16.4, 23.05, 29.75], wide_m: 0.95, z: [0.9, 10.2], out_m: 0.06, color: '#e8e6de'}
+# the lobby wall behind the portico, with its red doors below and on the balcony
+- line: [622930.1, 2355723.4, 622929.0, 2355748.85]
+  keep: true
+  parts:
+  - {kind: panel, z: [1.3, 13.6], out_m: 0.04, color: '#ddd5c2'}
+  - {kind: panel, at: [4.0, 9.0, 12.5, 16.0, 19.5], wide_m: 1.8, z: [1.5, 3.7], out_m: 0.08, color: '#672b30'}
+  - {kind: panel, at: [6.0, 20.0], wide_m: 1.8, z: [4.3, 6.5], out_m: 0.08, color: '#672b30'}
+# the balcony between the columns: 1183_01 has its front at 2.5-3.8 m over the paving and a balustrade with
+# openings up to 4.6 m
+- line: [622937.55, 2355723.6, 622936.5, 2355748.9]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.95, 4.25], out_m: 0.0, deep_m: 7.5, color: '#e0dccf'}
+  - {kind: panel, z: [3.95, 5.2], out_m: 0.0, deep_m: 0.3, color: '#e8e6de'}
+  - {kind: fins, z: [5.2, 5.75], out_m: 0.0, deep_m: 0.25, every_m: 1.0, wide_m: 0.3, color: '#e8e6de'}
+  - {kind: panel, z: [5.75, 6.0], out_m: 0.0, deep_m: 0.3, color: '#e8e6de'}
+- line: [622931.0, 2355722.85, 622936.9, 2355723.1]
+  keep: true
+  parts: &return
+  - {kind: panel, z: [3.95, 5.2], out_m: 0.0, deep_m: 0.3, color: '#e8e6de'}
+  - {kind: fins, z: [5.2, 5.75], out_m: 0.0, deep_m: 0.25, every_m: 1.0, wide_m: 0.3, color: '#e8e6de'}
+  - {kind: panel, z: [5.75, 6.0], out_m: 0.0, deep_m: 0.3, color: '#e8e6de'}
+- line: [622935.8, 2355749.65, 622930.0, 2355749.4]
+  keep: true
+  parts: *return
+# the wings: joints between the cast panels, about 3 m apart in 1183_03, and the one along the top
+- line: [622878.2, 2355764.2, 622880.7, 2355703.9]
+  keep: true
+  parts: &joints
+  - {kind: fins, z: [-3.0, 11.2], out_m: 0.012, deep_m: 0.05, every_m: 3.0, wide_m: 0.05, color: '#8f7f64'}
+  - {kind: panel, z: [9.3, 9.35], out_m: 0.012, color: '#8f7f64'}
+- line: [622880.7, 2355703.9, 622900.7, 2355704.7]
+  keep: true
+  parts: *joints
+- line: [622898.3, 2355765.0, 622878.2, 2355764.2]
+  keep: true
+  parts: *joints
+signs:
+# 1183_01: dark letters on the balcony's front, on its north half
+- {text: JOHN F. KENNEDY THEATRE, line: [622937.17, 2355732.9, 622936.87, 2355740.1], z: 4.4, high_m: 0.33,
+    color: '#4b3f3d', out_m: 0.01, deep_m: 0.02}
+guesses:
+- where along the wall the lobby doors stand, and the two doors on the balcony
+- how far apart the balustrade's posts and the ribs of the ceilings stand

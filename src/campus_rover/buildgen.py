@@ -116,6 +116,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     base = massing.base_z
     if style.canopy:
         massing = _without_canopy(massing, style)
+    if style.top_m:
+        massing = _under_top(massing, style.top_m)
     if style.roof_lights:
         massing = fronts.flatten(massing, style.roof_lights)
     floors, fh = floor_height(massing, style)
@@ -178,13 +180,16 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                             walls.wall(q, p, cap_z, top)
                     continue
                 look = face
-                if any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82
+                mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
+                # Across a notch narrower than that stands this same block. The wall is not
+                # buried in it: left out, one sees through the building.
+                notch = block.polygon.contains(Point(mx, my))
+                if notch or any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82
                        for f in style.blank_faces) or fronts.covers(style.fronts, p, q,
                                                                 reach):
                     look = replace(face, windows="none", ground_floor="solid", shading="none")
-                mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
                 # roof height just outside this wall
-                outside = 0.0 if id(block) in eaves or (
+                outside = 0.0 if notch or id(block) in eaves or (
                     porch and (id(block) in porch
                                or block.polygon.intersection(porch["over"]).area < 1.0)
                     and _under(porch["over"], mx, my)) else massing.height_at(mx, my)
@@ -705,7 +710,7 @@ def _porch(scene, group: str, massing: Massing, style: Style, roof, trim, base: 
         for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
             trim.wall(p, q, top - EAVE_THICK_M, top)
     post = scene.mesh(group, "building", scene.color_material("post", style.trim, roughness=0.5))
-    for p, q, nx, ny in sides:
+    for p, q, nx, ny in sides if "post_m" in style.porch else []:
         long = math.dist(p, q)
         n = max(round(long / float(style.porch["post_m"])), 1)
         for k in range(n):
@@ -741,6 +746,16 @@ def _without_canopy(massing: Massing, style: Style) -> Massing:
               if b is not main and lo <= b.height <= hi and b.polygon.area < 200 else b
               for b in massing.blocks]
     return replace(massing, blocks=blocks)
+
+
+def _under_top(massing: Massing, top_m: float) -> Massing:
+    """What the lidar puts over `top_m` is a crown, not a roof: down to the main roof with it."""
+    main = max((b for b in massing.blocks if b.height <= top_m), key=lambda b: b.polygon.area,
+               default=None)
+    if main is None:
+        return massing
+    return replace(massing, blocks=[replace(b, height=main.height) if b.height > top_m else b
+                                    for b in massing.blocks])
 
 
 def _faces(normal, bearings, within: float = 35.0) -> bool:

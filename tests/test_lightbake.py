@@ -41,3 +41,22 @@ def test_shade_red_walls_and_open_ground():
     assert wall_light[0] / wall_light[1] > open_light[0] / open_light[1] + 0.2   # its red
     assert roofed_light.mean() < 0.5 * open_light.mean()
     assert meta["shut_in"] > 0                      # points inside the red block are filled in
+
+
+def test_a_closed_rooms_dark_does_not_show_on_its_wall_outside():
+    """Its walls face inward, so no ray meets a back: only that none gets out tells it is shut."""
+    pytest.importorskip("embreex")
+    scene = Scene()
+    ground = scene.mesh("ground", "walkway", scene.material("g", (0.36, 0.36, 0.34)))
+    ground.quad((-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0))
+    room = scene.mesh("buildings/a", "building", scene.material("w", (0.6, 0.6, 0.6)))
+    a, b, c, d = (-4, 6), (4, 6), (4, 14), (-4, 14)
+    for (px, py), (qx, qy) in ((b, a), (c, b), (d, c), (a, d)):          # seen from inside
+        room.quad((px, py, 0), (qx, qy, 0), (qx, qy, 4), (px, py, 4))
+    room.quad((*a, 4), (*d, 4), (*c, 4), (*b, 4))
+    rays = lightbake.Rays(*lightbake.surfaces(scene, LineString([(-20, 0), (20, 0)]), 80),
+                          lightbake.domes(scene, LineString([(-20, 0), (20, 0)]), 40))
+    sky, _, inside = lightbake.gather(rays, np.array([(0.0, 10, 2), (0.0, 0, 2)]),
+                                      [lightbake.sun_direction(12.0)])
+    assert inside[0] == 1.0 and sky[0, 0] == 0
+    assert inside[1] < 0.2 and sky[1, 0] > 0.3

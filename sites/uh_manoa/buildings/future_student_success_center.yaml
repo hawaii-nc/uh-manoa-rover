@@ -3,7 +3,7 @@ name: Future Student Success Center
 tier: B
 floors: 4
 wall: '#d9cdb6'
-trim: '#c9a98a'
+trim: '#cbbd9f'
 glass: '#34424a'
 roof: null
 windows: ribbon
@@ -19,8 +19,19 @@ notes: '1956, the former Sinclair Library: sandstone-faced columns, louvred wind
   the walk outside, carried on sandstone-faced piers with the glazed entrance set well back behind them.
   The paving runs through between the piers, open to the air on the long side.'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1133_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1133_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1133_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1133_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1133.pdf
 corridors: enclosed
 walkway_under: open
+# 1133_01, _04: sandstone piers and white window bars under cream bands. 1133_02, _03: the low wings
+# and the part standing over the roof are red-brown brick.
+frame: '#e6e4dc'
+pier: '#bd9f74'
+clad:
+- {levels: [1, 2], box: [622325, 2355595, 622358, 2355625.6], color: '#96594a'}
+- {levels: [1, 2], box: [622328, 2355651.4, 622360, 2355685], color: '#96594a'}
+- {levels: [4, 5], box: [622300, 2355595, 622400, 2355685], color: '#96594a'}

@@ -16,7 +16,22 @@ notes: '1968. Tan ribbed precast panels, nearly windowless upper floors over a g
   show 5 floors plus basement. Corridors: enclosed (photo 1199_01 shows circulation inside, with the glazing in
   the outside wall plane.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1199_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1199_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1199_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1199_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1199.pdf
 corridors: enclosed
+# 1199_02: the tall part has pale ribbed panels between red-brown uprights under a deep roof edge on
+# close beam ends; reach, beam and upright spacing judged against its 3.8 m storeys.
+# 1199_01, _04: the ground floor is dark brown between narrow slots.
+wall_texture: ribs_wide
+clad:
+- {levels: [1], box: [622750, 2355825, 622840, 2355955], color: '#776350'}
+- levels: [3, 4, 5]
+  box: [622750, 2355890, 622840, 2355955]
+  color: '#bfbcb4'
+  texture: ribs_wide
+  ribs: {every_m: 7.5, wide_m: 0.8, color: '#946b58'}
+cornice: {out_m: 1.2, deep_m: 0.35, drop_m: 0.0, bracket_m: 1.2}

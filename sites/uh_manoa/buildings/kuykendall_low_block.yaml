@@ -1,0 +1,43 @@
+id: kuykendall_low_block
+name: Low block between Kuykendall Hall and its annex
+tier: A
+floors: 1
+wall: '#d8cca4'
+trim: '#e6e2d6'
+glass: '#3a4a55'
+windows: none
+ground_floor: solid
+corridors: enclosed
+fronts:
+# east end: the downpipe, about 1.2 m from the south corner (read off 1125_03 against 3.1 m)
+- keep: true
+  line: [622655.7, 2355608.5, 622655.2, 2355614.0]
+  parts:
+  - {kind: panel, s: [1.15, 1.25], z: [0, 3.0], color: '#cfc7aa', out_m: 0.12}
+# the thin white cap
+- keep: true
+  line: [622628.6, 2355613.0, 622628.7, 2355607.5]
+  parts:
+  - {kind: ledge, s: [-0.08, 5.58], z: [3.02, 3.14], deep_m: 0.08}
+- keep: true
+  line: [622628.7, 2355607.5, 622655.7, 2355608.5]
+  parts:
+  - {kind: ledge, s: [-0.08, 27.1], z: [3.02, 3.14], deep_m: 0.08}
+- keep: true
+  line: [622655.7, 2355608.5, 622655.2, 2355614.0]
+  parts:
+  - {kind: ledge, s: [-0.08, 5.6], z: [3.02, 3.14], deep_m: 0.08}
+- keep: true
+  line: [622655.2, 2355614.0, 622628.6, 2355613.0]
+  parts:
+  - {kind: ledge, s: [-0.08, 26.7], z: [3.02, 3.14], deep_m: 0.08}
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1125_03.jpg
+- City and County of Honolulu building footprints
+- airborne lidar (roof 3.1 m)
+confidence: low
+notes: >-
+  Nameless low block whose east end is at the right of 1125_03: smooth cream wall with a thin white
+  cap and a downpipe. Corridors: enclosed (photo 1125_03 shows a solid wall with no walkway outside
+  it). An arched recess starts right of the downpipe and runs out of the frame; its width is not
+  known, so it is not drawn. The other faces are given the same wall.

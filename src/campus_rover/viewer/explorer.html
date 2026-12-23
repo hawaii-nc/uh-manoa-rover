@@ -11,7 +11,9 @@
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; background:#9fc4e8; color:var(--ink);
                font:13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow:hidden; }
-  canvas#view { display:block; position:fixed; inset:0; touch-action:none; outline:none; }
+  /* Black: a leaf's smoothed edge is written part see-through, and what lies behind the picture
+     shines through it. The page's sky blue bleached every crown and blade of grass. */
+  canvas#view { display:block; position:fixed; inset:0; touch-action:none; outline:none; background:#000; }
   button, select, input, textarea { font:inherit; color:inherit; }
   button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:5px 9px;
            cursor:pointer; }
@@ -33,8 +35,12 @@
   #tabs button { flex:1; border:0; border-radius:0; background:transparent; padding:9px 4px;
                  border-bottom:3px solid transparent; }
   #tabs button[aria-selected="true"] { border-bottom-color:var(--accent); font-weight:600; }
+  #tabs #fold { flex:none; width:34px; font-size:15px; }
   .tab { display:none; flex:1; min-height:0; flex-direction:column; }
   .tab.show { display:flex; }
+  body.folded .tab { display:none; }
+  body.folded #side { bottom:auto; }
+  body.folded #tabs button { font-weight:400; border-bottom-color:transparent; }
   .scroll { overflow-y:auto; flex:1; min-height:0; }
   .tools { padding:8px; display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
   .tools input[type=search] { flex:1; min-width:120px; }
@@ -91,7 +97,8 @@
   .small { font-size:12px; color:var(--muted); }
   @media (max-width: 900px) { #side { width:min(340px, 92vw); top:auto; height:46vh; }
     #top { right:8px; } #hud { max-width:calc(100% - 16px); bottom:calc(46vh + 16px); } #mini { display:none; }
-    #ask { bottom:calc(46vh + 64px); } }
+    #ask { bottom:calc(46vh + 64px); }
+    body.folded #side { height:auto; bottom:8px; } body.folded #hud { bottom:60px; } body.folded #ask { bottom:108px; } }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
@@ -156,6 +163,7 @@
     <button role="tab" id="tab-checks" aria-selected="true">Things to check</button>
     <button role="tab" id="tab-build" aria-selected="false">Buildings</button>
     <button role="tab" id="tab-about" aria-selected="false">Legend &amp; data</button>
+    <button id="fold" aria-label="Fold the lists away" aria-expanded="true">−</button>
   </div>
   <div class="tab show" id="p-checks">
     <div class="tools">
@@ -1692,9 +1700,17 @@ const shortest = (from, to) => { let d = (to - from) % (Math.PI * 2); if (d > Ma
 
 // ---------------------------------------------------------------- UI wiring
 function setTab(t) {
+  fold(false);
   for (const k of ['checks', 'build', 'about']) { $('tab-' + k).setAttribute('aria-selected', k === t); $('p-' + k).classList.toggle('show', k === t); }
 }
 for (const k of ['checks', 'build', 'about']) $('tab-' + k).onclick = () => setTab(k);
+// The lists beside the picture, folded to their row of tabs or open. A tab opens them again.
+function fold(yes) {
+  document.body.classList.toggle('folded', yes);
+  $('fold').textContent = yes ? '+' : '−'; $('fold').setAttribute('aria-expanded', !yes);
+  $('fold').setAttribute('aria-label', yes ? 'Show the lists' : 'Fold the lists away');
+}
+$('fold').onclick = () => fold(!document.body.classList.contains('folded'));
 function toggle(id) { const b = $(id); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); applyLayers(); }
 for (const id of ['l-route', 'l-checks', 'l-build', 'l-trees', 'l-agents']) $(id).onclick = () => toggle(id);
 $('hour').onchange = (e) => setTime(+e.target.value);
@@ -1932,7 +1948,7 @@ async function main() {
   if (q.has('mode')) setMode(q.get('mode'));
   // On foot where the most is going on (`explorer.opening_view`), unless the link says where.
   const start = D.opening;
-  if (start && !['cam', 'mode', 'walk', 'check', 'building', 'files', 'shot', 'aa'].some((k) => q.has(k))) { setMode('person'); if (!stand(start.x, start.z, start.yaw)) setMode('fly'); }
+  if (start && !['cam', 'mode', 'walk', 'check', 'building', 'files', 'shot', 'aa'].some((k) => q.has(k))) { setMode('person'); if (!stand(start.x, start.z, start.yaw)) setMode('fly'); fold(true); }
   if (q.has('walk')) { const [x, z, yaw] = q.get('walk').split(',').map(Number); setMode(q.get('mode') || 'person'); stand(x, z, yaw || 0, 0); }
   if (q.has('check')) select(q.get('check'), true);
   if (q.has('building')) openBuilding(q.get('building'), true);

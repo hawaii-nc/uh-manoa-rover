@@ -2171,8 +2171,9 @@ def test_reviewed_footprints_say_what_was_looked_at(tmp_path):
     assert reviewed_footprints(tmp_path) == []
     path = tmp_path / "footprints.yaml"
     path.write_text("footprints:\n- {at: [1, 2], not_a_building: a court, source: a photo}\n"
-                    "- {at: [3, 4], part_of: hall, source: a photo}\n")
-    assert [r.get("part_of") for r in reviewed_footprints(tmp_path)] == [None, "hall"]
+                    "- {at: [3, 4], part_of: hall, source: a photo}\n"
+                    "- {at: [5, 6], sheet: shed, source: a photo}\n")
+    assert [r.get("part_of") for r in reviewed_footprints(tmp_path)] == [None, "hall", None]
     for bad in ("{at: [1, 2], not_a_building: a court}",                   # no source
                 "{at: [1, 2], source: a photo}",                           # says nothing
                 "{at: [1], part_of: hall, source: a photo}",               # nowhere
@@ -2216,3 +2217,51 @@ def test_isaac_keeps_the_colour_of_each_crown(tmp_path):
         assert len(UsdGeom.Mesh(mesh).GetPointsAttr().Get()) == 3
         bound = UsdShade.MaterialBindingAPI(mesh).GetDirectBinding().GetMaterialPath()
         assert str(bound).startswith(at)                    # and wears its own leaves
+
+
+def test_a_crown_the_lidar_took_for_a_roof_comes_down_on_a_plain_building_too():
+    from campus_rover.buildgen import _under_top
+
+    roof, tree = Block(box(0, 0, 11, 24), 5.2), Block(box(2, 2, 6, 6), 11.2)
+    got = _under_top(Massing(0.0, 11.2, [tree, roof]), 5.4)
+    assert [b.height for b in got.blocks] == [5.2, 5.2]
+    alone = Massing(0.0, 11.2, [tree])                # nothing lower to go by: left as measured
+    assert _under_top(alone, 5.4) is alone
+
+
+def test_every_nameless_buildings_sheet_is_there():
+    """`footprints.yaml` ties a sheet to a place, so a wrong name would leave it plain grey."""
+    root = Path(__file__).parents[1] / "sites" / "uh_manoa"
+    from campus_rover.world import reviewed_footprints
+
+    for row in reviewed_footprints(root):
+        name = row.get("sheet") or row.get("part_of")
+        assert name is None or (root / "buildings" / f"{name}.yaml").exists(), name
+
+
+def test_a_wall_in_a_narrow_notch_is_not_left_out():
+    """Kennedy Theatre's stair drum stands 0.4 m from a pier; one saw through the hall there."""
+    from dataclasses import replace
+
+    hall = box(0, 0, 20, 12).difference(box(8, -1, 8.4, 1.5))
+    massing = Massing(0.0, 9.0, [Block(hall, 9.0)], roof=np.full((24, 40), 9.0), res=0.5)
+    scene = Scene()
+    style = replace(background_style("hall", "", 600), windows="none", ground_floor="solid")
+    generate_building(scene, "buildings/b", massing, style)
+    walls = np.vstack([m.arrays()[0] for k, m in scene.parts.items() if k[2].startswith("wall")])
+    for x in (8.0, 8.4):
+        side = walls[(np.abs(walls[:, 0] - x) < 0.01) & (walls[:, 1] < 1.6)]
+        assert len(side) and np.ptp(side[:, 1]) == pytest.approx(1.5) and np.ptp(side[:, 2]) > 8.9
+
+
+def test_a_porch_without_posts_and_a_building_that_takes_the_lidars_shape():
+    from dataclasses import replace
+
+    style = replace(background_style("t", "", 600), windows="none", lidar_shape=True,
+                    porch={"face": "e", "depth_m": 4.0})
+    style.validate()
+    scene = Scene()
+    generate_building(scene, "buildings/b", Massing(
+        0.0, 9.0, [Block(box(0, 0, 20, 12), 9.0)], roof=np.full((24, 40), 9.0), res=0.5), style)
+    assert not [k for k, m in scene.parts.items() if k[2].startswith("post") and len(m.arrays()[0])]
+    assert [k for k in scene.parts if k[2].startswith("soffit")]

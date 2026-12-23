@@ -17,6 +17,7 @@ wall when left out) and of its height (`z`, over the ground floor):
 
 A pediment is the low triangle on a parapet: `deep_m` thick, its coping in `top`, and a block
 `wide_m` wide at its peak. A panel may have a `texture`: `pierced` is a cast screen with holes.
+With `deep_m` it stands free, that far back from `out_m`: a beam, a column, a roof's edge.
 
 A brace is two bars `bar_m` wide crossing between the corners of `s` and `z`, `count` of them side
 by side; `out_m` is its outer face and `deep_m` its thickness.
@@ -177,7 +178,7 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
     if kind == "panel":
         w.bar(w.mesh("panel", trim, roughness=0.85, texture=p.get("texture", "plaster"),
                      tint=True),
-              s0, s1, z0, z1, -0.05, out)
+              s0, s1, z0, z1, out - p["deep_m"] if "deep_m" in p else -0.05, out)
     elif kind == "ledge":
         w.bar(w.mesh("ledge", trim, roughness=0.9, texture="plaster", tint=True),
               s0, s1, z0, z1, -0.05, p.get("deep_m", 0.8))

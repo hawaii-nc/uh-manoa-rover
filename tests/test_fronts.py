@@ -388,3 +388,12 @@ def test_a_covered_walk_stands_free_and_follows_the_ground_without_taking_the_wi
     assert roof[:, 1].min() == pytest.approx(-4.0) and roof[:, 1].max() == pytest.approx(-1.0)
     assert roof[:, 2].max() == pytest.approx(2.75 + 1.0)   # 20 m along a one in twenty slope
     assert posts[:, 2].min() == pytest.approx(-0.3) and posts[:, 1].max() < -1.0
+
+
+def test_a_panel_with_a_depth_stands_free_of_the_wall():
+    """A beam or a column in front of a portico, not a slab from the wall out to there."""
+    scene = Scene()
+    fronts.build(scene, "buildings/x", 0.0, [{"line": [0, 0, 10, 0], "keep": True, "parts": [
+        {"kind": "panel", "z": [3, 4], "out_m": 5.0, "deep_m": 1.0}]}], COLORS, lambda x, y: 0.0)
+    pts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
+    assert pts[:, 1].min() == pytest.approx(-5.0) and pts[:, 1].max() == pytest.approx(-4.0)

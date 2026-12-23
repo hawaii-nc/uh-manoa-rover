@@ -1,0 +1,7 @@
+# Kennedy Theatre. UH's floor 1 is a basement that shows only on the low west side, by the parking
+# lot (ground 26.4 m there, 29.7 m at the portico; photos 1183_03 and 1183_04 show it as a base set
+# back under the walls), so the lobby and the stage are floor 2. Balcony floor: photo 1183_01, with
+# the lidar's 12.6 m from the paving to the top of the roof on the near column as the ruler. The two
+# levels over it are spaced evenly up to that roof.
+heights:
+  floor_z: [-3.2, 0.0, 3.1, 6.3, 9.4]

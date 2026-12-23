@@ -151,8 +151,16 @@ def load(buildings_dir) -> dict[str, dict]:
     if not folder.is_dir():
         return {}
 
+    # A nameless building cites the photograph of the named one it stands beside.
+    placed = folder.parent / "footprints.yaml"
+    rows = (yaml.safe_load(placed.read_text()) or {}).get("footprints") or [] \
+        if placed.exists() else []
+    nameless = {row.get("sheet") for row in rows} - {None}
+
     out: dict[str, dict] = {}
     for path in sorted(folder.glob("*.y*ml")):
+        if path.stem in nameless:
+            continue
         try:
             sheet = yaml.safe_load(path.read_text()) or {}
         except Exception:          # a malformed sheet is not a reason to stop the build
