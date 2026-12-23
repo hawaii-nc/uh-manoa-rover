@@ -6,6 +6,7 @@ from shapely.geometry import LineString, box
 
 from campus_rover import groundwear, wear
 from campus_rover.meshkit import Scene
+from campus_rover.turf import lawn_patches
 from campus_rover.world import part_arrays
 
 
@@ -96,6 +97,27 @@ def test_ground_wears_without_moving(path):
             continue
         assert scene.assets[inst.asset].cls == ("walkway" if inst.y < 3 else "grass")
         assert abs(inst.z - 0.05 * inst.x) < 2e-3
+
+
+def test_flowers_lie_under_the_species_that_drop_them(path):
+    scene, features, line = path
+    for x, species in ((8.0, "Plumeria rubra"), (22.0, "Ficus microcarpa")):
+        scene.record("tree", "plumeria", x, 4.0, 0.0, species=species, crown_radius_m=3.0)
+    said = groundwear.weather_ground(scene, features, line)
+    flowers = [i for i in scene.instances if i.asset.startswith("blossom_")]
+    assert said["flower_patches"] == len(flowers) > 0
+    assert all(abs(i.x - 8.0) <= 3.0 for i in flowers)
+    assert {scene.assets[i.asset].cls for i in flowers} <= {"walkway", "grass"}
+    assert groundwear.blossom_of("Cassia x nealiae 'Queen\u2019s Hospital White'")[0] == "#e8e4da"
+
+
+def test_a_lawn_is_patchy_but_keeps_its_colour():
+    x, y = np.meshgrid(np.arange(0, 80, 0.5), np.arange(0, 80, 0.5))
+    tone = lawn_patches(x.ravel(), y.ravel())
+    light = tone.mean(axis=1)
+    assert 0.9 < np.median(light) < 1.1
+    low, high = np.percentile(light, [10, 90]) ** (1 / 2.2)     # as a photograph would read it
+    assert 0.8 < low < 0.95 and 1.07 < high < 1.22
 
 
 def test_bare_soil_only_where_people_cut_the_corner():

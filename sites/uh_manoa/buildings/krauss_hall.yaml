@@ -2,6 +2,17 @@ id: krauss_hall
 name: Krauss Hall
 tier: C
 floors: 1
+# A low hip, no gablet (1046_02). The lidar's planes miss the south end of the west wing, so the wings
+# are given here, fitted to the lidar (`dsm_bldg`) over UH's footprint: pitch 0.3 as on the planes that
+# did fit, eave 3.45 m over the ground floor. Against the lidar, where no tree stands (under 1 m over
+# the roof), the median difference is 0.09 m.
+hips:
+  wings:
+  - [622613.7, 2355496.9, 622666.7, 2355496.9, 12.3]   # north
+  - [622617.25, 2355469.9, 622617.25, 2355503.0, 13.5]   # west
+  - [622660.2, 2355468.8, 622660.2, 2355503.0, 12.3]   # east
+  pitch: 0.3
+  eave_m: 3.45
 wall: '#b9bdb0'
 wear: 0.1  # even paint (1046_01, 1046_02)
 trim: '#3f6f5c'

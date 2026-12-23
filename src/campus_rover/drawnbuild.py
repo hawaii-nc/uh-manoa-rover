@@ -19,6 +19,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
 from . import castframe, fronts, gallery, glazing, signs, sunscreen, trimwork, wallstrips
+from .hips import with_hips
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -196,6 +197,7 @@ class Builder:
             for n, more in wallstrips.run_through(self.floors, self.order).items():
                 self.fins[n] = self.fins.get(n, []) + more
         self.roofs = doc["roofs"] if style.top_m is None else under(doc["roofs"], style.top_m)
+        self.roofs = with_hips(self.roofs, style.hips)
         if style.cornice:              # what the lidar saw past the wall is the cornice
             self.roofs = [r for r in self.roofs if r["kind"] != "eave"]
         self.parapet_m = PARAPET_M if style.parapet_m is None else style.parapet_m

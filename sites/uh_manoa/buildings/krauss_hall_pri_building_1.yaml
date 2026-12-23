@@ -5,6 +5,23 @@ floors: 2
 # One storey; the lidar's 11 m over the south wing is a tree (1046B_03, 1046B_04).
 top_m: 8.0
 # Olive-grey upright boards in sun, green window frames, louvred gable vents (1046B_03, 1046B_04).
+# Hipped, with a small louvred gablet at the free ridge ends (1046B_02, 1046B_03). The lidar's planes
+# miss a side under the trees, so the wings are given here: centre lines and widths fitted to the
+# lidar (`dsm_bldg`) over UH's footprint and the plan's rooms. Pitch 0.9 both ways as on the planes
+# that did fit (0.915); eave 2.2 m over the ground floor. Against the lidar, where no tree stands
+# (under 1 m over the roof), the median difference is 0.17 m. Gablet 1.2 m: about a quarter of the
+# roof's rise in 1046B_02 and 1046B_03.
+hips:
+  wings:
+  - [622613.5, 2355573.1, 622641.1, 2355573.1, 10.3]   # north
+  - [622621.7, 2355538.1, 622621.7, 2355578.3, 12.5]   # west spine
+  - [622616.3, 2355543.1, 622646.8, 2355543.1, 10.1]   # middle
+  - [622630.7, 2355513.2, 622630.7, 2355548.1, 11.2]   # south spine
+  - [622631.4, 2355513.2, 622631.4, 2355527.4, 14.2]   # south end, wider
+  - [622655.3, 2355531.7, 622655.3, 2355546.0, 8.4]    # the small block to the east
+  pitch: 0.9
+  eave_m: 2.2
+  gablet_m: 1.2
 wall: '#76776a'
 wall_texture: ribs_wide
 frame: '#4f655c'

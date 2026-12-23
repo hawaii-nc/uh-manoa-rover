@@ -50,8 +50,9 @@ colors:
       - https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
       - https://www.fisheries.noaa.gov/inport/item/69406
   grass:
-    hex: "#757C3B"                  # red and green nearly level: a dry-season lawn, not emerald
-    sources:
+    hex: "#7A864A"                  # red a little under green: a dry-season lawn, not emerald.
+    sources:                        # Halfway between the 1163 reading (#757C3B) and 1016_02's
+      - https://map.hawaii.edu/images/MA/building_images/1016_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1163_01.jpg
       - https://map.hawaii.edu/images/MA/building_images/1163_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1130_04.jpg

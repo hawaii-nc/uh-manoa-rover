@@ -165,7 +165,9 @@ def test_grass_is_labelled_grass_and_takes_the_lawns_colour():
                            tint=lambda x, y: np.full((len(x), 3), 0.8))
     assert report["patches"] == len(scene.instances) > 100 and report["guess"]
     assert {scene.assets[i.asset].cls for i in scene.instances} == {"grass"}
-    assert all(i.z == 3.0 and i.tint == [0.8, 0.8, 0.8] for i in scene.instances)
+    assert all(i.z == 3.0 for i in scene.instances)
+    xy = np.array([(i.x, i.y) for i in scene.instances]).T      # the tint, in the lawn's patches
+    assert np.allclose([i.tint for i in scene.instances], 0.8 * turf.lawn_patches(*xy), atol=0.02)
     leaf = next(iter(scene.assets.values())).prims[0]
     img = opened(leaf.image) / 255.0
     img = img[:int(0.65 * len(img))]                         # the part of a blade one sees
@@ -191,3 +193,14 @@ def test_no_piece_of_furniture_has_two_sides_whose_light_cancels():
             seen = np.c_[seen[:, 0], -seen[:, 2], seen[:, 1]][p.faces[big]]
             along = (seen * (n[big] / area[big][:, None])[:, None]).sum(axis=2)
             assert (along.max(axis=1) > 0.3).all(), made.name
+
+
+def test_parked_bicycles_are_six_shared_models_that_differ():
+    from campus_rover.agents import PARKED_BIKES, parked_bicycle
+
+    made = [parked_bicycle(n) for n in range(len(PARKED_BIKES))]
+    assert len({a.name for a in made}) == 6 and {a.cls for a in made} == {"bicycle"}
+    for a, (*_, stripped, _locked, _share) in zip(made, PARKED_BIKES, strict=True):
+        v = np.concatenate([p.verts for p in a.prims])
+        assert -0.06 < v[:, 2].min() < 0.03 and 0.85 < v[:, 2].max() < 1.2      # on the ground
+        assert 1.35 < np.ptp(v[:, 0]) < 1.8 or stripped

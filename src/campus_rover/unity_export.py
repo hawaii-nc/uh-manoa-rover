@@ -261,7 +261,7 @@ def export_unity(site, world: World, out_dir: Path, progress=lambda m: None,
         placements += [dict(p) for p in world.agents.placements]
         for inst in world.agents.instances:          # agents drawn from a shared model (cars)
             asset = world.agents.assets[inst.asset]
-            if asset.cls == "person":                # already recorded where the crowd is set out
+            if asset.cls in ("person", "bicycle"):   # already recorded where the crowd is set out
                 continue
             placements.append({"kind": "agent", "key": asset.cls, "model": asset.name,
                                "cls": asset.cls,

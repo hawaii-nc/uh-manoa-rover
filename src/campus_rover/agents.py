@@ -541,7 +541,7 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
-             route=None, within=None, pavement=None, alive=None) -> dict:
+             route=None, within=None, pavement=None, alive=None, stall_lines=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
@@ -549,6 +549,7 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     `within` is the ground that is drawn, a polygon: nothing is put down outside it.
     `pavement` is the surveyed road surface: a driven car stands on it with all four wheels. The
     centrelines the cars follow come from another map, which runs some of them over a walkway.
+    `stall_lines` are the painted lines between stalls (`parking.py`).
     `alive` = `{"rigs": [names of people with a skeleton], "clear": free ground or None}`: people
     then go to `scene.motion` with what they do and the walk they are on, instead of being drawn
     in one pose. It is the same crowd either way, person for person. Driven cars go there too;
@@ -590,6 +591,7 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     from shapely.geometry import Point
 
     from .assets import of_class
+    from .parking import BACKED_IN, parking
     from .roadmotion import footprint, site_traffic
     from .vehicles import Fleet
 
@@ -773,18 +775,27 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     best, best_d = math.atan2(b[1] - a[1], b[0] - a[0]), d
         return best
 
-    parked, moving = [], 0
-    for stall in model.vehicle_spawns if model else []:
+    parked, moving, stood = [], 0, []
+    bays = [s for s in model.vehicle_spawns if s.cls != "moped_stall"] if model else []
+    # `streetkit` parks the mopeds: UH's layer of the bays says how many fit.
+    park = parking(stall_lines, pavement, [s.xy for s in bays],
+                   lambda x, y: surface is not None and surface(x, y) == "walkway")
+    for stall in bays:
         x, y = stall.xy
         if not inside(x, y):
             continue
-        if stall.cls == "moped_stall":
-            # `streetkit` parks the mopeds: UH's layer of the bays says how many fit.
-            continue
         if rng.random() < scenario.parked_share:
-            yaw = road_heading(x, y) + math.pi / 2
-            car(x, y, yaw)
-            parked.append(footprint(x, y, yaw))
+            pose = park(x, y, lambda x=x, y=y: road_heading(x, y) + math.pi / 2)
+            if pose is None:
+                continue
+            x, y, yaw = pose
+            ground = footprint(x, y, yaw)
+            if any(math.dist(at, (x, y)) < CAR_SIZE_M[0] and g.intersection(ground).area > 0.6
+                   for at, g in stood):
+                continue                             # two points in one stall, or a bent row
+            stood.append(((x, y), ground))
+            car(x, y, yaw + (math.pi if rng.random() < BACKED_IN else 0.0))
+            parked.append(ground)
             taken.append(Point(x, y).buffer(CAR_SIZE_M[1] / 2))
             counts["car"] += 1
     for seg in roads:

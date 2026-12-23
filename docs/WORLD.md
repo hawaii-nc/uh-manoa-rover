@@ -335,6 +335,7 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `cornice: {out_m, deep_m, drop_m, bracket_m, frieze_m}` | its reach (the lidar shows that too), depth, distance under the roof's edge, bracket spacing, and the depth of what the columns carry |
 | `parapet_m` | how far the wall stands over a flat roof |
 | `top_m` | no roof stands higher than this over the ground floor: where a tree hangs over an open walk the lidar measures the tree, and a photograph shows one storey |
+| `hips: {wings, pitch, eave_m, gablet_m}` | a hipped roof from each wing's centre line and width (`[E0, N0, E1, N1, width]`, eaves included; a wing that joins another runs to its far eave), with a small upright gable at each free ridge end; replaces the lidar's roof under the wings, where a tree hid a side |
 | `base: {to_m, color}` | the painted foot of the walls |
 | `belts: [[from, to, out], ...]` | belt courses |
 | `pilasters: {least_m, out_m, from_m, to_m}` | flat piers on the plain stretches between windows |

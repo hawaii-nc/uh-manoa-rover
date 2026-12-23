@@ -39,6 +39,11 @@ LEAFLET = [(82, 98, 44), (96, 110, 50), (112, 122, 58), (128, 134, 70)]
 RACHIS = (150, 148, 92)
 TRUNK_BROWN, TRUNK_GREY = "#8A7A6B", "#8E8B84"
 SHAFT_GREEN = (0.16, 0.25, 0.07)          # linear light
+# A foxtail is darker and cooler than the coconuts, its neck a grey green: UH's own picture of
+# the foxtails at Sakamaki Hall (map.hawaii.edu/images/MA/Plants/Wodyetia.20210814_SakamakiDH.jpg)
+# has lit leaflets about (66, 85, 60).
+FOXTAIL = [(54, 74, 48), (64, 85, 55), (74, 96, 60), (88, 106, 64)]
+FOXTAIL_SHAFT = (0.12, 0.17, 0.09)        # linear light
 NUT = (0.20, 0.20, 0.05)
 CANE = (0.30, 0.30, 0.11)
 STALK = (0.16, 0.19, 0.06)
@@ -66,6 +71,7 @@ class Palm:
     crown_m: tuple[float, float] = (1.0, 7.5)     # crown radii this kind is ever seen with
     ceiling_m: float = 25.0                # taller than this is a reading of something else
     usual_m: float = 8.0                   # what it is drawn at when that happens
+    neck: tuple = SHAFT_GREEN              # the neck's colour, linear light
     stalk: float = 0.0                     # a fan leaf's stalk, over stalk and blade together
     tips: float = 0.0                      # how far a fan's tips hang, over the blade's length
 
@@ -76,9 +82,9 @@ KINDS = {
                     # Seven crowns in the campus environments picture of Holmes Hall, against
                     # the building's surveyed length, come to 3.3-3.8 m.
                     crown_m=(3.2, 7.7), ceiling_m=30, usual_m=15),
-    "foxtail": Palm(("foxtail", "wodyetia"), fronds=10, leaf="palm_plume", width=0.30, up=70,
+    "foxtail": Palm(("foxtail", "wodyetia"), fronds=10, leaf="palm_foxtail", width=0.30, up=70,
                     down=5, bend=75, fold=20, shaft=0.38, crown_m=(1.6, 3.2), ceiling_m=11,
-                    usual_m=7),
+                    usual_m=7, neck=FOXTAIL_SHAFT),
     "royal": Palm(("royal palm", "roystonea"), fronds=16, leaf="palm_plume", width=0.30,
                   up=80, down=-15, bend=60, fold=28, shaft=0.5, crown_m=(2.2, 5.4),
                   ceiling_m=28, usual_m=15),
@@ -158,7 +164,8 @@ def crown_radius(rasters, x: float, y: float, top: float, reach: float = 4.5,
 
 # leaflets a side, how far they lean toward the tip, bare stalk at the foot, leaflet thickness
 CARDS = {"palm_coconut": (54, 0.62, 0.17, 0.0165), "palm_feather": (40, 0.55, 0.20, 0.0205),
-         "palm_plume": (74, 0.38, 0.12, 0.0130)}
+         "palm_plume": (74, 0.38, 0.12, 0.0130), "palm_foxtail": (74, 0.38, 0.12, 0.0130)}
+PLUMES = ("palm_plume", "palm_foxtail")          # leaflets all round the midrib
 
 
 @functools.cache
@@ -170,12 +177,13 @@ def leaf(kind: str, height: int = 1024) -> bytes:
     if kind in FANS:
         return _fan_card(kind, height)
     n, lean, bare, thick = CARDS[kind]
+    greens = FOXTAIL if kind == "palm_foxtail" else LEAFLET
     rng = np.random.default_rng(sum(map(ord, kind)))
     w, h = height // 4 * 2, height * 2
-    img = Image.new("RGBA", (w, h), (*LEAFLET[1], 0))
+    img = Image.new("RGBA", (w, h), (*greens[1], 0))
     d = ImageDraw.Draw(img)
     mid = w / 2
-    layers = 2 if kind == "palm_plume" else 1
+    layers = 2 if kind in PLUMES else 1
     for layer in range(layers):
         for k in range(n):
             t = bare + (0.985 - bare) * (k + 0.5 * layer) / n
@@ -187,7 +195,7 @@ def leaf(kind: str, height: int = 1024) -> bytes:
                 size = mid * 0.97 * grow * rng.uniform(0.86, 1.0)
                 rise = size * lean * rng.uniform(0.85, 1.2) * (1 + 0.9 * f)
                 half = h * thick / 2 * rng.uniform(0.8, 1.15)
-                col = LEAFLET[int(rng.integers(len(LEAFLET)))]
+                col = greens[int(rng.integers(len(greens)))]
                 j = int(rng.integers(-7, 8))
                 fill = (col[0] + j, col[1] + j, max(col[2] + j, 0), 255)
                 tip = (mid + side * size, y - rise)
@@ -203,7 +211,7 @@ def leaf(kind: str, height: int = 1024) -> bytes:
     out = img.resize((w // 2, h // 2), Image.LANCZOS)
     px = np.array(out)
     solid = px[..., 3] > 100
-    px[~solid] = (*LEAFLET[1], 0)                    # shrinking the drawing turned these black
+    px[~solid] = (*greens[1], 0)                    # shrinking the drawing turned these black
     px[solid, 3] = 255
     out = Image.fromarray(px)
     buf = io.BytesIO()
@@ -337,7 +345,7 @@ def frond(mesh: _Mesh, foot, azimuth: float, elevation: float, length: float, pa
             row.append((knee, tip))
         rows.append([row[0][1], row[0][0], s, row[1][0], row[1][1]])
     mesh.rows(rows, (0.0, 0.225, 0.5, 0.775, 1.0), vs)
-    if palm.leaf == "palm_plume":                    # leaflets all round, not in one plane
+    if palm.leaf in PLUMES:                          # leaflets all round, not in one plane
         rows = [[s - d * half * 0.62, s, s + d * half * 0.62]
                 for s, d in zip(spine, down, strict=True)]
         mesh.rows(rows, (0.0, 0.5, 1.0), vs)
@@ -409,7 +417,7 @@ def crown(kind: str, lod: int, seed: int, cls: str = "canopy") -> Asset:
     if shaft:
         solid.tube([(0, 0, -0.02), (0, 0, shaft * 0.35), (0, 0, shaft + 0.05)],
                    [0.055, 0.062, 0.03], 9 if lod == 0 else 6)
-        prims.append(solid.solid(SHAFT_GREEN))
+        prims.append(solid.solid(palm.neck))
     if palm.nuts and lod == 0:
         from .meshkit import _icosphere
 

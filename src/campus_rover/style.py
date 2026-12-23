@@ -133,6 +133,8 @@ class Style:
                                        # to the columns' tops, over an open gallery}
     parapet_m: float | None = None     # how far the wall's edge stands over a flat roof
     top_m: float | None = None         # no roof stands higher over the ground floor (a photograph)
+    hips: dict | None = None           # {wings: [[E0, N0, E1, N1, width], ...], pitch, eave_m,
+                                       # gablet_m} in place of the lidar's roof (`hips.py`)
     base: dict | None = None           # {to_m, color}: the painted foot of the walls
     belts: list = field(default_factory=list)              # belt courses, each [from, to, out]
                                        # and maybe a colour, else the trim's
@@ -256,6 +258,14 @@ class Style:
               "cornice needs out_m, deep_m and drop_m, and maybe bracket_m and frieze_m")
         check(self.parapet_m is None or 0.0 <= self.parapet_m <= 2.0, "parapet_m must be 0-2 m")
         check(self.top_m is None or self.top_m > 2.0, "top_m must be over 2 m")
+        check(self.hips is None or (
+            {"wings", "pitch", "eave_m"} <= set(self.hips)
+            <= {"wings", "pitch", "eave_m", "gablet_m"}
+            and bool(self.hips["wings"])
+            and all(len(w) == 5 and w[4] > 0 and w[:2] != w[2:4] for w in self.hips["wings"])
+            and 0 < self.hips["pitch"] <= 2 and self.hips["eave_m"] > 1.5
+            and self.hips.get("gablet_m", 0.0) >= 0),
+              "hips needs wings of [E0, N0, E1, N1, width], a pitch, eave_m and maybe gablet_m")
         check(self.base is None or ({"to_m", "color"} == set(self.base)
                                     and bool(_HEX.match(str(self.base["color"])))),
               "base needs to_m and a color")

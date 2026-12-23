@@ -145,3 +145,17 @@ def test_gloss_survives_the_asset_cache(tmp_path):
     scene = Scene()
     scene.place(back, "agents/cars", 0, 0, 0)
     assert scene.assets["car_suv_black"].cls == "car"
+
+
+def test_a_foxtail_is_a_darker_cooler_green_than_a_coconut():
+    def green(kind):
+        import io
+
+        from PIL import Image
+
+        a = np.asarray(Image.open(io.BytesIO(palms.leaf(kind, 256))).convert("RGBA"), float)
+        return a[a[..., 3] > 0][:, :3].mean(axis=0)
+
+    fox, coco = green("palm_foxtail"), green("palm_coconut")
+    assert fox.mean() < 0.85 * coco.mean() and fox[0] / fox[1] < coco[0] / coco[1]
+    assert palms.KINDS["foxtail"].neck[1] < palms.SHAFT_GREEN[1]

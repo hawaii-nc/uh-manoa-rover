@@ -29,6 +29,25 @@ SUNK_M = 0.012              # a patch may lie across a fold in the ground
 REACH_M = 4.5               # from the route's middle: what a low camera sees as more than colour
 FULL_M = 2.8                # patches past this are the thin ones, and fewer the farther out
 VARIANTS = 3
+# How a lawn differs from itself a few metres on: brighter and duller, drier and yellow, clover
+# darker and cooler. Where each patch lies is a marked guess; how far they differ is held to the
+# spread of sunlit lawn in UH's photographs (1016_01, 1016_02, 1163_01, 1163_02: patch
+# brightness 0.88-1.14 of the median, red over green about 0.05 either side).
+PATCH_LIGHT = 0.30                       # either way at the very most, in sRGB
+DRY = np.array([1.22, 1.05, 0.85])       # linear light
+CLOVER = np.array([0.72, 0.90, 1.05])
+
+
+def lawn_patches(x, y) -> np.ndarray:
+    """(n, 3) multiplier of a lawn's colour, the same for the ground and the blades on it."""
+    from .wear import noise2
+
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    light = 0.65 * noise2(x / 4.1, y / 4.1, 11) + 0.35 * noise2(x / 1.3, y / 1.3, 12) - 0.5
+    dry = np.clip((noise2(x / 2.7, y / 2.7, 13) - 0.6) / 0.25, 0, 1)
+    clover = np.clip((noise2(x / 1.6, y / 1.6, 14) - 0.72) / 0.15, 0, 1) * (1 - dry)
+    out = (1.0 + 4 * PATCH_LIGHT * light)[..., None] * (1 + dry[..., None] * (DRY - 1))
+    return out * (1 + clover[..., None] * (CLOVER - 1))
 
 
 @functools.cache
@@ -228,6 +247,7 @@ def add_turf(scene, lawns, line, color, tint=None, taken=()) -> dict:
             for s in range(VARIANTS)}
     tones = np.ones((len(spots), 3)) if tint is None else \
         np.asarray(tint(np.array([p[1] for p in spots]), np.array([p[2] for p in spots])))
+    tones = tones * lawn_patches([p[1] for p in spots], [p[2] for p in spots])
     count = {"strip": 0, "full": 0, "thin": 0}
     for n, ((kind, x, y, a, stretch), tone, (z, *slope)) in enumerate(
             zip(spots, tones, lies, strict=True)):

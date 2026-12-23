@@ -670,7 +670,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     scene = Scene(origin=((x0 + x1) / 2, (y0 + y1) / 2, float(np.nanmin(rasters.dtm))))
     scene.meta = {"site": site.name, "crs": site.crs, "bbox": [float(v) for v in bbox],
                   "lidar": has_lidar}
-    ground_report, paved = {}, []
+    ground_report, paved, stall_lines = {}, [], []
     covered = None
     planter_polys: list = []
     styles = load_styles(site.root / cfg.styles)
@@ -757,7 +757,6 @@ def build_world(site, scenario=None, route_key: str | None = None,
         ground_report["stair_rails"] = add_stair_rails(
             scene, [g for g, c, _ in features if c == "stairs"], rail_buildings, rasters, bbox)
         lines_cfg = cfg.ground_lines or {}
-        stall_lines = []
         if lines_cfg and (site.root / lines_cfg["file"]).exists():
             stall_lines = load_ground_lines(site.root / lines_cfg["file"], lines_cfg)
             if focus is not None:
@@ -1490,7 +1489,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
                                 route=route_line, within=focus, pavement=pavement,
-                                alive=life)
+                                alive=life, stall_lines=stall_lines)
         if life:
             ground_of = {}
             for geom, cls, _ in features or []:

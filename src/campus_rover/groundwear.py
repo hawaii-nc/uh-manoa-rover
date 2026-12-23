@@ -19,7 +19,7 @@ from shapely.geometry import LineString, Point, box
 
 from .assets import Asset, Primitive
 from .meshkit import Mesh, Scene, hex_to_linear, triangulate_polygon
-from .turf import sheet
+from .turf import BLADE_M, lawn_patches, sheet
 from .wear import noise2
 
 REACH_M = 14.0          # how far from the route the ground is worked on
@@ -27,10 +27,22 @@ PAVED = ("walkway", "ramp", "road", "stepstone", "building_slab")
 SOFT = ("grass", "planter", "dirt")
 LIFT_M = 0.004          # a mark over the surface it lies on: enough not to flicker
 FINE_M, COARSE_M = 0.3, 1.1             # triangles beside a border, and elsewhere
+LAWN_M, PATCHED_M = 0.9, 10.0           # a lawn's triangles this near a route carry its patches
 SOIL = np.array([0.42, 0.52, 0.66])     # what soil takes out of red, green and blue
 EARTH = hex_to_linear("#6b5743")        # trodden soil showing through a lawn
 CRACKS_PER_M, GUM_PER_M, PATCH_EVERY_M = 0.4, 1.6, 34.0        # per metre of route
 LEAVES = {"#6f4f33": 0.5, "#a08045": 0.3, "#5d6a34": 0.2}       # fallen leaves, and their share
+LEAVES_PER_M2, LEAF_PATCHES = 0.3, 40   # patches under a crown, and the most one tree drops
+# What flowers lie under which surveyed species, first match wins: the name, the colour, how
+# wide one is and how many a patch holds. Colours off UH's photographs (pink on the path, 1155_03;
+# white on the lawn, 1007_04) where one shows them; which trees are in flower is a marked guess.
+BLOSSOMS = (
+    ("plumeria obtusa", "#eceadf", 0.062, 18), ("plumeria rubra", "#d08db8", 0.060, 14),
+    ("plumeria", "#eceadf", 0.060, 14), ("tabebuia", "#d9a0c0", 0.052, 9),
+    ("queen's hospital white", "#e8e4da", 0.034, 16), ("lunalilo yellow", "#e3c552", 0.034, 16),
+    ("cassia", "#e0a5ad", 0.034, 16), ("roseodendron", "#dcbc3c", 0.050, 10),
+)
+BLOSSOMS_PER_M2, BLOSSOM_PATCHES = 0.4, 24
 
 
 def borders(features, line, reach: float) -> np.ndarray:
@@ -192,6 +204,64 @@ def litter(cls: str, seed: int, leaves: int = 16, across: float = 1.3) -> Asset:
     return Asset(f"litter_{cls}_{seed}", cls, prims, {"archetype": "litter"})
 
 
+def blossom_of(species: str | None) -> tuple | None:
+    """`(colour, width, count)` of the flowers a surveyed tree drops, or None."""
+    name = (species or "").lower().replace("\u2019", "'")
+    return next((tuple(rest) for word, *rest in BLOSSOMS if word in name), None)
+
+
+def blossoms(cls: str, seed: int, color: str, wide: float, count: int,
+             across: float = 1.3) -> Asset:
+    """A few fallen flowers: five petals each, lying flat."""
+    rng = np.random.default_rng(seed * 313 + len(cls) + sum(map(ord, color)))
+    verts, faces = [], []
+    for _ in range(count):
+        at = np.clip(rng.normal(scale=across / 3.0, size=2), -across / 2, across / 2)
+        turn, r = rng.uniform(0, 2 * math.pi), wide / 2 * rng.uniform(0.8, 1.15)
+        for k in range(5):
+            a = turn + k * 2 * math.pi / 5
+            i = len(verts)
+            verts.append((at[0], at[1], 0.008))
+            verts += [(at[0] + r * math.cos(a + d), at[1] + r * math.sin(a + d), 0.012)
+                      for d in (-0.48, 0.48)]
+            faces.append((i, i + 1, i + 2))
+    prim = Primitive(np.array(verts), np.array(faces, np.int64), None,
+                     tuple(hex_to_linear(color)), roughness=0.8)
+    return Asset(f"blossom_{color[1:]}_{cls}_{seed}", cls, [prim], {"archetype": "litter"})
+
+
+def add_blossoms(scene: Scene, drawn: dict, flowering, line) -> int:
+    """Flowers under the crowns that drop them. `flowering` is `(x, y, radius, blossom)`."""
+    rng = np.random.default_rng(21)
+    spots, kind = [], []
+    for x, y, r, what in flowering:
+        if line.distance(Point(x, y)) > REACH_M:
+            continue
+        for _ in range(min(BLOSSOM_PATCHES, round(BLOSSOMS_PER_M2 * math.pi * r * r))):
+            a, d = rng.uniform(0, 2 * math.pi), r * math.sqrt(rng.uniform(0.01, 0.85))
+            spots.append((x + d * math.cos(a), y + d * math.sin(a)))
+            kind.append(what)
+    if not spots:
+        return 0
+    spots, made, laid = np.array(spots), {}, 0
+    free = np.ones(len(spots), bool)
+    for cls, meshes in drawn.items():
+        lies = sheet(meshes)(spots[:, 0], spots[:, 1])
+        for i in np.flatnonzero(free & ~np.isnan(lies[:, 0])):
+            z, *slope = lies[i]
+            key = (cls, i % 2, *kind[i])
+            if key not in made:
+                made[key] = blossoms(cls, i % 2, *kind[i])
+            up = BLADE_M * 0.7 if cls == "grass" else 0.0     # on the blades, not under them
+            scene.place(made[key], "litter", round(float(spots[i, 0]), 3),
+                        round(float(spots[i, 1]), 3), round(float(z) + up, 3),
+                        round(float(rng.uniform(0, 2 * math.pi)), 3), 1.0)
+            scene.instances[-1].slope = tuple(round(float(s), 3) for s in slope)
+            free[i] = False
+            laid += 1
+    return laid
+
+
 def add_litter(scene: Scene, drawn: dict, edge: np.ndarray, trees, line) -> int:
     """Leaves under the crowns beside the route, more of them where a border catches them."""
     rng = np.random.default_rng(20)
@@ -199,7 +269,7 @@ def add_litter(scene: Scene, drawn: dict, edge: np.ndarray, trees, line) -> int:
     for x, y, r in trees:
         if line.distance(Point(x, y)) > REACH_M:
             continue
-        for _ in range(min(24, round(0.22 * math.pi * r * r))):
+        for _ in range(min(LEAF_PATCHES, round(LEAVES_PER_M2 * math.pi * r * r))):
             a, d = rng.uniform(0, 2 * math.pi), r * math.sqrt(rng.uniform(0.02, 1.0))
             spots.append((x + d * math.cos(a), y + d * math.sin(a)))
     if len(edge):
@@ -254,7 +324,11 @@ def weather_ground(scene: Scene, features, line, trees=()) -> dict:
 
         def limit(p, lawn=lawn, plain=plain):
             d = away(p)
-            return np.where(d < 0.6, FINE_M, np.where(lawn & (d > 3.0), np.inf, plain))
+            if not lawn:
+                return np.where(d < 0.6, FINE_M, plain)
+            by_route = shapely.distance(line, shapely.points(p)) < PATCHED_M
+            return np.where(d < 0.6, FINE_M, np.where(by_route, LAWN_M,
+                                                      np.where(d > 3.0, np.inf, plain)))
 
         tri = cut(np.concatenate([v, had], axis=1)[f[near]], limit)
         pts, back = np.unique(tri.reshape(-1, 6).round(4), axis=0, return_inverse=True)
@@ -263,6 +337,11 @@ def weather_ground(scene: Scene, features, line, trees=()) -> dict:
         if lawn:
             own = np.maximum(scene.materials[key[2]]["color"][:3], 0.02)
             tone = lawn_tone(x, y, away(pts[:, :2]), np.clip(np.array(EARTH) / own, 0.4, 3.0))
+            # fading out before the lawn's triangles grow long: a patch on the corner of one
+            # would be drawn as a wedge metres across
+            here = shapely.distance(line, shapely.points(pts[:, :2]))
+            near_route = np.clip((PATCHED_M - 1.0 - here) / 3.0, 0.0, 1.0)[:, None]
+            tone = tone * (1.0 + near_route * (lawn_patches(x, y) - 1.0))
         else:
             tone = paving_tone(x, y, away(pts[:, :2]), _under(pts[:, :2], trees))
         new = Mesh()
@@ -299,5 +378,11 @@ def weather_ground(scene: Scene, features, line, trees=()) -> dict:
         if group == "ground" and cls in PAVED + SOFT and mesh.verts:
             drawn.setdefault(cls, []).append(mesh)
     laid = add_litter(scene, drawn, edge, trees, line) if drawn else 0
+    flowering = [(*p["xyz"][:2], p["crown_radius_m"], what) for p in scene.placements
+                 if p["kind"] == "tree" and p.get("crown_radius_m")
+                 and (what := blossom_of(p.get("species")))]
+    flowers = add_blossoms(scene, drawn, flowering, line) if drawn else 0
     return {"within_m": REACH_M, "ground_m2": round(cut_m2), **count, "leaf_patches": laid,
-            "guess": "where each mark, crack, patch and leaf is, and how many there are"}
+            "flower_patches": flowers,
+            "guess": "where each mark, crack, patch, leaf and flower is, how many there are, "
+                     "which trees are in flower, and the lawn's patches"}
