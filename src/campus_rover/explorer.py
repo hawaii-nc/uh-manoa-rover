@@ -302,6 +302,7 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     viewer = Path(__file__).parent / "viewer"
     shutil.copy(viewer / "explorer.html", out_dir / "index.html")
     shutil.copytree(viewer / "vendor", out_dir / "vendor", dirs_exist_ok=True)
+    shutil.copytree(viewer / "living", out_dir / "living", dirs_exist_ok=True)
     files["index.html"] = out_dir / "index.html"
     return files
 

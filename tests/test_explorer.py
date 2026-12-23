@@ -776,3 +776,17 @@ def test_the_realistic_view_smooths_its_edges():
     build = page[page.index("function buildComposer"):page.index("function sizeComposer")]
     assert ".samples = 4" in build
     assert "renderTarget1" in build and "renderTarget2" in build
+
+
+def test_the_page_carries_its_moving_parts(tmp_path):
+    """`living/` is copied beside the page, and the page asks for no module that is not listed."""
+    import re
+
+    viewer = pathlib.Path(campus_rover.__file__).parent / "viewer"
+    page = (viewer / "explorer.html").read_text()
+    names = re.findall(r"'(\w+)'", re.search(r"const LIVING = \[(.*?)\]", page).group(1))
+    assert names == ["wind", "crowd", "traffic", "animals"]
+    for f in (viewer / "living").glob("*.js"):
+        assert f.stem in names or f.stem.startswith("_"), f"{f.name} is never loaded"
+        if f.stem in names:
+            assert "export async function start(" in f.read_text()

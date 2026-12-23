@@ -716,13 +716,14 @@ async function loadBytes(spec, onProgress = () => {}) {
   const packed = bufs[0][0] === 0x1f && bufs[0][1] === 0x8b;      // `pack_text` gzips first
   return join(packed ? await unzip(bufs) : bufs);
 }
-async function loadFile(spec, onProgress) {
+const loadFile = async (spec, onProgress) => (await loadGltf(spec, onProgress)).scene;
+async function loadGltf(spec, onProgress = () => {}) {
   if (!Array.isArray(spec)) {
-    return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g.scene), (e) => e.total && onProgress(e.loaded / e.total), fail));
+    return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g), (e) => e.total && onProgress(e.loaded / e.total), fail));
   }
   let all = await loadBytes(spec, onProgress);
   all = all[0] === 0x43 && all[1] === 0x52 ? unpackGlb(all) : all.buffer;      // "CR": pack_glb
-  return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g.scene), fail));
+  return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g), fail));
 }
 // A tree, a car or a bench is one shape placed many times, and drawing each placement by itself
 // was 20,000 calls a frame. Copies of a shape within one square of ground are drawn in one call;
@@ -1173,6 +1174,7 @@ function applyLayers() {
   }
   routeGroup.visible = on('l-route'); checkGroup.visible = on('l-checks');
   if (agentsRoot) agentsRoot.visible = on('l-agents');
+  living.group.visible = on('l-agents');
 }
 let agentsRoot = null;
 
@@ -1606,6 +1608,29 @@ addEventListener('resize', () => {
   sizeComposer(new THREE.Vector2(innerWidth, innerHeight), renderer.getPixelRatio());
 });
 
+// ---------------------------------------------------------------- things that move
+// People, traffic, wind and animals, each a module in `living/` on one clock (docs/LIVING_CAMPUS.md).
+// Everything drawn follows from that clock, so `?t=12.5` holds one moment for a picture and the four
+// images of a dataset frame show the same one. `?living=0` leaves it all out.
+const LIVING = ['wind', 'crowd', 'traffic', 'animals'];
+const living = { parts: [], t: +(q.get('t') || 0), run: !q.has('t'), group: new THREE.Group() };
+async function startLiving() {
+  if (q.get('living') === '0') return;
+  scene.add(living.group);
+  const only = q.has('living') ? q.get('living').split(',') : LIVING;
+  const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer,
+    adopt: (root, receive = true) => { prepare(root, receive); return root; },
+    rover: () => ({ x: state.x, y: state.foot, z: state.z, on: state.mode !== 'fly' }) };
+  await Promise.all(LIVING.filter((n) => only.includes(n)).map(async (name) => {
+    try {
+      const part = await (await import(`./living/${name}.js`)).start(ctx);
+      if (part) living.parts.push({ name, ...part });
+    } catch (e) { console.warn(`living/${name}.js: ${e.message}`); }     // the campus still stands without it
+  }));
+  liveAt(living.t, 0);
+}
+function liveAt(t, dt) { living.t = t; for (const p of living.parts) p.update(t, dt, camera.position); }
+
 // ---------------------------------------------------------------- main
 let last = performance.now(), hudAt = 0, miniAt = 0, meterAt = 0;
 function frame(now) {
@@ -1616,6 +1641,7 @@ function frame(now) {
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
     if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
+    if (living.run && living.parts.length) liveAt(living.t + dt, dt);
     fitShadows(state.mode === 'fly' ? orbit.target : camera.position); turfNear(camera.position);
     mirrorWorld(q.has('shot'));
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
@@ -1697,7 +1723,10 @@ function makeDatasetApi() {
       // under -- not an absolute, which the meter would immediately undo
       exposureBias = exposure ?? 1.0;
       if (agentsRoot) agentsRoot.visible = agents;
+      living.group.visible = agents !== false;
     },
+    // hold the campus clock at `t` seconds: where everybody is, how far a crown has swung
+    clock(t) { living.run = false; liveAt(t, 0); return living.parts.map((p) => p.name); },
     pass(kind) {                     // 'real' | 'sem' | 'trav' | 'depth'
       metering = kind === 'real';    // a class-id image has no exposure to meter
       aoThisPass = kind === 'real';  // nor any corner to darken: an occluded id is another id
@@ -1761,6 +1790,7 @@ async function main() {
   if (q.get('overcast') === '1') { overcast = true; setTime(+$('hour').value); }
   if (q.get('wet') === '1') { wet = true; $('wet').setAttribute('aria-pressed', true); applyWet(); }
   $('route').innerHTML = Object.entries(D.routes).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
+  await startLiving();
   renderTally(); renderList(); renderBuildings(); legend();
   if (!sun.castShadow || !shadowsOn) { $('l-shadow').setAttribute('aria-pressed', shadowsOn); sun.castShadow = shadowsOn; }
   $('loading').style.display = 'none';
@@ -1774,7 +1804,7 @@ async function main() {
   if (q.has('check')) select(q.get('check'), true);
   if (q.has('building')) openBuilding(q.get('building'), true);
   if (q.has('tab')) setTab(q.get('tab'));
-  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud };
+  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt };
   window.__dataset = makeDatasetApi();
 
   window.__ready = true;

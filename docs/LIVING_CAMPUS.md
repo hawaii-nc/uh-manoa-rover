@@ -1,0 +1,60 @@
+# A campus where things happen
+
+The owner, 2026-12-23: "like the people in it. there is no movement and nothing really happens.
+the detailed things that are in real life but not here are making it bad."
+
+The buildings, ground and light are measured and dressed. Everything that lives was a frozen
+statue: people posed once and baked into one mesh, cars that never drive, trees in dead air. This
+is the plan to change that, and the record of what is done. Work from the first open box.
+
+## Plan
+
+- [ ] **1. The hook.** `viewer/living/<name>.js` modules on one clock (`living` in
+  `explorer.html`), data in `data.json` under `living`. `?t=12.5` holds the clock for a picture,
+  `?living=0` switches everything off.
+- [ ] **2. People with skeletons.** `rocketbox_rig.py`: Rocketbox avatars with their skeleton and
+  a set of clips (walk, stroll, fast walk, stand, look round, talk, listen, laugh, text, drink,
+  sit). MIT. In the asset cache, never committed.
+- [ ] **3. Where they go.** `motion.py`: every walker the crowd model puts on a path gets a whole
+  walk, from one building's door to another's along the surveyed network, so that at time 0 the
+  crowd is exactly the scenario's and it stays that dense. Cyclists, skaters, wheelchair users
+  and carts the same, never on stairs.
+- [ ] **4. People in the page.** `living/crowd.js`: feet that do not slide, knots of people who
+  talk, sitters who look round, people who make room for the rover.
+- [ ] **5. Traffic.** `roadmotion.py` + `living/traffic.js`: cars that drive the mapped roads in
+  their lane, slow at crossings, wheels that turn.
+- [ ] **6. Wind.** `living/wind.js`: crowns, fronds, grass and flags in the trade wind; clouds
+  that drift and shade the ground.
+- [ ] **7. Animals.** `living/animals.js`: the birds and chickens really seen at Mānoa.
+- [ ] **8. The same in Isaac Sim.** `UsdSkel` people and time-sampled vehicles from the same
+  tracks, with colliders the rover can meet.
+- [ ] **9. The missing small things.** An audit of UH's photographs against the page, ranked by
+  how often a thing appears beside the routes; then build the top of the list.
+
+## Rules here
+
+Positions come from data: people on the surveyed network, doors where UH maps them, cars on mapped
+roads. How many people comes from the crowd model. What nobody measured (a person's pace, the wind
+in a crown, when a bird takes off) is a named assumption in the module that uses it.
+
+## The contract
+
+A page module exports `async function start(ctx)` and returns `{ update(t, dt, eye) }` or null when
+its data is missing. `t` is the campus clock in seconds; everything drawn follows from `t`, so the
+same `t` gives the same picture. `ctx`: `THREE`, `scene` (a group for moving things), `world` (the
+loaded world), `D` (`data.json`), `groundAt(x, z)`, `loadFile(spec)` (a
+scene), `loadGltf(spec)` (with its `animations`), `adopt(root, receive)` (gives
+meshes their label and rover-class materials; name a mesh `group|class|material`), `q` (the URL's
+options), `rover()` (where the viewer stands: `{x, y, z, on}`).
+
+`D.living` (page coordinates: x east, y up, z south, metres; heading 0 = +x, turning left):
+
+    { "rigs": {"files": {"female_adult_01": <file or list of packed parts>},
+               "clips": {"walk_a": {"m_per_s": 1.31, "s": 1.07}, ...}},
+      "people": [{"id": 0, "rig": "female_adult_01", "act": "walk", "clip": "walk_a",
+                  "pts": [[x, y, z], ...], "speed": 1.3, "at": 41.2, "gap": 6.0}, ...],
+      "vehicles": [...], "animals": [...] }
+
+`act`: `walk` (moves along `pts` at `speed`; `at` = metres along at t = 0; out of sight for `gap`
+seconds at the end, behind the door, then again from the start), `stand`, `talk`, `sit` (one point
+and a `yaw`), `ride`, `skate`, `wheel`.
