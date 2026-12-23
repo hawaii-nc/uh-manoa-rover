@@ -3,19 +3,48 @@ name: Johnson Hall A
 tier: B
 floors: 4
 wall: '#e1dccb'
-trim: '#6e3b3b'
+trim: '#8f625b'
 glass: '#2f363a'
 roof: null
 windows: ribbon
 bay_m: 3.5
 window_ratio: 0.6
-shading: eyebrows
+shading: none
 ground_floor: solid
 confidence: medium
+frame: '#3b332f'
+window_m: {1: [0.96, 2.6], 2: [0.96, 2.6], 3: [0.96, 2.6]}
+# Maroon-edged sunshade over every window head, thin maroon line at the sills; heights scaled from 1130_03 by floors.
+belts:
+- [0.86, 0.96, 0.05, '#8f625b']
+- [2.60, 2.82, 0.42, '#8f625b']
+- [2.82, 2.92, 0.45, '#e1dccb']
+- [4.53, 4.63, 0.05, '#8f625b']
+- [6.27, 6.49, 0.42, '#8f625b']
+- [6.49, 6.59, 0.45, '#e1dccb']
+- [8.19, 8.29, 0.05, '#8f625b']
+- [9.93, 10.15, 0.42, '#8f625b']
+- [10.15, 10.25, 0.45, '#e1dccb']
+# The stair tower on the entrance side: brick piers either side of a glass wall (1130_01, 1130_03).
+fronts:
+- line: [622773.4, 2355396.35, 622768.8, 2355397.35]
+  parts:
+  - {kind: panel, z: [0, 13.4], s: [0, 0.75], color: '#945b52', out_m: 0.25}
+  - {kind: panel, z: [0, 13.4], s: [3.95, 4.7], color: '#945b52', out_m: 0.25}
+  - {kind: panel, z: [0, 2.3], s: [0.75, 3.95], color: '#6f403a', out_m: 0.1}
+  - {kind: glass, z: [2.3, 3.2], s: [0.75, 3.95], rows: 1, bay_m: 1.05}
+  - {kind: panel, z: [3.2, 3.8], s: [0.75, 3.95], color: '#945b52', out_m: 0.12}
+  - {kind: glass, z: [3.8, 7.9], s: [0.75, 3.95], rows: 3, bay_m: 0.8}
+  - {kind: panel, z: [7.9, 8.5], s: [0.75, 3.95], color: '#945b52', out_m: 0.12}
+  - {kind: glass, z: [8.5, 12.9], s: [0.75, 3.95], rows: 3, bay_m: 0.8}
+  - {kind: panel, z: [12.9, 13.4], s: [0.75, 3.95], color: '#945b52', out_m: 0.12}
 notes: '1957 dormitory: cream with maroon accents and dark window bands. Floor plans show 4 floors plus basement.
   Corridors: enclosed (photo 1130_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1130_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1130_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1130_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1130_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1130.pdf
 corridors: enclosed

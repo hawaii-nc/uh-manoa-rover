@@ -2,20 +2,35 @@ id: business_administration_building_shidler
 name: Business Administration Building - Shidler
 tier: B
 floors: 6
-wall: '#b7b4ad'
-trim: '#a3a099'
+# Grey block laid in a grid, pale bands at the floors, brown metal edges (1017_01 to 1017_04).
+wall: '#b4b1aa'
+trim: '#6a5d55'
 glass: '#30373b'
-roof: null
+# The sloped upper walls the lidar sees are faced like the walls below them (1017_02).
+roof: '#aaa7a1'
 windows: slit
 bay_m: 4.0
 window_ratio: 0.25
 shading: none
+joints_m: 1.2
+# Bed joints of the block, thin lines clear of the slit windows; spacing drawn wider than the real courses.
+ledges:
+- [0.5, 0.52, 0.01]
+- [2.45, 2.47, 0.01]
+# Pale bands at floor levels, spaced a storey apart, scaled by the lidar height of the tower (1017_01, 1017_04).
+belts:
+- [5.45, 5.7, 0.06, '#d6d4ce']
+- [8.25, 8.5, 0.06, '#d6d4ce']
+- [11.05, 11.3, 0.06, '#d6d4ce']
 ground_floor: solid
 confidence: medium
 notes: '1971 exposed concrete: large blank walls, few narrow windows. Floor plans show 6 floors. Corridors: enclosed
   (photo 1017_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1017_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1017_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1017_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1017_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1017.pdf
 corridors: enclosed

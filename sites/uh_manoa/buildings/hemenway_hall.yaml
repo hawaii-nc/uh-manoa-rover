@@ -3,8 +3,9 @@ name: Hemenway Hall
 tier: A
 floors: 2
 wall: '#d6c193'
-trim: '#c2ad80'
+trim: '#cfc6ad'
 glass: '#3a352e'
+frame: '#84705f'
 roof: '#5a4a3c'
 windows: grid
 bay_m: 3.2
@@ -12,10 +13,43 @@ window_ratio: 0.5
 shading: none
 ground_floor: solid
 confidence: high
-notes: '1938. Tan stucco, dark window frames, dark brown hip roof, upstairs balcony. Floor plans show 2 floors.
-  Corridors: enclosed (photo 1056_01 shows circulation inside, with the glazing in the outside wall plane.)'
+# The dusty pink ground floor of the north-east corner (1056_04). Colours of the stone, the screens and this wall
+# are scaled by the white panels beside them in the same shade (1056_02).
+clad:
+- levels: [1]
+  box: [622434.1, 2355687.6, 622451.1, 2355704.1]
+  faces: [n, e]
+  color: '#c3a49c'
+  texture: plaster
+# Each doorway stands between two stone pilasters with carved edges, under a white panel and a pierced pink screen
+# that reach the eaves (1056_02, 1056_04). The doorways are where the plan draws them; the sizes are off 1056_02,
+# scaled by the lidar's 7.6 m to the eaves. The leaves carved on the pilasters' edges are left plain.
+fronts:
+- line: [622447.81, 2355701.47, 622404.31, 2355699.57]
+  parts:
+  - {kind: panel, at: [9.66, 13.56], wide_m: 0.62, z: [-0.4, 7.5], out_m: 0.12, color: '#d2b59c'}
+  - {kind: panel, at: [9.25, 10.07, 13.15, 13.97], wide_m: 0.2, z: [-0.4, 7.5], out_m: 0.16, color: '#c79f80'}
+  - {kind: panel, s: [10.17, 13.05], z: [3.4, 7.5], out_m: 0.05, color: '#dfe0d8'}
+  - {kind: panel, s: [10.96, 12.26], z: [3.45, 7.3], out_m: 0.09, color: '#c9a5a0', texture: pierced}
+  - {kind: panel, at: [29.83, 33.73], wide_m: 0.62, z: [-0.4, 7.5], out_m: 0.12, color: '#d2b59c'}
+  - {kind: panel, at: [29.42, 30.24, 33.32, 34.14], wide_m: 0.2, z: [-0.4, 7.5], out_m: 0.16, color: '#c79f80'}
+  - {kind: panel, s: [30.34, 33.22], z: [3.4, 7.5], out_m: 0.05, color: '#dfe0d8'}
+  - {kind: panel, s: [31.13, 32.43], z: [3.45, 7.3], out_m: 0.09, color: '#c9a5a0', texture: pierced}
+- line: [622449.76, 2355654.92, 622447.76, 2355701.42]
+  parts:
+  - {kind: panel, at: [33.25, 37.15], wide_m: 0.62, z: [-0.4, 7.5], out_m: 0.12, color: '#d2b59c'}
+  - {kind: panel, at: [32.84, 33.66, 36.74, 37.56], wide_m: 0.2, z: [-0.4, 7.5], out_m: 0.16, color: '#c79f80'}
+  - {kind: panel, s: [33.76, 36.64], z: [3.4, 7.5], out_m: 0.05, color: '#dfe0d8'}
+  - {kind: panel, s: [34.55, 35.85], z: [3.45, 7.3], out_m: 0.09, color: '#c9a5a0', texture: pierced}
+notes: '1938. Tan stucco, dark window frames, dark brown hip roof with a louvred gable at each end of the high ridge,
+  upstairs balcony on the south. Each doorway stands between two carved stone pilasters under a pierced pink screen
+  (1056_02). Floor plans show 2 floors. Corridors: enclosed (photo 1056_01 shows circulation inside, with the glazing
+  in the outside wall plane.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1056_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1056_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1056_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1056_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1056.pdf
 corridors: enclosed

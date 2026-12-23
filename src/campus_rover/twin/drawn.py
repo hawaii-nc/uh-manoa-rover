@@ -334,6 +334,39 @@ def _cut(runs, lo: float, hi: float) -> list:
     return out
 
 
+def _repeat(floor, edges: list, off_m: float = 0.8, least_m: float = 0.5) -> float:
+    """Another storey's windows, on every wall of this one that stands in line with theirs."""
+    lent = 0.0
+    for ring, runs in floor.solid:
+        for i, edge in enumerate(runs):
+            a, b = np.array(ring[i]), np.array(ring[(i + 1) % len(ring)])
+            length = float(np.hypot(*(b - a)))
+            if length < 1.0:
+                continue
+            u = (b - a) / length
+            out = np.array([u[1], -u[0]])
+            for p, q, other in edges:
+                size = float(np.hypot(*(q - p)))
+                if size < 0.3 or np.dot(q - p, u) < 0.99 * size \
+                        or abs(float(np.dot(p - a, out))) > off_m:
+                    continue
+                s0 = float(np.dot(p - a, u))
+                for k, w, h, extra in other:
+                    lo, hi = max(w + s0, 0.15), min(h + s0, length - 0.15)
+                    if k != "glass" or any(t == "glass" and v0 < hi + 0.2 and v1 > lo - 0.2
+                                           for t, v0, v1, _ in edge):
+                        continue
+                    for t, v0, v1, _ in list(edge):       # the wall left either side of a door
+                        v0, v1 = max(v0, lo), min(v1, hi)
+                        if t == "wall" and v1 - v0 >= least_m:
+                            edge = sorted([*_cut(edge, v0, v1), (
+                                "glass", v0, v1, [m + s0 for m in extra if v0 < m + s0 < v1])],
+                                key=lambda r: r[1])
+                            lent += v1 - v0
+            runs[i] = edge
+    return lent
+
+
 def lend_windows(floors: dict, least_m: float = 6.0, like: dict | None = None
                  ) -> dict[int, float]:
     """Give a wall its neighbours' windows where one sheet forgot to draw them.
@@ -343,22 +376,23 @@ def lend_windows(floors: dict, least_m: float = 6.0, like: dict | None = None
     photograph of it. Only a stretch over `least_m` with windows on the next floor up or down
     is filled in, and how much is returned so that the record can say so. A ground floor is left
     alone, being the one that does differ, unless a photograph has shown its windows to be those
-    of another storey: `like` is `{1: 2}` then. Doors that are drawn stay.
+    of another storey: `like` is `{1: 2}` then. What is drawn there stays, windows and doors.
     """
-    like = like or {}
     lent: dict[int, float] = {}
     edges = {n: [(np.array(ring[i]), np.array(ring[(i + 1) % len(ring)]), runs[i])
                  for ring, runs in f.solid for i in range(len(ring))]
              for n, f in floors.items()}
+    for n, m in (like or {}).items():
+        if n in floors and m in floors:
+            lent[n] = _repeat(floors[n], edges[m])
     for n, f in floors.items():
-        near = (like[n],) if n in like else (n + 1, n - 1)
-        beside = [e for m in near if m in edges and (m >= 2 or n in like) for e in edges[m]]
+        beside = [e for m in (n + 1, n - 1) if m in edges and m >= 2 for e in edges[m]]
         for ring, runs in f.solid:
             for i, edge in enumerate(runs):
                 a, b = np.array(ring[i]), np.array(ring[(i + 1) % len(ring)])
                 length = float(np.hypot(*(b - a)))
                 if length < least_m or any(k == "glass" and hi - lo > 0.5
-                                           for k, lo, hi, _ in edge) or (n < 2 and n not in like):
+                                           for k, lo, hi, _ in edge) or n < 2:
                     continue
                 u = (b - a) / length
                 nrm = np.array([u[1], -u[0]])
@@ -381,10 +415,6 @@ def lend_windows(floors: dict, least_m: float = 6.0, like: dict | None = None
                                         [m + s0 for m in extra if w < m + s0 < h]))
                     if hi < length - 0.01:
                         new.append(("wall", hi, length, []))
-                    for k, w, h, _ in edge:
-                        if k == "door":
-                            new = sorted([*_cut(new, w, h), ("door", w, h, [])],
-                                         key=lambda r: r[1])
                     runs[i] = new
                     lent[n] = lent.get(n, 0.0) + glass
                     break

@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 import pytest
-from shapely.geometry import Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from campus_rover.drawnbuild import build_drawn, window_heights
@@ -108,6 +108,37 @@ def test_a_hip_roof_has_four_sides_and_a_flat_one_none():
     assert len(planes.facets(p, planes.fit(p, g), g)) == 4
     flat = grids(roof=lambda X, Y: np.where(on(p, X, Y), 14.0, np.nan))
     assert planes.fit(p, flat) is None
+
+
+def test_a_roof_side_never_runs_up_past_the_ridge():
+    # Hemenway Hall: a corner line that stopped short of the ridge left two sides as one, and
+    # the roof rose 20 m too high at its far end; here a tree hides where the lines meet
+    p = box(6, 6, 46, 26)
+
+    def lidar(X, Y):
+        sides = np.minimum.reduce([X - 6, 46 - X, Y - 6, 26 - Y])
+        z = np.where(on(p, X, Y), 16 + 0.5 * sides, np.nan)
+        return np.where(np.hypot(X - 16, Y - 16) < 5, 27 + np.sin(3 * X) * np.cos(2 * Y), z)
+    g = grids((52.0, 32.0), roof=lidar)
+    cut = planes.facets(p, planes.fit(p, g), g)
+    assert len(cut) == 4 and sum(q.area for q, _ in cut) == pytest.approx(p.area, rel=0.01)
+    assert max(a * x + b * y + c for q, (a, b, c) in cut for x, y in q.exterior.coords) < 21.3
+
+
+def test_a_low_wing_beside_a_slope_is_not_part_of_it():
+    roof, wing = box(10, 10, 30, 24), box(30, 13, 34, 21)
+
+    def lidar(X, Y):
+        z = np.where(on(roof, X, Y), 20 - 0.5 * np.abs(Y - 17), np.nan)
+        return np.where(on(wing, X, Y), 13.0, z)
+    g = grids((45.0, 35.0), roof=lidar)
+    p = unary_union([roof, wing])
+    sides = [(0.0, 0.5, 11.5), (0.0, -0.5, 28.5)]
+    # the floor above stops at x = 30, so the roof may step there
+    cut = planes.facets(p, sides, g, [LineString([(30, 10), (30, 24)])])
+    assert sum(q.area for q, _ in cut) == pytest.approx(p.area, rel=0.01)
+    low = [q for q, _ in cut if q.contains(Point(32, 15)) or q.contains(Point(32, 19))]
+    assert low and all(q.bounds[0] > 29.9 for q in low)
 
 
 def test_a_tree_over_one_corner_does_not_make_a_roof_side():

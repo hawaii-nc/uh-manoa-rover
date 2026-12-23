@@ -235,6 +235,39 @@ def height(planes, x, y):
 def facets(poly, planes, grids, cuts=()) -> list[tuple[Polygon, tuple]]:
     """Cut a roof's outline along the lines its planes meet in: `[(polygon, plane)]`.
 
+    A cut that stops a hand short of the next one leaves two slopes as one piece, and the wrong
+    plane is then carried across the other's roof: Hemenway Hall's rose 20 m that way. Where the
+    lidar says so, the roof is cut again with longer lines, and the best cut is kept.
+    """
+    best = None
+    for past in (4.0, 8.0, 16.0):
+        got = _facets(poly, planes, grids, cuts, past)
+        off = _astray(got, planes, grids)
+        if best is None or off < best[0] - 1.0:
+            best = (off, got)
+        if best[0] < MIN_PLANE_M2:
+            break
+    return best[1]
+
+
+def _astray(parts, planes, grids, gap: float = 1.0) -> float:
+    """Square metres where a part's own plane misses the lidar and another one fits it."""
+    area = 0.0
+    for p, own in parts:
+        got = _cells(p, grids, 0.3)
+        if got is None:
+            continue
+        h, inside, X, Y = got
+        z = h[inside]
+        err = np.abs(height(planes, X[inside], Y[inside]) - z)
+        mine = np.abs(own[0] * X[inside] + own[1] * Y[inside] + own[2] - z)
+        area += float(((mine > gap) & (err.min(0) < OFF_M)).sum()) * grids.res ** 2
+    return area
+
+
+def _facets(poly, planes, grids, cuts, past: float) -> list[tuple[Polygon, tuple]]:
+    """One cut, each line running `past` metres beyond the cells it was found by.
+
     Which plane is on top where is read off the lidar cells, so a valley and a ridge need no
     telling apart. A part no plane explains takes the plane nearest its cells. `cuts` are lines
     a roof may step along, where one floor stops and the next carries on.
@@ -253,8 +286,8 @@ def facets(poly, planes, grids, cuts=()) -> list[tuple[Polygon, tuple]]:
     lab = _settle(np.where(inside & (err.min(0) < 1.5 * OFF_M), err.argmin(0), -1), len(planes))
     size = np.bincount(lab[lab >= 0], minlength=len(planes)) * grids.res ** 2
     if (size < 0.6 * MIN_PLANE_M2).any() and (size >= 0.6 * MIN_PLANE_M2).any():
-        return facets(poly, [p for p, s in zip(planes, size, strict=True)
-                             if s >= 0.6 * MIN_PLANE_M2], grids, cuts)
+        return _facets(poly, [p for p, s in zip(planes, size, strict=True)
+                              if s >= 0.6 * MIN_PLANE_M2], grids, cuts, past)
     lines = [LineString(poly.exterior.coords), *[LineString(q.coords) for q in poly.interiors]]
     lines += [g for c in cuts for g in getattr(c, "geoms", [c]) if g.length > 0.5]
     mx, my = (x0 + x1) / 2, (y0 + y1) / 2
@@ -280,8 +313,8 @@ def facets(poly, planes, grids, cuts=()) -> list[tuple[Polygon, tuple]]:
             si, sj = s[near & (lab == i)], s[near & (lab == j)]
             if len(si) < 3 or len(sj) < 3:
                 continue
-            lo = max(np.percentile(si, 2), np.percentile(sj, 2)) - 4.0
-            hi = min(np.percentile(si, 98), np.percentile(sj, 98)) + 4.0
+            lo = max(np.percentile(si, 2), np.percentile(sj, 2)) - past
+            hi = min(np.percentile(si, 98), np.percentile(sj, 98)) + past
             if hi - lo > 2.4:
                 lines.append(LineString([(px + ux * lo, py + uy * lo),
                                          (px + ux * hi, py + uy * hi)]))
@@ -296,22 +329,23 @@ def facets(poly, planes, grids, cuts=()) -> list[tuple[Polygon, tuple]]:
             gap = [np.median(err[i][got]) for i in range(len(planes))]
             k = int(np.argmin(gap))
             if gap[k] < 0.6 or part.area > 6.0:
-                found.append((part, k))
+                found.append((part, (k, bool(gap[k] < 0.6))))
                 continue
         unsure.append(part)
     # a sliver too thin to read takes the plane of the neighbour it shares most edge with
     while unsure:
         def shared(p):
             return max(((p.buffer(0.02).intersection(q.exterior).length, k) for q, k in found),
-                       default=(0.0, 0))
+                       default=(0.0, (0, True)))
         best = max(unsure, key=lambda p: shared(p)[0])
         unsure.remove(best)
         found.append((best, shared(best)[1]))
-    out = [(p, planes[k]) for p, k in found]
+    # a part its plane misses (a low wing beside the slope) is not joined to one it fits
     joined = []
-    for k in dict.fromkeys(p for _, p in out):
-        for q in polys(unary_union([a.buffer(1e-4, join_style=2) for a, p in out if p == k])):
-            joined.append((q, k))
+    for key in dict.fromkeys(k for _, k in found):
+        for q in polys(unary_union([a.buffer(1e-4, join_style=2) for a, k in found
+                                    if k == key])):
+            joined.append((q, planes[key[0]]))
     return joined
 
 

@@ -1,0 +1,4 @@
+# Hemenway Hall. The second floor's sheet draws the long north and east walls almost without windows; photos
+# 1056_02, 1056_03 and 1056_04 show them in the same places as the ground floor's.
+plans:
+  windows_like: {2: 1}

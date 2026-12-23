@@ -132,5 +132,12 @@
   "source": "drawn for this project",
   "licence": "own work (no third-party content)",
   "note": "Concrete panel with narrow upright ribs 0.3 m apart (14 counted across a 4.1 m panel in UH photo 1098_04). Colour comes from the material tint."
+ },
+ "pierced": {
+  "mode": "detail",
+  "tile_m": 1.3,
+  "source": "drawn for this project",
+  "licence": "own work (no third-party content)",
+  "note": "Cast screen pierced with slanted holes, four to 1.3 m (counted across the screen over a door in UH photo 1056_02); its carving is simplified. Colour comes from the material tint."
  }
 }

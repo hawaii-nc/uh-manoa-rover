@@ -16,7 +16,7 @@ wall when left out) and of its height (`z`, over the ground floor):
       - {kind: panel, z: [0, 4.3], at: [0.3, 3.8, 7.3], wide_m: 0.7, out_m: 0.12}   # repeated
 
 A pediment is the low triangle on a parapet: `deep_m` thick, its coping in `top`, and a block
-`wide_m` wide at its peak.
+`wide_m` wide at its peak. A panel may have a `texture`: `pierced` is a cast screen with holes.
 
 `roof_lights` are the curved ones on a hall: a profile measured across one (distance from its
 upright face, height) carried along each line.
@@ -37,7 +37,8 @@ from .meshkit import wall_normal
 KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
          "pediment"}
 OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
-           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip"}
+           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture"}
+TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
@@ -49,6 +50,8 @@ def check(front: dict) -> str | None:
             return f"front part {p}: kind is one of {sorted(KINDS)}, with z: [from, to]"
         if p["kind"] in ("box", "roof", "awning", "fins", "blades") and "out_m" not in p:
             return f"front part {p['kind']} needs out_m"
+        if p.get("texture", "plaster") not in TEXTURES:
+            return f"a front panel's texture is one of {sorted(TEXTURES)}"
         if "at" in p and "wide_m" not in p:
             return "a front part repeated `at` several places needs its wide_m"
     return None
@@ -150,7 +153,8 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
             made += grid(side, p, colors, 0.0, side.length, lo, hi, 0.0)
         return made
     if kind == "panel":
-        w.bar(w.mesh("panel", trim, roughness=0.85, texture="plaster", tint=True),
+        w.bar(w.mesh("panel", trim, roughness=0.85, texture=p.get("texture", "plaster"),
+                     tint=True),
               s0, s1, z0, z1, -0.05, out)
     elif kind == "ledge":
         w.bar(w.mesh("ledge", trim, roughness=0.9, texture="plaster", tint=True),

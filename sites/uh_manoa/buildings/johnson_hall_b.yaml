@@ -3,16 +3,34 @@ name: Johnson Hall B
 tier: B
 floors: 3
 wall: '#e1dccb'
-trim: '#6e3b3b'
+trim: '#8f625b'
 glass: '#2f363a'
 roof: null
-windows: ribbon
-bay_m: 3.5
-window_ratio: 0.6
+windows: grid
+bay_m: 4.0
+window_ratio: 0.72
 shading: eyebrows
 ground_floor: solid
 confidence: medium
+frame: '#3b332f'
+window_band: [0.3, 0.74]   # sill and head scaled from 1156_03
+# The stair tower on the entrance side: brick piers either side of a glass wall (1156_01, 1156_02).
+fronts:
+- line: [622848.9, 2355382.4, 622844.8, 2355383.2]
+  parts:
+  - {kind: panel, z: [0, 13.4], s: [0, 0.75], color: '#945b52', out_m: 0.25}
+  - {kind: panel, z: [0, 13.4], s: [3.45, 4.2], color: '#945b52', out_m: 0.25}
+  - {kind: panel, z: [0, 2.3], s: [0.75, 3.45], color: '#6f403a', out_m: 0.1}
+  - {kind: glass, z: [2.3, 3.2], s: [0.75, 3.45], rows: 1, bay_m: 1.05}
+  - {kind: panel, z: [3.2, 3.8], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
+  - {kind: glass, z: [3.8, 7.9], s: [0.75, 3.45], rows: 3, bay_m: 0.8}
+  - {kind: panel, z: [7.9, 8.5], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
+  - {kind: glass, z: [8.5, 12.9], s: [0.75, 3.45], rows: 3, bay_m: 0.8}
+  - {kind: panel, z: [12.9, 13.4], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
 notes: '1961 dormitory: cream with maroon accents and dark window bands.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1156_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1156_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1156_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1156_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)

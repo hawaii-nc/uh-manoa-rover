@@ -2,7 +2,8 @@ id: kuykendall_annex_ctahr
 name: Kuykendall Annex - Ctahr
 tier: C
 floors: 1
-wall: '#7a5f48'
+# Walls are a light taupe, clearly paler than the brown posts, rail and roof edge (1125_02, 1125_03).
+wall: '#9d917f'
 trim: '#5f4a38'
 glass: '#2c3032'
 roof: null
@@ -18,6 +19,9 @@ notes: 'Brown raised wooden annex with dark window bands. Floor plans show 1 flo
   the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1125_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1125_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1125_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1125_03.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1125.pdf
 corridors: open

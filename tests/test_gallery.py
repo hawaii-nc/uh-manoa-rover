@@ -182,7 +182,7 @@ def test_a_ground_floor_takes_another_storeys_windows_only_when_told():
     alone = floors()
     assert drawn.lend_windows(alone) == {} and alone[1].solid[0][1][3] == door[3]
     told = floors()
-    assert drawn.lend_windows(told, like={1: 2}) == {1: 20.0}
+    assert drawn.lend_windows(told, like={1: 2}) == {1: 19.0}    # the door keeps its metre
     assert [(k, lo, hi) for k, lo, hi, _ in told[1].solid[0][1][3]] == [
         ("wall", 0, 5), ("glass", 5, 10), ("door", 10, 11), ("glass", 11, 25), ("wall", 25, 30)]
 

@@ -2,21 +2,30 @@ id: law_school
 name: Law School
 tier: C
 floors: 3
-wall: '#b9b3a4'
-trim: '#a59f90'
-glass: '#30383c'
+wall: '#b6b0a3'
+trim: '#b2ac9d'
+glass: '#2c2a27'
 roof: null
 windows: ribbon
 bay_m: 4.5
 window_ratio: 0.6
-shading: lanai
+shading: none
 ground_floor: arcade
 confidence: medium
+frame: '#3a332c'
+# Deep concrete bands at the upper floor and at the roof's edge (1142_01, 1142_02);
+# sizes scaled from 1142_02 and 1142_03 by the storey height (3.9 m).
+belts:
+- [3.45, 4.2, 0.55]
+- [6.55, 7.35, 0.35]
 notes: '1983. Exposed concrete with deep overhangs and an open, shaded ground level. Floor plans show 3 floors.
   Corridors: open (photo 1142_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
   it.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1142_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1142_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1142_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1142_03.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1142.pdf
 corridors: open

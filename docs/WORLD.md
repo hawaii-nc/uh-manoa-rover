@@ -342,6 +342,8 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `piers_run: true` | the piers stand right through a storey whose sheet leaves them out |
 | `columns_at: [{at, r_m, z, plinth_m}]` | round columns a photograph shows where the sheet draws only their plinths |
 | `fronts` parts `roof` with `hip: true`, `pediment` | a porch roof sloped on three sides; a low gable on a parapet |
+| `texture` on a `fronts` panel | `plaster`, `ribbed`, `ribs_wide`, or `pierced` for a cast screen with holes (Hemenway Hall's doorways) |
+| `plans: {windows_like: {2: 1}}` in `sites/<site>/twin/<number>.yaml` | a storey whose sheet leaves out windows a photograph shows in line with another storey's; what is drawn there stays |
 
 **A column that looks like a window.** UH's plans draw a column set in a wall as a short break in it, which
 is also how they draw a slit window. Watanabe Hall's ground floor had a 0.46 m "window" every 5.9 m; its

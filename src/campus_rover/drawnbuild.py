@@ -256,7 +256,7 @@ class Builder:
             return self.z(up), False
         here = Point(x, y)
         slope = self.slope_at(x, y)
-        if slope is not None:
+        if slope is not None and not self._beside_slope(n, here):
             return slope, True
         best = [r for r in self.roofs if r["over"] == n
                 and r["kind"] in ("roof", "cover", "soffit") and r["poly"].distance(here) < 1.0]
@@ -265,6 +265,12 @@ class Builder:
             return self.grade + r["z"], True
         z = self.z(n) + self.doc["storey_m"]
         return min(z, self.z(up)) if up in self.slab else z, True
+
+    def _beside_slope(self, n: int, here: Point) -> bool:
+        """Is this the wall of a low flat-roofed wing that only stands next to a sloped roof?"""
+        flat = min((r["poly"].distance(here) for r in self.roofs
+                    if r["over"] == n and r["kind"] == "roof"), default=math.inf)
+        return flat < 0.3 and flat + 0.3 < min(r["poly"].distance(here) for r in self.slopes)
 
     def slope_at(self, x: float, y: float, reach: float = 1.0) -> float | None:
         """The underside of a sloped or curved roof over a point."""
@@ -1135,6 +1141,7 @@ class Builder:
                 self.roof.polygon_cap(p, z - (self.parapet_m if walled else 0.02))
                 if walled:
                     self.parapet(p, z, r)
+                self.upstand(p, z, r["over"])
                 if r["over"] in self.style.terraces:
                     self.terrace(p, z, r["over"])
                 continue
@@ -1160,6 +1167,18 @@ class Builder:
                 self.beams(p, z - FASCIA_M)
             if r["kind"] == "canopy":
                 self.posts(p, z - 0.3)
+
+    def upstand(self, p, z: float, n: int) -> None:
+        """The wall between a low roof and the floor beside it that starts higher up."""
+        if n + 1 not in self.floors or self.z(n + 1) - z < 0.25:
+            return
+        for ring in polygon_rings(self.slab[n + 1].buffer(-0.02, join_style=2)):
+            for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+                line = LineString((a, b)).intersection(p.buffer(0.5, join_style=2))
+                for q in getattr(line, "geoms", [line]):
+                    if q.geom_type == "LineString" and q.length > 0.3:
+                        c = list(q.coords)
+                        self.walls.wall(c[0], c[-1], z - 0.1, self.z(n + 1))
 
     def cover_slopes(self) -> None:
         """The sloped roofs: their planes, the edge all round, and the underside past the walls."""
