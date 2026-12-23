@@ -780,7 +780,10 @@ def test_the_realistic_view_smooths_its_edges():
 
 def test_the_page_carries_its_moving_parts(tmp_path):
     """`living/` is copied beside the page, and the page asks for no module that is not listed."""
+    import pathlib
     import re
+
+    import campus_rover
 
     viewer = pathlib.Path(campus_rover.__file__).parent / "viewer"
     page = (viewer / "explorer.html").read_text()
