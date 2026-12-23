@@ -232,17 +232,21 @@ def cmd_build_walknet(args) -> int:
     """Build the rover's walkway network from the surveyed walkway polygons."""
     import json
 
-    from .lidar import Rasters
+    from .curbs import CURB_MIN_M, load_points, measure_steps
     from .style import Style, load_styles, slug
     from .undercroft import level_terraces
     from .walknet import WalkParams, build_walk_graph, landmark_connectivity
-    from .world import WorldConfig, building_polygon, fence_polygons, load_landcover
+    from .world import (
+        WorldConfig,
+        building_polygon,
+        curb_file,
+        fence_polygons,
+        load_landcover,
+    )
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
-    rasters = Rasters.load(site.root / cfg.rasters)
-    if cfg.vertical_shift_m:
-        rasters.shift_z(cfg.vertical_shift_m)
+    rasters = cfg.lidar(site.root / cfg.rasters)
     features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
     features += fence_polygons(site, cfg)
     by: dict = {}
@@ -256,6 +260,9 @@ def cmd_build_walknet(args) -> int:
     model = site.load_model()
     params = WalkParams(min_width_m=args.min_width)
     found = find_crossings(site, by, bbox, crossings, params)
+    stepped = measure_steps(found, load_points(curb_file(site.root / cfg.rasters)))
+    if stepped:
+        save_crossings(site, found)
     # What a photograph of each building's ground floor says, so an edge that runs under one
     # records it. Only `enclosed` stops the planner; no photograph is not a no.
     styles = load_styles(site.root / cfg.styles)
@@ -298,6 +305,11 @@ def cmd_build_walknet(args) -> int:
     tiers = {t: sum(c.tier == t for c in found) for t in ("confirmed", "marked", "supported",
                                                           "candidate")}
     print(f"  crossings by evidence: {tiers} (candidates are kept but never used for a route)")
+    if stepped:
+        high = [c for c in found if c.tier != "candidate" and c.steps_m
+                and max(s or 0 for s in c.steps_m) >= CURB_MIN_M]
+        print(f"  the lidar measures the curb at {stepped} of them; {len(high)} the planner may "
+              f"use have a step of {CURB_MIN_M * 100:.0f} cm or more at an end: go and look")
     for tier in ("confirmed", "marked", "supported", "candidate"):
         why = rep.unsnapped_why.get(tier)
         if not why:
@@ -397,15 +409,19 @@ def find_crossings(site, by: dict, bbox, marked, params):
             roads = sorted({c.road for c in cs if c.road})
             print(f"  {len(cs)} {tier} crossing(s) dropped: mapped outside the modelled area"
                   + (f" ({', '.join(roads)})" if roads else ""))
-    found = inside
+    save_crossings(site, inside)
+    return inside
+
+
+def save_crossings(site, found) -> None:
+    import json
+
     out = site.root / "cache" / "crossings.json"
     out.write_text(json.dumps([c.to_dict() for c in found]))
-    return found
 
 
 def cmd_build_traversal(args) -> int:
     """Label the ground traversable / conditional / blocked, with a slope and a cost map."""
-    from .lidar import Rasters
     from .style import Style, load_styles, slug
     from .traversal import (
         Limits,
@@ -420,9 +436,7 @@ def cmd_build_traversal(args) -> int:
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
-    rasters = Rasters.load(site.root / cfg.rasters)
-    if cfg.vertical_shift_m:
-        rasters.shift_z(cfg.vertical_shift_m)
+    rasters = cfg.lidar(site.root / cfg.rasters)
     model = site.load_model()
     features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
     features += fence_polygons(site, cfg)
@@ -483,6 +497,41 @@ def cmd_build_traversal(args) -> int:
     return 0
 
 
+def cmd_read_curbs(args) -> int:  # pragma: no cover - site data
+    """Measure the two levels at every road's edge off the lidar's points, and keep them."""
+    import numpy as np
+    import shapely
+
+    from .align import paint
+    from .curbs import BAND_M, read_points, split_sides
+    from .world import WorldConfig, curb_file, load_landcover
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    source = site.root / (cfg.campus_rasters if args.campus else cfg.rasters)
+    rasters = cfg.lidar(source)
+    box = shapely.box(*rasters.bounds)
+    roads = [shapely.intersection(g.buffer(0), box) for g, cls, _paint in load_landcover(
+        site.root / cfg.landcover["file"], cfg.landcover)
+        if cls.split(":")[0] == "road" and g.intersects(box)]
+    x0, y0, x1, y1 = rasters.bounds
+    near = paint([shapely.union_all(roads).boundary.buffer(BAND_M + 0.5)], x0, y0,
+                 int(x1 - x0) + 1, int(y1 - y0) + 1, 1.0)
+    points = read_points(sorted((site.root / "cache" / "lidar").glob("*.laz")), rasters.bounds,
+                         cfg.horizontal_shift_m, cfg.vertical_shift_m, (near, x0, y0, 1.0))
+    sides = split_sides(points, rasters, roads)
+    out = curb_file(source)
+    sides.save(out)
+    np.savez_compressed(out.with_name(out.stem + "_points.npz"), at=[x0, y0, 0.0],
+                        p=(points - [x0, y0, 0.0]).astype(np.float32))
+    rise = (sides.beside - sides.road)[sides.seen]
+    print(f"{len(points):,} ground points along {shapely.union_all(roads).length:,.0f} m of road "
+          f"edge -> {out}")
+    print(f"  both levels seen on {sides.seen.sum() * sides.res ** 2:,.0f} m2; the ground beside "
+          f"the road stands {np.median(rise):.3f} m over it (median)")
+    return 0
+
+
 def cmd_measure_curbs(args) -> int:
     """Test whether the lidar can resolve curb height (it cannot at UH: see the output)."""
     import json
@@ -509,6 +558,7 @@ def cmd_measure_curbs(args) -> int:
 
     box = shapely.box(*bbox)
     curbs = [c for c in by["curb"] if c.intersects(box) and c.area > 0.5]
+    fine.shift_xy(*cfg.horizontal_shift_m)
     result = curb_reveal(fine.dtm + cfg.vertical_shift_m, fine.ground_n > 0, fine.x0, fine.y0,
                          fine.res, curbs, unary_union(by["road"]),
                          unary_union(by["walkway"] + by["ramp"]))
@@ -518,6 +568,26 @@ def cmd_measure_curbs(args) -> int:
     print(f"{len(curbs)} curb polygons; results -> {out}")
     for key, value in result.items():
         print(f"  {key}: {value}")
+    return 0
+
+
+def cmd_check_lidar(args) -> int:
+    """Measure how far the lidar lies from the site's survey, sideways."""
+    from .align import ground_shift, roof_shift
+    from .world import WorldConfig, building_polygon, load_landcover
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    wide = site.root / cfg.campus_rasters
+    rasters = cfg.lidar(wide if wide.exists() else site.root / cfg.rasters)
+    by: dict = {}
+    for geom, cls, _paint in load_landcover(site.root / cfg.landcover["file"], cfg.landcover):
+        by.setdefault(cls, []).append(geom)
+    print(f"moved already (world.horizontal_shift_m): {cfg.horizontal_shift_m}")
+    print("left to move, by the ground:", ground_shift(rasters, by.get("grass", []),
+                                                       by.get("walkway", []) + by.get("road", [])))
+    print("left to move, by the roofs: ", roof_shift(
+        rasters, [p for p in map(building_polygon, site.load_model().buildings) if p]))
     return 0
 
 
@@ -693,8 +763,9 @@ def cmd_fetch_aerial(args) -> int:  # pragma: no cover - network
         print(f"{site.name} has no aerial.yaml naming the photograph's tiles")
         return 1
     folder = site.root / "cache" / "aerial"
-    if (folder / "aerial.json").exists() and not args.force:
-        print(f"already in {folder} (--force reads it again)")
+    have = (folder / "aerial.json").exists() and not args.force
+    if have and not args.line_up:
+        print(f"already in {folder} (--force reads it again, --line-up fits it again)")
         return 0
     ws = Workspace.for_site(site)
     prints = [v["geom"] for v in ws.footprints().values()]
@@ -702,7 +773,8 @@ def cmd_fetch_aerial(args) -> int:  # pragma: no cover - network
     pad = args.pad
     bounds = (min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad,
               max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad)
-    meta = aerial.fetch(site, bounds, folder, ws.grids(), prints)
+    meta = aerial.line_up(folder, ws.grids(), prints) if have \
+        else aerial.fetch(site, bounds, folder, ws.grids(), prints)
     lean = meta["lean"] or {}
     print(f"{folder / meta['file']}: {meta['source']}, flown {meta['date']}")
     print(f"  lined up on {lean.get('buildings', 0)} tall roofs, typically within "
@@ -921,16 +993,13 @@ def cmd_build_plans(args) -> int:
     """Fit every cached floor-plan PDF onto its building and save the layouts."""
     import json
 
-    from .lidar import Rasters
     from .plans import build_layout, layout_ok, roof_mask_for
     from .world import WorldConfig, building_polygon
 
     site = load_site(args.site, args.sites_dir)
     cfg = WorldConfig.from_site(site)
     model = site.load_model()
-    rasters = Rasters.load(site.root / cfg.rasters)
-    if cfg.vertical_shift_m:
-        rasters.shift_z(cfg.vertical_shift_m)
+    rasters = cfg.lidar(site.root / cfg.rasters)
     pdfs = site.root / "cache" / "floorplans"
     out = site.root / (cfg.plans or "cache/plans")
     out.mkdir(parents=True, exist_ok=True)
@@ -1468,6 +1537,17 @@ def build_parser() -> argparse.ArgumentParser:
     trav.add_argument("--rover-radius", type=float, default=0.4, help="meters")
     trav.set_defaults(func=cmd_build_traversal)
 
+    lined = sub.add_parser("check-lidar",
+                           help="measure how far the lidar lies from the site's survey, sideways")
+    lined.add_argument("--site", required=True)
+    lined.set_defaults(func=cmd_check_lidar)
+
+    edges = sub.add_parser("read-curbs",
+                           help="measure the road's level and the sidewalk's at every road edge")
+    edges.add_argument("--site", required=True)
+    edges.add_argument("--campus", action="store_true", help="for the campus-wide lidar grid")
+    edges.set_defaults(func=cmd_read_curbs)
+
     curbs = sub.add_parser("measure-curbs",
                            help="check whether the lidar can resolve curb height")
     curbs.add_argument("--site", required=True)
@@ -1528,6 +1608,8 @@ def build_parser() -> argparse.ArgumentParser:
     ae.add_argument("--pad", type=float, default=120.0,
                     help="metres to keep round the outermost buildings (default 120)")
     ae.add_argument("--force", action="store_true", help="read it again even when cached")
+    ae.add_argument("--line-up", action="store_true",
+                    help="fit the cached picture onto the lidar again (after moving the lidar)")
     ae.set_defaults(func=cmd_fetch_aerial)
 
     sr = sub.add_parser("fetch-surroundings",

@@ -7,6 +7,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 - Setup: `python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,world-data]"`
 - Check: `pytest -q && ruff check .` (line length 100; both must pass before a commit)
 - Walk network (run it first: without it every UH route falls back to the car roads): `campus-rover build-walknet --site uh_manoa`
+- Lidar against the survey, then curb heights off the raw points (once, after `fetch-world-data`; `--campus` for a campus build): `campus-rover check-lidar --site uh_manoa && campus-rover read-curbs --site uh_manoa`
 - Aerial photograph (USDA NAIP, public domain: roofs, ground colour, crossing paint): `campus-rover fetch-aerial --site uh_manoa`
 - What stands round the model (USGS ground and NAIP photograph out to the ridges and the sea): `campus-rover fetch-surroundings --site uh_manoa`
 - Route planner: `campus-rover plan --site demo_campus --route A --time "Mon 09:20"`
@@ -37,6 +38,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Explorer page | `explorer.py` (split GLBs, `data.json`: network, routes, buildings, things to check) + `viewer/explorer.html` |
 | People | `people.py` (which avatars and poses, the conversion), `rocketbox_pose.py` (runs inside Blender's Python) |
 | Plants, furniture and cars | `vegetation.py` (species-shaped trees, ground cover, leaf textures drawn here), `palms.py` (palms by species: fronds, clumps, height ceilings), `plantings.py` + `sites/<site>/plantings.yaml` (rows a photo shows in a surveyed bed), `furniture.py` (lamps, trash can read from photos), `vehicles.py` (cars drawn to published sizes); route photo notes in `docs/ROUTE_PHOTOS.md` |
+| Lining the lidar up, curbs | `align.py` (how far the lidar lies from the survey), `curbs.py` (`Sides`: the road's height and the walk's either side of every surveyed road edge; `curb_levels`, `measure_steps`) |
 | Beyond the model's edge | `surroundings.py` (rings of measured ground, the city's buildings on their footprints, a tree per lidar crown; class `background`) |
 | Windows | `glazing.py` (each pane its own room and blind, a marked guess), `drawnbuild.photo_windows` (a plan that draws no windows takes the photograph's rhythm) |
 | Isaac Sim | `isaac.py` (sky and sun over Manoa, PBR binding, angle-weighted normals, physics scene, camera prim), `rover_usd.py` (the rover as an articulation), `isaac_scripts/randomize.py` (per-episode sun, cloud, wet, wear, crowd) |
@@ -71,7 +73,8 @@ Before generating any mesh, texture or attribute (building colours, door positio
 - A building is reached when the rover can pull up anywhere within 4 m of its walls (`landmark_goals`), not at one node: the single nearest node can sit in a pocket cut off by stairs.
 - Never turn "no evidence" into "no": a crossing's `curb_cut` is `True` only with evidence (a mapped ramp or a gap in the curb), otherwise `None` (unknown), and the planner only refuses `False`.
 - When there is no passable route, say why (`blockers`) and where; do not relax a limit or add a link to make one appear. Each assumption is named in `WalkParams` or `Limits`.
-- Friction values in `physics.py` are placeholders until measured with the real rover; curb height (15 cm) is an assumption because the lidar cannot resolve it.
+- Friction values in `physics.py` are placeholders until measured with the real rover; a curb's height is measured from the raw lidar points (`curbs.py`), and 15 cm is an assumption used only where there were too few (`curb_edge_m` in `world.json`). A measured step at a crossing (`curb_steps_m`) is information: it never sets `curb_cut` or a tier.
+- The lidar lies 1 m east and 1 m south of UH's survey; `horizontal_shift_m` in `site.yaml` moves it. Load it through `WorldConfig.lidar(path)`, never `Rasters.load` alone, or it will not line up with anything mapped. `check-lidar` measures what is left.
 - Close hairline gaps *before* removing blocked shapes, and erase blocked shapes from the raster: rasterising bleeds a cell, which would bridge a 0.3 m wall.
 - A barrier narrower than a cell (a 0.15 m curb, a 0.28 m wall) is drawn on every cell its outline crosses, not every cell it fills: asked which cell centres it covers, a grid answers with a dashed line, and 354 of UH's 2,867 surveyed pieces came out broken into several. The grid reports the continuity (`whole` / `breaks`) and marks the cells such a barrier only clips (`clipped`), which is the honest half of blocking them.
 

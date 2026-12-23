@@ -10,7 +10,7 @@ The 3D world looks like UH. A rover model trained in it has to *drive* on campus
 |---|---|---|
 | 1. Walkway network from the survey | Built (`build-walknet`) | 27.9 km of centerline in 86 pieces. **Holmes Hall and Campus Center are connected; the Architecture side is a separate piece** and the two come no closer than 9.7 m. For a rover (no stairs, grade up to 8.3 %, closures respected), Holmes → Campus Center has 2 blocked stretches of 7 m each, and Campus Center → Architecture has no route at all. |
 | 2. Traversability labels | Built (`build-traversal`) | 11 % of the mapped ground is traversable, 47 % conditional (lawn, road), 43 % blocked. 15 % of surveyed walkway is too steep for the 8.3 % limit. |
-| 3. Terrain a wheel can feel | Partly | The lidar **cannot resolve curb height** (sidewalk reads +4.6 cm above road against a ±3.5 cm noise floor), so 15 cm stays an assumption. The survey has **no curb-cut evidence** at any crosswalk. Slab joints and cracks cannot be sourced; they remain domain-randomisation hooks. |
+| 3. Terrain a wheel can feel | Partly | Curb height: first written off as below the lidar's resolution, **measured on 2026-12-23** once the lidar was moved onto the survey and the raw points were split by the surveyed road edge (11 cm median; see `docs/WORLD.md`, "Terrain and curbs"). 15 cm remains only where there were too few points. The survey has **no curb-cut evidence** at any crosswalk. Slab joints and cracks cannot be sourced; they remain domain-randomisation hooks. |
 | 4. Collision and friction | Built (`physics.py`) | 69 % of scene triangles collide (954k of 1.39M); roofs, windows, crowns, road paint and agents no longer do. Friction per surface is a **placeholder table** to calibrate with the rover. Untested in Isaac Sim. |
 
 Details and commands are in [WORLD.md](WORLD.md#for-the-rover-network-traversability-physics).
@@ -43,7 +43,7 @@ What closes the gap between simulation and the real rover is, in order of eviden
 
 1. **A traversability network from the surveyed walkways.** Replace the OSM route graph with centerlines taken from UH's walkway and ramp polygons: widths, surface type, stair edges, curb cuts, crossings, construction closures. Repair gaps so the pieces connect, and flag the places where they really do not (Architecture). Route A and B must run on walkways, with the planner's crowd costs kept.
 2. **Traversability labels.** Every pixel and every ground cell gets *traversable / conditional / blocked*: walkway and ramp yes; grass, gravel and planter conditional; curb, stairs, wall, water, planter edge blocked. Plus a slope map from the lidar and a bird's-eye cost map, exported with each image.
-3. **Terrain a wheel can feel.** The ground is draped at 1–3 m and smooth; add measured slope, cracks and joints between slabs, curb cuts at crossings, and tree-root heave only where the data shows it. Curb height is assumed at 15 cm; measure it on real curbs.
+3. **Terrain a wheel can feel.** The ground is draped at 1–3 m and smooth; add measured slope, cracks and joints between slabs, curb cuts at crossings, and tree-root heave only where the data shows it. Curb height is measured from the raw lidar points where there are enough and 15 cm elsewhere; check a few against a tape.
 4. **Simple collision.** Box and convex shapes for buildings and props, a clean ground mesh with a friction value per surface (concrete, asphalt, wet, grass, gravel). Keep the detailed mesh for rendering only.
 
 ### B. Make it a sensor, not a picture (needs an RTX GPU and Isaac Sim)

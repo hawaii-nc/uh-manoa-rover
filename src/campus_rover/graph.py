@@ -30,7 +30,7 @@ EDGE_DEFAULTS = {
 }
 # Optional edge facts a surveyed network carries; saved only when present.
 EXTRA_EDGE_KEYS = ("width", "width_min", "surface", "curb_cut", "gap", "grade_max", "source",
-                   "tier", "evidence", "road", "ramp_kind", "ada",
+                   "tier", "evidence", "road", "ramp_kind", "ada", "curb_steps_m",
                    # a crossing an official survey published as painted, and how wide
                    "surveyed", "paint_width_m",
                    # for a `gap` link: what stands behind it, from "footway" (a mapped

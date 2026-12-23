@@ -23,6 +23,8 @@ from pathlib import Path
 
 import networkx as nx
 
+from .curbs import CURB_MIN_M
+from .ground import CURB_HEIGHT_M
 from .planner import RoutePlanner, landmark_goals, route_legs
 from .surroundings import GROUP as SURROUNDINGS
 from .traversal import CODE, LEVELS, slope_rule
@@ -376,7 +378,8 @@ def collect(site, world: World) -> dict:
         "limits": {"max_slope": planner.params.max_slope,
                    "allow_stairs": planner.params.allow_stairs,
                    "min_width_m": planner.params.min_width_m,
-                   "curb_height_m_assumed": 0.15},
+                   "curb_height_m_assumed": CURB_HEIGHT_M,
+                   "curb_edge_m": (report.get("ground") or {}).get("curb_edge_m")},
         "kinds": KINDS, "why": why, "edges": edges,
         "pieces": [{"n": len(c), "edges": g.subgraph(c).number_of_edges()} for c in pieces[:60]],
         "landmarks": landmarks, "routes": routes,
@@ -433,12 +436,14 @@ def _leg(planner, frame, found) -> dict:
             leg["options"].append({"from": frame.at(*o["from"], lift=0.3),
                                    "to": frame.at(*o["to"], lift=0.3),
                                    "length_m": round(o["length_m"], 1), "road": o["road"],
-                                   "evidence": o["evidence"]})
+                                   "evidence": o["evidence"], "steps_m": o.get("steps_m")})
     # where the drawing has no walkway under it, and how far off the nearest one runs
     leg["strays"] = [{"from": frame.at(*st["from"], lift=0.3), "to": frame.at(*st["to"], lift=0.3),
                       "length_m": round(st["length_m"]), "off_m": round(st["off_m"])}
                      for st in info.get("strays", ()) if st["length_m"] >= STRAY_M]
     leg["profile"] = _profile(planner, info["path"])
+    for c in leg["profile"]["crossings"]:
+        c["ends"] = [frame.at(*e, lift=0.3) for e in c["ends"]]
     return leg
 
 
@@ -456,7 +461,9 @@ def _profile(planner, path) -> dict:
             grades.append((abs(d["slope"]), d["length"]))
         else:
             crossings.append({"tier": d.get("tier") or "marked", "road": d.get("road"),
-                              "length_m": round(d["length"], 1), "curb_cut": d.get("curb_cut")})
+                              "length_m": round(d["length"], 1), "curb_cut": d.get("curb_cut"),
+                              "steps_m": d.get("curb_steps_m"),
+                              "ends": [planner.graph.xy(u), planner.graph.xy(v)]})
     total = sum(by_kind.values()) or 1.0
     limit = planner.params.max_slope
     return {"by_kind_m": {k: round(v) for k, v in by_kind.items()},
@@ -468,6 +475,12 @@ def _profile(planner, path) -> dict:
 
 def _mid(a, b) -> list:
     return [round((a[0] + b[0]) / 2, 1), round((a[1] + b[1]) / 2, 2), round((a[2] + b[2]) / 2, 1)]
+
+
+def _steps_said(steps) -> str:
+    """[0.014, None] -> "a 1 cm step and one it could not see"."""
+    return " and ".join("one it could not see" if s is None else
+                        "no step" if s < 0.005 else f"a {s * 100:.0f} cm step" for s in steps)
 
 
 def _leg_checks(leg: dict) -> list:
@@ -491,6 +504,17 @@ def _leg_checks(leg: dict) -> list:
                    f"{st['max_grade']:.0%}). Does it look like this on the ground? Is there a "
                    f"way round that the map does not have?",
             "marks": [st["from"], st["to"]], "id": f"blocked-{leg['id']}-{i}"})
+    for c in leg["profile"]["crossings"] if leg.get("profile") else ():
+        high = max((s for s in c["steps_m"] or () if s is not None), default=0.0)
+        if high >= CURB_MIN_M and c["tier"] != "candidate":     # those have a check already
+            out.append({
+                "cat": "curb-step", "sev": 3, "pos": _mid(*c["ends"]),
+                "title": f"{leg['label']}: a {high * 100:.0f} cm curb where it crosses "
+                         f"{c['road'] or 'a road'}",
+                "why": f"The crossing is {c['tier']}, but the lidar measures a step at the end of "
+                       f"it ({_steps_said(c['steps_m'])}). Is there a curb ramp the measurement "
+                       f"missed, or one a few metres along?",
+                "marks": c["ends"], "id": f"step-{c['ends'][0][0]:.0f}-{c['ends'][0][2]:.0f}"})
     if leg["options"]:
         # One check per stretch of road, not one per candidate line across it.
         zones: list[list[dict]] = []
@@ -513,7 +537,9 @@ def _leg_checks(leg: dict) -> list:
                        f"The map has no crosswalk and no ramp at the curb here, so the rover "
                        f"is not allowed to use it until you check. Walk it: is there a "
                        f"crosswalk, where, and are there curb ramps at both ends? "
-                       f"({n} possible line{'s' if n > 1 else ''} across, all drawn.)",
+                       f"({n} possible line{'s' if n > 1 else ''} across, all drawn.)"
+                       + (f" The lidar measures {_steps_said(best['steps_m'])} at its ends."
+                          if best.get("steps_m") else ""),
                 "marks": [m for o in z[:12] for m in (o["from"], o["to"])],
                 "id": f"needed-{leg['id']}-{round(best['from'][0])}-{round(best['from'][2])}"})
     return out

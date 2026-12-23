@@ -717,7 +717,8 @@ def build_walk_graph(by: dict, rasters, bbox, crosswalks=(), params: WalkParams 
                  width=None, tier=c.tier, evidence=", ".join(c.evidence) or None, road=c.road,
                  # a surveyed crossing is `marked` too, so carry what makes it stronger
                  surveyed=getattr(c, "surveyed", False),
-                 paint_width_m=getattr(c, "paint_width_m", None))
+                 paint_width_m=getattr(c, "paint_width_m", None),
+                 curb_steps_m=getattr(c, "steps_m", None))
         return True
 
     given = []

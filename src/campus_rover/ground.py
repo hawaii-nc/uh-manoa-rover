@@ -22,7 +22,7 @@ import numpy as np
 
 from .meshkit import Scene, hex_to_linear, triangulate_polygon
 
-CURB_HEIGHT_M = 0.15     # standard 6-inch curb; the lidar grid is too coarse to measure it
+CURB_HEIGHT_M = 0.15     # standard 6-inch curb, where `curbs.py` could not measure one
 STAIR_SKIRT_M = 0.7      # how far each tread's sides reach down, to close the risers
 WALL_RANGE_M = (0.2, 3.5)   # measured wall heights outside this are not trusted
 # A wall UH surveyed but the lidar could not measure is drawn this high rather than draped
@@ -123,6 +123,58 @@ def raise_polygon(mesh, poly, ground_z, height: float, skirt: float = 0.1,
             j = (i + 1) % n
             mesh.sloped_wall(pts[i], pts[j], z[i] - skirt, z[i] + height,
                              z[j] - skirt, z[j] + height)
+
+
+def add_curb(mesh, poly, levels, said: dict | None = None, step: float = 1.0,
+             skirt: float = 0.1) -> None:
+    """A curb whose top and foot are measured metre by metre (`curbs.curb_levels`)."""
+    from .meshkit import polygon_rings
+
+    for piece in split_by_grid(poly, step):
+        verts, tris = triangulate_polygon(piece)
+        if len(tris):
+            mesh.add(np.c_[verts, levels(verts[:, 0], verts[:, 1])[1]], tris)
+    for ring in polygon_rings(poly):
+        pts = _densify(ring, step)
+        low, top, kind = levels([p[0] for p in pts], [p[1] for p in pts])
+        for i in range(len(pts)):
+            j = (i + 1) % len(pts)
+            mesh.sloped_wall(pts[i], pts[j], low[i] - skirt, top[i], low[j] - skirt, top[j])
+            if said is not None:
+                said[kind[i]] = said.get(kind[i], 0.0) + math.dist(pts[i], pts[j]) / 2
+
+
+def add_lips(scene: Scene, features: list, rasters, bbox, step: float = 1.0) -> int:
+    """Where a road meets paving with no curb surveyed between, the small face that joins the
+    two measured levels. Without it a two-centimetre lip is a crack you can see under."""
+    import shapely
+
+    if rasters.sides is None:
+        return 0
+    box = shapely.box(*bbox)
+    roads = [p for p, c, _ in features if c.split(":")[0] == "road" and p.intersects(box)]
+    curbs = shapely.STRtree([p for p, c, _ in features if c == "curb"])
+    if not roads:
+        return 0
+    texture, tint, _ = CLASSES["curb"]
+    mesh = scene.mesh("ground", "road", scene.material("ground_lip", tint, roughness=1.0,
+                                                       texture=texture))
+    edge = shapely.segmentize(shapely.union_all([r.buffer(0) for r in roads]).boundary, step)
+    n = 0
+    for line in shapely.get_parts(edge):
+        p = shapely.get_coordinates(line)
+        mid = (p[1:] + p[:-1]) / 2
+        bare = np.ones(len(mid), bool)
+        bare[curbs.query(shapely.points(mid), predicate="dwithin", distance=0.05)[0]] = False
+        bare &= shapely.contains_xy(box, mid)
+        road = np.asarray(rasters.ground_z(p[:, 0], p[:, 1], "road"), float)
+        beside = np.asarray(rasters.ground_z(p[:, 0], p[:, 1], "beside"), float)
+        low, high = np.minimum(road, beside) - 0.02, np.maximum(road, beside)
+        for i in np.flatnonzero(bare & (np.abs(road - beside)[1:] > 0.004)):
+            for a, b in ((i, i + 1), (i + 1, i)):        # seen from whichever side is lower
+                mesh.sloped_wall(tuple(p[a]), tuple(p[b]), low[a], high[a], low[b], high[b])
+            n += 1
+    return n
 
 
 def _densify(ring, step: float) -> list:
@@ -262,12 +314,19 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
     the rest of its class; without it the lidar's return strength says how bright it is.
     crofts: terraces under buildings (`undercroft.py`), drawn flat at their own level.
     Returns counts, including how many walls had a measurable height."""
+    from functools import partial
+
     import shapely
 
+    from .curbs import curb_levels
     from .undercroft import on_levels
 
     x0, y0, x1, y1 = bbox
     counts: dict[str, int] = {}
+    height = {on: partial(rasters.ground_z, on=on) for on in ("road", "beside")}
+    levels = curb_levels(rasters, [p for p, c, _ in features
+                                   if c.split(":")[0] in ("walkway", "ramp", "stairs")])
+    curbs: dict[str, float] = {}
     walls = {"measured": 0, "assumed_curb_height": 0, "why_assumed": {}}
     stair_z = []
     by_lidar = return_shade(features, rasters)
@@ -306,12 +365,13 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
                 shade = shade_for(cls)
-                for piece, at in on_levels(part, crofts, rasters.ground_z):
+                for piece, at in on_levels(part, crofts,
+                                           height["road" if label == "road" else "beside"]):
                     drape(mesh, piece, at, shade=shade)
                 if shade is not None:
                     shaded[label] = shaded.get(label, 0) + 1
             elif how == "curb":
-                raise_polygon(mesh, part, rasters.ground_z, CURB_HEIGHT_M)
+                add_curb(mesh, part, levels, curbs)
             elif how == "stairs":
                 stair_z.append(add_stair_tread(mesh, part, rasters.ground_z))
             elif how == "wall":
@@ -323,7 +383,9 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                     walls["why_assumed"][why] = walls["why_assumed"].get(why, 0) + 1
                 raise_polygon(mesh, part, rasters.ground_z, h or UNMEASURED_WALL_M)
             counts[label] = counts.get(label, 0) + 1
-    return {"polygons": counts, "walls": walls, "stair_treads": len(stair_z),
+    lips = add_lips(scene, features, rasters, bbox)
+    return {"polygons": counts, "road_lips": lips, "walls": walls, "stair_treads": len(stair_z),
+            "curb_edge_m": {k: round(v) for k, v in sorted(curbs.items())},
             "shaded": shaded, "tinted_from_aerial": sorted(photographed)}
 
 

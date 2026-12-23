@@ -367,7 +367,8 @@ class RoutePlanner:
                 evidence = [e for e in (d.get("evidence") or "").split(", ") if e]
                 out.append({"from": self.graph.xy(u), "to": self.graph.xy(v),
                             "length_m": d["length"], "road": d.get("road"),
-                            "evidence": evidence, "curb_cut": d.get("curb_cut")})
+                            "evidence": evidence, "curb_cut": d.get("curb_cut"),
+                            "steps_m": d.get("curb_steps_m")})
         return sorted(out, key=lambda o: (-len(o["evidence"]), o["length_m"]))
 
     def closest_approach(self, src: str, dst: str) -> dict:

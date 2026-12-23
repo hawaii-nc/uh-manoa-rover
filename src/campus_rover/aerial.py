@@ -414,6 +414,18 @@ def measure_lean(rgb, x0, y1, res, grids, footprints) -> dict:
     return fit_lean(rows, centre)
 
 
+def line_up(folder, grids, footprints) -> dict:                  # pragma: no cover - site data
+    """Fit the cached photograph onto the lidar again, after the lidar has been moved."""
+    from PIL import Image
+
+    folder = Path(folder)
+    meta = json.loads((folder / "aerial.json").read_text())
+    rgb = np.asarray(Image.open(folder / meta["file"]))[..., :3]
+    meta["lean"] = measure_lean(rgb, meta["x0"], meta["y1"], meta["res"], grids, footprints)
+    (folder / "aerial.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False))
+    return meta
+
+
 # ------------------------------------------------------------------------------- fetching
 
 class _Range(io.RawIOBase):                                     # pragma: no cover - network

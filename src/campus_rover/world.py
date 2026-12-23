@@ -24,6 +24,7 @@ import numpy as np
 
 from . import palms
 from .buildgen import generate_building
+from .curbs import Sides
 from .furniture import (
     ahu,
     bike_repair_station,
@@ -71,6 +72,9 @@ class WorldConfig:
     background_buildings: str | None = None   # extra footprints (.json) for off-campus buildings
     lidar_tiles: list[str] = field(default_factory=list)   # LAZ tile URLs covering the corridor
     vertical_shift_m: float = 0.0       # added to lidar heights to match official contours
+    # Added to lidar positions, east and north, to lay them on the site's own survey
+    # (`campus-rover check-lidar` measures it).
+    horizontal_shift_m: list = field(default_factory=lambda: [0.0, 0.0])
     open_data: str | None = None        # folder of official open data (see opendata.py)
     landcover: dict | None = None       # surveyed ground polygons: file, field, classes
     assets: str | None = "cache/assets"  # prepared free models (campus-rover fetch-assets)
@@ -107,6 +111,20 @@ class WorldConfig:
         if unknown:
             raise ValueError(f"site.yaml world: unknown fields {sorted(unknown)}")
         return cls(**data)
+
+    def lidar(self, path) -> Rasters:
+        """Lidar grids on the site's own survey: moved over the ground, then up or down."""
+        rasters = Rasters.load(path)
+        rasters.shift_xy(*self.horizontal_shift_m)
+        if self.vertical_shift_m:
+            rasters.shift_z(self.vertical_shift_m)
+        return rasters
+
+
+def curb_file(rasters_path) -> Path:
+    """Where `read-curbs` keeps the levels at the road edges for one set of lidar grids."""
+    p = Path(rasters_path)
+    return p.with_name(p.stem.replace("rasters", "curbs").replace("lidar", "curbs") + ".npz")
 
 
 # ---- geometry inputs ---------------------------------------------------------------
@@ -529,9 +547,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
     if campus and (site.root / cfg.campus_rasters).exists():
         raster_path = site.root / cfg.campus_rasters
     has_lidar = bool(raster_path and raster_path.exists())
-    rasters = Rasters.load(raster_path) if has_lidar else flat_rasters(bbox)
-    if has_lidar and cfg.vertical_shift_m:
-        rasters.shift_z(cfg.vertical_shift_m)
+    rasters = cfg.lidar(raster_path) if has_lidar else flat_rasters(bbox)
+    if has_lidar:
+        sides = Sides.load(curb_file(raster_path))
+        # measured against these very grids: moved since, they say nothing
+        if sides and abs(sides.x0 - rasters.x0) + abs(sides.y0 - rasters.y0) < 0.01:
+            rasters.sides = sides
     bbox = rasters.bounds
     x0, y0, x1, y1 = bbox
     from .aerial import Aerial
@@ -626,6 +647,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     # UH's surveyed walking surface, for `openground`: where a photograph says a building's
     # ground floor is open but does not say which wall, this is what names the wall.
     walk_surface = None
+    features: list = []
     if cfg.landcover and (site.root / cfg.landcover["file"]).exists():
         progress("ground detail: surfaces, curbs, stairs, walls")
         from .ground import add_landcover, add_painted_lines, coarse_grid
@@ -1002,9 +1024,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     if around is not None:
         wide, wide_path = rasters, site.root / cfg.campus_rasters
         if not campus and wide_path.exists():
-            wide = Rasters.load(wide_path)
-            if cfg.vertical_shift_m:
-                wide.shift_z(cfg.vertical_shift_m)
+            wide = cfg.lidar(wide_path)
     beyond: list = []                  # UH's surveyed trees past the model's edge: (x, y, radius)
 
     progress("trees and props")
@@ -1309,10 +1329,14 @@ def build_world(site, scenario=None, route_key: str | None = None,
             return SURFACE_NAMES[int(surface[r, c])]
 
         agent_box = tuple(focus.bounds) if focus is not None else bbox
+        import shapely
+
+        pavement = shapely.union_all([g.buffer(0.05) for g, cls, _ in features
+                                      if cls.split(":")[0] == "road"]) if features else None
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
-                                route=route_line, within=focus)
+                                route=route_line, within=focus, pavement=pavement)
 
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}
@@ -1559,7 +1583,8 @@ def _checks(site, cfg, rasters, report, polys, cch_heights) -> dict:
         return {}
     from .opendata import FT, contour_check, contour_lines, height_check
 
-    out = {"vertical_shift_applied_m": cfg.vertical_shift_m}
+    out = {"vertical_shift_applied_m": cfg.vertical_shift_m,
+           "horizontal_shift_applied_m": list(cfg.horizontal_shift_m)}
     for key, fld in (("cch_contours_5ft", "ELEVATION"), ("state_contours_100ft", "contour")):
         path = folder / f"{key}.json"
         if path.exists():

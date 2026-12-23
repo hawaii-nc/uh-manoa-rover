@@ -44,6 +44,7 @@ class Rasters:
     ground_n: np.ndarray
     roof_intensity: np.ndarray | None = None   # mean return strength of roof points
     dsm_low: np.ndarray | None = None          # lowest solid return per cell (wall tops)
+    sides: object | None = None                # `curbs.Sides`: the two levels at a road's edge
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -60,10 +61,13 @@ class Rasters:
         r = min(max(int((y - self.y0) / self.res), 0), rows - 1)
         return r, c
 
-    def ground_z(self, x, y):
-        """Bilinear ground elevation at point(s) (x, y)."""
-        return bilinear(self.dtm, (np.asarray(x) - self.x0) / self.res - 0.5,
-                        (np.asarray(y) - self.y0) / self.res - 0.5)
+    def ground_z(self, x, y, on: str | None = None):
+        """Bilinear ground elevation at point(s) (x, y). Where the step at a road's edge has been
+        measured, `on` says whose height is wanted there, the "road"'s or what lies "beside" it;
+        left out, it goes by which of the two the point is on."""
+        z = bilinear(self.dtm, (np.asarray(x) - self.x0) / self.res - 0.5,
+                     (np.asarray(y) - self.y0) / self.res - 0.5)
+        return z if self.sides is None else z + self.sides.lift(x, y, on)
 
     def height_above_ground(self, x, y):
         """The tallest thing over each point, building or plant; 0 on open ground, NaN outside."""
@@ -93,6 +97,10 @@ class Rasters:
         self.dsm_veg = self.dsm_veg + dz
         if self.dsm_low is not None:
             self.dsm_low = self.dsm_low + dz
+
+    def shift_xy(self, dx: float, dy: float) -> None:
+        """Move the grids over the ground: the origin moves, the cells do not."""
+        self.x0, self.y0 = self.x0 + dx, self.y0 + dy
 
     @classmethod
     def load(cls, path: Path) -> Rasters:

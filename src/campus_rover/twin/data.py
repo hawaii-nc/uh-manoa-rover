@@ -78,9 +78,11 @@ class Grids:
                    float(rasters.res), dtm, dsm, ndsm, roof_i)
 
     @classmethod
-    def load(cls, path, shift_z: float = 0.0) -> Grids:
+    def load(cls, path, shift_z: float = 0.0, shift_xy=(0.0, 0.0)) -> Grids:
         from ..lidar import Rasters
-        return cls.from_rasters(Rasters.load(Path(path)), shift_z)
+        rasters = Rasters.load(Path(path))
+        rasters.shift_xy(*shift_xy)
+        return cls.from_rasters(rasters, shift_z)
 
     @property
     def shape(self) -> tuple[int, int]:

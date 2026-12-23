@@ -1052,6 +1052,32 @@ def test_cars_use_real_models_when_the_library_has_them(demo_world):
     assert not any(cls == "car" for (_, cls, _) in scene.parts)      # no box stand-ins left
 
 
+def test_a_driven_car_stays_on_the_surveyed_road(demo_world):
+    """The centrelines cars follow come from another map than the road surface does."""
+    from campus_rover.agents import CAR_SIZE_M, populate
+
+    site = load_site("demo_campus")
+    x0, y0, x1, y1 = demo_world.bbox
+    my, mid = (y0 + y1) / 2, (x0 + x1) / 2
+    lane = [{"class": "service", "coords": [(x0 + 5, my), (x1 - 5, my)]}]
+    road = box(x0, my - 4, mid, my + 4)
+
+    def cars(pavement):
+        scene = Scene()
+        populate(scene, site, site.load_graph(), site.load_model(), demo_world.rasters.ground_z,
+                 demo_world.bbox, Scenario(name="t", parked_share=0.0, moving_car_every_m=8.0),
+                 road_segments=lane, library={"car_sedan": tiny_asset("car_sedan", "car")},
+                 pavement=pavement)
+        return [i.at if hasattr(i, "at") else (i.x, i.y) for i in scene.instances
+                if i.asset == "car_sedan"]
+
+    free, kept = cars(None), cars(road)
+    assert max(p[0] for p in free) > mid                      # the line runs on past the road
+    assert kept and all(p[0] < mid - CAR_SIZE_M[0] / 2 + 0.01 for p in kept)
+    along = sorted(p[0] for p in kept if p[1] < my)           # and nobody drives into another
+    assert all(b - a >= CAR_SIZE_M[0] - 0.01 for a, b in zip(along, along[1:], strict=False))
+
+
 def test_the_crowd_is_not_only_people_walking_along_the_path(demo_world):
     """A rover that only ever meets walkers heading up and down the path is not ready for a
     campus: it also meets a knot of people standing still across it, someone sitting at the

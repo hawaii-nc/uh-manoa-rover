@@ -28,6 +28,7 @@ PANTS = [(0.15, 0.17, 0.25), (0.25, 0.25, 0.27), (0.55, 0.47, 0.35), (0.20, 0.28
 CAR_PAINT = [(0.85, 0.85, 0.87), (0.10, 0.10, 0.11), (0.55, 0.56, 0.58), (0.60, 0.08, 0.08),
              (0.10, 0.20, 0.45), (0.75, 0.76, 0.78), (0.20, 0.30, 0.25)]
 
+CAR_SIZE_M = (4.8, 1.9)      # the ground a car is given
 CAR_DETAIL_M = 45.0          # beyond this from the route a car takes its plainer model
 
 
@@ -430,12 +431,14 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
-             route=None, within=None) -> dict:
+             route=None, within=None, pavement=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
     `route` is the line the rover drives: cars far from it are drawn with less detail.
     `within` is the ground that is drawn, a polygon: nothing is put down outside it.
+    `pavement` is the surveyed road surface: a driven car stands on it with all four wheels. The
+    centrelines the cars follow come from another map, which runs some of them over a walkway.
     """
     from .crowd import CrowdModel
     from .schedule import WeekTime
@@ -467,6 +470,23 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     car_models = of_class(library or {}, "car")
     fleet = Fleet()
+
+    if pavement is not None:
+        import shapely
+
+        shapely.prepare(pavement)
+    taken: list = []                   # the ground each car stands on
+
+    def room(x, y, yaw):
+        """The ground a car would cover, or None where it would leave the road or hit one."""
+        import shapely
+
+        half = CAR_SIZE_M[0] / 2, CAR_SIZE_M[1] / 2
+        ground = shapely.Polygon([_local(x, y, yaw, a * half[0], b * half[1])
+                                  for a, b in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+        if pavement is not None and not pavement.covers(ground):
+            return None
+        return None if any(ground.intersects(o) for o in taken) else ground
 
     def car(x, y, yaw) -> None:
         """A car model from the library if it holds any, else one drawn by `vehicles`."""
@@ -616,6 +636,7 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             continue
         if rng.random() < scenario.parked_share:
             car(x, y, road_heading(x, y) + math.pi / 2)
+            taken.append(Point(x, y).buffer(CAR_SIZE_M[1] / 2))
             counts["car"] += 1
     for seg in roads:
         if seg.get("subclass") in ("parking_aisle", "driveway"):
@@ -628,8 +649,10 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 forward = rng.random() < 0.5
                 px, py = _local(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, yaw, 0.0,
                                 -1.5 if forward else 1.5)
-                if inside(px, py):
+                ground = room(px, py, yaw) if inside(px, py) else None
+                if ground is not None:
                     car(px, py, yaw if forward else yaw + math.pi)
+                    taken.append(ground)
                     counts["car"] += 1
 
     # Carts on walkways, chickens on grass, cats near buildings.

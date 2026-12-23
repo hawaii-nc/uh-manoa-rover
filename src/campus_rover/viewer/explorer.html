@@ -515,7 +515,7 @@ const MODES = { person: { eye: 1.7, speed: 1.4, fast: 4.0, up: 0.4, down: 9 },
 
 const CAT = { break: ['#d32f2f', 'Break in map'], blocked: ['#e53935', 'Blocked stretch'],
   gap: ['#fb8c00', 'Gap link'], crosswalk: ['#1e88e5', 'Crosswalk'], steep: ['#8e24aa', 'Steep'],
-  'crossing-needed': ['#ff1744', 'Crossing needed'], ramp: ['#00acc1', 'Ramp'], unverified: ['#607d8b', 'Grey building'],
+  'crossing-needed': ['#ff1744', 'Crossing needed'], 'curb-step': ['#ff9100', 'Curb at a crossing'], ramp: ['#00acc1', 'Ramp'], unverified: ['#607d8b', 'Grey building'],
   'walled-walkway': ['#f4511e', 'Walkway walled in'],
   'corridor-conflict': ['#ef6c00', 'Walkway vs photo'],
   'off-campus': ['#90a4ae', 'Not a UH building'],
@@ -1360,7 +1360,7 @@ function legend() {
     <h4>The model</h4>
     <p>${fmt(D.size_m[0])} × ${fmt(D.size_m[1])} m around the rover's routes, built ${esc(D.built)} from open data. ${fmt(D.trees)} trees, ${D.buildings.length} buildings, ${D.edges.length} network edges.</p>
     <h4>What is assumed, not measured</h4>
-    <p>Rover grade limit ${(L.max_slope * 100).toFixed(1)} % (the ADA ramp figure), stairs ${L.allow_stairs ? '' : 'not '}allowed. Curb height ${(L.curb_height_m_assumed * 100).toFixed(0)} cm: the lidar cannot resolve it. Whether a crossing has curb cuts is unknown unless a ramp or a gap in the curb is mapped there. Fence heights (1.8 m chain-link, 1.2 m metal, 1.5 m gate) and zebra-bar sizes are typical values, not measured. Friction values are placeholders. The rover in this viewer climbs at most 12 cm.</p>
+    <p>Rover grade limit ${(L.max_slope * 100).toFixed(1)} % (the ADA ramp figure), stairs ${L.allow_stairs ? '' : 'not '}allowed. ${L.curb_edge_m && L.curb_edge_m.measured ? `Curbs stand as high as the lidar measures them along ${fmt(L.curb_edge_m.measured)} m of edge and drop where it finds no step (${fmt(L.curb_edge_m.dropped || 0)} m); the other ${fmt(L.curb_edge_m.assumed || 0)} m are drawn` : 'Curbs are drawn'} ${(L.curb_height_m_assumed * 100).toFixed(0)} cm high. Whether a crossing has curb cuts is unknown unless a ramp or a gap in the curb is mapped there. Fence heights (1.8 m chain-link, 1.2 m metal, 1.5 m gate) and zebra-bar sizes are typical values, not measured. Friction values are placeholders. The rover in this viewer climbs at most 12 cm.</p>
     <h4>Sources</h4>
     ${Object.values(D.sources).map((s) => `<p><b>${esc(s.title)}</b>${s.publisher ? `, ${esc(s.publisher)}` : ''}${s.retrieved ? `, retrieved ${esc(s.retrieved)}` : ''}</p>`).join('')}
     <h4>Files</h4><p class="small">${Object.entries(D.sizes_mb).map(([k, v]) => `${esc(k)} ${v} MB`).join(' · ')}</p>`;

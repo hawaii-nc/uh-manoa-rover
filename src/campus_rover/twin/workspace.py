@@ -28,6 +28,7 @@ class Workspace:
     doors_path: Path
     rasters_path: Path
     shift_z: float = 0.0
+    shift_xy: tuple = (0.0, 0.0)    # lidar to survey, metres east and north
     crs: str = ""
     landcover: dict = field(default_factory=dict)   # UH's surveyed ground, as the world cfg
                                                     # holds it: {"file", "field", "classes"}
@@ -48,6 +49,7 @@ class Workspace:
             doors_path=root / "cache" / "layers" / "automatic_doors.geojson",
             rasters_path=root / rasters,
             shift_z=float(world.get("vertical_shift_m") or 0.0),
+            shift_xy=tuple(world.get("horizontal_shift_m") or (0.0, 0.0)),
             crs=str(getattr(site, "crs", "") or site.raw.get("crs", "")),
             landcover=dict(world.get("landcover") or {}),
         )
@@ -73,7 +75,7 @@ class Workspace:
         if campus:
             from .terrain import campus_rasters
             path = campus_rasters(self, progress=lambda m: print(f"  lidar {m}"))
-        return Grids.load(path, self.shift_z)
+        return Grids.load(path, self.shift_z, self.shift_xy)
 
     def ortho(self) -> Ortho:
         return Ortho(self.ortho_dir)

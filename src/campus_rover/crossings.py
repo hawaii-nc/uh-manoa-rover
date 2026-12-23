@@ -65,6 +65,10 @@ class Crossing:
     # of at the assumed width in `ground.add_crosswalk_paint`.
     surveyed: bool = False
     paint_width_m: float | None = None
+    # How far the ground steps down to the road at each end, off the lidar's points
+    # (`curbs.measure_steps`); None = nobody could tell. It informs whoever goes to look. It
+    # does not set `curb_cut` or the tier, which rest on what is mapped or was walked.
+    steps_m: list | None = None
 
     @property
     def curb_cut(self) -> bool | None:
@@ -84,7 +88,7 @@ class Crossing:
                 "length_m": round(self.length_m, 1), "tier": self.tier,
                 "evidence": list(self.evidence), "curb_cut": self.curb_cut,
                 "curb_cut_ends": [self.curb_cut_a, self.curb_cut_b], "road": self.road,
-                "note": self.note, "surveyed": self.surveyed,
+                "note": self.note, "surveyed": self.surveyed, "steps_m": self.steps_m,
                 "paint_width_m": (None if self.paint_width_m is None
                                   else round(self.paint_width_m, 2))}
 

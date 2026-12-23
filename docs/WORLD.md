@@ -24,7 +24,7 @@ Every shape, position and colour near the route comes from a named data source. 
 |---|---|---|
 | Terrain | 2022–2023 NOAA/USGS lidar, ground points | Site is built flat and says so |
 | Ground surfaces: road, walkway, grass, planter, gravel, ramp | UH campus map land-cover polygons (the layer behind UH's printed basemap) | Lidar brightness plus mapped roads |
-| Curbs, and which are painted red, yellow, green or blue | UH land cover | No curb |
+| Curbs, and which are painted red, yellow, green or blue | UH land cover for the line; the raw lidar points for the height of the road beside it and of the walk behind it, metre by metre | No curb; 15 cm where the points are too few to say (`curb_edge_m` in `world.json` splits the two) |
 | Stairs | UH land cover has every tread as its own polygon; each is set flat at the lidar ground height under it | No stairs |
 | Walls and rock walls | UH land cover for the outline; height from the lowest solid lidar returns inside it | **Drawn flat** when the lidar measured no height |
 | Parking-stall and sports-field lines | UH basemap lines, with their colours | No lines |
@@ -50,7 +50,7 @@ sheet and reported with it; nothing measurable may be filled in this way.
 
 Generic "background" buildings are only allowed more than 120 m from the route. The year a building was built is never used to guess its look.
 
-**What still involves judgement.** Curbs are drawn 15 cm high, the standard 6-inch curb: the lidar grid is too coarse to measure a curb (it shows a smoothed 5 cm step). A wall UH surveyed but the lidar could not measure takes that same height, which is an assumption and is counted as one; UH files these polygons in its Curbs layer, so a curb is the honest floor, and draping them flat instead left an obstacle the planner blocks invisible to the camera that has to see it. Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the *ground* takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain; and a surface whose colour was measured -- a wall read off UH's own photograph, a leaf, a roof -- keeps the measurement and takes only the photograph's variation (see "A measured colour is not the stock photo's colour"). Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
+**What still involves judgement.** A curb stands as high as the lidar measured it, which on the corridor is 7.2 km of curb edge, with another 0.5 km measured as dropped to the road; 5.0 km had too few points and is drawn 15 cm high, the standard 6-inch curb (see "Terrain and curbs"). A wall UH surveyed but the lidar could not measure takes that same height, which is an assumption and is counted as one; UH files these polygons in its Curbs layer, so a curb is the honest floor, and draping them flat instead left an obstacle the planner blocks invisible to the camera that has to see it. Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the *ground* takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain; and a surface whose colour was measured -- a wall read off UH's own photograph, a leaf, a roof -- keeps the measurement and takes only the photograph's variation (see "A measured colour is not the stock photo's colour"). Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
 
 ### Checks against official data the world was not built from
 
@@ -142,6 +142,7 @@ campus-rover view --dir out/uh_manoa
 - `fetch-layers` downloads the UH campus map layers (buildings, trees, props, doors).
 - `fetch-world-data` downloads walkways and roads, six lidar tiles (about 315 MB), and the official open data listed below. Downloads go to `sites/uh_manoa/cache/`, which is not in git.
 - `build-plans` fits UH's floor-plan PDFs (cached in `cache/floorplans/` by earlier floor-count runs) onto their buildings and saves the layouts to `cache/plans/`. Run it before `build-world` to build from plans.
+- `check-lidar` says how far the lidar lies from UH's survey (see "The lidar is moved onto the survey"); `read-curbs` measures the road and the walk on each side of every curb from the raw points, and `build-world` uses it when it is there. Run it after `fetch-world-data`, and with `--campus` for a `--campus` build.
 - `build-walknet`, `build-traversal` and `measure-curbs` build the rover's network and labels from the cached survey (see "For the rover" below).
 - `fetch-assets` downloads the free 3D models listed in `assets.py`. Without them the build still works and uses simple stand-in shapes.
   - A plant scan from Poly Haven is a *tray* of four to six plants, not one, so `split_specimens` cuts it into the plants it holds and keeps the result in `cache/assets/specimens/`. Placing the tray whole, then scaling its own height to the height a plant of that kind has, made a ti plant about 9 m across.
@@ -729,7 +730,42 @@ Two things are deliberately left alone. **Bark** keeps the bark photograph's own
 
 ### Terrain and curbs
 
-- **Curb height cannot be measured from this lidar.** Curb by curb, the ground steps up from road to sidewalk by 4.6 cm (middle half −4 to +14 cm) against a noise floor of about ±3.5 cm, from 412 curbs. `campus-rover measure-curbs` reproduces this. Curbs are therefore drawn at the standard 15 cm, as an assumption.
+- **Curb height can be measured after all.** An earlier version of this page said it could not:
+  the ground stepped up from road to sidewalk by 4.6 cm on average, inside the noise. Two things
+  hid it. The lidar lay 1.4 m off the survey (next section), so half of what was read as sidewalk
+  was road; and the half-metre grid averages a curb into a slope. With the lidar moved and the
+  raw points (about 14 ground returns to the square metre) split by UH's surveyed road edge, the
+  walk stands 11 cm over the road (median of 406 spots, `measure-curbs`), and the same test in the
+  middle of a road gives 0.00. `curbs.py` fits a plane to each side and reads both at the edge.
+  Places UH maps as a ramp or a gap in the curb come out at 0.5 cm (85 % under 4 cm), curbs beside
+  a sidewalk at 12.6 cm, and flat paving at 0.7 cm, which is the noise.
+- **What is drawn from it.** The road is laid on the road's own height and everything else on the
+  height beside it, so a step stays a step instead of a slope across it. A curb is drawn metre by
+  metre from one to the other; under 5 cm it is a dropped curb and is drawn flush. Where there were
+  too few points (under trees, behind parked cars) it is 15 cm, counted as assumed.
+- **What it says about a crossing.** `build-walknet` measures the step at both ends of every
+  crossing (`curb_steps_m`), and the explorer lists the ones a rover would feel. It is information
+  and nothing more: a step does not change a crossing's evidence tier or set `curb_cut`, because
+  2022's lidar is not somebody standing there.
+
+### The lidar is moved onto the survey
+
+UH's survey, the city's footprints and the lidar are all published in the same coordinates, and the
+lidar still sat 1 m east and 1 m south of the other two. `campus-rover check-lidar` measures it two
+ways that share nothing:
+
+| Check | Lidar lies |
+|---|---|
+| Return strength of the ground against UH's surveyed lawns and paving (9.9 M cells; the match goes from 0.43 to 0.52) | 1.0 m east, 1.0 m south |
+| Edges of lidar roofs against 143-148 mapped footprints (median) | 0.75 m east, 1.0 m south |
+
+Every ninth of the campus gives the same answer, so it is one shift and not a stretch. The cause is
+not established; two versions of the same coordinate system are commonly this far apart.
+`horizontal_shift_m` in `site.yaml` moves the lidar when it is loaded, the check then reads
+`[0.0, 0.0]`, and `world.json` records it. The floor plans were fitted to the lidar roofs again: on
+89 of 142 buildings the plan now covers its roof better, on 15 worse. A new site has no shift until
+`check-lidar` finds one.
+
 - **Slab joints and cracks** are not in any data set. They belong in domain randomisation, with the roughness ranges in `physics.py`, not in the baked world.
 - **Slope** is real data: about 5 % of walkway length is steeper than 8.3 %.
 - **A lawn is not one colour, and the lidar already measured how it varies.** The ground takes
@@ -846,7 +882,7 @@ time: "Mon 09:20"
 seed: 7
 ```
 
-The time drives the same crowd model the route planner uses, so walkways near lecture halls fill up at class changes. Other settings: `people_scale`, `min_people_per_100m`, `wheeled_share`, `wheelchair_share`, `group_share`, `seated_share`, `parked_share`, `moving_car_every_m`, `carts`, `chickens`, `cats`. Change the `seed` for a different arrangement of the same crowd.
+The time drives the same crowd model the route planner uses, so walkways near lecture halls fill up at class changes. A driven car is placed only where its whole outline stands on surveyed road and clear of the other cars: the centrelines they follow come from another map, and without that a truck stood on the pavers of a rover route. Other settings: `people_scale`, `min_people_per_100m`, `wheeled_share`, `wheelchair_share`, `group_share`, `seated_share`, `parked_share`, `moving_car_every_m`, `carts`, `chickens`, `cats`. Change the `seed` for a different arrangement of the same crowd.
 
 ## Building style sheets
 
