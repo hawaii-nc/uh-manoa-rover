@@ -1066,6 +1066,6 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 
 **Wall equipment.** Air conditioners, ducts and drain pipes that UH's photographs show on Dean, Miller, Keller and Krauss, and the crossed braces under the Art Building's south-west wing, are `fronts` parts in those sheets. Sizes and places are scaled off the photographs by eye.
 
-**Exposure on the page** may open to six (three stops over noon) instead of three, so that a covered walk reads as it would to a camera that has settled in it.
+**Exposure on the page** may open to six (three stops over noon) instead of three, so that a covered walk reads as it would to a camera that has settled in it. Deep under a building the page never lets the light fall below a twentieth of the open sky: lamps and lit windows, which no source places, an assumption.
 
 **Isaac Sim** gets all of it: worn walls and ground as up to twelve tones a part, and each plant's own colour as up to eight versions of its model per instancer.

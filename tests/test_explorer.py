@@ -7,9 +7,30 @@ import struct
 
 import pytest
 
+from campus_rover import lightbake
 from campus_rover.explorer import KINDS, build_explorer, collect, split_files
 from campus_rover.site import load_site
 from campus_rover.world import build_world, export_glb
+
+
+@pytest.fixture(scope="module", autouse=True)
+def one_light():
+    """The bounced light is worked out once for the pages built here, with few rays: these tests
+    look at how it is packed, `test_lightbake.py` at the numbers."""
+    real, kept = lightbake.write, {}
+
+    def write(world, line, out, **kw):
+        if id(world) not in kept:
+            kept[id(world)] = real(world, line, out, n_rays=16), out.read_bytes() if \
+                out.exists() else b""
+        meta, data = kept[id(world)]
+        if meta:
+            out.write_bytes(data)
+        return meta and {**meta, "file": out.name}
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(lightbake, "write", write)
+        yield
 
 
 @pytest.fixture(scope="module")

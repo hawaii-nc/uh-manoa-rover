@@ -813,7 +813,9 @@ const VOL_LIGHT = `
       float k = sqrt(clamp((h - uVolH.x) / (uVolH.y - uVolH.x), 0.0, 1.0)) * (uVolN.y - 1.0);
       vec3 q = vec3(cell, (k + 0.5) / uVolN.y);
       vec4 s = texture(uVolSky, q), b = texture(uVolBounce, q);
-      float seen = max(s.x + 2.0 * dot(s.yzw - 0.5, wn), 0.02);
+      // Deep under a building it is lamps and lit windows that keep a walk from going black. None of
+      // them is surveyed: one twentieth of the open sky stands for them, an assumption.
+      float seen = max(s.x + 2.0 * dot(s.yzw - 0.5, wn), 0.05);
       vec3 back = b.rgb * b.rgb * uVolH.z * max(1.0 + 2.0 * (b.a - 0.5) * wn.y, 0.0);
       float open = clamp(seen / (0.55 + 0.45 * wn.y), 0.0, 1.0);
       vec3 fill = hemisphereLights[0].skyColor * seen + directionalLights[0].color * back;
