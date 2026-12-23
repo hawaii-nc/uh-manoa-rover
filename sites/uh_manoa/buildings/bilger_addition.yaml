@@ -4,6 +4,7 @@ tier: A
 floors: 5
 # Colours from the sunlit and open-shade walls (1126A_01, 1126A_04).
 wall: '#bdb8aa'
+wear: 0.1  # panels even, no clear streaks (1126A_01, 1126A_02)
 trim: '#b0916c'
 glass: '#35434b'
 roof: null

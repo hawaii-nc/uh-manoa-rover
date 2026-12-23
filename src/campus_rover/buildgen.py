@@ -15,7 +15,7 @@ from dataclasses import replace
 import numpy as np
 from shapely.geometry import LineString, Point
 
-from . import fronts, glazing
+from . import fronts, glazing, signs
 from .massing import Massing
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .style import BEARINGS, Style
@@ -227,6 +227,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                                   extra.get("infill", walls))
     if style.canopy:
         _canopy(scene, group, massing, style)
+    signs.build(scene, group, base, style.signs)
     if style.fronts:
         n_windows += fronts.build(scene, group, base, style.fronts, {
             "glass": style.glass, "frame": style.frame or style.trim, "trim": style.trim},

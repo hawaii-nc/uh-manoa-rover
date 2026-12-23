@@ -3,6 +3,7 @@ name: Krauss Hall Pri Building 1
 tier: C
 floors: 2
 wall: '#55524c'
+wear: 0.1  # even wall paint under the eaves (1046B_02)
 trim: '#45423c'
 glass: '#2c3032'
 roof: '#b3b0aa'

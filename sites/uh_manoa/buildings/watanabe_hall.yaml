@@ -3,6 +3,7 @@ name: Watanabe Hall
 tier: A
 floors: 5
 wall: '#c9beb7'
+wear: 0.1  # even paint, little marking (1160_01)
 trim: '#cbbfb0'
 pier: '#c3b8ac'
 glass: '#2a3134'

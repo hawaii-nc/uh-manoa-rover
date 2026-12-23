@@ -3,6 +3,7 @@ name: Warrior Recreation Center
 tier: A
 floors: 2
 wall: '#ddd6ca'
+wear: 0.0  # new cladding with no marks (1250_01, 1250_02)
 trim: '#85837f'
 glass: '#3f5660'
 frame: '#7d8387'

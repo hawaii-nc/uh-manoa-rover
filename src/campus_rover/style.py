@@ -144,6 +144,7 @@ class Style:
     roof_flat: str | None = None       # colour of the flat middle of a tiled roof
     joints_m: float = 0.0              # spacing of the upright joints on a blank wall
     beams_m: float = 0.0               # spacing of the beams seen under a roof's overhang
+    gable_louvres: bool = False        # the gable ends high in the roof are vents with slats
     # Things on a wall a photograph shows and the plan leaves out: `{kind: louvre, at: [E, N],
     # levels: [2, 3], width_m, sill_m, head_m}`, put on the wall nearest `at`.
     fixtures: list = field(default_factory=list)
@@ -169,6 +170,9 @@ class Style:
                                        # and `back` for another colour behind the hood
     hood_m: float = 0.0                # a leaning board hung under the roof's edge over the
                                        # long windows of the back wall: how tall it is
+    wear: float | None = None          # how weathered photographs show the walls: 0 just painted,
+                                       # 1 streaked and stained all over; None is not looked at
+    signs: list = field(default_factory=list)          # lettering on a wall, see signs.py
     tables: str | None = None          # "umbrella": UH's surveyed tables in this building's
                                        # courts are the metal sets with a sun umbrella
     guesses: list[str] = field(default_factory=list)   # small details no source shows
@@ -264,6 +268,9 @@ class Style:
         check(all(len(v) == 2 and 0 <= v[0] < v[1] <= 8 for v in self.window_m.values()),
               "window_m gives each floor its [sill, head] in metres")
         check(0.0 <= self.sills_m <= 0.4, "sills_m must be 0-0.4 m")
+        check(self.wear is None or 0.0 <= self.wear <= 1.0, "wear is 0 to 1")
+        check(all({"text", "line", "z", "high_m"} <= set(s) for s in self.signs),
+              "a sign needs text, line, z and high_m")
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.porch is None or (
             {"face", "depth_m", "post_m"} <= set(self.porch) <= {"face", "depth_m", "post_m",

@@ -3,6 +3,7 @@ name: Bilger Hall
 tier: A
 floors: 3
 wall: '#d8d2bf'
+wear: 0.1  # clean cream spandrels and entrance (1126_01, 1126_02)
 trim: '#d3cbb8'
 glass: '#2f3940'
 frame: '#2b2c33'
@@ -52,3 +53,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1126_06.jpg
 - https://manoa.hawaii.edu/planning/Public/PDF/1126.pdf
 - UH Mānoa campus map, Buildings layer (year built, description)
+signs:
+# 1126_02.jpg: stone portal; dark incised
+- {text: BILGER HALL, line: [622735.09, 2355776.76, 622733.44, 2355776.7], z: 3.8, high_m: 0.17,
+    color: '#5f5a50', out_m: 0.02, deep_m: 0.015}
+# 1126_02.jpg: faint incised, widely spaced, above BILGER HALL
+- {text: C H E M I S T R Y, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3, high_m: 0.34,
+    color: '#a29a8a', out_m: 0.02, deep_m: 0.015}

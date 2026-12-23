@@ -362,3 +362,29 @@ def test_a_storey_moves_back_to_where_the_lidar_finds_its_wall():
         ("wall", 0, 5), ("glass", 5, 25), ("wall", 25, 30)]
     assert len(f.piers) == 1 and f.slab[0].bounds[1] == pytest.approx(13.0, abs=0.3)
     assert set_back(f, grids, 20.0) == {}                         # and it is there now
+
+
+def test_a_brace_crosses_between_its_limits():
+    part = dict(kind="brace", s=[2, 8], z=[1.0, 3.5], out_m=0.1, deep_m=0.2, bar_m=0.25)
+    assert fronts.check(dict(line=SOUTH, parts=[part])) is None
+    s = Scene()
+    fronts.build(s, "g", 0.0, [dict(line=SOUTH, parts=[{**part, "count": 2}])], COLORS, flat)
+    p = points(s, "brace")
+    assert p[:, 0].min() == pytest.approx(2) and p[:, 0].max() == pytest.approx(8)
+    assert p[:, 2].min() == pytest.approx(1.0) and p[:, 2].max() == pytest.approx(3.5)
+    assert p[:, 1].min() == pytest.approx(-0.1) and p[:, 1].max() == pytest.approx(0.1)
+    assert np.isclose(p[:, 0], 5.0).any()                 # two of them, meeting half way
+
+
+def test_a_covered_walk_stands_free_and_follows_the_ground_without_taking_the_windows():
+    part = dict(kind="walk_roof", z=[2.6, 2.75], out_m=3.0, every_m=4.0)
+    front = dict(line=[0, -1, 20, -1], keep=True, parts=[part])
+    assert fronts.check(front) is None and "out_m" in fronts.check(
+        dict(line=SOUTH, parts=[dict(kind="walk_roof", z=[2, 3])]))
+    assert not fronts.covers([front], (0, 0), (20, 0))
+    s = Scene()
+    fronts.build(s, "g", 0.0, [front], COLORS, lambda x, y: x * 0.05)
+    roof, posts = points(s, "walk_roof"), points(s, "metal")
+    assert roof[:, 1].min() == pytest.approx(-4.0) and roof[:, 1].max() == pytest.approx(-1.0)
+    assert roof[:, 2].max() == pytest.approx(2.75 + 1.0)   # 20 m along a one in twenty slope
+    assert posts[:, 2].min() == pytest.approx(-0.3) and posts[:, 1].max() < -1.0

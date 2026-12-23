@@ -3,6 +3,7 @@ name: Sakamaki Hall
 tier: B
 floors: 5
 wall: '#c9c3b0'
+wear: 0.1  # even paint (1047_01)
 trim: '#bdb6a2'
 glass: '#394246'
 roof: null

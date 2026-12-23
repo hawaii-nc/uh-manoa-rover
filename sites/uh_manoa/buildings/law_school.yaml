@@ -3,6 +3,7 @@ name: Law School
 tier: C
 floors: 3
 wall: '#b6b0a3'
+wear: 0.3  # faint staining on concrete fascias (1142_01, 1142_02)
 trim: '#b2ac9d'
 glass: '#2c2a27'
 roof: null

@@ -3,6 +3,7 @@ name: Krauss Hall
 tier: C
 floors: 1
 wall: '#b9bdb0'
+wear: 0.1  # even paint (1046_01, 1046_02)
 trim: '#3f6f5c'
 glass: '#3f5a50'
 roof: null
@@ -23,3 +24,13 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1046_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1046_03.jpg
 corridors: open
+fronts:
+# Wall equipment, heights against the 3 m eave; positions by the perspective of the photo.
+# 1046_02: the east side, its south end and gate to the left; window units and drain pipes.
+- line: [622664.4, 2355470.1, 622665.2, 2355500.8]
+  keep: true
+  parts:
+  - {kind: panel, at: [3.7, 12.2, 14.4], wide_m: 0.75, z: [2.15, 2.6], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [3.7, 12.2, 14.4], wide_m: 0.59, z: [2.23, 2.52], out_m: 0.34, color: '#6c6e6b'}
+  - {kind: panel, at: [0.15, 8.0, 10.5], wide_m: 0.1, z: [0.0, 2.9], out_m: 0.24, color: '#4a3a33'}
+# end of wall equipment

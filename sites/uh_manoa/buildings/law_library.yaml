@@ -3,6 +3,7 @@ name: Law Library
 tier: C
 floors: 1
 wall: '#b0aa9c'
+wear: 0.3  # slight darkening of concrete at the base (1143_02)
 trim: '#9c9688'
 glass: '#3a4a50'
 roof: null
@@ -23,3 +24,7 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1143_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1143_03.jpg
 corridors: enclosed
+signs:
+# 1143_01.jpg: on the beam over the west entrance; height +-0.7 m
+- {text: SCHOOL OF LAW LIBRARY, line: [622621.69, 2355395.57, 622627.16, 2355395.09], z: 5.3, high_m: 0.25,
+    color: '#4a463e', out_m: 0.02, deep_m: 0.015}

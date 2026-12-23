@@ -3,6 +3,7 @@ name: Johnson Hall A
 tier: B
 floors: 4
 wall: '#e1dccb'
+wear: 0.1  # clean paint in UH's photos of the building
 trim: '#8f625b'
 glass: '#2f363a'
 roof: null
@@ -38,6 +39,15 @@ fronts:
   - {kind: panel, z: [7.9, 8.5], s: [0.75, 3.95], color: '#945b52', out_m: 0.12}
   - {kind: glass, z: [8.5, 12.9], s: [0.75, 3.95], rows: 3, bay_m: 0.8}
   - {kind: panel, z: [12.9, 13.4], s: [0.75, 3.95], color: '#945b52', out_m: 0.12}
+# The covered walk on the entrance side, free of the wall (1130_03): a thin brown metal roof on slim posts.
+# Line, 3.8 m width and 2.8 m height are the lidar's roof strip; UH's walkway runs under it. Posts read off 1130_03.
+- line: [622813.4, 2355390.8, 622769.9, 2355399.7]
+  keep: true
+  parts:
+  - {kind: walk_roof, z: [2.66, 2.8], out_m: 3.8, every_m: 4.0, color: '#7c5f58', soffit: '#9a917c',
+     frame: '#8f856f'}
+guesses:
+- The covered walk's post size and 4 m spacing.
 notes: '1957 dormitory: cream with maroon accents and dark window bands. Floor plans show 4 floors plus basement.
   Corridors: enclosed (photo 1130_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
@@ -48,3 +58,10 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1130.pdf
 corridors: enclosed
+signs:
+# 1130_01.jpg: plate on the canopy's front edge
+- {text: JOHNSON HALL A, line: [622769.71, 2355402.25, 622767.75, 2355402.64], z: 4.46, high_m: 0.15,
+    color: '#22262a', board: '#e8eaea', board_m: [2.0, 0.33], out_m: 0.05, deep_m: 0.012}
+# 1130_01.jpg: plate on the canopy's front edge
+- {text: 2555 DOLE STREET, line: [622767.5, 2355402.72, 622765.53, 2355403.1], z: 4.46, high_m: 0.15,
+    color: '#22262a', board: '#e8eaea', board_m: [2.0, 0.33], out_m: 0.05, deep_m: 0.012}

@@ -3,6 +3,7 @@ name: Warrior Recreation Center Annex
 tier: A
 floors: 1
 wall: '#ece8de'
+wear: 0.0  # freshly painted (1031C_01, 1031C_02)
 trim: '#a09879'
 glass: '#56665f'
 frame: '#7b8073'

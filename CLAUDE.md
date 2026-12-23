@@ -4,7 +4,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 
 ## Commands
 
-- Setup: `python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,world-data]"`
+- Setup: `python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev,world-data,light]"`
 - Check: `pytest -q && ruff check .` (line length 100; both must pass before a commit)
 - Walk network (run it first: without it every UH route falls back to the car roads): `campus-rover build-walknet --site uh_manoa`
 - Lidar against the survey, then curb heights off the raw points (once, after `fetch-world-data`; `--campus` for a campus build): `campus-rover check-lidar --site uh_manoa && campus-rover read-curbs --site uh_manoa`
@@ -40,6 +40,8 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | People | `people.py` (which avatars and poses, the conversion), `rocketbox_pose.py` (runs inside Blender's Python) |
 | Plants, furniture and cars | `vegetation.py` (species-shaped trees, ground cover, leaf textures drawn here), `leafcards.py` (cuts the leaves out of a scan's texture sheet and arranges them at their real size), `turf.py` (blades on the surveyed lawns along the routes; their length is a marked guess), `palms.py` (palms by species: fronds, clumps, height ceilings), `plantings.py` + `sites/<site>/plantings.yaml` (rows a photo shows in a surveyed bed), `furniture.py` (lamps, trash can read from photos), `vehicles.py` (cars drawn to published sizes); route photo notes in `docs/ROUTE_PHOTOS.md` |
 | Lining the lidar up, curbs, beds | `beds.py` (which square metres of a planting bed have something growing, and how tall), `align.py` (how far the lidar lies from the survey), `curbs.py` (`Sides`: the road's height and the walk's either side of every surveyed road edge; `curb_levels`, `measure_steps`) |
+| Wear, signs, street objects | `wear.py` (rain streaks and splash on walls near the routes; `wear` 0-1 in a sheet, read off a photograph), `groundwear.py` (soil at path edges, cracks, patched slabs, gum, bare lawn, fallen leaves: laid on the drawn triangles, same material and label), `signs.py` (`signs` in a sheet: a building's own name as geometry), `streetkit.py` (bus and shuttle stops, vending machines, kiosks, accessible-stall signs, survey discs, food trucks from UH's layers) |
+| Bounced light for the page | `lightbake.py` (sky seen and sunlight thrown back on a grid along the routes, traced with `embreex`; `light.bin`, `loadLight` in `viewer/explorer.html`, `?bounce=0` to compare). Isaac Sim does this live |
 | Beyond the model's edge | `surroundings.py` (rings of measured ground, the city's buildings on their footprints, a tree per lidar crown; class `background`) |
 | Cornices, columns, painted bases | `trimwork.py` (what a style sheet's `cornice`, `base`, `belts`, `pilasters`, `parapet_m`, `window_m` draw), round columns and entrance steps read off the plan in `twin/drawing.py` (`find_rounds`, `find_flights`), true floor levels in `sites/<site>/twin/<number>.yaml` (`heights.floor_z`) |
 | Galleries on brackets, window strips over their doors, walls faced in another material; stacked windows, sun blades, columns set in a wall | `gallery.py` (`cantilevers`, `clerestory`, `clad`, `rail_faces`), `wallstrips.py` (`wall_columns`, `spandrel`, `jambs`, `blades`, `piers_run`), `rails.py` |

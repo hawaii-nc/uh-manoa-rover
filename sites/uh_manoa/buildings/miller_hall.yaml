@@ -3,6 +3,7 @@ name: Miller Hall
 tier: A
 floors: 2
 wall: '#c1c2b8'
+wear: 0.3  # faint grey streaks on the walls (1062_01, 1062_02)
 trim: '#e4e1d8'
 glass: '#4a5450'
 roof: '#a66759'
@@ -51,9 +52,34 @@ columns_at:
 - {at: [622583.56, 2355757.87], r_m: 0.34, z: [2.9, 9.1], plinth_m: 0.95}
 - {at: [622587.11, 2355758.02], r_m: 0.34, z: [2.9, 9.1], plinth_m: 0.95}
 fronts:
+# Wall equipment, placed along each wall by counting from its corners; sizes against the storeys.
+# 1062_04: the south end; two window units, grey cabinets and conduits left of the door.
+- line: [622582.8, 2355723.1, 622590.6, 2355723.5]
+  keep: true
+  parts:
+  - {kind: panel, at: [1.7, 5.95], wide_m: 0.7, z: [8.1, 8.6], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [1.7, 5.95], wide_m: 0.54, z: [8.18, 8.52], out_m: 0.34, color: '#6c6e6b'}
+  - {kind: panel, s: [0.1, 1.35], z: [1.2, 2.35], out_m: 0.18, color: '#a9aba6'}
+  - {kind: panel, s: [1.5, 2.25], z: [1.6, 2.35], out_m: 0.18, color: '#a9aba6'}
+  - {kind: panel, s: [2.55, 3.0], z: [0.9, 2.3], out_m: 0.18, color: '#a9aba6'}
+  - {kind: panel, at: [1.7, 1.9, 2.1], wide_m: 0.07, z: [0.0, 1.6], out_m: 0.18, color: '#8d9089'}
+# 1062_03: the east side; window units on the two upper floors and three drain pipes.
+- line: [622595.7, 2355726.1, 622594.4, 2355756.4]
+  keep: true
+  parts:
+  - {kind: panel, at: [15.9, 20.3, 24.5], wide_m: 0.7, z: [8.4, 8.9], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [15.9, 20.3, 24.5], wide_m: 0.54, z: [8.48, 8.82], out_m: 0.34, color: '#6c6e6b'}
+  - {kind: panel, at: [7.1, 14.8, 20.3, 24.5], wide_m: 0.7, z: [4.4, 4.9], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [7.1, 14.8, 20.3, 24.5], wide_m: 0.54, z: [4.48, 4.82], out_m: 0.34, color: '#6c6e6b'}
+  - {kind: panel, at: [18.5, 22.7, 27.6], wide_m: 0.12, z: [0.0, 11.0], out_m: 0.18, color: '#5d5e58'}
+# end of wall equipment
 - line: [622589.66, 2355756.27, 622580.86, 2355755.87]
   parts:
   - {kind: roof, z: [11.9, 10.42], out_m: 2.95, hip: true, top: '#a66759', frame: '#e4e1d8', soffit: '#e4e1d8'}
 - line: [622589.16, 2355758.65, 622581.26, 2355758.29]
   parts:
   - {kind: panel, z: [9.1, 10.1], color: '#c1c2b8'}
+signs:
+# 1062_02.jpg: plate over the north doors, between the columns
+- {text: MILLER HALL, line: [622586.19, 2355755.97, 622584.49, 2355755.91], z: 5.5, high_m: 0.14,
+    color: '#e0e0da', board: '#34363a', board_m: [1.35, 0.22], out_m: 0.05, deep_m: 0.012}

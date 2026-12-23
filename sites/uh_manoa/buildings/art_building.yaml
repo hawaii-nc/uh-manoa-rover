@@ -3,6 +3,7 @@ name: Art Building
 tier: A
 floors: 4
 wall: '#9c9c9f'
+wear: 0.3  # stains under the ledges in UH's photos of 1049
 trim: '#c9c1b0'
 pier: '#c9c1b0'
 glass: '#41525a'
@@ -45,3 +46,13 @@ belts:
 guesses:
 - the angled block panels of the first and second floor are drawn smooth, not split-faced
 walkway_under: open
+# The X brace of photo 1049_06, under the north side of the south-west wing, in the notch of the west
+# front. Two things agree: the sheet's NW isometric (1049.pdf page 1) draws it under that side, between
+# these two columns, and the great baobab the campus tree survey puts in that notch stands behind it in
+# the photograph. Height off the 3.58 m storey less its beam, bar width off the 0.6 m columns. The
+# isometric draws other braces under the north-west wing; no photograph shows them, so they are not placed.
+fronts:
+- line: [622627.52, 2355733.86, 622619.39, 2355733.53]
+  keep: true
+  parts:
+  - {kind: brace, z: [0, 3.1], out_m: 0.1, deep_m: 0.2, bar_m: 0.5}

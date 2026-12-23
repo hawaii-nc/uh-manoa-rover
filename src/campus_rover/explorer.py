@@ -23,6 +23,7 @@ from pathlib import Path
 
 import networkx as nx
 
+from . import lightbake
 from .curbs import CURB_MIN_M
 from .ground import CURB_HEIGHT_M
 from .planner import RoutePlanner, landmark_goals, route_legs
@@ -261,9 +262,19 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     grade = bake_grade(world, files["grade.png"], grid=grade_grid)
     progress(f"grade for the label pass: {grade['from']}")
 
+    light = None
+    if world.route is not None:
+        progress("light thrown back by walls and ground")
+        light = lightbake.write(world, world.route, out_dir / "light.bin")
+        if light:
+            files["light.bin"] = out_dir / "light.bin"
+        else:
+            progress("no `embreex` here: the page lights every shaded spot the same")
+
     progress("collecting the network, routes and checks")
     data = collect(site, world)
     data["grade"] = grade
+    data["light"] = light
     data["files"] = {"ground": "world_ground.glb", "structures": "world_structures.glb",
                      "objects": "world_objects.glb", "agents": agents_file}
     if "world_surroundings.glb" in files:
@@ -275,6 +286,10 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                 parts = pack_text(files.pop(name))
                 data["files"][key] = [p.name for p in parts]
                 files.update({p.name: p for p in parts})
+        if light:
+            parts = pack_text(files.pop("light.bin"))
+            light["file"] = [p.name for p in parts]
+            files.update({p.name: p for p in parts})
         # The grade image is the one standalone binary in the bundle, and a host that cannot
         # serve the GLBs cannot serve it either. It is small enough to carry inline.
         import base64

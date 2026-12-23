@@ -3,6 +3,7 @@ name: Administrative Services Building 1
 tier: B
 floors: 1
 wall: '#a89f8c'
+wear: 0.1  # clean cream block and lava rock, little marking (1124_01, 1124_03)
 trim: '#4a3f35'
 glass: '#2f3538'
 roof: null

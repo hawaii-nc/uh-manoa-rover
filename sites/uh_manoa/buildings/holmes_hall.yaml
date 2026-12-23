@@ -3,6 +3,7 @@ name: Holmes Hall
 tier: A
 floors: 5
 wall: '#cfc8b6'
+wear: 0.1  # frame looks even at this distance (1163_04)
 trim: '#ebe7dc'
 glass: '#3a4248'
 roof: null

@@ -3,6 +3,7 @@ name: Krauss Annex 7 - Ctahr
 tier: B
 floors: 1
 wall: '#e0d8ba'
+wear: 0.3  # slight soiling on the siding (1046U_01, 1046U_02)
 trim: '#7a5a40'
 glass: '#4a6a80'
 roof: '#7a5a40'

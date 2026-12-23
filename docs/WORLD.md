@@ -858,7 +858,7 @@ not established; two versions of the same coordinate system are commonly this fa
 89 of 142 buildings the plan now covers its roof better, on 15 worse. A new site has no shift until
 `check-lidar` finds one.
 
-- **Slab joints and cracks** are not in any data set. They belong in domain randomisation, with the roughness ranges in `physics.py`, not in the baked world.
+- **Slab joints and cracks** are not in any data set. Since 2026-12-23 the model draws cracks, patched slabs, gum and fallen leaves along the routes as marked guesses (`groundwear.py`): what they lie on is surveyed, where each one is is not. Their friction still belongs in domain randomisation (`physics.py`).
 - **Slope** is real data: about 5 % of walkway length is steeper than 8.3 %.
 - **A lawn is not one colour, and the lidar already measured how it varies.** The ground takes
   a photographed CC0 albedo that tiles every 3 m, which is right up close and averages out to a
@@ -1047,3 +1047,25 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 | UH Mānoa Planning, floor-plan PDFs | Floor counts only. UH asks that the plans are not passed on, so the PDFs stay in `cache/` and out of this repo. |
 | Poly Haven (CC0) | Nine tiling material textures in `src/campus_rover/textures/`, listed with their sources in `textures.json`; the bench and street-light models |
 | © OpenStreetMap contributors (ODbL), via Overture Maps | Walkways, roads, footprints the city layer lacks. `sites/uh_manoa/graph.osm.yaml` is derived from that data. |
+
+## Wear, bounced light and small things (2026-12-23)
+
+**Walls.** One even colour per wall is what gives a drawn building away. `wear.py` cuts the walls within 45 m of a route into pieces and darkens them where rain and soil would: under a free top or a sill, and along the ground. How weathered a building is comes from its photographs (`wear: 0` just painted to `1` streaked all over; 36 sheets have a reading, the rest take 0.35 and say so); where each streak runs is a guess. It is brightness per corner on the wall itself, so the page, Isaac Sim and Unity all carry it and labels and collisions never see it.
+
+**Ground.** `groundwear.py` does the same within 14 m of a route: soil where paving meets a lawn or a bed, blotches, stains under crowns, a lawn trodden bare in places at its edge, cracks, patched slabs, gum and fallen leaves. Every mark is cut against the triangles already drawn, so it lies on the surveyed ground to within 4 mm, and keeps the surface's material and label. How many there are, and where, is a guess (`wear.ground.guess` in `world.json`).
+
+**Light.** The page used to light every shaded spot by the same open sky, so the inside of an arcade was as bright as the open air. `lightbake.py` casts rays from points on a 2.5 m grid along the routes and keeps, for each, how much sky it sees and how much sunlight the surfaces round it throw back in their own colours, for three times of day. Checked on a made-up scene: open ground sees 0.89 of the sky, a spot under a roof 0.1, and the light beside a red wall is red. Crowns are domes that let 22 % of the light through, an assumption. Isaac Sim does all of this live and does not use the file.
+
+**Signs.** 13 buildings whose name is legible on the wall in UH's photographs have it as raised letters (`signs` in the sheet). Heights and colours are read off the photographs by eye.
+
+**Street objects.** UH's layers place bus and shuttle stops, vending machines, staffed kiosks, accessible-stall signs, survey discs and food trucks that nothing drew. `streetkit.py` places those that stand outdoors; the shapes are plain likenesses with no logos, and which way a stop faces is taken from the nearest road.
+
+**Shidler** (1017) was read as one pitched roof and came out as a rock face. The lidar has flat roofs at 10, 13.2, 16.5 and 20 m where the sheets end after floors 3, 4, 5 and 6, which gives 3.3 m a storey.
+
+**Gable ends.** Where one side of a sloped roof ends above another, `drawnbuild.gable_ends` closes the gap with an upright face; before, Hemenway's high ridge ended in the open air. `gable_louvres: true` puts slats on it where a photograph shows a vent (Hemenway).
+
+**Wall equipment.** Air conditioners, ducts and drain pipes that UH's photographs show on Dean, Miller, Keller and Krauss, and the crossed braces under the Art Building's south-west wing, are `fronts` parts in those sheets. Sizes and places are scaled off the photographs by eye.
+
+**Exposure on the page** may open to six (three stops over noon) instead of three, so that a covered walk reads as it would to a camera that has settled in it.
+
+**Isaac Sim** gets all of it: worn walls and ground as up to twelve tones a part, and each plant's own colour as up to eight versions of its model per instancer.

@@ -433,7 +433,9 @@ const meterPixels = new Uint8Array(METER_W * METER_H * 4);
 // 0.75, so the product is 0.34. A little under photographic middle grey, because a rover
 // frame is mostly dark pavement and metering that to grey blows the sky out.
 const METER_GREY = 0.34;
-const EXPOSURE_RANGE = [0.06, 3.0];         // night to glare; outside this it is a bug
+// Six is eight times the noon setting: three stops, what a camera opens by going from the sun
+// into a covered walk. Held to 3, the arcades came out near black.
+const EXPOSURE_RANGE = [0.06, 6.0];         // night to glare; outside this it is a bug
 let exposureBias = 1.0;                     // what the scenario asks for, on top of metering
 let metering = true;                        // off during the label passes
 
@@ -509,6 +511,7 @@ function mirrorWorld(all = false) {
 function settleExposure() { mirrorWorld(true); autoExpose(1.0); }
 function setTime(hour) {
   const { el, dir } = sunDirection(hour);
+  bounceAt(hour);
   const e = Math.max(el, 0.04);
   sky.material.uniforms.sunPosition.value.copy(dir);
   sunDir.copy(dir).normalize();                              // fitShadows puts the box under it
@@ -702,10 +705,7 @@ function unpackGlb(bytes) {
   });
   return out;
 }
-async function loadFile(spec, onProgress) {
-  if (!Array.isArray(spec)) {
-    return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g.scene), (e) => e.total && onProgress(e.loaded / e.total), fail));
-  }
+async function loadBytes(spec, onProgress = () => {}) {
   const bufs = [];
   for (let i = 0; i < spec.length; i++) {
     const bin = atob((await (await fetch(spec[i])).text()).trim());
@@ -714,7 +714,13 @@ async function loadFile(spec, onProgress) {
     bufs.push(u); onProgress((i + 1) / spec.length);
   }
   const packed = bufs[0][0] === 0x1f && bufs[0][1] === 0x8b;      // `pack_text` gzips first
-  let all = join(packed ? await unzip(bufs) : bufs);
+  return join(packed ? await unzip(bufs) : bufs);
+}
+async function loadFile(spec, onProgress) {
+  if (!Array.isArray(spec)) {
+    return new Promise((ok, fail) => gltf.load(spec, (g) => ok(g.scene), (e) => e.total && onProgress(e.loaded / e.total), fail));
+  }
+  let all = await loadBytes(spec, onProgress);
   all = all[0] === 0x43 && all[1] === 0x52 ? unpackGlb(all) : all.buffer;      // "CR": pack_glb
   return new Promise((ok, fail) => gltf.parse(all, '', (g) => ok(g.scene), fail));
 }
@@ -784,6 +790,75 @@ function litThrough(mat) {
   };
   mat.customProgramCacheKey = () => `leaf-${whole}-${glow}`;
 }
+// Light that has bounced (`lightbake.py`): how much of the sky a spot sees, and what the sunlit
+// surfaces round it throw back. It takes the place of the even fill along the routes and fades
+// into it past their reach. `?bounce=0` shows the page without it.
+let volume = null;
+const VOL_HEAD = `
+uniform sampler2D uVolGround; uniform highp sampler3D uVolSky; uniform highp sampler3D uVolBounce;
+uniform vec4 uVolBox; uniform vec3 uVolN; uniform vec4 uVolH;
+`;
+const VOL_LIGHT = `
+#if NUM_HEMI_LIGHTS > 0 && NUM_DIR_LIGHTS > 0
+{
+  vec3 at = cameraPosition - (vec4(vViewPosition, 0.0) * viewMatrix).xyz;
+  vec3 wn = inverseTransformDirection(geometryNormal, viewMatrix);
+  at += wn * 0.7;                                  // a step off the wall, not into the room behind it
+  vec2 cell = ((at.xz - uVolBox.xy) / uVolBox.z + 0.5) / uVolN.xz;
+  if (all(greaterThan(cell, vec2(0.0))) && all(lessThan(cell, vec2(1.0)))) {
+    vec4 g = texture2D(uVolGround, cell);
+    float h = at.y - g.r;
+    float w = g.g * (1.0 - smoothstep(uVolH.y * 0.7, uVolH.y, h));
+    if (w > 0.0) {
+      float k = sqrt(clamp((h - uVolH.x) / (uVolH.y - uVolH.x), 0.0, 1.0)) * (uVolN.y - 1.0);
+      vec3 q = vec3(cell, (k + 0.5) / uVolN.y);
+      vec4 s = texture(uVolSky, q), b = texture(uVolBounce, q);
+      float seen = max(s.x + 2.0 * dot(s.yzw - 0.5, wn), 0.02);
+      vec3 back = b.rgb * b.rgb * uVolH.z * max(1.0 + 2.0 * (b.a - 0.5) * wn.y, 0.0);
+      float open = clamp(seen / (0.55 + 0.45 * wn.y), 0.0, 1.0);
+      vec3 fill = hemisphereLights[0].skyColor * seen + directionalLights[0].color * back;
+      irradiance = mix(irradiance, fill, w);
+      iblIrradiance *= mix(1.0, open, w);
+      radiance *= mix(1.0, open, w);
+    }
+  }
+}
+#endif
+`;
+async function loadLight(meta) {
+  if (!meta || q.get('bounce') === '0') return;
+  const raw = Array.isArray(meta.file) ? await loadBytes(meta.file) : new Uint8Array(await (await fetch(meta.file)).arrayBuffer());
+  const { nx, nz, ny } = meta, flat = nx * nz, size = flat * ny * 4;
+  const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + flat * 2)), ground = new Uint16Array(flat * 4);
+  for (let i = 0; i < flat; i++) {
+    ground[i * 4] = THREE.DataUtils.toHalfFloat(meta.ground[0] + u16[i] / 65535 * meta.ground[1]);
+    ground[i * 4 + 1] = THREE.DataUtils.toHalfFloat(raw[flat * 2 + i] / 255);
+  }
+  const lay = new THREE.DataTexture(ground, nx, nz, THREE.RGBAFormat, THREE.HalfFloatType);
+  const box = (n) => { const t = new THREE.Data3DTexture(raw.slice(flat * 3 + size * n, flat * 3 + size * (n + 1)), nx, nz, ny); t.format = THREE.RGBAFormat; return t; };
+  const sky = box(0), bounce = meta.hours.map((_, i) => box(i + 1));
+  for (const t of [lay, sky, ...bounce]) { t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; }
+  volume = { hours: meta.hours, bounce, uniforms: {
+    uVolGround: { value: lay }, uVolSky: { value: sky }, uVolBounce: { value: bounce[0] },
+    uVolBox: { value: new THREE.Vector4(meta.x0, meta.z0, meta.step, 0) }, uVolN: { value: new THREE.Vector3(nx, ny, nz) },
+    uVolH: { value: new THREE.Vector4(meta.low, meta.high, meta.bounce_max, 0) } } };
+}
+function bounceAt(hour) {
+  if (!volume) return;
+  let best = 0; volume.hours.forEach((h, i) => { if (Math.abs(h - hour) < Math.abs(volume.hours[best] - hour)) best = i; });
+  volume.uniforms.uVolBounce.value = volume.bounce[best];
+}
+function inVolume(mat) {
+  if (!volume || !mat.isMeshStandardMaterial || mat.userData.volume) return;
+  mat.userData.volume = true;
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (s, r) => {
+    Object.assign(s.uniforms, volume.uniforms);
+    s.fragmentShader = VOL_HEAD + s.fragmentShader.replace('#include <lights_fragment_end>', VOL_LIGHT + '#include <lights_fragment_end>');
+    was.call(mat, s, r);
+  };
+  mat.customProgramCacheKey = () => `volume-${key}`;
+}
 function prepare(root, receive = true) {
   shareCopies(root);
   root.traverse((o) => {
@@ -800,6 +875,7 @@ function prepare(root, receive = true) {
       o.material.side = THREE.DoubleSide; o.material.shadowSide = THREE.BackSide;
     }
     if (isLeaf(o, cls)) litThrough(o.material);
+    if (cls !== 'background') inVolume(o.material);
     if (cls === 'window' && /^glass/.test(o.material.name)) glass.add(o.material);
     if (o.material.map) o.material.map.anisotropy = 8;
     if (o.material.alphaTest > 0) {
@@ -1665,6 +1741,7 @@ async function main() {
   readSlopeRule();
   // Before any mesh is prepared: every slope material is built with these uniforms in it.
   await loadGrade();
+  await loadLight(D.light);
   const files = [D.files.ground, D.files.structures, D.files.objects, D.files.agents, D.files.surroundings].filter(Boolean);
   const prog = files.map(() => 0);
   const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };

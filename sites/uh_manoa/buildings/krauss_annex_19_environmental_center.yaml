@@ -3,6 +3,7 @@ name: Krauss Annex 19 - Environmental Center
 tier: C
 floors: 1
 wall: '#e0d9c2'
+wear: 0.3  # slight dirt on siding and deck edge (1046T_01, 1046T_02)
 trim: '#8a6f60'
 glass: '#4a5052'
 roof: null

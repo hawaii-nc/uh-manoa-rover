@@ -3,6 +3,7 @@ name: Campus Center
 tier: A
 floors: 3
 wall: '#c6c4ba'
+wear: 0.1  # painted concrete mostly even (1055_05)
 trim: '#d4d2ca'
 infill: '#6b6f5f'
 glass: '#39403f'

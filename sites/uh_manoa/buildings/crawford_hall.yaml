@@ -3,6 +3,7 @@ name: Crawford Hall
 tier: B
 floors: 3
 wall: '#e3d7ae'
+wear: 0.1  # even cream paint, faint marks at most (1057_03)
 trim: '#cdb47c'
 glass: '#4a5246'
 roof: null
@@ -60,3 +61,7 @@ window_m:
   3:
   - 0.86
   - 2.55
+signs:
+# 1057_01.jpg: cut into the lintel over the south doors; photo is small
+- {text: CRAWFORD HALL, line: [622439.42, 2355829.95, 622442.31, 2355830.07], z: 3.62, high_m: 0.2,
+    color: '#8a7c5c', out_m: 0.02, deep_m: 0.015}

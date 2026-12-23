@@ -3,6 +3,7 @@ name: Krauss Hall Pri Building 2
 tier: C
 floors: 1
 wall: '#e2ddc8'
+wear: 0.1  # clean cream wall, slight dirt at the base (1046C_02)
 trim: '#4d3f37'  # brown fascia and downpipes
 glass: '#2c4246'
 roof: '#544b45'

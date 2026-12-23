@@ -3,6 +3,7 @@ name: Marine Sciences Building
 tier: A
 floors: 9
 wall: '#d0c6ba'
+wear: 0.1  # light even paint (1098_01)
 wall_texture: ribs_wide
 trim: '#e6e6e0'
 pier: '#ddd2c1'

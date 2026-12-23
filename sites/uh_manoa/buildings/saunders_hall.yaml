@@ -3,6 +3,7 @@ name: Saunders Hall
 tier: B
 floors: 8
 wall: '#b4b1a8'
+wear: 0.3  # mottled concrete, faint streaks (1014_02)
 trim: '#a19e95'
 glass: '#333a3e'
 roof: null

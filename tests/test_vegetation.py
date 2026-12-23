@@ -80,8 +80,25 @@ def test_leaf_models_export_with_cut_out_materials_and_one_shared_texture(tmp_pa
 
 def test_ground_cover_prototypes_are_small_and_light():
     for kind in ("ti", "fern", "grass", "bush"):
-        a = shrub(kind, 0, 0)
-        assert a.prims[0].verts[:, 2].max() < 2.0 and len(a.prims[0].faces) < 200
+        limit = 900 if kind == "bush" else 500
+        for seed in range(6):
+            (p,) = shrub(kind, 0, seed).prims          # one material, so a tint reaches all of it
+            assert len(p.faces) <= limit
+            assert p.verts[:, 2].min() == 0.0 and p.verts[:, 2].max() < 1.3
+            assert 0.7 < np.ptp(p.verts[:, 0]) < 1.5
+            assert p.normals is None or len(p.normals) == len(p.verts)
+        assert len(shrub(kind, 1, 0).prims[0].faces) < 100
+
+
+def test_near_ground_cover_has_more_variants_and_each_plant_its_own_tint():
+    scene, cache = Scene(origin=(0, 0, 0)), {}
+    for seed in range(12):
+        place_ground_cover(scene, cache, "bush", seed, 0.0, 0.0, seed=seed, lod=0)
+        place_ground_cover(scene, cache, "bush", seed, 2.0, 0.0, seed=seed, lod=1)
+    assert len({i.asset for i in scene.instances[::2]}) == 6
+    assert len({i.asset for i in scene.instances[1::2]}) == 3
+    tints = np.array([i.tint for i in scene.instances])
+    assert tints.min() >= 0.85 and tints.max() <= 1.12 and len(np.unique(tints, axis=0)) > 6
 
 
 def test_a_person_is_articulated_but_light_and_walks_with_opposite_arm_and_leg():

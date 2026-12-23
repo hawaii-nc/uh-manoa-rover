@@ -3,6 +3,7 @@ name: George Hall
 tier: B
 floors: 4
 wall: '#e0d5ae'
+wear: 0.1  # even cream paint (1019_01, 1019_03)
 trim: '#c9ad75'
 glass: '#4f5a4a'
 roof: null

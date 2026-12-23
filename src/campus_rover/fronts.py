@@ -18,6 +18,18 @@ wall when left out) and of its height (`z`, over the ground floor):
 A pediment is the low triangle on a parapet: `deep_m` thick, its coping in `top`, and a block
 `wide_m` wide at its peak. A panel may have a `texture`: `pierced` is a cast screen with holes.
 
+A brace is two bars `bar_m` wide crossing between the corners of `s` and `z`, `count` of them side
+by side; `out_m` is its outer face and `deep_m` its thickness.
+
+A `walk_roof` is a covered walk standing free: `line` is its back edge, `out_m` its width, `z` the
+underside and top over the ground, with a slim post under each edge `every_m` apart. It follows
+the ground post by post.
+
+      - {kind: brace, z: [1, 3.8], out_m: 0.1, deep_m: 0.2, bar_m: 0.25, count: 2}
+      - {kind: walk_roof, z: [2.6, 2.75], out_m: 3.8, every_m: 3.5}
+
+A front with `keep: true` is added to the wall, which keeps the windows the generator gives it.
+
 `roof_lights` are the curved ones on a hall: a profile measured across one (distance from its
 upright face, height) carried along each line.
 """
@@ -35,20 +47,22 @@ from . import glazing
 from .meshkit import wall_normal
 
 KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
-         "pediment"}
+         "pediment", "brace", "walk_roof"}
 OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
-           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture"}
+           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture",
+           "bar_m"}
 TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
 def check(front: dict) -> str | None:
-    if set(front) != {"line", "parts"} or len(front["line"]) != 4:
+    if set(front) - {"keep"} != {"line", "parts"} or len(front["line"]) != 4:
         return "a front needs line [E, N, E, N] and parts"
     for p in front["parts"]:
         if p.get("kind") not in KINDS or not set(p) <= OPTIONS or len(p.get("z", ())) != 2:
             return f"front part {p}: kind is one of {sorted(KINDS)}, with z: [from, to]"
-        if p["kind"] in ("box", "roof", "awning", "fins", "blades") and "out_m" not in p:
+        if p["kind"] in ("box", "roof", "awning", "fins", "blades",
+                         "walk_roof") and "out_m" not in p:
             return f"front part {p['kind']} needs out_m"
         if p.get("texture", "plaster") not in TEXTURES:
             return f"a front panel's texture is one of {sorted(TEXTURES)}"
@@ -71,6 +85,8 @@ def covers(fronts, p, q, reach: dict | None = None) -> bool:
     mid = Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
     n = wall_normal(p, q)
     for i, f in enumerate(fronts):
+        if f.get("keep"):
+            continue
         a, b = f["line"][:2], f["line"][2:]
         m = wall_normal(a, b)
         if n[0] * m[0] + n[1] * m[1] > 0.95 and LineString((a, b)).distance(mid) < 1.6:
@@ -185,7 +201,62 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
         _carried(w, p, colors, s0, s1, ground_z)
     elif kind == "pediment":
         _pediment(w, p, colors, s0, s1)
+    elif kind == "brace":
+        _brace(w, p, trim, s0, s1)
+    elif kind == "walk_roof":
+        _walk_roof(w, p, colors, s0, s1, ground_z)
     return 0
+
+
+def _brace(w: _Wall, p: dict, color: str, s0, s1) -> None:
+    """Crossing bars, their ends cut upright so that they stay inside `s` and `z`."""
+    skin = w.mesh("brace", color, roughness=0.85)
+    z0, z1, out = *p["z"], p.get("out_m", 0.1)
+    back, n = out - p.get("deep_m", 0.2), p.get("count", 1)
+    wide, high = (s1 - s0) / n, z1 - z0
+    t = min(p.get("bar_m", 0.25) * math.hypot(wide, high) / wide, high / 2)
+    for i in range(n):
+        a, b = s0 + i * wide, s0 + (i + 1) * wide
+        for lo, hi in ((z0, z1 - t), (z1 - t, z0)):       # under each end: rising, then falling
+            c = [(a, lo), (b, hi), (b, hi + t), (a, lo + t)]
+            front = [w.at(s, z, out) for s, z in c]
+            rear = [w.at(s, z, back) for s, z in c]
+            skin.quad(*front)
+            skin.quad(*rear[::-1])
+            for j in range(4):
+                k = (j + 1) % 4
+                skin.quad(front[k], front[j], rear[j], rear[k])
+
+
+def _walk_roof(w: _Wall, p: dict, colors: dict, s0, s1, ground_z) -> None:
+    """A thin roof on two rows of slim posts, over the ground where each pair stands."""
+    under, top, out = *p["z"], p["out_m"]
+    roof = w.mesh("walk_roof", p.get("color", colors["trim"]), "roof", roughness=0.6,
+                  metallic=0.3)
+    soffit = w.mesh("soffit", p.get("soffit", colors["trim"]), roughness=0.7)
+    post = w.mesh("metal", p.get("frame", colors["frame"]), roughness=0.5, metallic=0.2)
+    n = max(1, round((s1 - s0) / p.get("every_m", 3.5)))
+    edge = min(0.25, out / 4)
+    stations = []
+    for i in range(n + 1):
+        s = s0 + (s1 - s0) * i / n
+        x, y, _ = w.at(s, 0, out / 2)
+        g = float(ground_z(x, y))
+        g = g if math.isfinite(g) else w.base
+        stations.append((s, g - w.base))
+        for o in (edge, out - edge):
+            x, y, _ = w.at(min(max(s, s0 + 0.1), s1 - 0.1), 0, o)
+            post.cylinder((x, y, g - 0.3), 0.05, under + 0.3, segments=8)
+    for (a, ga), (b, gb) in zip(stations[:-1], stations[1:], strict=True):
+        def ring(z, a=a, b=b, ga=ga, gb=gb):
+            return [w.at(a, ga + z, 0.0), w.at(b, gb + z, 0.0), w.at(b, gb + z, out),
+                    w.at(a, ga + z, out)]
+        lo, hi = ring(under), ring(top)
+        roof.quad(*hi[::-1])
+        soffit.quad(*lo)
+        for j in range(4):
+            k = (j + 1) % 4
+            roof.quad(lo[k], lo[j], hi[j], hi[k])
 
 
 def _pediment(w: _Wall, p: dict, colors: dict, s0, s1) -> None:

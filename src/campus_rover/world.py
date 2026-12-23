@@ -489,6 +489,7 @@ class World:
     surface: np.ndarray
     bbox: tuple[float, float, float, float]
     report: dict
+    route: object = None            # the rover's routes, as lines in site meters
 
 
 def building_tags_for(model, props) -> dict:
@@ -668,7 +669,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     scene = Scene(origin=((x0 + x1) / 2, (y0 + y1) / 2, float(np.nanmin(rasters.dtm))))
     scene.meta = {"site": site.name, "crs": site.crs, "bbox": [float(v) for v in bbox],
                   "lidar": has_lidar}
-    ground_report = {}
+    ground_report, paved = {}, []
     covered = None
     planter_polys: list = []
     styles = load_styles(site.root / cfg.styles)
@@ -1400,11 +1401,42 @@ def build_world(site, scenario=None, route_key: str | None = None,
                          size_from=height_from)
             n_models["street_light"] = n_models.get("street_light", 0) + 1
 
+    from shapely import STRtree
+    from shapely.geometry import Point as At
+
+    from .streetkit import add_street, facing_roads, street_props
+
+    paths = STRtree([g for g, c, _ in paved if c.split(":")[0] in ("walkway", "ramp", "stairs")])
+    street = add_street(
+        scene, [p for p in street_props(site.root / "cache" / "layers", bbox)
+                if inside(p[1], p[2])],
+        rasters.ground_z, lambda x, y: inside_any_building(model, (x, y)),
+        facing_roads(road_lines),
+        walked=lambda x, y: len(paths.query(At(x, y), predicate="dwithin", distance=0.4)) > 0)
+    no_model.pop("parking_kiosk", None)
+
     roofs_photographed = crowns_tinted = 0
     if aerial is not None:
         roofs_photographed = photograph_roofs(scene, aerial, rasters, roof_outlines)
         progress(f"roofs: the aerial photograph on {roofs_photographed} buildings")
         crowns_tinted = tint_crowns(scene, aerial, rasters)
+
+    worn = {}
+    if route_line is not None:              # only where somebody walks: it is fine work
+        # A palm drops fronds, which are cleared away; other crowns drop leaves.
+        from .groundwear import weather_ground
+        from .wear import weather
+
+        worn = {"walls": weather(scene, rasters.ground_z,
+                                 {k: st.wear for k, st in styles.items()}, route_line),
+                "ground": weather_ground(
+                    scene, paved, route_line,
+                    [(*p["xyz"][:2], p["crown_radius_m"]) for p in scene.placements
+                     if p["kind"] == "tree" and p.get("crown_radius_m")
+                     and p["key"] not in PALMS]) if paved else {}}
+        progress(f"wear: {worn['walls']['wall_m2']:,} m2 of wall stained, "
+                 f"{worn['ground'].get('cracks', 0)} cracks and "
+                 f"{worn['ground'].get('leaf_patches', 0):,} patches of fallen leaves")
 
     if around is not None:
         import shapely
@@ -1494,13 +1526,14 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "open_areas": open_areas,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
         "sources": _sources(site, cfg, has_lidar, aerial, around),
+        "street": street, "wear": worn,
         "roofs_photographed": roofs_photographed, "crowns_tinted": crowns_tinted,
         "surroundings": around.report if around is not None else None,
         "buildings": sorted(buildings_report,
                             key=lambda r: (r["tier"], r["route_distance_m"] or 0)),
         "mesh": scene.stats(),
     }
-    return World(scene, agents_scene, rasters, surface, bbox, report)
+    return World(scene, agents_scene, rasters, surface, bbox, report, route_line)
 
 
 def _layout_for(site, cfg, props: dict, corridors: str | None = None):
@@ -1816,28 +1849,27 @@ def _raised(color, gain: float) -> list[float]:
 
 
 def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
-    """(positions, faces, uv or None) for one part, in local Z-up meters.
+    """(positions, faces, uv or None, shade or None) for one part, in local Z-up meters.
 
     Ground parts keep their vertices and get top-down texture coordinates. Other
     textured parts get one vertex per face corner, mapped along the face, so a
-    wall's texture runs along the wall and up it."""
+    wall's texture runs along the wall and up it. `shade` is the per-vertex brightness the
+    part carries (`Mesh.shades`), lined up with the positions handed back."""
     group, _, material = key
     verts, faces = scene.parts[key].arrays()
+    shade = scene.parts[key].shade_array()
     local = verts - np.asarray(scene.origin)
     texture = scene.materials[material].get("texture")
     photo = scene.photos.get(scene.materials[material].get("photo"))
     if photo is not None and len(faces):
-        return local, faces, photo.uv(verts)
+        return local, faces, photo.uv(verts), shade
     if texture is None or len(faces) == 0 or not textured:
-        return local, faces, None
+        return local, faces, None, shade
     tile = float(tiles[texture]["tile_m"])
     if group.split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES:
-        return local, faces, local[:, :2] / tile
-    # Past here the vertices are rebuilt one per face corner, so any per-vertex shade would
-    # have to be rebuilt with them. Nothing but the flat ground carries one, and the flat
-    # ground takes the branch above, so `part_shade` returns None for everything else.
+        return local, faces, local[:, :2] / tile, shade
     if group.split("/")[0] == "trees":       # rounded shapes: wrap around, keep vertices shared
-        return local, faces, np.c_[(local[:, 0] + local[:, 1]) * 0.7, local[:, 2]] / tile
+        return local, faces, np.c_[(local[:, 0] + local[:, 1]) * 0.7, local[:, 2]] / tile, shade
     tri = local[faces]                                         # (m, 3, 3)
     normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
@@ -1848,19 +1880,14 @@ def part_arrays(scene: Scene, key, tiles: dict, textured: bool = True):
     u = np.where(flat[:, None], tri[:, :, 0], along)
     v = np.where(flat[:, None], tri[:, :, 1], tri[:, :, 2])
     uv = np.stack([u, v], axis=-1).reshape(-1, 2) / tile
-    return tri.reshape(-1, 3), np.arange(len(tri) * 3).reshape(-1, 3), uv
-
-
-def part_shade(scene, key, n: int):
-    """Per-vertex brightness for a part, when it has one and it still lines up.
-
-    `part_arrays` rebuilds the vertices of anything that is not flat ground, one per face
-    corner, and a shade written for the original vertices would land on the wrong ones. So
-    this hands one back only when the count still matches."""
-    shade = scene.parts[key].shade_array()
-    if shade is None or len(shade) != n:
-        return None
-    return shade
+    pos, corners = tri.reshape(-1, 3), np.arange(len(tri) * 3).reshape(-1, 3)
+    if shade is None:
+        return pos, corners, uv, None
+    # A stained wall is cut fine: corners that agree in everything are written once.
+    shade = shade[faces.ravel()]
+    same = np.c_[pos, uv, np.repeat(normal, 3, axis=0), shade]
+    _, first, back = np.unique(same.round(3), axis=0, return_index=True, return_inverse=True)
+    return pos[first], back.reshape(-1, 3), uv[first], shade[first]
 
 
 def shade_groups(shade: np.ndarray, faces: np.ndarray, most: int = 12) -> list:
@@ -2061,7 +2088,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             continue
         textured = (not lite) or key[1] in lite_textured or (
             key[0].split("/")[0] in PLANAR_GROUPS and key[1] not in VERTICAL_CLASSES)
-        pos, faces, uv = part_arrays(scene, key, tiles, textured)
+        pos, faces, uv, shade = part_arrays(scene, key, tiles, textured)
         if len(faces) == 0:
             continue
         yup = np.c_[pos[:, 0], pos[:, 2], -pos[:, 1]].astype(np.float32)
@@ -2071,7 +2098,6 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             if scene.materials[key[2]].get("photo") in scene.photos:
                 uv = np.c_[uv[:, 0], 1.0 - uv[:, 1]]           # glTF counts v from the top
             attributes["TEXCOORD_0"] = accessor(uv.astype(np.float32), "VEC2", 5126, 34962)
-        shade = part_shade(scene, key, len(pos))
         if shade is not None:
             # glTF multiplies COLOR_0 into the base colour, so a grey carries brightness and
             # nothing else, and three numbers say how this spot's colour differs from its
@@ -2264,7 +2290,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         looks[name] = look(name)
     for key in sorted(scene.parts):
         group, cls, material = key
-        local, faces, uv = part_arrays(scene, key, tiles)
+        local, faces, uv, shade = part_arrays(scene, key, tiles)
         if len(faces) == 0:
             continue
         prim_path = "/World/" + "/".join(_usd_name(p) for p in group.split("/"))
@@ -2292,7 +2318,6 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             st.Set(Vt.Vec2fArray.FromNumpy(uv.astype(np.float32)))
         UsdSemantics.LabelsAPI.Apply(m.GetPrim(), "class").CreateLabelsAttr().Set([cls])
         UsdShade.MaterialBindingAPI.Apply(m.GetPrim()).Bind(looks[material])
-        shade = part_shade(scene, key, len(local))
         if shade is not None:                    # what COLOR_0 carries in the GLB
             binding = UsdShade.MaterialBindingAPI(m.GetPrim())
             for i, (tone, mine) in enumerate(shade_groups(shade, faces)):
@@ -2390,12 +2415,29 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         # mesh is still stored once however many instancers use it. Visibility is set back to
         # inherited here: the shared original is hidden, and an invisible prototype would make
         # every instance invisible too.
-        proto_path = f"{pi_path}/Proto"
-        proto = UsdGeom.Xform.Define(stage, proto_path)
-        proto.GetPrim().GetReferences().AddInternalReference(
-            f"/World/Prototypes/{_usd_name(asset_name)}")
-        UsdGeom.Imageable(proto.GetPrim()).MakeVisible()
-        pi.CreatePrototypesRel().AddTarget(proto_path)
+        #
+        # A crown, a bush or a patch of lawn has its own colour (`Instance.tint`: the aerial
+        # photograph's, for a crown). An instancer cannot dye one copy, so the colours are
+        # sorted into a few tones and each is a prototype that refers to the same shape and
+        # says only what colour its leaves are.
+        dyed = np.array([inst.tint or (1.0, 1.0, 1.0) for _, inst in items], dtype=float)
+        which = np.zeros(len(items), dtype=int)
+        leafy = [i for i, p in enumerate(asset.prims) if p.alpha and p.image is not None]
+        tones = shade_groups(dyed, np.arange(len(items))[:, None], most=8) if leafy else \
+            [((1.0, 1.0, 1.0), np.arange(len(items)))]
+        for k, (tone, mine) in enumerate(tones):
+            which[mine] = k
+            proto_path = f"{pi_path}/Proto" + (f"_{k}" if k else "")
+            proto = UsdGeom.Xform.Define(stage, proto_path)
+            proto.GetPrim().GetReferences().AddInternalReference(
+                f"/World/Prototypes/{_usd_name(asset_name)}")
+            UsdGeom.Imageable(proto.GetPrim()).MakeVisible()
+            pi.CreatePrototypesRel().AddTarget(proto_path)
+            for i in leafy if tone != (1.0, 1.0, 1.0) else ():
+                leaf = UsdShade.Shader(stage.OverridePrim(f"{proto_path}/Looks/part_{i}/Texture"))
+                leaf.CreateInput("scale", Sdf.ValueTypeNames.Float4).Set(Gf.Vec4f(
+                    *(float(c) * t for c, t in zip(asset.prims[i].color, tone, strict=True)),
+                    1.0))
         positions, orients, scales, ids = [], [], [], []
         for n, inst in items:
             positions.append(Gf.Vec3f(float(inst.x - ox), float(inst.y - oy),
@@ -2404,7 +2446,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
             sx, sy, sz = (inst.scale,) * 3 if np.isscalar(inst.scale) else inst.scale
             scales.append(Gf.Vec3f(float(sx), float(sy), float(sz)))
             ids.append(n)
-        pi.CreateProtoIndicesAttr(Vt.IntArray([0] * len(items)))
+        pi.CreateProtoIndicesAttr(Vt.IntArray(which.tolist()))
         pi.CreatePositionsAttr(Vt.Vec3fArray(positions))
         pi.CreateOrientationsAttr(Vt.QuathArray(orients))
         pi.CreateScalesAttr(Vt.Vec3fArray(scales))

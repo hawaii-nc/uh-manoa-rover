@@ -4,6 +4,7 @@ tier: A
 floors: 5
 # Colours are scaled against the building's own white piers in the same photograph (1158_01, 1158_04).
 wall: '#bcb18f'
+wear: 0.1  # even tan paint (1158_03)
 trim: '#b9ab86'
 pier: '#e2e0d8'
 glass: '#3f4c53'
@@ -27,6 +28,17 @@ clad:
   texture: ribbed
 # The stair hall behind glass at the front, in the opening the plan draws between the two parts (1158_01).
 fronts:
+# Wall equipment, positions read along the 22 m wall, heights against the storeys.
+# 1158_04: the south side east of the step; a duct up the inner corner and window units.
+- line: [622844.2, 2355777.4, 622866.4, 2355778.1]
+  keep: true
+  parts:
+  - {kind: panel, at: [0.35], wide_m: 0.45, z: [0.0, 13.0], out_m: 0.18, color: '#b9bab4'}
+  - {kind: panel, at: [3.0, 6.1, 8.4, 11.7, 14.3, 21.3], wide_m: 0.7, z: [2.5, 3.0], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [3.0, 6.1, 8.4, 11.7, 14.3, 21.3], wide_m: 0.54, z: [2.58, 2.92], out_m: 0.34, color: '#6c6e6b'}
+  - {kind: panel, at: [11.2], wide_m: 0.7, z: [9.2, 9.7], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [11.2], wide_m: 0.54, z: [9.28, 9.62], out_m: 0.34, color: '#6c6e6b'}
+# end of wall equipment
 - line: [622812.4, 2355790.95, 622808.0, 2355790.7]
   parts:
   - {kind: doors, z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
@@ -47,3 +59,7 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1158.pdf
 corridors: open
+signs:
+# 1158_01.jpg: on the panel between doors and stair glass
+- {text: KELLER HALL, line: [622812.34, 2355791.04, 622808.05, 2355790.86], z: 2.62, high_m: 0.28,
+    color: '#55564f', out_m: 0.02, deep_m: 0.015}

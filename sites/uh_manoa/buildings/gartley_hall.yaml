@@ -3,6 +3,7 @@ name: Gartley Hall
 tier: A
 floors: 2
 wall: '#d9d6c0'
+wear: 0.1  # fresh-looking cream paint (1015_01)
 trim: '#cdbf9e'
 glass: '#5b6b5e'
 roof: null
@@ -59,3 +60,7 @@ sills_m: 0.12
 guesses:
 - 'The cornice''s depth and the spacing of its brackets (0.8 m) are Dean Hall''s: UH''s photo of Gartley cuts the
   roof off.'
+signs:
+# 1015_01.jpg: door plate over the north entrance
+- {text: GARTLEY HALL, line: [622378.43, 2355767.05, 622376.93, 2355766.99], z: 5.7, high_m: 0.1,
+    color: '#e4e4da', board: '#1f2624', board_m: [1.15, 0.17], out_m: 0.05, deep_m: 0.012}

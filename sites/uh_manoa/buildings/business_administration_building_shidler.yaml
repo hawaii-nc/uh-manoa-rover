@@ -8,6 +8,8 @@ trim: '#6a5d55'
 glass: '#30373b'
 # The sloped upper walls the lidar sees are faced like the walls below them (1017_02).
 roof: '#aaa7a1'
+# Flat roofs at four heights: 1017_01, 1017_04 and the lidar.
+roof_form: levels
 windows: slit
 bay_m: 4.0
 window_ratio: 0.25
@@ -24,6 +26,22 @@ belts:
 - [11.05, 11.3, 0.06, '#d6d4ce']
 ground_floor: solid
 confidence: medium
+# The pale window boxes near the top of the tall block, between its corner towers: a deep sill, a strip of
+# windows and a lintel. West face 1017_04; east face 1017_01 (read as the other end, which the plan mirrors).
+# Heights read off 1017_04 against the lidar's 19.6 m tower: 0.70 to 0.87 of it.
+fronts:
+- line: [622323.0, 2355916.2, 622323.5, 2355906.0]
+  keep: true
+  parts:
+  - {kind: ledge, z: [13.7, 15.0], deep_m: 1.3, color: '#d6d4ce'}
+  - {kind: glass, z: [15.0, 15.9], out_m: 0.3, bay_m: 1.2}
+  - {kind: ledge, z: [15.9, 17.0], deep_m: 1.3, color: '#d6d4ce'}
+- line: [622349.8, 2355906.9, 622349.3, 2355917.5]
+  keep: true
+  parts:
+  - {kind: ledge, z: [13.7, 15.0], deep_m: 1.3, color: '#d6d4ce'}
+  - {kind: glass, z: [15.0, 15.9], out_m: 0.3, bay_m: 1.2}
+  - {kind: ledge, z: [15.9, 17.0], deep_m: 1.3, color: '#d6d4ce'}
 notes: '1971 exposed concrete: large blank walls, few narrow windows. Floor plans show 6 floors. Corridors: enclosed
   (photo 1017_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:

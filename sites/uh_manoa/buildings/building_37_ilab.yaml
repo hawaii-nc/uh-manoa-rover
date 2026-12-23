@@ -3,6 +3,7 @@ name: Building 37 - Ilab
 tier: B
 floors: 1
 wall: '#e6dcb8'
+wear: 0.3  # slight dirt at the base of the stucco (1037_01, 1037_02)
 trim: '#d2c8a4'
 glass: '#3a3f3c'
 roof: '#8a5a3c'

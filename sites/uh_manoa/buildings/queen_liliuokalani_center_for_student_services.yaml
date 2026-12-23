@@ -42,3 +42,8 @@ belts:
 - [17.75, 18.5, 0.12]
 guesses:
 - how far apart the posts of the terrace rails stand
+signs:
+# 1020_01.jpg: band over the south doors; height rough
+- {text: QUEEN LILIUOKALANI CENTER FOR STUDENT SERVICES, line: [622560.5, 2355844.49, 622565.7,
+      2355844.69], z: 5.3, high_m: 0.13, color: '#d8cfb8', board: '#3d3630', board_m: [5.4, 0.4],
+    out_m: 0.05, deep_m: 0.012}

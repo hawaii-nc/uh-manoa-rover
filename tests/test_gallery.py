@@ -228,3 +228,21 @@ def test_a_ledge_runs_round_every_wall_that_stands_at_its_height(tmp_path):
     for low, reach in ((2.9, 40.0), (5.0, 24.0)):       # under the main roof's edge, above it
         got = extent(built(doc, style(belts=[[low, low + 0.2, 0.3, "#aabbcc"]]))[0], "belt_aabbcc")
         assert max(x for x, _, _ in got) == pytest.approx(reach + 0.3, abs=0.05)
+
+
+def test_a_wall_rises_to_every_piece_of_the_floor_above():
+    """Shidler's upper floor stands in several towers on one low roof."""
+    from types import SimpleNamespace
+
+    from shapely.geometry import MultiPolygon, box
+
+    from campus_rover.drawnbuild import Builder
+    from campus_rover.meshkit import Mesh
+
+    towers = MultiPolygon([box(0, 0, 5, 5), box(20, 0, 25, 5)])
+    it = SimpleNamespace(floors={1: 1, 2: 2}, slab={2: towers}, z={1: 0.0, 2: 3.3}.get,
+                         walls=Mesh())
+    Builder.upstand(it, box(5, 0.6, 20, 4.4), 2.0, 1)
+    verts, faces = it.walls.arrays()
+    assert len(faces) == 4                               # a wall at each tower's foot
+    assert {round(x) for x in verts[:, 0]} == {5, 20}

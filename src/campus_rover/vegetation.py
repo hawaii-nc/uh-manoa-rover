@@ -417,11 +417,210 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
     return asset
 
 
+# Distinct ground-cover prototypes per kind: more up close, where repeats show.
+SHRUB_VARIANTS = {0: 6, 1: 3}
+# The near bush's growth forms, by seed: (width, height) in metres. All four are guesses at how
+# campus shrubs grow; no survey or photo says which plant has which.
+BUSH_FORMS = ("mounding", "leggy", "spreading", "clipped")
+BUSH_SIZE = {"mounding": (1.05, 0.85), "leggy": (0.9, 1.05), "spreading": (1.1, 0.55),
+             "clipped": (1.05, 0.85)}
+
+
+@functools.cache
+def _bush_texture(kind: str) -> bytes:
+    """The leaf card with a strip of bark along its foot, so leaves and stems are one material
+    (a model of two materials loses its per-plant tint in the viewer)."""
+    from PIL import Image
+
+    leaf = Image.open(io.BytesIO(texture(kind, 512))).convert("RGBA")
+    out = Image.new("RGBA", (512, 512), (92, 74, 54, 255))
+    out.paste(leaf.resize((512, 480), Image.LANCZOS), (0, 0))
+    return _png(out)
+
+
+@functools.cache
+def _blade_texture(kind: str) -> bytes:
+    """A blade or frond (left half) beside the same one dried brown (right half)."""
+    from PIL import Image
+
+    green = Image.open(io.BytesIO(texture(kind, 512))).convert("RGBA").resize((256, 512))
+    rgba = np.asarray(green).astype(float)
+    light = rgba[..., :3] @ np.array([0.3, 0.6, 0.1])
+    light /= max(float(light[rgba[..., 3] > 0].mean()), 1.0)
+    dry = rgba.copy()
+    dry[..., :3] = np.clip(light[..., None] * np.array([112.0, 86.0, 54.0]), 0, 255)
+    out = Image.new("RGBA", (512, 512))
+    out.paste(green, (0, 0))
+    out.paste(Image.fromarray(dry.astype(np.uint8), "RGBA"), (256, 0))
+    return _png(out)
+
+
+def _blade(b: _Builder, base, angle: float, reach: float, rise: float, droop: float,
+           width: float, dry: bool = False, segments: int = 3) -> None:
+    """One arching blade from `base`: `reach` out and, at its tip, `rise * (1 - droop)` up."""
+    out = np.array([math.cos(angle), math.sin(angle), 0.0])
+    side = np.array([-math.sin(angle), math.cos(angle), 0.0])
+    t = np.linspace(0, 1, segments + 1)
+    pts = [np.asarray(base) + out * reach * q + np.array([0, 0, rise * (q - droop * q ** 3)])
+           for q in t]
+    start = len(b.uv)
+    b.strip(pts, list(width * (1 - 0.5 * t)), side)
+    for i in range(start, len(b.uv)):                        # into its half of the texture
+        b.uv[i] = (0.5 * b.uv[i][0] + (0.5 if dry else 0.0), b.uv[i][1])
+
+
+def _near_blades(kind: str, rng) -> _Builder:
+    """A ti plant, fern or grass tuft up close: blades of uneven length and lean, a few dead
+    ones at the foot. How many of each is a guess."""
+    b = _Builder()
+    turn = rng.uniform(0, 6.283)
+
+    def around(i, n):
+        return turn + 2 * math.pi * i / n + rng.uniform(-0.35, 0.35)
+
+    if kind == "ti":                                        # a few canes, each with its head
+        heads = 3
+        for h in range(heads):
+            a = turn + 2 * math.pi * h / heads + rng.uniform(-0.5, 0.5)
+            top = np.array([math.cos(a) * 0.12, math.sin(a) * 0.12,
+                            (0.12, 0.27, 0.42)[h] * rng.uniform(0.8, 1.2)])
+            _blade(b, (0, 0, 0), a, 0.12, float(top[2]), 0.0, 0.035, dry=True, segments=1)
+            for i in range(17):
+                young = i / 16                              # the young ones stand up
+                _blade(b, top, around(i * 5, 17), (0.42 - 0.3 * young) * rng.uniform(0.75, 1.15),
+                       (0.12 + 0.36 * young) * rng.uniform(0.8, 1.2), 0.45 * (1 - young),
+                       rng.uniform(0.1, 0.15))
+        for i in range(6):
+            _blade(b, (0, 0, 0.14), around(i, 6), rng.uniform(0.2, 0.4), -0.12, 0.0, 0.08,
+                   dry=True)
+    elif kind == "fern":
+        for i in range(40):
+            high = rng.random()
+            _blade(b, (0, 0, 0), around(i * 7, 40), (0.55 - 0.3 * high) * rng.uniform(0.75, 1.1),
+                   0.3 + 0.55 * high, rng.uniform(0.35, 0.6), rng.uniform(0.13, 0.21),
+                   segments=4)
+        for i in range(8):
+            _blade(b, (0, 0, 0.01), around(i, 8), rng.uniform(0.3, 0.52), 0.14,
+                   rng.uniform(0.8, 0.95), 0.13, dry=True)
+    else:
+        for i in range(72):
+            high = rng.random()
+            base = rng.normal(scale=0.045, size=3) * (1, 1, 0)
+            _blade(b, base, around(i * 11, 72), (0.48 - 0.33 * high) * rng.uniform(0.7, 1.1),
+                   (0.25 + 0.35 * high) * rng.uniform(0.8, 1.15), rng.uniform(0.15, 0.75),
+                   rng.uniform(0.03, 0.048))
+        for i in range(10):
+            _blade(b, (0, 0, 0.01), around(i, 10), rng.uniform(0.25, 0.5), 0.1,
+                   rng.uniform(0.75, 0.95), 0.035, dry=True)
+    b.v = [(x, y, max(z, 0.0)) for x, y, z in b.v]
+    return b
+
+
+def _near_bush(form: str, rng) -> tuple[_Builder, np.ndarray]:
+    """A bush up close, as many small sprays of leaves, with its normals. `form` is one of
+    `BUSH_FORMS`, each a guess: a mound, a leggy upright one whose stems show, a low spreading
+    one and a clipped one with a flat top and steep sides."""
+    b, normals = _Builder(), []
+    wide, tall = BUSH_SIZE[form]
+    r = wide / 2 - 0.07                                     # to the cards' middles
+
+    def spray(c, out, inside=False):
+        normal = _unit(np.asarray(out) * 0.7 + (0, 0, 0.5) + rng.normal(scale=0.45, size=3))
+        u, v = _frame(normal, rng.uniform(0, 6.283))
+        half = rng.uniform(0.09, 0.14)
+        c = np.array([c[0], c[1], max(c[2], 0.8 * half)])
+        b.card(c, u * half, v * half,                    # clear of the bark, also when wrapped
+               uvs=((0.01, 0.08), (0.99, 0.08), (0.99, 0.99), (0.01, 0.99)))
+        # Lit from the outside of the whole bush; a leaf deep inside faces the ground, so dark.
+        lit = _unit(np.asarray(out) + (0, 0, 0.45) + rng.normal(scale=0.2, size=3))
+        if inside:
+            lit = _unit(lit * 0.35 + (0, 0, -0.8))
+        normals.extend([lit] * 4)
+
+    def stem(a, z0, z1, width):
+        start = len(b.v)
+        for k in (0, 1):                                    # two ribbons crossed
+            side = np.array([math.cos(k * 1.571), math.sin(k * 1.571), 0.0])
+            b.strip([a * (0.1, 0.1, 0) + (0, 0, z0), a * (0.55, 0.55, 0) + (0, 0, z1 * 0.55),
+                     a * (1, 1, 0) + (0, 0, z1)], [width, width * 0.8, width * 0.5], side)
+        for i in range(len(b.uv) - 12, len(b.uv)):
+            b.uv[i] = (0.1 + 0.8 * b.uv[i][0], 0.01 + 0.03 * b.uv[i][1])
+        normals.extend([_unit((a[0], a[1], 0.4))] * (len(b.v) - start))
+
+    lobes = [(_unit(rng.normal(size=3)), rng.uniform(-0.14, 0.2)) for _ in range(9)]
+
+    def bumpy(d):                                           # an uneven outline
+        return 1 + sum(s * max(float(d @ q), 0.0) ** 4 for q, s in lobes)
+
+    if form == "leggy":
+        tips = []
+        for i in range(7):
+            a = 2 * math.pi * i / 7 + rng.uniform(-0.4, 0.4)
+            out = rng.uniform(0.3, 1.0) * r
+            tip = np.array([math.cos(a) * out, math.sin(a) * out,
+                            tall * rng.uniform(0.62, 0.92)])
+            stem(tip, 0.0, float(tip[2]), 0.035)
+            tips.append(tip)
+        for i in range(330):
+            tip = tips[i % len(tips)]
+            d = _unit(rng.normal(size=3))
+            share = rng.random() ** 0.6
+            # along the upper part of its stem, so the stems' feet stay bare
+            along = 1 - 0.5 * rng.random() ** 2
+            c = tip * (along, along, along) + d * (0.19, 0.19, 0.16) * share
+            spray(c, _unit(d + _unit((tip[0], tip[1], 0.1))), inside=share < 0.55)
+    else:
+        for i in range(420):
+            inside = i % 5 == 4
+            depth = rng.uniform(0.45, 0.75) if inside else rng.uniform(0.9, 1.04)
+            a = rng.uniform(0, 6.283)
+            if form == "clipped":
+                top = rng.random() < 0.38
+                q = math.sqrt(rng.random()) if top else 1.0
+                # a rounded square in plan, as shears leave it
+                sq = (abs(math.cos(a)) ** 4 + abs(math.sin(a)) ** 4) ** -0.25 * 0.93
+                z = (tall - 0.08) * (1.0 if top else rng.random())
+                c = np.array([math.cos(a) * r * sq * q * depth, math.sin(a) * r * sq * q * depth,
+                              z * (depth if inside else 1.0)])
+                out = (0, 0, 1) if top else (math.cos(a), math.sin(a), 0.1)
+                c[:2] *= bumpy(_unit(c)) ** 0.25
+            else:
+                up = rng.uniform(-0.25, 1.0)
+                d = np.array([math.cos(a) * math.sqrt(1 - up * up),
+                              math.sin(a) * math.sqrt(1 - up * up), up])
+                base = 0.3 * tall
+                k = depth * bumpy(d)
+                c = np.array([d[0] * r * k, d[1] * r * k,
+                              base + d[2] * (tall - base - 0.07) * k])
+                out = d
+            spray(c, out, inside)
+        if form == "spreading":
+            for i in range(6):
+                a = 2 * math.pi * i / 6 + rng.uniform(-0.3, 0.3)
+                stem(np.array([math.cos(a) * r, math.sin(a) * r, 0.0]), 0.0, 0.22, 0.025)
+    v = np.asarray(b.v)
+    v[:, 2] = np.maximum(v[:, 2] - max(float(v[:, 2].min()), 0.0), 0.0)
+    b.v = list(map(tuple, v))
+    return b, np.asarray(normals)
+
+
 def shrub(kind: str, lod: int, seed: int) -> Asset:
-    """Ground cover: ti plant, fern, grass tuft, low bush. Base on z = 0, about a metre across."""
+    """Ground cover: ti plant, fern, grass tuft, low bush. Base on z = 0, about a metre across.
+    Level of detail 0 is for a camera on the path, 1 for farther off."""
+    if lod == 0:
+        rng = np.random.default_rng(seed * 104729 + sum(map(ord, kind)))
+        if kind == "bush":
+            b, normals = _near_bush(BUSH_FORMS[seed % 4], rng)
+            leaves = b.primitive(_bush_texture(("broad", "pale", "broad", "pale", "pale",
+                                                "broad")[seed % 6]))
+            leaves.normals = normals
+        else:
+            leaves = _near_blades(kind, rng).primitive(
+                _blade_texture({"ti": "ti", "fern": "fern", "grass": "strap"}[kind]))
+        return Asset(f"shrub_{kind}_{lod}_{seed}", "tree", [leaves], {"archetype": kind})
     rng = np.random.default_rng(seed * 104729 + sum(map(ord, kind)))
     b = _Builder()
-    n = {"ti": 14, "fern": 11, "grass": 16, "bush": 0}[kind] // (1 if lod == 0 else 2)
+    n = {"ti": 14, "fern": 11, "grass": 16, "bush": 0}[kind] // 2
     tall = {"ti": 1.0, "fern": 0.7, "grass": 0.45, "bush": 0.9}[kind]
     for i in range(n):
         a = 2 * math.pi * i / max(n, 1) + rng.uniform(-0.25, 0.25)
@@ -434,7 +633,7 @@ def shrub(kind: str, lod: int, seed: int) -> Asset:
         wd = {"ti": 0.22, "fern": 0.34, "grass": 0.07, "bush": 0.0}[kind]
         b.strip(pts, [wd * (1 - 0.5 * t) for t in np.linspace(0, 1, 4)], side)
     if kind == "bush":
-        _crown_cards(b, rng, 0.55, 0.9, 24 // (1 if lod == 0 else 2), 0.42, hollow=0.3)
+        _crown_cards(b, rng, 0.55, 0.9, 12, 0.42, hollow=0.3)
         b.v = [(x, y, max(z, 0.0)) for x, y, z in b.v]
     tex = {"ti": "ti", "fern": "fern", "grass": "strap",
            "bush": ("pale", "fine", "pale")[seed % 3]}[kind]
@@ -655,9 +854,10 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
         scene.place(cache[key], "plants", x, y, z, rng.uniform(0, 6.283),
                     scale=(tall, tall, tall))
         return "measured" if height_m else "jittered"
-    key = (kind, lod, seed % 3)
+    variant = seed % SHRUB_VARIANTS[min(lod, 1)]
+    key = (kind, lod, variant)
     if key not in cache:
-        cache[key] = shrub(kind, lod, seed % 3)
+        cache[key] = shrub(kind, lod, variant)
     rng = np.random.default_rng(seed)
     asset = cache[key]
     how = "jittered"
@@ -673,4 +873,8 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
     else:
         s = rng.uniform(0.8, 1.35)
     scene.place(asset, "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))
+    # no two plants of a bed are one green: a little lighter or darker, yellower or bluer
+    tint = np.random.default_rng([abs(int(seed)), 7])
+    shade = tint.uniform(0.88, 1.08) * tint.uniform(0.97, 1.03, 3)
+    scene.instances[-1].tint = [round(float(t), 2) for t in np.clip(shade, 0.85, 1.12)]
     return how

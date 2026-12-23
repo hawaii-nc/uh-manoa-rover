@@ -22,3 +22,10 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1190_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1190_03.jpg
 corridors: enclosed
+signs:
+# 1190_01.jpg: east wall of the south-east wing; which wall is inferred
+- {text: UNIVERSITY, line: [622902.93, 2355626.15, 622902.79, 2355629.24], z: 2.5, high_m: 0.26,
+    color: '#1c2230', out_m: 0.07, deep_m: 0.015}
+# 1190_01.jpg: east wall of the south-east wing; which wall is inferred
+- {text: HEALTH SERVICES, line: [622902.93, 2355626.15, 622902.79, 2355629.24], z: 2.1, high_m: 0.26,
+    color: '#1c2230', out_m: 0.07, deep_m: 0.015}

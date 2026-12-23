@@ -3,6 +3,7 @@ name: Krauss Hall Pri Building 3 - Physics Anita Lab
 tier: C
 floors: 1
 wall: '#d9d1b4'
+wear: 1.0  # stained, patched and peeling all over (1046D_01, 1046D_02)
 trim: '#7a6a58'
 glass: '#4a5456'
 roof: '#6a5e52'

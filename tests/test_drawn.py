@@ -286,6 +286,25 @@ def test_a_gable_end_wall_rises_to_the_ridge(tmp_path):
     assert not len(long) or long[:, 2].max() < 10 + 3.2                  # the eave
 
 
+def test_a_ridge_that_ends_over_a_hip_gets_its_gable(tmp_path):
+    """Two sides rise to a ridge and stop at x = 16, over a hip that comes up from the west."""
+    def side(p, plane):
+        return dict(poly=drawn._rings(p), plane=plane, z=4.2, over=1, kind="slope")
+
+    roof = [side(box(16, 10, 40, 16), (0.0, 0.4, 25, 13, 4.2)),
+            side(box(16, 16, 40, 22), (0.0, -0.4, 25, 19, 4.2)),
+            side(box(10, 10, 16, 22), (0.1, 0.0, 10, 16, 3.0))]
+    for vents in (False, True):
+        scene, _ = built(doc_of(tmp_path, roof=roof), style(gable_louvres=vents))
+        walls = extent(scene, "wall")
+        end = walls[(np.abs(walls[:, 0] - 16) < 0.01) & (walls[:, 2] > 13.55)]
+        assert end[:, 2].max() == pytest.approx(15.4, abs=0.01)             # up to the ridge
+        assert end[:, 2].min() == pytest.approx(13.6, abs=0.05)             # off the hip
+        trim = extent(scene, "trim")
+        slats = trim[(np.abs(trim[:, 0] - 15.93) < 0.01) & (trim[:, 2] > 13.6)]
+        assert bool(len(slats)) is vents
+
+
 def test_a_raised_floor_stands_on_posts_with_steps_and_a_rail(tmp_path):
     steps = [((20.0, 7.9), (0.0, -1.8), (1.5, 0.0), 6)]
     doc = doc_of(tmp_path, air=box(10, 8, 40, 10), flights=steps)

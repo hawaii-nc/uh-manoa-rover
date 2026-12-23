@@ -3,6 +3,7 @@ name: Hawai`I Hall
 tier: A
 floors: 3
 wall: '#e3dfc0'
+wear: 0.1  # even cream paint (1002_02)
 trim: '#ddd0a8'
 glass: '#55604f'
 roof: null

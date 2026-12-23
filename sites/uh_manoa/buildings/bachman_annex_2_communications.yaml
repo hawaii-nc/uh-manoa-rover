@@ -3,6 +3,7 @@ name: Bachman Annex 2 - Communications
 tier: B
 floors: 1
 wall: '#9c978b'
+wear: 0.3  # faint streaks and dirty base on the panels (1024C_01, 1024C_02)
 trim: '#86817a'
 glass: '#3d4548'
 roof: null

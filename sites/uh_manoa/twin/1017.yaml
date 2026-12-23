@@ -4,3 +4,8 @@ georef:
   # draws round it, so the overlap reads 0.67. Checked by eye on 2026-12-22 against the
   # State lidar: all six floors' outlines lie on the measured roof blocks, towers included.
   accept_fit: "outline checked against the lidar roof blocks on 2026-12-22"
+# The State lidar has flat roofs 10, 13.2, 16.5 and 20 m over grade where the sheets end after
+# floors 3, 4, 5 and 6: 3.3 m a storey, not the 2.8 m the drawings' levels gave.
+roof: {flat: true}          # 1017_01 to 1017_04: no slope anywhere
+heights:
+  floor_z: [0.0, 3.3, 6.6, 9.9, 13.2, 16.5]

@@ -3,10 +3,12 @@ name: Hemenway Hall
 tier: A
 floors: 2
 wall: '#d6c193'
+wear: 0.1  # even cream stucco, slight marks at the base (1056_01, 1056_02)
 trim: '#cfc6ad'
 glass: '#3a352e'
 frame: '#84705f'
 roof: '#5a4a3c'
+gable_louvres: true  # both ends of the high ridge, 1056_02 to 1056_04
 windows: grid
 bay_m: 3.2
 window_ratio: 0.5
@@ -53,3 +55,7 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1056.pdf
 corridors: enclosed
+signs:
+# 1056_02.jpg: north-east doorway, under the pink screen
+- {text: HEMENWAY HALL, line: [622448.37, 2355689.4, 622448.31, 2355690.8], z: 3.58, high_m: 0.09,
+    color: '#d8d8d4', board: '#2e3440', board_m: [1.1, 0.18], out_m: 0.05, deep_m: 0.012}

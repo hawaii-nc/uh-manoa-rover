@@ -4,6 +4,7 @@ tier: C
 floors: 1
 # Walls are a light taupe, clearly paler than the brown posts, rail and roof edge (1125_02, 1125_03).
 wall: '#9d917f'
+wear: 0.3  # faint streaks and soiled lower wall (1125_01, 1125_02)
 trim: '#5f4a38'
 glass: '#2c3032'
 roof: null

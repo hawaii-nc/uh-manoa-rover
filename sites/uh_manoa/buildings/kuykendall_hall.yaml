@@ -3,6 +3,7 @@ name: Kuykendall Hall
 tier: A
 floors: 7
 wall: '#cfc5ab'
+wear: 0.3  # faint dirt on the concrete frame (1192_01, 1192_02)
 trim: '#c6bca2'
 glass: '#3d5058'
 frame: '#a9aaa4'

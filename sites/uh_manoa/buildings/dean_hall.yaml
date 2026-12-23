@@ -3,6 +3,7 @@ name: Dean Hall
 tier: A
 floors: 2
 wall: '#ead9a8'
+wear: 0.3  # faint streaks, soiled base band (1030_03)
 trim: '#dbb076'
 glass: '#4b4a3a'
 roof: null
@@ -58,3 +59,12 @@ window_m:
   2:
   - 0.95
   - 3.05
+fronts:
+# Wall equipment, sized off the wall in the photo (17.6 m long, 32 px to the metre).
+# 1030_03: the west end; window air conditioners in three of its top-floor bays.
+- line: [622427.7, 2355769.4, 622428.5, 2355751.8]
+  keep: true
+  parts:
+  - {kind: panel, at: [4.5, 11.7, 15.1], wide_m: 0.7, z: [8.65, 9.15], out_m: 0.32, color: '#d6d7d1'}
+  - {kind: panel, at: [4.5, 11.7, 15.1], wide_m: 0.54, z: [8.73, 9.07], out_m: 0.34, color: '#6c6e6b'}
+# end of wall equipment

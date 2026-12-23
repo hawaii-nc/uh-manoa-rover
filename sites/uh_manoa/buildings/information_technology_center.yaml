@@ -3,6 +3,7 @@ name: Information Technology Center
 tier: A
 floors: 7
 wall: '#d0cec4'
+wear: 0.0  # cladding with no marks (1140_01)
 trim: '#c6c4ba'
 glass: '#3a5262'
 frame: '#d9dbd8'

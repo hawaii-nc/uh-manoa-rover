@@ -18,7 +18,7 @@ from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import linemerge, unary_union
 
-from . import castframe, fronts, gallery, glazing, sunscreen, trimwork, wallstrips
+from . import castframe, fronts, gallery, glazing, signs, sunscreen, trimwork, wallstrips
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -772,6 +772,7 @@ class Builder:
                                                   self.style.veil)
         for w in self.style.shutters:
             self.shutter(w)
+        signs.build(self.scene, self.group, self.grade, self.style.signs)
         if self.style.fronts:          # a portal or a porch standing before the plan's own wall
             fronts.build(self.scene, self.group, self.grade, self.style.fronts,
                          {"glass": self.style.glass, "frame": self.style.frame or "#4a4a48",
@@ -1178,7 +1179,8 @@ class Builder:
         """The wall between a low roof and the floor beside it that starts higher up."""
         if n + 1 not in self.floors or self.z(n + 1) - z < 0.25:
             return
-        for ring in polygon_rings(self.slab[n + 1].buffer(-0.02, join_style=2)):
+        over = self.slab[n + 1].buffer(-0.02, join_style=2)
+        for ring in (r for part in getattr(over, "geoms", [over]) for r in polygon_rings(part)):
             for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
                 line = LineString((a, b)).intersection(p.buffer(0.5, join_style=2))
                 for q in getattr(line, "geoms", [line]):
@@ -1222,6 +1224,43 @@ class Builder:
                         continue
                     z0, z1 = up(*p), up(*q)
                     self.trim.quad((*p, z0 - 0.2), (*q, z1 - 0.2), (*q, z1), (*p, z0))
+            self.gable_ends(r, up)
+
+    def gable_ends(self, r, up) -> None:
+        """The upright face where one side of a roof ends above another: a gable's end over a
+        hip, a taller wing's end. The lidar gives both sides; what stands between them is this."""
+        others = [q for q in self.slopes if q is not r and q["kind"] == "slope"]
+        for ring in polygon_rings(r["poly"]):
+            for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+                size = math.dist(p, q)
+                if size < 0.05:
+                    continue
+                n = max(1, math.ceil(size / 0.4))
+                nx, ny = wall_normal(p, q)
+                steps = [(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n)
+                         for k in range(n + 1)]
+                for a, b in zip(steps, steps[1:], strict=False):
+                    m = Point((a[0] + b[0]) / 2 + nx * 0.12, (a[1] + b[1]) / 2 + ny * 0.12)
+                    low = next((o["plane"] for o in others if o["poly"].contains(m)), None)
+                    if low is None:
+                        continue
+                    foot = [self.grade + low[4] + low[0] * (x - low[2]) + low[1] * (y - low[3])
+                            for x, y in (a, b)]
+                    top = [up(*a), up(*b)]
+                    if max(top[0] - foot[0], top[1] - foot[1]) < 0.06:
+                        continue
+                    foot = [min(f, t) for f, t in zip(foot, top, strict=True)]
+                    self.walls.quad((*a, foot[0]), (*b, foot[1]), (*b, top[1]), (*a, top[0]))
+                    if not self.style.gable_louvres:
+                        continue
+                    out = (nx * 0.07, ny * 0.07)
+                    lo, hi = max(foot) + 0.12, min(top) - 0.1
+                    for z in np.arange(math.ceil(lo / 0.2) * 0.2, hi, 0.2):
+                        a1, b1 = ((x + out[0], y + out[1]) for x, y in (a, b))
+                        self.trim.quad((*a1, z - 0.07), (*b1, z - 0.07), (*b, z + 0.03),
+                                       (*a, z + 0.03))
+                        self.trim.quad((*a, z - 0.07), (*b, z - 0.07), (*b1, z - 0.07),
+                                       (*a1, z - 0.07))
 
     def beams(self, p, z: float) -> None:
         """Beams under an overhang, square to the wall it hangs off."""

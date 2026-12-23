@@ -3,6 +3,7 @@ name: Bachman Annex 9
 tier: C
 floors: 1
 wall: '#d6ccb0'
+wear: 0.1  # even paint, no visible streaks (1103A_01, 1103A_02)
 trim: '#d3cab2'
 glass: '#6a6f6c'
 roof: null

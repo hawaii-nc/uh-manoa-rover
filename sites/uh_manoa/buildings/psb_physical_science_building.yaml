@@ -4,6 +4,7 @@ tier: A
 floors: 4
 # Colours are scaled against the building's own white sun blades in the same photograph (1159_02).
 wall: '#b5aa94'
+wear: 0.3  # faint vertical streaks and uneven panels (1159_01)
 trim: '#c3b89c'
 pier: '#bdb39d'
 glass: '#39434a'
@@ -34,3 +35,16 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1159.pdf
 corridors: open
+signs:
+# 1159_01.jpg: south end, right of the stair
+- {text: PHYSICAL, line: [622810.8, 2355692.08, 622812.2, 2355692.14], z: 3.43, high_m: 0.17, color: '#453f34',
+    out_m: 0.02, deep_m: 0.015}
+# 1159_01.jpg: second line
+- {text: SCIENCE, line: [622810.8, 2355692.08, 622812.2, 2355692.14], z: 3.2, high_m: 0.17, color: '#453f34',
+    out_m: 0.02, deep_m: 0.015}
+# 1159_01.jpg: third line
+- {text: BUILDING, line: [622810.8, 2355692.08, 622812.2, 2355692.14], z: 2.97, high_m: 0.17, color: '#453f34',
+    out_m: 0.02, deep_m: 0.015}
+# 1159_01.jpg: address under the name
+- {text: '2750', line: [622810.5, 2355692.06, 622811.9, 2355692.12], z: 2.35, high_m: 0.12, color: '#8a8478',
+    out_m: 0.02, deep_m: 0.015}

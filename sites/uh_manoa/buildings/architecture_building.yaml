@@ -3,6 +3,7 @@ name: Architecture Building
 tier: A
 floors: 3
 wall: '#ddd5b8'
+wear: 0.1  # even cream paint, at most slight soiling at the base (1016_04)
 trim: '#d9c7a0'
 glass: '#2f4f55'
 roof: null
@@ -123,3 +124,7 @@ fronts:
   - {kind: panel, s: [36.52, 39.36], z: [4.38, 4.41], out_m: 0.205, color: '#bfb293'}
   - {kind: panel, s: [0.58, 4.82], z: [7.68, 7.71], out_m: 0.205, color: '#bfb293'}
   - {kind: panel, s: [36.52, 39.36], z: [7.68, 7.71], out_m: 0.205, color: '#bfb293'}
+signs:
+# 1016_01.jpg: cut into the wall over the east entrance; height and size rough
+- {text: SCHOOL OF ARCHITECTURE, line: [622348.48, 2355796.46, 622348.38, 2355798.86], z: 5.75,
+    high_m: 0.12, color: '#8a8270', out_m: 0.19, deep_m: 0.015}

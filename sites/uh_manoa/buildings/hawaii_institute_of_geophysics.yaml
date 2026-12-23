@@ -3,6 +3,7 @@ name: Hawai`I Institute Of Geophysics
 tier: A
 floors: 6
 wall: '#c2c0b7'
+wear: 0.3  # faint streaks on balcony fascias and wall (1165_02)
 wall_texture: boarded
 trim: '#dfe0dd'
 pier: '#cbcac3'

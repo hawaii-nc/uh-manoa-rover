@@ -2180,3 +2180,39 @@ def test_reviewed_footprints_say_what_was_looked_at(tmp_path):
         path.write_text(f"footprints:\n- {bad}\n")
         with pytest.raises(ValueError):
             reviewed_footprints(tmp_path)
+
+
+def test_isaac_keeps_the_colour_of_each_crown(tmp_path):
+    """The page dyes every copy of a tree as the aerial photograph shows it. An instancer
+    cannot, so the export sorts the colours into a few prototypes of one shape."""
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdGeom, UsdShade
+
+    from campus_rover.assets import Asset, Primitive
+    from campus_rover.meshkit import Scene
+    from campus_rover.turf import blades_png
+    from campus_rover.world import export_usd
+
+    v, f = np.array([[0, 0, 0], [1, 0, 0], [0, 0, 1.0]]), np.array([[0, 1, 2]])
+    crown = Asset("crown_x", "canopy", [
+        Primitive(v, f, v[:, :2], (0.5, 0.5, 0.5), blades_png(), alpha=True),
+        Primitive(v, f, None, (0.3, 0.2, 0.1))])
+    scene = Scene()
+    for i, tint in enumerate(([1.4, 1.0, 0.6], [0.5, 0.8, 0.5], None, [1.4, 1.0, 0.6])):
+        scene.place(crown, "trees", float(i), 0.0, 0.0)
+        scene.instances[-1].tint = tint
+    out = tmp_path / "world.usda"
+    export_usd(scene, out)
+    stage = Usd.Stage.Open(str(out))
+    pi = UsdGeom.PointInstancer(stage.GetPrimAtPath("/World/trees/crown_x_group"))
+    protos, which = pi.GetPrototypesRel().GetTargets(), list(pi.GetProtoIndicesAttr().Get())
+    assert len(protos) == 3 and which[0] == which[3] and len(set(which)) == 3
+    for i, tint in ((0, (1.4, 1.0, 0.6)), (1, (0.5, 0.8, 0.5)), (2, (1, 1, 1))):
+        at = str(protos[which[i]])
+        leaf = UsdShade.Shader(stage.GetPrimAtPath(f"{at}/Looks/part_0/Texture"))
+        assert list(leaf.GetInput("scale").Get())[:3] == pytest.approx([0.5 * t for t in tint],
+                                                                       abs=0.02)
+        mesh = stage.GetPrimAtPath(f"{at}/part_0")          # the shape is the shared one
+        assert len(UsdGeom.Mesh(mesh).GetPointsAttr().Get()) == 3
+        bound = UsdShade.MaterialBindingAPI(mesh).GetDirectBinding().GetMaterialPath()
+        assert str(bound).startswith(at)                    # and wears its own leaves
