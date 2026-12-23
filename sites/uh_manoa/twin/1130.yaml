@@ -1,0 +1,7 @@
+# Johnson Hall A. The 000 level is a basement standing half out of the ground: photo 1130_03 shows its low windows
+# at the grass and 1130_01 seven steps up to the door. Scaled by the lidar's 11.0 m to the top of the wall, the
+# sills of 1130_03 stand 3.0 m apart with the first at 2.2 m, so the 100 level is 1.3 m up.
+# The basement's sheet leaves its windows out; 1130_03 shows one under each window of the floor above.
+plans: {basement: true, windows_like: {0: 1}}
+heights:
+  floor_z: [-1.7, 1.3, 4.3, 7.3, 10.3]

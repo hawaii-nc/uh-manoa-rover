@@ -213,3 +213,18 @@ def test_a_column_can_be_placed_where_the_sheet_draws_only_its_plinth(tmp_path):
     assert 10.9 < shaft[:, 2].min() < shaft[:, 2].max() < 13.8
     with pytest.raises(ValueError):
         style(columns_at=[dict(at=[20.0, 8.0], z=[0, 3])])
+
+
+def test_a_ledge_runs_round_every_wall_that_stands_at_its_height(tmp_path):
+    # Johnson Hall A: a small stair tower is the top storey, and the sunshade over the windows
+    # of the storey below it was drawn round the tower alone
+    whole, tower = box(10, 10, 40, 22), box(20, 10, 24, 14)
+    doc = drawn.load(saved(tmp_path, floors=[drawing.to_json(room(1, whole, NORTH)),
+                                             drawing.to_json(room(2, tower))],
+                           floor_z={"1": 0.0, "2": 3.2}, storey_m=3.2,
+                           roofs=[dict(poly=drawn._rings(whole.difference(tower)), z=4.0, over=1,
+                                       kind="roof"),
+                                  dict(poly=drawn._rings(tower), z=6.5, over=2, kind="roof")]))
+    for low, reach in ((2.9, 40.0), (5.0, 24.0)):       # under the main roof's edge, above it
+        got = extent(built(doc, style(belts=[[low, low + 0.2, 0.3, "#aabbcc"]]))[0], "belt_aabbcc")
+        assert max(x for x, _, _ in got) == pytest.approx(reach + 0.3, abs=0.05)

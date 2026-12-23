@@ -230,6 +230,41 @@ def test_a_footprint_mostly_open_is_drawn_only_where_the_building_is():
         assert b.polygon.centroid.x < 21, b.polygon.centroid
 
 
+def test_a_sloped_roof_without_a_plan_has_clean_sides_and_gables():
+    def gable(x, y):
+        inside = (x > 10) & (x < 34) & (y > 10) & (y < 24)
+        return np.where(inside, 4.0 + 0.5 * (7 - np.abs(y - 17)), 0.0)
+
+    m = building_massing(box(10, 10, 34, 24), synthetic_rasters(gable))
+    assert m.pitched and len(m.slopes) == 2
+    scene = Scene()
+    generate_building(scene, "buildings/shed", m, Style(id="shed", eave_m=0.5, windows="none"))
+    roof = np.vstack([v for k, p in scene.parts.items() if k[1] == "roof" for v in p.verts])
+    walls = np.vstack([v for k, p in scene.parts.items() if k[1] == "building" for v in p.verts])
+    ridge = m.base_z + 7.5
+    assert roof[:, 2].max() == pytest.approx(ridge, abs=0.15)
+    assert len(roof) < 40                                      # two planes, not a net of samples
+    ends = walls[(np.abs(walls[:, 0] - 10.5) < 0.05) & (np.abs(walls[:, 1] - 17) < 0.6)]
+    assert ends[:, 2].max() == pytest.approx(ridge, abs=0.15)  # the gable reaches the ridge
+    assert walls[:, 2].max() < ridge + 0.05
+
+
+def test_a_tree_over_a_small_roof_is_not_drawn_as_roof():
+    def shelter(x, y):
+        inside = (x > 10) & (x < 20) & (y > 10) & (y < 18)
+        roof = 3.0 + 0.25 * (x - 10)
+        crown = (np.hypot(x - 13, y - 16) < 2.6) * (6.0 + np.sin(5 * x) * np.cos(4 * y))
+        return np.where(inside, np.maximum(roof, crown), 0.0)
+
+    m = building_massing(box(10, 10, 20, 18), synthetic_rasters(shelter))
+    scene = Scene()
+    m.slopes, m.pitched = [], True
+    m.eave = m.eave or 3.2
+    generate_building(scene, "buildings/stop", m, Style(id="stop", windows="none"))
+    roof = np.vstack([v for k, p in scene.parts.items() if k[1] == "roof" for v in p.verts])
+    assert roof[:, 2].max() < m.base_z + 6.6                   # the crown stood at 7
+
+
 def test_a_pitched_building_is_drawn_where_its_roof_is_not_over_its_whole_footprint():
     """Two wings with a gap between them. The pitched path drew the whole footprint at eave
     height, which on the real campus walled 71 m of UH's own surveyed walkway in between the

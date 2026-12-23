@@ -59,6 +59,9 @@ class Massing:
     y0: float = 0.0
     res: float = 0.5
     roof: np.ndarray | None = None     # height above base_z, 0 outside the building
+    # The sides of a sloped roof, `(polygon, (a, b, c))` with z = a x + b y + c over base_z, in
+    # place of the raw samples where planes explain them.
+    slopes: list = field(default_factory=list)
     # What the city's 3D layer said the roof is, and whether the lidar agreed.
     # roof_type is "" when nothing was published for this building.
     roof_type: str = ""
@@ -182,6 +185,13 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         out.blocks = [Block(q, out.eave) for q in
                       _covered(solid, out.x0, out.y0, res, polygon, min_area_m2)] \
             or [Block(polygon, out.eave)]
+        out.slopes = _sloped_sides(out)
+        if out.slopes:
+            # the walls stop where the lowest side starts, and `buildgen` runs them on up to it
+            low = [a * x + b * y + c for q, (a, b, c) in out.slopes
+                   for x, y in q.exterior.coords]
+            out.eave = float(np.clip(np.percentile(low, 10), 0.75 * out.eave, 1.1 * out.eave))
+            out.blocks = [Block(b.polygon, out.eave) for b in out.blocks]
         out.height = max(b.height for b in out.blocks)
         return out
 
@@ -261,6 +271,30 @@ def cells_shape(rr, cc, x0: float, y0: float, res: float):
     r, a, b = rr[first], cc[first], cc[last] + 1
     return shapely.union_all(shapely.box(x0 + a * res, y0 + r * res,
                                          x0 + b * res, y0 + (r + 1) * res))
+
+
+def _sloped_sides(m: Massing, off_m: float = 0.4) -> list:
+    """The roof as the planes the lidar shows, or nothing where planes do not explain it."""
+    from .twin import planes
+    from .twin.data import Grids
+
+    seen = np.where(m.roof > 0, m.roof, np.nan)[::-1].astype(float)
+    grids = Grids(m.x0, m.y0 + m.roof.shape[0] * m.res, m.res, np.zeros(seen.shape), seen,
+                  np.nan_to_num(seen))
+    out = []
+    for block in m.blocks:
+        found = planes.fit(block.polygon, grids)
+        if not found:
+            return []
+        for part, plane in planes.facets(block.polygon, found, grids):
+            got = planes._cells(part, grids, 0.0)
+            if got is not None and got[1].sum() > 8:
+                h, inside, x, y = got
+                a, b, c = plane
+                if np.median(np.abs(a * x[inside] + b * y[inside] + c - h[inside])) > off_m:
+                    return []
+            out.append((part, tuple(float(v) for v in plane)))
+    return out
 
 
 def _covered(mask: np.ndarray, x0: float, y0: float, res: float, polygon,

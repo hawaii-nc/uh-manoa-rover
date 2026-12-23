@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy import ndimage
 from shapely.geometry import LineString, Polygon
 from shapely.ops import polygonize, unary_union
 
@@ -20,6 +21,7 @@ FLAT_SLOPE = 0.06         # under 3.5 degrees a roof is flat, laid to drain
 MIN_SLOPED = 0.40         # how much of a roof has to slope for it to be a sloped roof
 OFF_M = 0.30              # a cell this near a plane belongs to it
 MIN_PLANE_M2 = 9.0
+STRIP_OFF_M = 0.35              # how far a ridge's top row of cells lies under the two sides' edge
 MAX_SLOPE = 1.7
 
 
@@ -285,6 +287,13 @@ def _facets(poly, planes, grids, cuts, past: float) -> list[tuple[Polygon, tuple
     # a plane left with only scattered cells was never a side of this roof
     lab = _settle(np.where(inside & (err.min(0) < 1.5 * OFF_M), err.argmin(0), -1), len(planes))
     size = np.bincount(lab[lab >= 0], minlength=len(planes)) * grids.res ** 2
+    for i in np.nonzero(size >= 0.6 * MIN_PLANE_M2)[0] if len(planes) > 2 else ():
+        # A ridge between two rows of cells reads as a narrow flat roof: a strip that the sides
+        # next to it explain nearly as well is not a side of its own.
+        mine = lab == i
+        if not ndimage.binary_erosion(mine, np.ones((3, 3)), iterations=2).any() \
+                and np.percentile(np.delete(err, i, axis=0).min(0)[mine], 90) < STRIP_OFF_M:
+            return _facets(poly, [p for k, p in enumerate(planes) if k != i], grids, cuts, past)
     if (size < 0.6 * MIN_PLANE_M2).any() and (size >= 0.6 * MIN_PLANE_M2).any():
         return _facets(poly, [p for p, s in zip(planes, size, strict=True)
                               if s >= 0.6 * MIN_PLANE_M2], grids, cuts, past)

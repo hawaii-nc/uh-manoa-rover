@@ -2,20 +2,27 @@ id: law_school_clinical_building
 name: Law School Clinical Building
 tier: C
 floors: 2
-wall: '#d6cdb0'
-trim: '#c2b99c'
-glass: '#2f4f55'
+wall: '#dcc7a0'
+trim: '#a39484'  # taupe roof frame and piers
+glass: '#1f3a40'
 roof: null
 windows: grid
 bay_m: 3.5
-window_ratio: 0.5
-shading: eyebrows
+window_ratio: 0.65
+shading: none
 ground_floor: solid
 confidence: medium
 notes: 'Tan two-storey with dark teal windows under a flat overhanging roof. Floor plans show 2 floors. Corridors:
   enclosed (photo 1260_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1260_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1260_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1260_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1260.pdf
 corridors: enclosed
+frame: '#3b3a36'
+door: '#2f4f55'
+eave_m: 1.2  # flat roof frame standing out, against the 2.1 m door
+pilasters: {least_m: 0.8, out_m: 0.35, from_m: 0, to_m: 7.6, color: '#a39484'}
+cornice: {out_m: 1.2, deep_m: 0.45, drop_m: 0.0}  # the taupe roof frame, against the 2.1 m door

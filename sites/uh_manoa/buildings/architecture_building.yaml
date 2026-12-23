@@ -2,7 +2,7 @@ id: architecture_building
 name: Architecture Building
 tier: A
 floors: 3
-wall: '#e8dfc6'
+wall: '#ddd5b8'
 trim: '#d9c7a0'
 glass: '#2f4f55'
 roof: null
@@ -34,7 +34,7 @@ cornice:
   bracket_m: 0.75
 base:
   to_m: 1.9
-  color: '#a78f6a'
+  color: '#a98a62'
 belts:
 - - 1.7
   - 2.1
@@ -42,6 +42,12 @@ belts:
 - - 10.45
   - 10.65
   - 0.08
+# the joints cut across the wall and the grooves of the rusticated base (photos 1016_01, 1016_02, 1016_04)
+- [4.38, 4.41, 0.004, '#bfb293']
+- [7.68, 7.71, 0.004, '#bfb293']
+- [0.45, 0.49, 0.004, '#7d6445']
+- [0.9, 0.94, 0.004, '#7d6445']
+- [1.35, 1.39, 0.004, '#7d6445']
 pilasters:
   least_m: 1.0
   most_m: 0.8
@@ -59,3 +65,61 @@ window_m:
   3:
   - 1.0
   - 3.0
+# The east front, redrawn from photo 1016_01: its windows (the plan draws fewer) and the pilasters between
+# them. Scale: 32.7 px a metre from the 39.5 m wall on the plan's outline; heights against the parapet top.
+fronts:
+- line: [622347.9, 2355777.8, 622346.2, 2355817.5]
+  parts:
+  - {kind: panel, s: [0.58, 39.36], z: [5.9, 11.1], out_m: 0.2, color: '#ddd5b8'}
+  - {kind: panel, s: [0.58, 17.19], z: [2.1, 5.9], out_m: 0.2, color: '#ddd5b8'}
+  - {kind: panel, s: [23.91, 39.36], z: [2.1, 5.9], out_m: 0.2, color: '#ddd5b8'}
+  - {kind: glass, s: [6.21, 7.80], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [9.27, 10.83], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [11.31, 12.84], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [14.37, 15.96], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [17.43, 18.26], z: [7.75, 9.9], out_m: 1.95, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [19.36, 21.71], z: [7.75, 9.9], out_m: 1.95, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [22.78, 23.58], z: [7.75, 9.9], out_m: 1.95, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [25.11, 26.73], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [28.26, 29.82], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [30.34, 31.93], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [33.46, 35.08], z: [7.75, 9.9], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [6.15, 7.68], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [9.24, 10.76], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [11.28, 12.81], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [14.37, 15.93], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [25.23, 26.82], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [28.35, 29.94], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [30.46, 32.05], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: glass, s: [33.61, 35.23], z: [4.2, 5.75], out_m: 0.22, rows: 3, bay_m: 0.55}
+  - {kind: panel, s: [-0.09, 0.83], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [-0.12, 0.86], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [-0.18, 0.92], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [4.89, 5.81], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [4.86, 5.84], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [4.80, 5.90], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [7.92, 8.84], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [7.89, 8.87], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [7.83, 8.93], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [13.12, 14.04], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [13.09, 14.07], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [13.03, 14.13], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [16.21, 17.13], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [16.18, 17.16], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [16.12, 17.22], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [23.91, 24.83], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [23.88, 24.86], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [23.82, 24.92], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [27.06, 27.98], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [27.03, 28.01], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [26.97, 28.07], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [32.32, 33.24], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [32.29, 33.27], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [32.23, 33.33], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [35.47, 36.39], z: [2.95, 10.6], out_m: 0.36, color: '#e6e8d8'}
+  - {kind: panel, s: [35.44, 36.42], z: [2.1, 2.95], out_m: 0.38, color: '#f4f4ec'}
+  - {kind: panel, s: [35.38, 36.48], z: [10.6, 10.95], out_m: 0.42, color: '#f4f4ec'}
+  - {kind: panel, s: [0.58, 4.82], z: [4.38, 4.41], out_m: 0.205, color: '#bfb293'}
+  - {kind: panel, s: [36.52, 39.36], z: [4.38, 4.41], out_m: 0.205, color: '#bfb293'}
+  - {kind: panel, s: [0.58, 4.82], z: [7.68, 7.71], out_m: 0.205, color: '#bfb293'}
+  - {kind: panel, s: [36.52, 39.36], z: [7.68, 7.71], out_m: 0.205, color: '#bfb293'}

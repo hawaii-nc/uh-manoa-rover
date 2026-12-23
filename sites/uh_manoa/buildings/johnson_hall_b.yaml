@@ -6,16 +6,89 @@ wall: '#e1dccb'
 trim: '#8f625b'
 glass: '#2f363a'
 roof: null
-windows: grid
+windows: none
 bay_m: 4.0
 window_ratio: 0.72
-shading: eyebrows
+shading: none
 ground_floor: solid
 confidence: medium
 frame: '#3b332f'
-window_band: [0.3, 0.74]   # sill and head scaled from 1156_03
-# The stair tower on the entrance side: brick piers either side of a glass wall (1156_01, 1156_02).
+# Long walls read off the footprint; six bays a wing, 2.7 m windows (1156_01, 1156_03). Floors at 1.3, 4.3, 7.3
+# over grade, sills and sunshades as measured on Johnson Hall A, the same design; basement windows 0.1-0.8 m.
 fronts:
+- line: [622875.9, 2355375.4, 622848.7, 2355381.1]
+  parts:
+  - {kind: glass, z: [2.2, 3.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [2.06, 2.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [3.9, 4.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [4.12, 4.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [5.2, 6.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [5.06, 5.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [6.9, 7.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [7.12, 7.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [8.2, 9.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [8.06, 8.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [9.9, 10.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [10.12, 10.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [0.1, 0.8], rows: 1, bay_m: 0.8, wide_m: 2.4, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+- line: [622843.8, 2355378.3, 622816.6, 2355384.0]
+  parts:
+  - {kind: glass, z: [2.2, 3.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [2.06, 2.16], s: [7.0, 27.79], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [3.9, 4.12], s: [7.0, 27.79], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [4.12, 4.22], s: [7.0, 27.79], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [5.2, 6.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [5.06, 5.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [6.9, 7.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [7.12, 7.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [8.2, 9.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [8.06, 8.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [9.9, 10.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [10.12, 10.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [0.1, 0.8], rows: 1, bay_m: 0.8, wide_m: 2.4, at: [11.58, 16.21, 20.84, 25.47]}
+  # Entrance west of the tower: canopy on one column, doors, seven steps up to the 1.3 m floor (1156_01).
+  - {kind: doors, z: [1.3, 3.8], s: [1.0, 4.8], out_m: 0.08, bay_m: 0.95}
+  - {kind: roof, z: [4.5, 4.5], s: [-0.5, 7.0], out_m: 3.0, top: '#e1dccb', soffit: '#e1dccb', frame: '#e1dccb'}
+  - {kind: roof, z: [4.2, 4.2], s: [5.7, 6.5], out_m: 3.0, top: '#e1dccb', soffit: '#e1dccb',
+     frame: '#e1dccb', posts: 1, post_in_m: 0.4}
+  - {kind: panel, z: [0.0, 0.19], s: [0.3, 5.5], out_m: 4.2, color: '#b4afa4'}
+  - {kind: panel, z: [0.19, 0.37], s: [0.3, 5.5], out_m: 3.9, color: '#b4afa4'}
+  - {kind: panel, z: [0.37, 0.56], s: [0.3, 5.5], out_m: 3.6, color: '#b4afa4'}
+  - {kind: panel, z: [0.56, 0.74], s: [0.3, 5.5], out_m: 3.3, color: '#b4afa4'}
+  - {kind: panel, z: [0.74, 0.93], s: [0.3, 5.5], out_m: 3.0, color: '#b4afa4'}
+  - {kind: panel, z: [0.93, 1.11], s: [0.3, 5.5], out_m: 2.7, color: '#b4afa4'}
+  - {kind: panel, z: [1.11, 1.3], s: [0.3, 5.5], out_m: 2.4, color: '#b4afa4'}
+- line: [622814.6, 2355374.5, 622845.9, 2355367.9]
+  parts:
+  - {kind: glass, z: [2.2, 3.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.67, 8.0, 13.33, 18.66, 23.99, 29.32]}
+  - {kind: panel, z: [2.06, 2.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [3.9, 4.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [4.12, 4.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [5.2, 6.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.67, 8.0, 13.33, 18.66, 23.99, 29.32]}
+  - {kind: panel, z: [5.06, 5.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [6.9, 7.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [7.12, 7.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [8.2, 9.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.67, 8.0, 13.33, 18.66, 23.99, 29.32]}
+  - {kind: panel, z: [8.06, 8.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [9.9, 10.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [10.12, 10.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [0.1, 0.8], rows: 1, bay_m: 0.8, wide_m: 2.4, at: [2.67, 8.0, 13.33, 18.66, 23.99, 29.32]}
+- line: [622846.7, 2355371.5, 622873.9, 2355365.8]
+  parts:
+  - {kind: glass, z: [2.2, 3.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [2.06, 2.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [3.9, 4.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [4.12, 4.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [5.2, 6.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [5.06, 5.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [6.9, 7.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [7.12, 7.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [8.2, 9.9], rows: 2, bay_m: 0.9, wide_m: 2.7, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+  - {kind: panel, z: [8.06, 8.16], out_m: 0.05, color: '#8f625b'}
+  - {kind: panel, z: [9.9, 10.12], out_m: 0.42, color: '#8f625b'}
+  - {kind: panel, z: [10.12, 10.22], out_m: 0.45, color: '#e1dccb'}
+  - {kind: glass, z: [0.1, 0.8], rows: 1, bay_m: 0.8, wide_m: 2.4, at: [2.32, 6.95, 11.58, 16.21, 20.84, 25.47]}
+# The stair tower on the entrance side: brick piers either side of a glass wall (1156_01, 1156_02).
 - line: [622848.9, 2355382.4, 622844.8, 2355383.2]
   parts:
   - {kind: panel, z: [0, 13.4], s: [0, 0.75], color: '#945b52', out_m: 0.25}
@@ -27,7 +100,9 @@ fronts:
   - {kind: panel, z: [7.9, 8.5], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
   - {kind: glass, z: [8.5, 12.9], s: [0.75, 3.45], rows: 3, bay_m: 0.8}
   - {kind: panel, z: [12.9, 13.4], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
-notes: '1961 dormitory: cream with maroon accents and dark window bands.'
+guesses:
+- Canopy column, step count and step depth, door leaf width.
+notes: '1961 dormitory: cream with maroon accents and dark window bands and sunshades.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1156_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1156_02.jpg

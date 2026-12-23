@@ -2,17 +2,28 @@ id: krauss_hall_pri_building_3_physics_anita_lab
 name: Krauss Hall Pri Building 3 - Physics Anita Lab
 tier: C
 floors: 1
-wall: '#d8cfae'
-trim: '#c4bb9a'
-glass: '#3a4248'
-roof: null
-windows: slit
-bay_m: 4.0
-window_ratio: 0.2
+wall: '#d9d1b4'
+trim: '#7a6a58'
+glass: '#4a5456'
+roof: '#6a5e52'
+windows: grid
+bay_m: 3.4
+window_ratio: 0.65
 shading: none
 ground_floor: solid
 confidence: low
 notes: Beige panelled single storey with few openings.
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1046D_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046D_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1046D_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1046D_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+frame: '#4a423c'  # dark multi-pane steel windows
+door: '#b9b0a0'
+eave_m: 0.4
+# The rust-red box over the south door (1046D_03), sized against the 2.1 m door.
+fronts:
+- line: [622657.9, 2355551.5, 622659.8, 2355551.5]
+  parts:
+  - {kind: box, z: [2.4, 3.7], out_m: 0.3, rows: 1, color: '#6d5450'}

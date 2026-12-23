@@ -2,8 +2,8 @@ id: bachman_annex_10
 name: Bachman Annex 10
 tier: C
 floors: 1
-wall: '#ddd9c8'
-trim: '#c9c5b4'
+wall: '#d6ccb0'
+trim: '#d3cab2'
 glass: '#6a6f6c'
 roof: null
 windows: ribbon
@@ -17,6 +17,10 @@ notes: 'Raised cream wooden annex with louvre windows and a ramp. Floor plans sh
   on posts, scaled in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning
   board under the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1103B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103B_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103B_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103B_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1103B_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1103B.pdf
@@ -26,5 +30,5 @@ railing: mesh
 joints_m: 1.2
 hood_m: 1.0
 raised_m: 1.1
-rail: '#d5d0c0'
-panel: {color: '#d6cfb8', share: 0.6}
+rail: '#d8cfb8'
+panel: {color: '#d9d1ba', share: 0.6}

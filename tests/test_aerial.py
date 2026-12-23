@@ -1,10 +1,12 @@
 """The aerial photograph: lining it up, clearing the air, roofs and ground taken from it."""
 
+import io
 import json
 import struct
 
 import numpy as np
 import pytest
+from PIL import Image
 from shapely.geometry import box
 
 from campus_rover import aerial
@@ -122,6 +124,43 @@ def two_roofs():
 class Level:
     def ground_z(self, x, y):
         return np.full(np.shape(x), 10.0) if np.ndim(x) else 10.0
+
+
+def test_the_sun_of_the_photograph_comes_off_a_sloped_roof():
+    # eight hipped roofs, each its own colour, under a sun in the south-east at 40 degrees
+    sun = {"azimuth": 130, "elevation": 40, "sun_over_sky": 4}
+    a = aerial.Aerial(np.full((200, 200, 3), 120, np.uint8), 0.0, 200 * RES, RES)
+    a.linear = np.full((200, 200, 3), 0.2, np.float32)
+    tris, normals, owner = [], [], []
+    for i in range(8):
+        cx, cy = 14 + 26 * (i % 4), 20 + 40 * (i // 4)
+        ring = [(cx - 9, cy - 9), (cx + 9, cy - 9), (cx + 9, cy + 9), (cx - 9, cy + 9)]
+        for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+            t = np.array([(*p, 4.0), (*q, 4.0), (cx, cy, 8.5)])
+            n = np.cross(t[1] - t[0], t[2] - t[0])
+            tris.append(t)
+            normals.append(n / np.linalg.norm(n))
+            owner.append(f"roof {i}")
+            r, c = np.mgrid[:200, :200]
+            x, y = (c + 0.5) * RES, 200 * RES - (r + 0.5) * RES
+            inside = np.all([(b[0] - o[0]) * (y - o[1]) - (b[1] - o[1]) * (x - o[0]) >= 0
+                             for o, b in zip(t, np.roll(t, -1, axis=0), strict=True)], axis=0)
+            a.linear[inside] = (0.03 + 0.01 * i) * float(aerial.lit(normals[-1], sun))
+    tris, normals = np.array(tris), np.array(normals)
+    got = aerial.read_sun(a, tris, normals, owner)
+    assert (got["azimuth"], got["elevation"], got["sun_over_sky"]) == (130, 40, 4)
+    assert got["misfit"][1] < 0.1 * got["misfit"][0]
+    gain = aerial.lit([[0, 0, 1]], got) / aerial.lit(normals, got)
+    pic = a.roof_photo((0, 0, 110, 90), lambda x, y: 0.0, light=list(zip(tris, gain, strict=True)))
+    im = np.asarray(Image.open(io.BytesIO(pic.jpeg)).convert("L")).astype(float)
+    middle = [t.mean(axis=0) for t in tris[:4]]
+    tones = [im[int((pic.y1 - y) / pic.h * im.shape[0]), int((x - pic.x0) / pic.w * im.shape[1])]
+             for x, y, _ in middle]
+    assert max(tones) - min(tones) < 6          # one roof, one colour, on all four sides
+    # roofs that differ for some other reason are left as they are
+    a.linear[:] = np.random.default_rng(1).uniform(0.1, 0.4, a.linear.shape)
+    assert aerial.read_sun(a, tris, normals, owner) is None
+    assert aerial.read_sun(a, tris[:8], normals[:8], owner[:8]) is None
 
 
 def test_roofs_wear_their_photograph_in_both_exports(tmp_path):

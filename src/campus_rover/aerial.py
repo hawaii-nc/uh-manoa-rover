@@ -111,6 +111,7 @@ class Aerial:
         self.x0, self.y1, self.res = float(x0), float(y1), float(res)
         self.lean = lean or fit_lean([], (0.0, 0.0))
         self.meta = meta or {}
+        self.sun: dict | None = None            # as `read_sun` found it, once the roofs are built
         self.linear = clear_air(self.rgb)
 
     @classmethod
@@ -162,18 +163,28 @@ class Aerial:
         """How many metres one roof picture covers without losing its zoom."""
         return max_px / ROOF_ZOOM * self.res
 
-    def roof_photo(self, bounds, ground_z, roofs=(), max_px: int = 4096) -> Photo:
+    def roof_photo(self, bounds, ground_z, roofs=(), max_px: int = 4096, light=()) -> Photo:
         """The picture for the roofs inside `bounds` (x0, y0, x1, y1).
 
         `roofs`: (outline, height above ground) per building. A tree that hangs over a roof is
         a tree in the model too, so its leaves are taken off the picture and the roof beside
         them put in their place.
+
+        `light`: (triangle as x, y, height above ground; gain) for the sides that the sun of
+        the picture made brighter or darker than a flat roof. The model has a sun of its own.
         """
         import cv2
         from PIL import Image, ImageFilter
 
         leaf, linear = self.leaves(), self.linear
         shown = np.zeros(linear.shape[:2], np.uint8)
+        if len(light):
+            gain = np.ones(linear.shape[:2], np.float32)
+            for tri, by in light:
+                x, y = self.on_photo(*np.asarray(tri, float).T)
+                px = np.c_[(x - self.x0) / self.res - 0.5, (self.y1 - y) / self.res - 0.5]
+                cv2.fillPoly(gain, [(px * 16).round().astype(np.int32)], float(by), shift=4)
+            linear = linear * cv2.GaussianBlur(gain, (0, 0), 0.6)[..., None]
         if roofs:
             linear = linear.copy()
             if leaf is None:
@@ -266,6 +277,7 @@ class Aerial:
             if not paint_color:
                 by_class.setdefault(cls, []).append(poly)
         fields: dict[str, tuple] = {}
+        seen_as: dict[str, list] = {}
         for cls, polys in by_class.items():
             here = np.zeros((rows, cols), np.uint8)
             for p in polys:
@@ -276,6 +288,7 @@ class Aerial:
             # in shade the camera saw the shade, not the ground
             use &= lum > 0.55 * np.percentile(lum[use], 75)
             base = np.median(self.linear[use], axis=0)
+            seen_as[cls] = [float(v) for v in base]
             r, c = np.nonzero(here)
             box = (slice(max(0, r.min() - 4), r.max() + 5), slice(max(0, c.min() - 4), c.max() + 5))
             ratio = np.clip(self.linear[box] / base, *TINT_RANGE).astype(np.float32)
@@ -294,7 +307,68 @@ class Aerial:
 
             return at
 
+        tint.seen_as = seen_as            # the class's own colour on the photograph, linear
         return tint
+
+
+def lit(normals, sun: dict) -> np.ndarray:
+    """How bright a surface is under the photograph's sky and sun, 1 in shade."""
+    az, el = np.radians(sun["azimuth"]), np.radians(sun["elevation"])
+    to = np.array([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)])
+    return 1.0 + sun["sun_over_sky"] * np.maximum(np.asarray(normals, float) @ to, 0.0)
+
+
+def read_sun(photo: Aerial, tris, normals, group) -> dict | None:
+    """Where the sun stood when the picture was taken, read off the sloped roofs themselves.
+
+    `tris` (n, 3, 3) are roof triangles as x, y and height above ground. Two sides of one roof
+    are one material, so what tells them apart on the picture is the light on them; the sun
+    and its strength over the sky are what explains it best on all the roofs at once. None
+    with too few sloped roofs, or where no sun explains them: then nothing is corrected.
+    """
+    group = np.asarray(group)
+    u, v = tris[:, 1, :2] - tris[:, 0, :2], tris[:, 2, :2] - tris[:, 0, :2]
+    area = 0.5 * np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0])
+    # ten spots spread over each triangle
+    w = np.array([(i, j, 4 - i - j) for i in range(1, 4) for j in range(1, 4 - i)]
+                 + [(2, 5, 5), (5, 2, 5), (5, 5, 2), (8, 2, 2), (2, 8, 2), (2, 2, 8), (4, 4, 4)],
+                 dtype=float)
+    w /= w.sum(axis=1, keepdims=True)
+    at = photo.cells(*photo.on_photo(*np.moveaxis(np.einsum("sk,nkc->nsc", w, tris), -1, 0)))
+    seen = photo.linear.mean(axis=2)[at]
+    leaf = photo.leaves()
+    bare = np.ones(seen.shape, bool) if leaf is None else ~leaf[at]
+    sides: dict[tuple, list] = {}
+    for i in np.nonzero(area > 0.5)[0]:
+        sides.setdefault((group[i], *np.round(normals[i], 1)), []).append(i)
+    rows = []
+    for (g, *_), idx in sides.items():
+        v = seen[idx][bare[idx]]
+        if area[idx].sum() >= 15.0 and len(v) >= 10:
+            rows.append((g, np.average(normals[idx], axis=0, weights=area[idx]),
+                         np.log(max(float(np.median(v)), 1e-3)), math.sqrt(area[idx].sum())))
+    named = [r[0] for r in rows]
+    rows = [r for r in rows if named.count(r[0]) > 1]
+    of = [np.array([i for i, r in enumerate(rows) if r[0] == g])
+          for g in dict.fromkeys(r[0] for r in rows)]
+    if len(rows) < 12 or len(of) < 5:
+        return None
+    n, tone, weigh = (np.array([r[k] for r in rows]) for k in (1, 2, 3))
+
+    def miss(sun: dict) -> float:
+        left = tone - np.log(lit(n, sun))
+        for i in of:
+            left[i] -= np.average(left[i], weights=weigh[i])
+        return float(np.average(np.abs(left), weights=weigh))
+
+    best = min(({"azimuth": az, "elevation": el, "sun_over_sky": k}
+                for az in range(0, 360, 10) for el in range(20, 85, 5)
+                for k in (1, 2, 3, 4, 6, 8)), key=miss)
+    before, after = miss({**best, "sun_over_sky": 0}), miss(best)
+    if after > 0.8 * before:
+        return None
+    return {**best, "sides": len(rows), "buildings": len(of),
+            "misfit": [round(before, 3), round(after, 3)]}
 
 
 def in_the_sun(linear, roof) -> np.ndarray:

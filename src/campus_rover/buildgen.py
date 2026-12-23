@@ -13,6 +13,7 @@ import math
 from dataclasses import replace
 
 import numpy as np
+from shapely.geometry import LineString, Point
 
 from . import fronts, glazing
 from .massing import Massing
@@ -138,6 +139,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         if id(block) in porch:
             outline = porch[id(block)]
             cap_z = top                                  # `_porch` drew the roof already
+        elif massing.slopes:
+            cap_z = top                                  # `_sloped_roof` covers it
         elif id(block) in eaves:
             _roof_slab(roof, trim, block.polygon, top)
             cap_z = top                                  # the slab is the roof: no parapet
@@ -230,7 +233,10 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
             ground_z or (lambda x, y: base), reach)
     if style.roof_lights:
         fronts.lights(scene, group, base, style.roof_lights, style.glass)
-    if massing.pitched and massing.roof is not None:
+    if massing.slopes:
+        _sloped_roof(massing, style, roof, trim, walls,
+                     [eaves.get(id(b), b.polygon) for b in massing.blocks])
+    elif massing.pitched and massing.roof is not None:
         _pitched_roof(roof, massing)
     doors = _doors(ground_edges, base, door_points, door)
     out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
@@ -551,8 +557,11 @@ def _eaves(massing: Massing, style: Style) -> dict:
     """Wall outlines standing in under an overhanging flat roof, by block.
 
     Only the lowest wide block has eaves; plant rooms on top of it rise straight up."""
-    if not style.eave_m or massing.pitched or not massing.blocks:
+    if not style.eave_m or not massing.blocks or massing.pitched and not massing.slopes:
         return {}
+    if massing.slopes:
+        inner = {id(b): b.polygon.buffer(-style.eave_m, join_style=2) for b in massing.blocks}
+        return {k: p for k, p in inner.items() if p.geom_type == "Polygon" and not p.is_empty}
     main = max(massing.blocks, key=lambda b: b.polygon.area)
     inner = main.polygon.buffer(-style.eave_m, join_style=2)
     inner = max(getattr(inner, "geoms", [inner]), key=lambda g: g.area)
@@ -941,10 +950,60 @@ def _facade(p, q, length, base, fh, first, last, style, glass, trim, dark,
     return count
 
 
+def _sloped_roof(massing: Massing, style: Style, roof, trim, walls, outlines) -> None:
+    """The sides of a sloped roof, their edge, and the walls run on up to meet them."""
+    from shapely.ops import unary_union
+
+    from .drawnbuild import _tilted
+
+    whole = unary_union([p.buffer(0.02, join_style=2) for p, _ in massing.slopes])
+    rooms = unary_union(outlines).buffer(-0.05)
+    base, top = massing.base_z, massing.base_z + massing.eave
+    for part, (a, b, c) in massing.slopes:
+        def up(x, y, a=a, b=b, c=c):
+            return base + a * x + b * y + c
+
+        _tilted(roof, part, up, 0.0)
+        past = part.difference(rooms)
+        for q in getattr(past, "geoms", [past]):
+            if q.geom_type == "Polygon" and q.area > 0.1:
+                _tilted(walls, q, up, -0.16, down=True)
+        for ring in polygon_rings(part):
+            for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+                nx, ny = wall_normal(p, q)
+                if math.dist(p, q) >= 0.05 and not whole.contains(Point(
+                        (p[0] + q[0]) / 2 + nx * 0.06, (p[1] + q[1]) / 2 + ny * 0.06)):
+                    z0, z1 = up(*p), up(*q)
+                    trim.quad((*p, z0 - 0.2), (*q, z1 - 0.2), (*q, z1), (*p, z0))
+        # a gable, or the strip between the storey's top and the slope over it
+        for outline in outlines:
+            for ring in polygon_rings(outline):
+                for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+                    under = LineString((p, q)).intersection(part.buffer(1e-3))
+                    for s in getattr(under, "geoms", [under]):
+                        if s.geom_type != "LineString" or s.length < 0.05:
+                            continue
+                        u, v = s.coords[0], s.coords[-1]
+                        if math.dist(p, u) > math.dist(p, v):
+                            u, v = v, u
+                        zu, zv = max(up(*u), top), max(up(*v), top)
+                        if max(zu, zv) > top + 0.02:
+                            walls.sloped_wall(u, v, top - 0.02, zu, top - 0.02, zv)
+
+
 def _pitched_roof(roof, massing: Massing) -> None:
-    """Roof surface straight from the lidar heights, sampled every meter."""
+    """Roof surface straight from the lidar heights, sampled every meter.
+
+    What stands on it behind a cliff all round is a tree over the roof, not part of it."""
+    from scipy import ndimage
+
     step = max(1, round(1.0 / massing.res))
     grid = massing.roof[::step, ::step]
+    cliff = ndimage.maximum_filter(grid, 3) - np.where(
+        grid > 0, ndimage.minimum_filter(np.where(grid > 0, grid, np.inf), 3), 0) > 1.6
+    part, _ = ndimage.label((grid > 0) & ~cliff)
+    held = np.unique(part[(part > 0) & (grid <= massing.eave + 1.0)])
+    grid = np.where((grid > 0) & ~np.isin(part, held), massing.eave, grid)
     solid = grid > 0
     z = massing.base_z + np.maximum(grid, massing.eave)
     rows, cols = grid.shape

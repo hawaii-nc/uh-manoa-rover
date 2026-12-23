@@ -759,6 +759,12 @@ class Builder:
             if self.slopes and za > self.z(self.order[-1]) + 2.0:      # the eave of the roof
                 outline = unary_union([r["poly"] for r in self.slopes]).buffer(
                     -out, join_style=2)
+            # a storey below whose own wall still stands at this height has the course too
+            wings = [r["poly"] for r in self.roofs if r["kind"] == "roof" and r["over"] < n
+                     and self.grade + r["z"] >= zb and r["poly"].area > 3.0]
+            if wings:
+                outline = unary_union([outline, *wings]).buffer(0.05, join_style=2).buffer(
+                    -0.05, join_style=2)
             for p in trimwork.closed([outline]):
                 trimwork.skirt(skin, p, out, za, zb)
         if self.style.veil:

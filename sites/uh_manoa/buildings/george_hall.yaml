@@ -18,6 +18,8 @@ notes: '1925. Cream, with a two-storey colonnade across the front. Floor plans s
   brackets under a 0.8 m parapet (47 px a metre; the lidar sees it reach 0.55 m).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1019_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1019_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1019_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1019.pdf
 corridors: open
@@ -52,3 +54,14 @@ window_m:
   - 1.9
 sills_m: 0.08
 round_piers: true
+# The north court's back wall (photo 1019_03): fourteen tall dark windows between white piers, from the
+# planting to under the cornice. Scale: the 18.6 m wall on the plan's outline; heads about 1.8 m under the
+# 10.4 m roof edge. A tan block caps each pier. Pane rows are counted off the photo.
+fronts:
+- line: [622383.7, 2355849.4, 622365.1, 2355848.6]
+  parts:
+  - {kind: panel, z: [0, 8.55], out_m: 0.12, color: '#e0d5ae'}
+  - {kind: glass, z: [0.3, 8.6], out_m: 0.16, rows: 12, bay_m: 0.26, wide_m: 0.75, color: '#55524a',
+     at: [0.70, 2.03, 3.36, 4.69, 6.02, 7.35, 8.68, 10.01, 11.34, 12.67, 14.00, 15.33, 16.66, 17.99]}
+  - {kind: panel, z: [8.55, 8.95], out_m: 0.18, wide_m: 0.5, color: '#c9ad75',
+     at: [1.36, 2.70, 4.03, 5.36, 6.69, 8.02, 9.35, 10.68, 12.01, 13.34, 14.67, 16.00, 17.32]}

@@ -1612,7 +1612,11 @@ def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn) -> list:
 def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> int:
     """Give every roof in `outlines` (building group -> footprint) its own aerial photograph.
 
-    Changes the material only: the shape stays what the lidar and the plans made it."""
+    Changes the material only: the shape stays what the lidar and the plans made it. The sun
+    of the photograph comes off the sloped sides, or the model's own sun would light them twice.
+    """
+    from .aerial import lit, read_sun
+
     keys = [k for k in scene.parts if k[1] == "roof" and k[0] in outlines
             and scene.parts[k].verts]
     if not keys:
@@ -1624,6 +1628,11 @@ def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> 
     x0, y0 = (min(getattr(c, a) for c in middles.values()) for a in "xy")
     x1, y1 = (max(getattr(c, a) for c in middles.values()) for a in "xy")
     nx, ny = (max(1, math.ceil((b - a) / (reach - 200))) for a, b in ((x0, x1), (y0, y1)))
+    tris, normals, owner = _roof_triangles(scene, keys, rasters)
+    aerial.sun = read_sun(aerial, tris, normals, owner) if len(tris) else None
+    gain = np.ones(len(tris))
+    if aerial.sun:
+        gain = np.clip(lit([[0.0, 0.0, 1.0]], aerial.sun) / lit(normals, aerial.sun), 0.4, 2.5)
     sheets: dict[tuple, list] = {}
     for key in keys:
         c = middles[key[0]]
@@ -1640,8 +1649,10 @@ def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> 
             up = float(np.median(v[:, 2]) - rasters.ground_z(c.x, c.y))
             lids[key[0]] = max(up, lids.get(key[0], 0.0))
         name = ROOF_PHOTO if len(sheets) == 1 else f"{ROOF_PHOTO}_{spot[0]}{spot[1]}"
+        turned = np.isin(owner, list(lids)) & (np.abs(gain - 1.0) > 0.03)
         scene.photos[name] = aerial.roof_photo(
-            box, rasters.ground_z, [(outlines[g].buffer(1.0), h) for g, h in lids.items()])
+            box, rasters.ground_z, [(outlines[g].buffer(1.0), h) for g, h in lids.items()],
+            light=list(zip(tris[turned], gain[turned], strict=True)))
         scene.material(name, (0.5, 0.5, 0.48), roughness=0.95, photo=name)
         for key in mine:
             old = scene.parts.pop(key)
@@ -1649,6 +1660,25 @@ def photograph_roofs(scene: Scene, aerial, rasters: Rasters, outlines: dict) -> 
             for v, f in zip(old.verts, _own_faces(old), strict=True):
                 new.add(v, f)
     return len(middles)
+
+
+def _roof_triangles(scene: Scene, keys, rasters: Rasters):
+    """The upward faces of the roofs as x, y, height above ground; their normals and buildings."""
+    tris, owner = [np.zeros((0, 3, 3))], []
+    for key in keys:
+        old = scene.parts[key]
+        for v, f in zip(old.verts, _own_faces(old), strict=True):
+            t = np.asarray(v, float)[np.asarray(f)[:, :3]]
+            tris.append(t)
+            owner += [key[0]] * len(t)
+    tris, owner = np.concatenate(tris), np.array(owner)
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    size = np.linalg.norm(n, axis=1)
+    up = n[:, 2] > 0.5 * np.maximum(size, 1e-9)
+    tris, n, owner = tris[up].copy(), n[up] / size[up, None], owner[up]
+    if len(tris):
+        tris[..., 2] -= np.asarray(rasters.ground_z(tris[..., 0], tris[..., 1]))
+    return tris, n, owner
 
 
 def _own_faces(mesh) -> list:
@@ -1722,6 +1752,7 @@ def _sources(site, cfg, has_lidar: bool, aerial=None, around=None) -> dict:
                                 "used_for": "the same ground, seen from above"}
     if aerial is not None:
         out["aerial"] = {"title": aerial.meta.get("source"), "used_for": "roofs, ground colour",
+                         "sun_taken_off_the_roofs": aerial.sun,
                          **{k: aerial.meta.get(k) for k in
                             ("url", "date", "licence", "credit", "retrieved", "lean")}}
     out["campus_map"] = {"title": "Campus map layers (buildings, trees, props, doors)",
