@@ -434,10 +434,14 @@ def shrub(kind: str, lod: int, seed: int) -> Asset:
         wd = {"ti": 0.22, "fern": 0.34, "grass": 0.07, "bush": 0.0}[kind]
         b.strip(pts, [wd * (1 - 0.5 * t) for t in np.linspace(0, 1, 4)], side)
     if kind == "bush":
-        _crown_cards(b, rng, 0.55, 0.9, 16 // (1 if lod == 0 else 2), 0.45, hollow=0.3)
-    tex = {"ti": "ti", "fern": "fern", "grass": "strap", "bush": "broad"}[kind]
-    return Asset(f"shrub_{kind}_{lod}_{seed}", "tree", [b.primitive(texture(tex, 256))],
-                 {"archetype": kind})
+        _crown_cards(b, rng, 0.55, 0.9, 24 // (1 if lod == 0 else 2), 0.42, hollow=0.3)
+        b.v = [(x, y, max(z, 0.0)) for x, y, z in b.v]
+    tex = {"ti": "ti", "fern": "fern", "grass": "strap",
+           "bush": ("pale", "fine", "pale")[seed % 3]}[kind]
+    leaves = b.primitive(texture(tex, 256))
+    if kind == "bush":
+        leaves.normals = _rounded(leaves.verts, 0.9)
+    return Asset(f"shrub_{kind}_{lod}_{seed}", "tree", [leaves], {"archetype": kind})
 
 
 def bamboo_clump(lod: int, seed: int) -> Asset:
@@ -611,17 +615,27 @@ GROUND_COVER_HEIGHT_M = {"ti": 1.5, "fern": 0.7, "grass": 0.4, "bush": 0.9}
 SCAN_SCALE_BAND = (0.6, 1.4)
 
 
+def kind_for(height: float, mix: dict[str, float], rng) -> str:
+    """One of the kinds in `mix`, each as likely as the mix says and as it is to grow to
+    `height`: a fern is not head high and a ti plant is not a ground cover."""
+    kinds = list(mix)
+    fits = np.array([mix[k] * math.exp(-(math.log(height / GROUND_COVER_HEIGHT_M[k]) / 0.45) ** 2)
+                     for k in kinds])
+    return str(rng.choice(kinds, p=fits / fits.sum()))
+
+
 def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: int,
                        library: dict | None = None, radius: float | None = None,
                        height_m: float | None = None) -> str:
     """Place one ground-cover plant. With `radius` -- a canopy the survey measured -- the
-    prototype is scaled to that width instead of jittered; returns "measured", "clamped"
-    or "jittered" so the build can say which it did."""
+    prototype is scaled to that width instead of jittered, and with `height_m`, which the
+    lidar measured, to that height; returns "measured", "clamped" or "jittered" so the build
+    can say which it did."""
     if library and kind != "bamboo":
         from .assets import stand_ins, variants
 
         rng = np.random.default_rng(seed)
-        height = GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
+        height = height_m or GROUND_COVER_HEIGHT_M.get(kind, 0.8) * rng.uniform(0.75, 1.3)
         got = [a for a in variants(library, stand_ins().get(kind, "")) if a.textured]
         if got:
             asset = got[int(rng.integers(len(got)))]
@@ -631,7 +645,7 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
                 # `scaled_model` keeps it in proportion so it stays a plant.
                 scaled_model(scene, asset, "plants", x, y, z, rng.uniform(0, 6.283),
                              height, radius)
-                return "scan_measured" if radius else "scan"
+                return "scan_measured" if radius or height_m else "scan"
     if kind == "bamboo":
         key = (kind, lod, seed % 3)
         if key not in cache:
@@ -654,6 +668,8 @@ def place_ground_cover(scene, cache: dict, kind: str, x, y, z, seed: int, lod: i
         want = float(radius) / max(own, 1e-3)
         s = min(max(want, PLANT_SCALE_BAND[0]), PLANT_SCALE_BAND[1])
         how = "measured" if s == want else "clamped"
+    elif height_m:
+        s, how = float(height_m) / float(asset.size[2]), "measured"
     else:
         s = rng.uniform(0.8, 1.35)
     scene.place(asset, "plants", x, y, z, rng.uniform(0, 6.283), scale=(s, s, s))

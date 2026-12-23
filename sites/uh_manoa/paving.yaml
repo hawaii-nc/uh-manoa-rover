@@ -40,6 +40,15 @@ colors:
     sources: &lot
       - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
   road:aggregate: {hex: "#8E8E90", sources: *lot}
+  dirt:
+    hex: "#95887C"                  # bare red-brown earth beside the path, against the path's grey
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
+  planter:
+    hex: "#776D63"                  # that earth's hue, 0.43 as bright as the walks: what the
+    sources:                        # aerial photograph shows of both in the shade
+      - https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
+      - https://www.fisheries.noaa.gov/inport/item/69406
   grass:
     hex: "#757C3B"                  # red and green nearly level: a dry-season lawn, not emerald
     sources:

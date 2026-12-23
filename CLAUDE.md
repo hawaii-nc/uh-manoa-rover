@@ -8,6 +8,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 - Check: `pytest -q && ruff check .` (line length 100; both must pass before a commit)
 - Walk network (run it first: without it every UH route falls back to the car roads): `campus-rover build-walknet --site uh_manoa`
 - Lidar against the survey, then curb heights off the raw points (once, after `fetch-world-data`; `--campus` for a campus build): `campus-rover check-lidar --site uh_manoa && campus-rover read-curbs --site uh_manoa`
+- What grows in the planting beds, off the raw lidar points (once, after `check-lidar`): `campus-rover read-beds --site uh_manoa`
 - Aerial photograph (USDA NAIP, public domain: roofs, ground colour, crossing paint): `campus-rover fetch-aerial --site uh_manoa`
 - What stands round the model (USGS ground and NAIP photograph out to the ridges and the sea): `campus-rover fetch-surroundings --site uh_manoa`
 - Route planner: `campus-rover plan --site demo_campus --route A --time "Mon 09:20"`
@@ -38,7 +39,7 @@ Camera-only campus rover project. Python package `campus_rover` (src layout), si
 | Explorer page | `explorer.py` (split GLBs, `data.json`: network, routes, buildings, things to check) + `viewer/explorer.html` |
 | People | `people.py` (which avatars and poses, the conversion), `rocketbox_pose.py` (runs inside Blender's Python) |
 | Plants, furniture and cars | `vegetation.py` (species-shaped trees, ground cover, leaf textures drawn here), `leafcards.py` (cuts the leaves out of a scan's texture sheet and arranges them at their real size), `turf.py` (blades on the surveyed lawns along the routes; their length is a marked guess), `palms.py` (palms by species: fronds, clumps, height ceilings), `plantings.py` + `sites/<site>/plantings.yaml` (rows a photo shows in a surveyed bed), `furniture.py` (lamps, trash can read from photos), `vehicles.py` (cars drawn to published sizes); route photo notes in `docs/ROUTE_PHOTOS.md` |
-| Lining the lidar up, curbs | `align.py` (how far the lidar lies from the survey), `curbs.py` (`Sides`: the road's height and the walk's either side of every surveyed road edge; `curb_levels`, `measure_steps`) |
+| Lining the lidar up, curbs, beds | `beds.py` (which square metres of a planting bed have something growing, and how tall), `align.py` (how far the lidar lies from the survey), `curbs.py` (`Sides`: the road's height and the walk's either side of every surveyed road edge; `curb_levels`, `measure_steps`) |
 | Beyond the model's edge | `surroundings.py` (rings of measured ground, the city's buildings on their footprints, a tree per lidar crown; class `background`) |
 | Cornices, columns, painted bases | `trimwork.py` (what a style sheet's `cornice`, `base`, `belts`, `pilasters`, `parapet_m`, `window_m` draw), round columns and entrance steps read off the plan in `twin/drawing.py` (`find_rounds`, `find_flights`), true floor levels in `sites/<site>/twin/<number>.yaml` (`heights.floor_z`) |
 | Windows | `glazing.py` (each pane its own room and blind, a marked guess), `drawnbuild.photo_windows` (a plan that draws no windows takes the photograph's rhythm) |

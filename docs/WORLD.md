@@ -210,6 +210,12 @@ give for *Pritchardia*. Positions and crown widths are UH's survey; heights are 
 
 **Grass.** A lawn was a green sheet with a ruled edge, which is what a camera 0.7 m up sees most of. `add_turf` stands blades on UH's surveyed lawns within 4.5 m of the routes: strips along the lawn's own border, leaning up to 2.5 cm over the path, and patches behind them that thin out with distance. The border, the place and the colour are measured (`paving.yaml`, tinted by the aerial photograph like the lawn under them). The blades' length (4.5 cm), width and number are a marked guess for a mown lawn, recorded under `turf` in `world.json`. They are labelled `grass`, nothing collides with them, and the page draws only those within 38 m. The Unity export leaves them out: Unity has its own grass.
 
+**Beds (`beds.py`, `campus-rover read-beds`).** UH's survey draws every planting bed and marks one point for each species in it, not every plant. `read-beds` asks the raw laser points, square metre by square metre: where three in ten of the returns that get below 2 m stop between 0.25 m and 2 m, something grows, and its height is measured with it; where they reach the ground, the soil is bare. Enough returns get through a tree's crown to answer under it as well (35,000 of the beds' square metres were seen, 10,800 are planted, 1.1 m tall in the middle). The build puts a plant at each of those spots, at that height, and nothing on the bare ones. Which kind it is stays a guess: UH's photographs of its buildings show clipped hedges nearly everywhere (`HEDGE_MIX`), and a bed whose species UH marks gets those as often. A hedge is cut off where its bed ends. A bed the laser saw less than two fifths of keeps the old even scatter.
+
+Bed soil and bare earth used to wear a stock photograph's pale sand. The hue is now read off UH's photograph 1024_01 against the grey of the path beside it, and the bed soil's brightness off the aerial photograph (`paving.yaml`).
+
+A scanned plant is several thousand triangles, so scans are only used within 18 m of a route (`SCAN_WITHIN_M`); that and the lighter crowns took the page from 19.7 to 12.6 million triangles.
+
 ## A roof carried out over a terrace
 
 `porch` in a style sheet (`{face, depth_m, post_m, soffit}`) stands the wall on one side back

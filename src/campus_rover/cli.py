@@ -571,6 +571,31 @@ def cmd_measure_curbs(args) -> int:
     return 0
 
 
+def cmd_read_beds(args) -> int:  # pragma: no cover - site data
+    """Find what grows in the surveyed planting beds, and how tall, and keep it."""
+    import numpy as np
+    import shapely
+
+    from .beds import read
+    from .world import WorldConfig, bed_file, load_landcover
+
+    site = load_site(args.site, args.sites_dir)
+    cfg = WorldConfig.from_site(site)
+    source = site.root / (cfg.campus_rasters if args.campus else cfg.rasters)
+    rasters = cfg.lidar(source)
+    box = shapely.box(*rasters.bounds)
+    beds = [shapely.intersection(g.buffer(0), box) for g, cls, _paint in load_landcover(
+        site.root / cfg.landcover["file"], cfg.landcover) if cls == "planter" and g.intersects(box)]
+    found = read(sorted((site.root / "cache" / "lidar").glob("*.laz")), beds, rasters,
+                 cfg.horizontal_shift_m, cfg.vertical_shift_m)
+    found.save(bed_file(source))
+    tall = found.tall
+    print(f"{len(beds)} beds: {np.isfinite(tall).sum():,} m2 seen, {(tall > 0).sum():,} planted, "
+          f"{np.median(tall[tall > 0]):.2f} m tall in the middle")
+    print(f"wrote {bed_file(source)}")
+    return 0
+
+
 def cmd_check_lidar(args) -> int:
     """Measure how far the lidar lies from the site's survey, sideways."""
     from .align import ground_shift, roof_shift
@@ -1547,6 +1572,12 @@ def build_parser() -> argparse.ArgumentParser:
     edges.add_argument("--site", required=True)
     edges.add_argument("--campus", action="store_true", help="for the campus-wide lidar grid")
     edges.set_defaults(func=cmd_read_curbs)
+
+    beds = sub.add_parser("read-beds",
+                          help="find what grows in the planting beds, off the raw lidar points")
+    beds.add_argument("--site", required=True)
+    beds.add_argument("--campus", action="store_true", help="for the campus-wide lidar grid")
+    beds.set_defaults(func=cmd_read_beds)
 
     curbs = sub.add_parser("measure-curbs",
                            help="check whether the lidar can resolve curb height")

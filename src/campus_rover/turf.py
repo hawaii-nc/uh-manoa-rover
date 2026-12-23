@@ -21,7 +21,7 @@ from .assets import Asset, Primitive
 
 BLADE_M = 0.045             # a mown lawn; no photograph here is close enough to measure one
 BLADE_WIDE_M = 0.004
-TUFT_WIDE_M = 0.20          # one card of blades
+TUFT_WIDE_M = 0.12          # one card of blades
 STRIP_M = (0.5, 0.30)       # along the border, into the lawn
 PATCH_M = 0.5
 OVERHANG_M = 0.025          # how far the border's blades lean over the path
@@ -32,7 +32,7 @@ VARIANTS = 3
 
 
 @functools.cache
-def blades_png(seed: int = 5, size: tuple[int, int] = (512, 128)) -> bytes:
+def blades_png(seed: int = 5, size: tuple[int, int] = (320, 128)) -> bytes:
     """Blades side by side, darker at the foot where the others shade them. In greys around
     white: the lawn's measured colour is the material's."""
     import io
@@ -50,13 +50,13 @@ def blades_png(seed: int = 5, size: tuple[int, int] = (512, 128)) -> bytes:
     for k in rng.permutation(count):
         x = (k + rng.uniform(0.1, 0.9)) / count * (w - 4 * wide) + 2 * wide
         tall, lean = h * rng.uniform(0.5, 0.98), rng.normal(scale=0.16) * h
-        light, warm = rng.uniform(0.8, 1.18), rng.uniform(-0.05, 0.12)
+        light, warm = rng.uniform(0.86, 1.12), rng.uniform(-0.06, 0.06)
         n = 7
         for i in range(n):
             t0, t1 = i / n, (i + 1) / n
             a, b = (np.array([x + lean * t * t, h - tall * t]) for t in (t0, t1))
             wa, wb = (wide / 2 * (1 - t ** 2.2) + 0.6 for t in (t0, t1))
-            tone = light * (0.42 + 0.58 * min(1.0, 1.5 * (t0 + t1) / 2)) * 200
+            tone = light * (0.62 + 0.38 * min(1.0, 1.4 * (t0 + t1) / 2)) * 205
             d.polygon([(a[0] - wa, a[1]), (a[0] + wa, a[1]), (b[0] + wb, b[1]), (b[0] - wb, b[1])],
                       fill=(int(min(tone * (1 + warm), 255)), int(min(tone, 255)),
                             int(min(tone * (1 - warm), 255)), 255))
@@ -224,7 +224,7 @@ def add_turf(scene, lawns, line, color, tint=None, taken=()) -> dict:
         spots, lies = [s for s, ok in zip(spots, found, strict=True) if ok], lies[found]
     if not spots:
         return {"patches": 0}
-    made = {(k, s): patch(k, s, color, n) for k, n in (("strip", 44), ("full", 40), ("thin", 18))
+    made = {(k, s): patch(k, s, color, n) for k, n in (("strip", 72), ("full", 66), ("thin", 28))
             for s in range(VARIANTS)}
     tones = np.ones((len(spots), 3)) if tint is None else \
         np.asarray(tint(np.array([p[1] for p in spots]), np.array([p[2] for p in spots])))

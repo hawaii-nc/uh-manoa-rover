@@ -120,7 +120,7 @@ def test_grass_stands_on_the_lawn_and_only_near_the_route():
 
 
 def test_a_strip_keeps_to_its_lawn_but_for_the_lean_of_its_blades():
-    p = turf.patch("strip", 1, (0.1, 0.2, 0.05), 44).prims[0]
+    p = turf.patch("strip", 1, (0.1, 0.2, 0.05), 72).prims[0]
     foot = p.verts[:, 2] < 0
     assert p.verts[foot, 1].min() > 0
     assert p.verts[~foot, 1].min() > -0.03
@@ -173,3 +173,21 @@ def test_grass_is_labelled_grass_and_takes_the_lawns_colour():
     assert seen == pytest.approx(lawn, rel=0.12)
     assert turf.add_turf(ground(), LAWNS, LineString([(0, 90), (9, 90)]), lawn) == {"patches": 0}
     assert turf.add_turf(Scene(), LAWNS, ROUTE, lawn) == {"patches": 0}
+
+
+def test_no_piece_of_furniture_has_two_sides_whose_light_cancels():
+    """A thin sheet drawn from both sides needs points for each: the café umbrellas shared
+    theirs, and came out black."""
+    from campus_rover import furniture
+    from campus_rover.world import gltf_normals
+
+    for made in (furniture.cafe_set(), furniture.drum_lamp()):
+        for p in made.prims:
+            tri = p.verts[p.faces]
+            n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+            area = np.linalg.norm(n, axis=1)
+            big = area > 0.02
+            seen = gltf_normals(p.verts, p.faces)
+            seen = np.c_[seen[:, 0], -seen[:, 2], seen[:, 1]][p.faces[big]]
+            along = (seen * (n[big] / area[big][:, None])[:, None]).sum(axis=2)
+            assert (along.max(axis=1) > 0.3).all(), made.name

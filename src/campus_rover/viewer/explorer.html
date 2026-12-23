@@ -772,7 +772,7 @@ function litThrough(mat) {
   mat.userData.leaf = true;
   // A crown's or a lawn's cards carry the normals of the whole they stand for (`_rounded` in
   // vegetation.py). three.js turns a normal round on the back of a card; these must not be.
-  const whole = /^(crown|turf)_/.test(mat.name), glow = /^turf_/.test(mat.name) ? 0 : LEAF_GLOW;
+  const whole = /^(crown|turf|shrub_bush)_/.test(mat.name), glow = /^turf_/.test(mat.name) ? 0 : LEAF_GLOW;
   mat.onBeforeCompile = (s) => {
     if (whole) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');

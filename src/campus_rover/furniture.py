@@ -173,8 +173,11 @@ def cafe_set() -> Asset:
     faces = []
     for i in range(n):
         j = (i + 1) % n
-        faces += [(i, j, 2 * n), (j, i, 2 * n), (i + n, j + n, j), (i + n, j, i),
-                  (j + n, i + n, j), (j, i + n, i)]
+        faces += [(i, j, 2 * n), (i + n, j + n, j), (i + n, j, i)]
+    # The cloth's underside has points of its own: sharing the top's, the two sides' light
+    # cancelled out and the umbrella was black.
+    faces += [(a + len(verts), c + len(verts), b + len(verts)) for a, b, c in faces]
+    verts = np.vstack([verts, verts])
     mv, mf = _join(metal)
     wv, wf = _join(wood)
     return Asset("cafe_set", "bench", [Primitive(mv, mf, None, (0.045, 0.045, 0.045)),

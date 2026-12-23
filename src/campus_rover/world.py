@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 from . import palms
+from .beds import Beds
 from .buildgen import generate_building
 from .curbs import Sides
 from .furniture import (
@@ -48,6 +49,7 @@ from .undercroft import find_undercrofts, raise_ground
 from .vegetation import (
     PALMS,
     archetype_for,
+    kind_for,
     place_ground_cover,
     place_tree,
     plant_kind,
@@ -59,6 +61,15 @@ SURFACE_COLORS = {"grass": (0.33, 0.47, 0.22), "walkway": (0.70, 0.68, 0.63),
                   "road": (0.20, 0.20, 0.21)}
 SURFACE_TEXTURES = {"grass": "grass", "walkway": "concrete", "road": "asphalt"}
 INDOOR_PROPS = {"vending_machine", "water_refill"}
+# What stands in a planting bed, read off UH's photos of the foot of Holmes Hall, Campus Center
+# and Architecture, where UH's survey names nothing in it.
+BED_MIX = {"ti": 0.35, "fern": 0.3, "grass": 0.25, "bush": 0.1}
+# What the lidar finds standing in a bed is nearly always a clipped hedge along the foot of a
+# building: UH photos 1024_01, 1049_02, 1068_02, 1103A_01, 1126_01 and 1172_01, and UH Campus
+# Environments' of Dean and Crawford Halls.
+HEDGE_MIX = {"bush": 0.82, "ti": 0.07, "fern": 0.07, "grass": 0.04}
+HEDGE_WIDE_M = 1.3          # a plant a square metre closes up into one hedge
+SCAN_WITHIN_M = 18.0        # of a route: past it a scanned plant is one drawn here instead
 
 
 @dataclass
@@ -125,6 +136,11 @@ def curb_file(rasters_path) -> Path:
     """Where `read-curbs` keeps the levels at the road edges for one set of lidar grids."""
     p = Path(rasters_path)
     return p.with_name(p.stem.replace("rasters", "curbs").replace("lidar", "curbs") + ".npz")
+
+
+def bed_file(rasters_path) -> Path:
+    """Where `read-beds` keeps what grows in the planting beds, for one set of lidar grids."""
+    return curb_file(rasters_path).with_name(curb_file(rasters_path).name.replace("curbs", "beds"))
 
 
 # ---- geometry inputs ---------------------------------------------------------------
@@ -1173,8 +1189,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
             top = rasters.dsm_veg[max(r - 3, 0):r + 4, max(c - 3, 0):c + 4]
             if np.isfinite(top).any():
                 tall = float(np.clip(np.nanpercentile(top, 80) - z, 2.0, 12.0))
+        # a scanned plant is thousands of triangles: only where a camera on a route is close
+        close = route_line is None or route_line.distance(Point(x, y)) <= SCAN_WITHIN_M
         how = place_ground_cover(scene, veg_cache, kind, x, y, z, seed,
-                                 lod=0 if near else 1, library=library,
+                                 lod=0 if near else 1, library=library if close else None,
                                  radius=q.get("canopy_radius_m"), height_m=tall)
         tags = model.plant_tags.get(str(q.get("uhcp_id") or ""), [])
         for label in tags:
@@ -1187,7 +1205,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                      size_from=how, source="UH campus map, All Plants layer")
         plant_kinds[kind] = plant_kinds.get(kind, 0) + 1
         plant_size[how] = plant_size.get(how, 0) + 1
-        surveyed_plants.append((x, y))
+        surveyed_plants.append((x, y, kind, float(q.get("canopy_radius_m") or 0.5)))
         n_plants += 1
 
     # Rows a photograph shows and the survey does not: UH maps the bed, and one plant of it.
@@ -1211,6 +1229,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                              size_from="photo", crown_from="photo", source=row["sources"][0])
                 planted += 1
 
+    beds_read = {"beds": 0, "plants": 0}
     # Ground cover in the surveyed planter beds near the route: ti plants, ferns, grass tufts and
     # low bushes, the mix UH's photos show at the base of Holmes Hall, Campus Center and
     # Architecture. Positions are the planter polygons; the mix is read off those photos.
@@ -1218,12 +1237,50 @@ def build_world(site, scenario=None, route_key: str | None = None,
         import shapely
 
         prng = np.random.default_rng(11)
+        in_beds = Beds.load(bed_file(raster_path)) if has_lidar else None
+        trunks = [t.xy for t in model.trees]
+        walls = shapely.union_all([building_polygon(b) for b in model.buildings])
+        shapely.prepare(walls)
         for part in (q for g in planter_polys for q in getattr(g, "geoms", [g])):
             d_route = route_line.distance(part)
             if part.geom_type != "Polygon" or d_route > 100 or part.area < 1.0:
                 continue
+            here = [p for p in surveyed_plants if part.covers(Point(p[0], p[1]))]
+            # What the laser found standing in it, at the height it found.
+            found = in_beds.plants(part, trunks) if in_beds else None
+            if found is not None:
+                beds_read["beds"] += 1
+                # The photos' hedges, and as often the kinds UH marks in this very bed
+                own = {p[2] for p in here if p[2] in HEDGE_MIX}
+                mix = {k: v + (k in own) / max(len(own), 1) for k, v in HEDGE_MIX.items()}
+                for x, y, tall in found:
+                    if any(math.hypot(x - p[0], y - p[1]) < p[3] for p in here) \
+                            or shapely.contains_xy(walls, x, y):
+                        continue
+                    seed = _seed(round(x, 1), round(y, 1))
+                    z, d = float(rasters.ground_z(x, y)), route_line.distance(Point(x, y))
+                    kind = kind_for(tall, mix, np.random.default_rng(seed))
+                    how = place_ground_cover(
+                        scene, veg_cache, kind, x, y, z, seed, lod=0 if d < 45 else 1,
+                        library=library if d < SCAN_WITHIN_M and kind != "bush" else None,
+                        height_m=tall)
+                    if kind == "bush":
+                        # clipped where the bed ends: it does not lean out over the path
+                        half = min(HEDGE_WIDE_M / 2 * max(1.0, 0.8 * tall),
+                                   part.exterior.distance(Point(x, y)) + 0.12)
+                        last = scene.instances[-1]
+                        own = scene.assets[last.asset].size
+                        last.scale = (*(round(2 * max(half, 0.3) / float(own[i]), 3)
+                                        for i in (0, 1)), last.scale[2])
+                    scene.record("plant", kind, x, y, z, (seed % 360) * math.pi / 180,
+                                 model=_scan_name(library, kind), height_m=round(tall, 2),
+                                 size_from=how, source="planter bed, plant and height from "
+                                 "lidar; kind a guess from the bed's mix")
+                    beds_read["plants"] += 1
+                    n_plants += 1
+                continue
             # A bed UH has surveyed is planted with what UH recorded, not with a mix.
-            if any(part.covers(Point(px, py)) for px, py in surveyed_plants):
+            if here:
                 continue
             want = int(min(part.area * (0.9 if d_route < 50 else 0.35), 70))
             xs0, ys0, xs1, ys1 = part.bounds
@@ -1231,7 +1288,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
             py = prng.uniform(ys0, ys1, want * 3)
             keep = shapely.contains_xy(part.buffer(-0.2), px, py)
             for x, y in list(zip(px[keep], py[keep], strict=True))[:want]:
-                kind = prng.choice(["ti", "fern", "grass", "bush"], p=[0.35, 0.3, 0.25, 0.1])
+                kind = prng.choice(list(BED_MIX), p=list(BED_MIX.values()))
                 place_ground_cover(scene, veg_cache, str(kind), float(x), float(y),
                                    float(rasters.ground_z(x, y)), _seed(round(x, 1), round(y, 1)),
                                    lod=0 if d_route < 45 else 1, library=library)
@@ -1398,6 +1455,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         "tree_height_source": tree_size, "tree_crown_source": crown_size,
         "tree_crown_reach": crown_reach,
         "plant_kinds": plant_kinds, "plant_size_source": plant_size,
+        "planted_from_lidar": beds_read,
         "props_not_modelled": no_model, "plant_labels": plant_labels,
         # The city surveyed each roof as Flat, Pitched or Complex; the lidar measures
         # the surface. `differs` is where they disagree -- a real finding, not an error

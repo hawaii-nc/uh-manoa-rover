@@ -22,8 +22,10 @@ Holmes Hall (1163, 4 photos), Campus Center (1055, 5), Architecture (1016, 4). T
   the *look* of things at those positions.
 - **Trees** take their shape from the species UH records (coconut, monkeypod, banyan, plumeria, ...). Species the photos
   do not show get a neutral spreading crown.
-- **Ground cover** (ti, fern, grass tufts, low bush) fills the surveyed planter beds within 100 m of the route in the
-  mix the photos show at the three route buildings. It is an assumption for planters the photos do not show.
+- **Ground cover** stands in the surveyed planter beds within 100 m of the route where the lidar found something growing,
+  at the height it found (`read-beds`). Which kind is read off photos: clipped hedges along nearly every building
+  (1024_01, 1049_02, 1068_02, 1103A_01, 1126_01, 1172_01). Beds the lidar could not see take the mix the photos show at
+  the three route buildings (ti, fern, grass tufts, low bush), an assumption for planters the photos do not show.
 - **Brick paving** covers a circle (`sites/uh_manoa/paving.yaml`) around the Campus Center plaza; the true extent is
   only roughly visible, so it is listed as approximate. Check it in the explorer.
 - **Leaf colours and flower flecks** are an artist's reading of the photos, not measurements.
