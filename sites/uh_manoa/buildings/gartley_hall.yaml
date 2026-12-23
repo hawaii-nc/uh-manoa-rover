@@ -3,7 +3,7 @@ name: Gartley Hall
 tier: A
 floors: 2
 wall: '#d9d6c0'
-trim: '#e0dbc4'
+trim: '#cdbf9e'
 glass: '#5b6b5e'
 roof: null
 windows: grid
@@ -20,6 +20,9 @@ notes: '1922 neoclassical: pale cream walls, green window frames, columned entry
   Hall''s, a guess.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1015_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1015_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1015_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1015_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1015.pdf
 corridors: enclosed
@@ -34,7 +37,7 @@ cornice:
   frieze_m: 1.8
 base:
   to_m: 1.85
-  color: '#816d4b'
+  color: '#c9b089'
 belts:
 - - 1.75
   - 1.95

@@ -215,6 +215,44 @@ def test_a_roof_carried_out_stands_on_its_posts():
     assert feet[:, 1].mean() == pytest.approx(-7.0, abs=0.1)
 
 
+def facing(mesh):
+    """Each face's middle and its normal."""
+    v, f = mesh.arrays()[:2]
+    a, b, c = (v[f[:, i]] for i in range(3))
+    n = np.cross(b - a, c - a)
+    return (a + b + c) / 3, n / np.linalg.norm(n, axis=1)[:, None]
+
+
+def test_a_porch_roof_can_slope_on_three_sides():
+    part = dict(kind="roof", z=[11.0, 10.0], out_m=2.0, hip=True, top="#a66759")
+    s = Scene()
+    fronts.build(s, "g", 0.0, [dict(line=SOUTH, parts=[part])], COLORS, flat)
+    p = points(s, "roof_top")
+    ridge = p[p[:, 2] > 10.9]
+    assert (ridge[:, 0].min(), ridge[:, 0].max()) == pytest.approx((2.0, 18.0))
+    assert p[p[:, 2] < 10.1][:, 0].min() == pytest.approx(0.0)
+    mesh = next(m for (_, _, k), m in s.parts.items() if k.startswith("roof_top"))
+    _, n = facing(mesh)
+    assert (n[:, 2] > 0).all()                                 # every slope is seen from above
+    assert n[:, 0].min() < -0.3 and n[:, 0].max() > 0.3 and n[:, 1].min() < -0.3
+
+
+def test_a_pediment_rises_to_the_middle_of_its_stretch():
+    part = dict(kind="pediment", s=[4, 12], z=[10.0, 11.2], deep_m=0.4, color="#ece8dc",
+                top="#d2bd9c", wide_m=1.2)
+    s = Scene()
+    fronts.build(s, "g", 0.0, [dict(line=SOUTH, parts=[part])], COLORS, flat)
+    p = points(s, "front_ece8dc")
+    peak = p[p[:, 2].argmax()]
+    assert peak[0] == pytest.approx(8.0) and peak[2] == pytest.approx(11.2)
+    assert (p[:, 0].min(), p[:, 0].max()) == pytest.approx((4.0, 12.0))
+    mesh = next(m for (_, _, k), m in s.parts.items() if k.startswith("front_ece8dc"))
+    middle, n = facing(mesh)
+    assert (n[middle[:, 1] > -0.2][:, 1] != 0).all() and len(n) == 2 and n[:, 1].sum() == 0
+    cope = points(s, "front_d2bd9c")
+    assert cope[:, 2].max() == pytest.approx(11.47, abs=0.01)  # the block at the peak
+
+
 def test_a_front_is_drawn_clear_of_a_wall_standing_past_its_line():
     front = [dict(line=SOUTH, parts=[dict(kind="panel", z=[0, 4], out_m=0.1)])]
     reach = {}

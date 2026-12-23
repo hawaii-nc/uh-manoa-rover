@@ -149,6 +149,9 @@ class Style:
     fixtures: list = field(default_factory=list)
     cast: list = field(default_factory=list)       # the fronts of a cast concrete frame, one
                                        # entry for each part of the building (`castframe.py`)
+    columns_at: list = field(default_factory=list)     # `[{at: [E, N], r_m, z: [from, to],
+                                       # plinth_m}]`: round columns a photograph shows where the
+                                       # sheet draws only their plinths; z over the ground
     veil: dict | None = None           # blades on a frame held off the glass (`sunscreen.py`)
     glass_canopy: list = field(default_factory=list)     # strips of glass on posts, measured
     fronts: list = field(default_factory=list)  # walls put together part by part off a
@@ -294,6 +297,10 @@ class Style:
             wrong = [fronts.check_lights(self.roof_lights)] if self.roof_lights else []
             wrong = next(filter(None, wrong + [*map(fronts.check, self.fronts)]), None)
             check(wrong is None, wrong)
+        for c in self.columns_at:
+            check({"at", "r_m", "z"} <= set(c) <= {"at", "r_m", "z", "plinth_m"}
+                  and len(c["at"]) == len(c["z"]) == 2 and 0.05 < c["r_m"] < 1.5,
+                  "columns_at needs at: [E, N], r_m and z: [from, to], and maybe plinth_m")
         if self.veil or self.glass_canopy:
             from . import sunscreen
             wrong = [sunscreen.check_veil(self.veil)] if self.veil else []

@@ -724,6 +724,14 @@ class Builder:
     def dress(self) -> None:
         """Columns, belt courses and the cornice: what runs across storeys."""
         foot = self.grade + self.style.base["to_m"] if self.style.base else -math.inf
+        for c in self.style.columns_at:
+            (x, y), (low, top) = c["at"], (self.grade + z for z in c["z"])
+            trimwork.column(self.pier, self.trim, x, y, c["r_m"], low, top)
+            if "plinth_m" in c:
+                (self.base or self.walls).box((x, y, self.z(self.order[0])), (
+                    c["plinth_m"], c["plinth_m"], low - self.z(self.order[0])),
+                    trimwork.bearing(self.rooms[self.order[-1]]))
+            self.count["columns"] = self.count.get("columns", 0) + 1
         for x, y, r, low, top in trimwork.stack(self.columns):
             if low < foot < top - 1.5:          # it stands on a block of the painted base
                 yaw = trimwork.bearing(self.rooms[self.order[-1]])
@@ -892,6 +900,10 @@ class Builder:
         for p in self.floors[n].piers + self.fins.get(n, []):
             c = p.representative_point()
             z1, is_roof = self.top(n, c.x, c.y)
+            if is_roof and n + 1 in self.floors and any(
+                    q.distance(p) < 0.3 for q in self.floors[n + 1].piers):
+                z1, is_roof = self.z(n + 1), False      # before the wall: the next sheet draws
+                (self.pier if p.area < 1.2 else self.walls).polygon_cap(p, z1)      # it going on
             # a fin against a wall stops where the wall does, not at a storey's guess
             low = z0
             if first:

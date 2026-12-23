@@ -185,3 +185,31 @@ def test_a_ground_floor_takes_another_storeys_windows_only_when_told():
     assert drawn.lend_windows(told, like={1: 2}) == {1: 20.0}
     assert [(k, lo, hi) for k, lo, hi, _ in told[1].solid[0][1][3]] == [
         ("wall", 0, 5), ("glass", 5, 10), ("door", 10, 11), ("glass", 11, 25), ("wall", 25, 30)]
+
+
+def test_a_pier_before_the_wall_runs_on_where_the_next_sheet_draws_it(tmp_path):
+    floors = [room(n, box(10, 10, 40, 22), NORTH) for n in (1, 2)]
+    for f in floors:
+        f.piers = [box(20, 9, 21, 9.6)]
+    floors[0].piers.append(box(30, 9, 31, 9.6))          # this one stops at the first storey
+    doc = drawn.load(saved(tmp_path, floors=[drawing.to_json(f) for f in floors],
+                           floor_z={"1": 0.0, "2": 5.0}, storey_m=4.0,
+                           roofs=[dict(poly=drawn._rings(box(10, 10, 40, 22)), z=9.0, over=2,
+                                       kind="roof")]))
+    got = extent(built(doc, style(pier="#aabbcc"))[0], "pier_aabbcc")
+    heights = {round(z, 2) for x, _, z in got if x < 25}
+    assert 15.0 in heights and 14.0 not in heights       # no gap at the floor
+    assert max(z for x, _, z in got if x > 25) == pytest.approx(14.0)
+
+
+def test_a_column_can_be_placed_where_the_sheet_draws_only_its_plinth(tmp_path):
+    doc = drawn.load(saved(tmp_path, floors=[drawing.to_json(room(1, box(10, 10, 40, 22),
+                                                                 NORTH))]))
+    one = dict(at=[20.0, 8.0], r_m=0.34, z=[0.9, 3.8], plinth_m=0.95)
+    scene, report = built(doc, style(pier="#aabbcc", columns_at=[one]))
+    shaft = extent(scene, "pier_aabbcc")
+    assert report["columns"] == 1
+    assert np.abs(shaft[:, :2] - [20.0, 8.0]).max() == pytest.approx(0.34, abs=0.02)
+    assert 10.9 < shaft[:, 2].min() < shaft[:, 2].max() < 13.8
+    with pytest.raises(ValueError):
+        style(columns_at=[dict(at=[20.0, 8.0], z=[0, 3])])

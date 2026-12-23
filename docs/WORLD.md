@@ -340,6 +340,8 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `spandrel`, `jambs: {wide_m, out_m, color}` | the wall over and under each window, and the bands beside it |
 | `blades: {every_m, color, shut, gone, cooler}` | upright sun blades before the windows; which groups are shut or gone is a marked guess |
 | `piers_run: true` | the piers stand right through a storey whose sheet leaves them out |
+| `columns_at: [{at, r_m, z, plinth_m}]` | round columns a photograph shows where the sheet draws only their plinths |
+| `fronts` parts `roof` with `hip: true`, `pediment` | a porch roof sloped on three sides; a low gable on a parapet |
 
 **A column that looks like a window.** UH's plans draw a column set in a wall as a short break in it, which
 is also how they draw a slit window. Watanabe Hall's ground floor had a 0.46 m "window" every 5.9 m; its

@@ -2,7 +2,7 @@ id: miller_hall
 name: Miller Hall
 tier: A
 floors: 2
-wall: '#dcd9cc'
+wall: '#c1c2b8'
 trim: '#e4e1d8'
 glass: '#4a5450'
 roof: '#a66759'
@@ -18,27 +18,23 @@ notes: '1939. Pale grey-cream walls under a red clay-tile hip roof. Floor plans 
   round columns in the recessed entrance (43 px a metre).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1062_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1062_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1062_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1062_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1062.pdf
 corridors: enclosed
 frame: '#c5c4ba'
 roof_flat: '#e9e7e2'
 pier: '#dfdccf'
-base:
-  to_m: 2.15
-  color: '#ceb594'
+# Wall, base and bands: photo 1062_03, scaled by its white moulding in the same sun.
+base: {to_m: 2.15, color: '#d5ccb2'}
 belts:
-- - 1.65
-  - 1.95
-  - 0.05
-  - '#ae9377'
-- - 2.15
-  - 2.9
-  - 0.05
-  - '#ceb594'
-- - 9.8
-  - 10.2
-  - 0.3
+- [-1.2, 0.2, 0.06, '#b89b74']
+- [1.65, 1.95, 0.05, '#c9b18b']
+- [2.15, 2.9, 0.05, '#d8cfb6']
+- [2.9, 3.0, 0.08, '#e6e1d0']
+- [9.8, 10.2, 0.3]
 window_m:
   0:
   - 1.2
@@ -49,3 +45,15 @@ window_m:
   2:
   - 0.95
   - 3.05
+# The porch on the north side: two round columns on plinths, which the plan draws, between its two wings, under
+# a tiled hip (1062_02); the lidar finds its eave at 10.4 m and its slope that of the main roof.
+columns_at:
+- {at: [622583.56, 2355757.87], r_m: 0.34, z: [2.9, 9.1], plinth_m: 0.95}
+- {at: [622587.11, 2355758.02], r_m: 0.34, z: [2.9, 9.1], plinth_m: 0.95}
+fronts:
+- line: [622589.66, 2355756.27, 622580.86, 2355755.87]
+  parts:
+  - {kind: roof, z: [11.9, 10.42], out_m: 2.95, hip: true, top: '#a66759', frame: '#e4e1d8', soffit: '#e4e1d8'}
+- line: [622589.16, 2355758.65, 622581.26, 2355758.29]
+  parts:
+  - {kind: panel, z: [9.1, 10.1], color: '#c1c2b8'}

@@ -19,6 +19,12 @@ notes: '1912 neoclassical main building: cream walls, columned portico facing Va
   0.8 m).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1002_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_05.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_06.jpg
+- https://map.hawaii.edu/images/MA/building_images/1002_07.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1002.pdf
 corridors: open
@@ -54,3 +60,14 @@ window_m:
   - 0.75
   - 3.0
 sills_m: 0.08
+# The two pavilions on the west side carry a low gable between two blocks on the parapet, over white flat piers
+# (1002_02, 1002_07); sizes off 1002_02, scaled by the piers' 11.3 m, which the plan gives.
+fronts:
+- line: [622488.86, 2355833.02, 622489.51, 2355818.22]
+  parts:
+  - {kind: pediment, s: [2.6, 12.0], z: [11.05, 12.2], deep_m: 0.4, color: '#ece8dc', top: '#d2bd9c', wide_m: 1.2}
+  - {kind: panel, at: [1.7, 13.0], wide_m: 1.6, z: [11.05, 11.75], out_m: 0.3, color: '#ddd0a8'}
+- line: [622490.86, 2355788.82, 622491.41, 2355774.42]
+  parts:
+  - {kind: pediment, s: [2.9, 12.3], z: [11.05, 12.2], deep_m: 0.4, color: '#ece8dc', top: '#d2bd9c', wide_m: 1.2}
+  - {kind: panel, at: [2.0, 13.3], wide_m: 1.6, z: [11.05, 11.75], out_m: 0.3, color: '#ddd0a8'}

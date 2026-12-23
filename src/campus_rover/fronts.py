@@ -11,7 +11,12 @@ wall when left out) and of its height (`z`, over the ground floor):
       - {kind: glass, z: [2.75, 4.6], rows: 3, bay_m: 1.5}
       - {kind: box, s: [1.9, 30.9], z: [4.6, 9.9], out_m: 2.2, rows: 5, bay_m: 1.5}
       - {kind: roof, z: [10.3, 10.1], out_m: 8.5, soffit: '#6f4126', posts: 6, post_in_m: 1.5}
+      - {kind: roof, z: [11.9, 10.4], out_m: 3, hip: true}      # sloped on three sides
+      - {kind: pediment, s: [2, 11], z: [11, 12.2], deep_m: 0.4, top: '#c7b08c', wide_m: 1.2}
       - {kind: panel, z: [0, 4.3], at: [0.3, 3.8, 7.3], wide_m: 0.7, out_m: 0.12}   # repeated
+
+A pediment is the low triangle on a parapet: `deep_m` thick, its coping in `top`, and a block
+`wide_m` wide at its peak.
 
 `roof_lights` are the curved ones on a hall: a profile measured across one (distance from its
 upright face, height) carried along each line.
@@ -29,9 +34,10 @@ from shapely.ops import unary_union
 from . import glazing
 from .meshkit import wall_normal
 
-KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning"}
+KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
+         "pediment"}
 OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
-           "frame", "soffit", "top", "posts", "post_in_m", "count", "at"}
+           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
@@ -173,7 +179,30 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
             w.bar(skin, s - 0.035, s + 0.035, z0, z1, out - 0.1, out)
     elif kind in ("roof", "awning"):
         _carried(w, p, colors, s0, s1, ground_z)
+    elif kind == "pediment":
+        _pediment(w, p, colors, s0, s1)
     return 0
+
+
+def _pediment(w: _Wall, p: dict, colors: dict, s0, s1) -> None:
+    z0, z1, d, mid = *p["z"], p.get("deep_m", 0.4), (s0 + s1) / 2
+    wall = w.mesh("front", p.get("color", colors["trim"]), roughness=0.9)
+    cope = w.mesh("front", p.get("top", p.get("color", colors["trim"])), roughness=0.9)
+    wall.add([w.at(s0, z0), w.at(s1, z0), w.at(mid, z1)], [[0, 1, 2]])
+    wall.add([w.at(s1, z0, -d), w.at(s0, z0, -d), w.at(mid, z1, -d)], [[0, 1, 2]])
+    for a, b in ((s0, mid), (mid, s1)):         # the coping up each side, standing out a little
+        za, zb = (z0, z1) if a < mid else (z1, z0)
+        c = [(a, za), (b, zb)]
+        for out, turn in ((0.08, 1), (-d - 0.08, -1)):
+            face = [w.at(s, z, out) for s, z in c] + [w.at(s, z + 0.18, out) for s, z in c[::-1]]
+            cope.quad(*face[::turn])
+        cope.quad(w.at(a, za + 0.18, 0.08), w.at(b, zb + 0.18, 0.08),
+                  w.at(b, zb + 0.18, -d - 0.08), w.at(a, za + 0.18, -d - 0.08))
+        cope.quad(w.at(b, zb, 0.08), w.at(a, za, 0.08), w.at(a, za, 0.0), w.at(b, zb, 0.0))
+    if "wide_m" in p:
+        h = p["wide_m"] / 2
+        x, y, _ = w.at(mid, 0, -d / 2)
+        cope.box((x, y, w.base + z1 - 0.35), (2 * h, d + 0.24, 0.62), w.yaw)
 
 
 def _carried(w: _Wall, p: dict, colors: dict, s0, s1, ground_z) -> None:
@@ -197,11 +226,20 @@ def _carried(w: _Wall, p: dict, colors: dict, s0, s1, ground_z) -> None:
         clear.quad(*c[::-1])
         clear.quad(*[(x, y, z - 0.02) for x, y, z in c])
         return
-    top = w.mesh("roof_top", p.get("top", "#b9bab6"), "roof", roughness=0.9)
+    grain = dict(texture="gravel", tint=True) if p.get("hip") else {}    # like the main roof
+    top = w.mesh("roof_top", p.get("top", "#b9bab6"), "roof", roughness=0.9, **grain)
     wood = w.mesh("soffit", p.get("soffit", colors["trim"]), roughness=0.7)
     c = [(s0, 0.0), (s1, 0.0), (s1, out), (s0, out)]
-    up = [w.at(s, z_at(o), o) for s, o in c]
-    top.quad(*up[::-1])
+    if p.get("hip"):                    # down to an eave on its two sides as well
+        up = [w.at(s, z1, o) for s, o in c]
+        run = min(out, (s1 - s0) / 2)
+        a, b = w.at(s0 + run, z0), w.at(s1 - run, z0)
+        top.quad(up[3], up[2], b, a)
+        top.add([up[0], up[3], a], [[0, 1, 2]])
+        top.add([up[2], up[1], b], [[0, 1, 2]])
+    else:
+        up = [w.at(s, z_at(o), o) for s, o in c]
+        top.quad(*up[::-1])
     wood.quad(*[(x, y, z - THICK_M) for x, y, z in up])
     for i in range(4):
         j = (i + 1) % 4
