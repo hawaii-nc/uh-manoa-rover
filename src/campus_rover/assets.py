@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -123,6 +124,9 @@ class Primitive:
     alpha: bool = False               # the image's alpha channel cuts the shape out (leaves)
     roughness: float = 0.85           # 0 is a mirror: car paint and glass sit near the bottom
     metallic: float = 0.0
+    # Normals to light it by where its own would mislead (cards standing in for a round crown
+    # or a lawn). The page uses them; a path tracer is given the surface as it is.
+    normals: np.ndarray | None = None
 
 
 @dataclass
@@ -198,6 +202,17 @@ class Instance:
     yaw: float = 0.0
     scale: float | tuple = 1.0       # one number, or (sx, sy, sz) for a model stretched to fit
     tint: list | None = None         # this copy's colour over the model's own (r, g, b)
+    slope: tuple | None = None       # (dz/dx, dz/dy) of ground it lies along; plants stand up
+
+    def turn(self) -> tuple[float, float, float, float]:
+        """Its rotation as `(w, x, y, z)`: about the vertical, then over onto the slope."""
+        w, z = math.cos(self.yaw / 2.0), math.sin(self.yaw / 2.0)
+        if not self.slope:
+            return w, 0.0, 0.0, z
+        up = np.array([-self.slope[0], -self.slope[1], 1.0])
+        up /= np.linalg.norm(up)
+        a, b, c = np.array([1.0 + up[2], -up[1], up[0]]) / math.sqrt(2.0 + 2.0 * up[2])
+        return a * w, b * w + c * z, c * w - b * z, a * z
 
 
 def of_class(library: dict, cls: str) -> list:

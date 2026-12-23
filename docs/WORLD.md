@@ -199,6 +199,17 @@ from the path is a green umbrella. Each is now a ball of pleated fans on stalks 
 [CTAHR's forest tree guide](https://www.ctahr.hawaii.edu/gsp/doc/Forestry/Little_Skolmen_CFT/CFT_Pritchardia_spp.pdf)
 give for *Pritchardia*. Positions and crown widths are UH's survey; heights are the lidar's.
 
+## Leaves (`leafcards.py`) and standing grass (`turf.py`)
+
+**Leaves.** A free plant scan keeps its leaves on one texture sheet, a few side by side with strips of bark, bare twigs and scraps of background between them. That sheet used to go whole onto every leaf card. A card stands for 2.4 m of crown, so the leaves came out half a metre long and pieces of bark hung in the air between them, on every tree in the model. Now:
+
+- `leaves_in` cuts out the whole leaves and drops what is brown, colourless, tiny or cut by the sheet's edge. `spray` arranges them along twigs at the size they grow (`LEAF_SHARE`: 40 cm for a compound leaf, 18 cm for a mango or a fig, 8-10 cm for a small-leaved tree), the lower ones darker. `single` stands one leaf up for a fern, a ti plant or a tuft, which are drawn leaf by leaf. The leaves are the photograph's; the arrangement is drawn.
+- The sheets were photographed under different lights, one three times as bright as the next. `even_light` brings each most of the way to one brightness (`LEAF_LIGHT`); each crown's own difference still comes from the aerial photograph (`tint_crowns`).
+- A card is at most a third of its crown's radius (`BOUGH_SHARE`), so a 2 m tree has small boughs, and it is bent along its middle, so none shows as a line when seen edge on.
+- On the page a crown is lit as one round mass (`Primitive.normals`). The Isaac stage is given the cards' own surface, because a path tracer works the shading out itself.
+
+**Grass.** A lawn was a green sheet with a ruled edge, which is what a camera 0.7 m up sees most of. `add_turf` stands blades on UH's surveyed lawns within 4.5 m of the routes: strips along the lawn's own border, leaning up to 2.5 cm over the path, and patches behind them that thin out with distance. The border, the place and the colour are measured (`paving.yaml`, tinted by the aerial photograph like the lawn under them). The blades' length (4.5 cm), width and number are a marked guess for a mown lawn, recorded under `turf` in `world.json`. They are labelled `grass`, nothing collides with them, and the page draws only those within 38 m. The Unity export leaves them out: Unity has its own grass.
+
 ## A roof carried out over a terrace
 
 `porch` in a style sheet (`{face, depth_m, post_m, soffit}`) stands the wall on one side back

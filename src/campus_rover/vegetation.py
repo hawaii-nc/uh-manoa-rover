@@ -26,10 +26,12 @@ import numpy as np
 from . import palms
 from .assets import Asset, Primitive
 
+# Drawn leaves have as much red to their green as the photographed ones do (0.6 of it for broad
+# leaves, 0.75 to 0.85 for small ones, in linear light): with less they glow like neon.
 GREENS = {
-    "broad": [(30, 74, 34), (42, 92, 40), (58, 112, 48), (76, 128, 56), (96, 142, 62)],
+    "broad": [(46, 64, 30), (60, 80, 36), (76, 100, 44), (96, 122, 54), (112, 136, 60)],
     "pale": [(70, 104, 56), (88, 124, 66), (108, 140, 78), (126, 152, 90), (96, 120, 72)],
-    "fine": [(52, 104, 44), (68, 122, 52), (86, 138, 60), (104, 150, 70), (60, 110, 48)],
+    "fine": [(78, 98, 42), (92, 114, 48), (106, 128, 56), (122, 142, 66), (84, 104, 46)],
 }
 
 # species keyword -> archetype, first match wins
@@ -164,14 +166,22 @@ def photo_leaf_sources(folder=None) -> dict:
 @functools.cache
 def texture(kind: str, size: int = 384) -> bytes:
     """An RGBA leaf texture. Cut-outs are hard-edged (alpha-tested), so the edges stay clean at
-    any distance. A photographed CC0 card is used when one was fetched for this kind
-    (`use_photo_leaves`), otherwise the card is drawn here."""
+    any distance. When a sheet of photographed CC0 leaves was fetched for this kind
+    (`use_photo_leaves`) the card is made of those (`leafcards.py`), otherwise it is drawn."""
     from PIL import Image, ImageDraw
 
     if _PHOTO_DIR:
         shot = _PHOTO_DIR[0] / f"leaf_{kind}.png"
         if shot.exists():
-            return shot.read_bytes()
+            from .leafcards import card
+
+            png = shot.read_bytes()
+            try:
+                made = card(kind, png)
+            except OSError:                          # not a picture this can read
+                return png
+            if made:
+                return made
 
     rng = np.random.default_rng(sum(map(ord, kind)))
     s = size * 2                                    # draw big, shrink for smooth edges
@@ -240,7 +250,7 @@ def texture(kind: str, size: int = 384) -> bytes:
                 for i in range(1, n + 1)]
         left = [(mid - dx, y) for dx, y in half]
         right = [(mid + dx, y) for dx, y in half]
-        base = (52, 104, 44, 255) if not red else (64, 104, 40, 255)
+        base = (84, 104, 46, 255) if not red else (64, 104, 40, 255)
         d.polygon(pts + left + right[::-1], fill=base)
         if red:                                      # ti leaves blush red-purple toward the edge
             k = n // 2 + 6
@@ -281,6 +291,18 @@ class _Builder:
             self.v.append(tuple(np.asarray(c) + sx * np.asarray(u) + sy * np.asarray(v)))
         self.uv += list(uvs)
         self.f += [(i, i + 1, i + 2), (i, i + 2, i + 3)]
+
+    def bough(self, c, u, v, sag: float) -> None:
+        """A card bent along its middle, its two sides hanging by `sag` of its half-width: a flat
+        one gives itself away as a line whenever it is seen edge on."""
+        i, c, u, v = len(self.v), *(np.asarray(q, float) for q in (c, u, v))
+        down = -np.cross(u, v)
+        down *= sag * np.linalg.norm(u) / max(np.linalg.norm(down), 1e-9)
+        for sy in (-1, 1):
+            self.v += [tuple(c + sx * u + sy * v + (down if sx else 0.0)) for sx in (-1, 0, 1)]
+            self.uv += [(0.5 + 0.5 * sx, 0.5 + 0.5 * sy) for sx in (-1, 0, 1)]
+        self.f += [(i, i + 1, i + 4), (i, i + 4, i + 3), (i + 1, i + 2, i + 5),
+                   (i + 1, i + 5, i + 4)]
 
     def strip(self, pts, widths, side) -> None:
         """A ribbon along a polyline; texture runs from the first point (v = 0) to the last."""
@@ -330,8 +352,22 @@ def _crown_cards(b: _Builder, rng, radius, thickness, count, size, flat=0.0, hol
         out = _unit([p[0], p[1], p[2] * (1.2 - flat)])
         normal = _unit(out * 0.55 + np.array([0, 0, 0.9]) + rng.normal(scale=0.25, size=3))
         u, v = _frame(normal, rng.random() * 2 * math.pi)
+        if u @ np.cross(v, normal) < 0:              # the bend hangs down, not up
+            u = -u
         sz = size * rng.uniform(0.85, 1.15)
-        b.card(c, u * sz, v * sz)
+        b.bough(c, u * sz, v * sz, rng.uniform(0.15, 0.5))
+
+
+def _rounded(verts, thickness: float) -> np.ndarray:
+    """Normals that point out of the crown's middle. A crown is lit as a mass: its sunny side is
+    bright and its far side dark. Each card's own normal, pointing anywhere, made it a salt and
+    pepper of light and dark plates instead."""
+    out = np.asarray(verts, float) - np.array([0.0, 0.0, 0.3 * thickness])
+    out[:, 2] = out[:, 2] * 1.3 + 0.15 * thickness
+    return out / np.maximum(np.linalg.norm(out, axis=1), 1e-9)[:, None]
+
+
+BOUGH_SHARE = 0.34          # half a leaf card's side, at most this much of its crown's radius
 
 
 # ---- prototypes ---------------------------------------------------------------------------
@@ -351,6 +387,9 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
     counts = max(18, counts // (1 if lod == 0 else 3))
     size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
             "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
+    # A small tree has small boughs: a 2.4 m card on a 2 m crown was most of the crown.
+    held = min(size, BOUGH_SHARE * radius)
+    counts, size = min(int(counts * (size / held) ** 1.6), 5 * counts), held
     thickness = {"umbrella": radius * 0.55, "dome": radius * 1.3, "spreading": radius * 1.0,
                  "plumeria": radius * 0.9, "narrow": radius * 3.2, "screwpine": 0.5}[archetype]
     if archetype == "screwpine":
@@ -370,8 +409,10 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
                "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
                "narrow": "fine"}[archetype]
         height = thickness
-    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}_{cls}", cls,
-                  [b.primitive(texture(tex))],
+    leaves = b.primitive(texture(tex))
+    if archetype != "screwpine":
+        leaves.normals = _rounded(leaves.verts, thickness)
+    asset = Asset(f"crown_{archetype}_{int(radius)}_{lod}_{seed}_{cls}", cls, [leaves],
                   {"archetype": archetype, "height": float(height), "radius": float(radius)})
     return asset
 

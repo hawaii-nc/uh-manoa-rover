@@ -308,9 +308,59 @@ function buildComposer(camera) {
   gtao.updateGtaoMaterial({ radius: AO_RADIUS_M, distanceExponent: 1.0,
                             thickness: AO_THICKNESS_M, scale: AO_SCALE, samples: 16,
                             screenSpaceRadius: false });   // metres, not pixels
+  leavesCutOut(gtao, camera);
   composer.addPass(gtao);
   composer.addPass(new OutputPass());         // the composer's targets skip tone mapping
   sizeComposer(renderer.getSize(new THREE.Vector2()), renderer.getPixelRatio());
+}
+
+// The pass draws the whole scene in one plain material to learn its shape, and that material
+// knows nothing of a leaf card's cut-out: every card was a solid plate to it, and the plates
+// shaded one another black. Cards are left out of that drawing and drawn after it, cut out.
+const CARDS = 1;                                 // the layer leaf cards are also in
+const cards = [];
+const cardShape = new Map();
+function shapeOf(m) {
+  if (!cardShape.has(m.uuid)) cardShape.set(m.uuid, new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, blending: THREE.NoBlending,
+    uniforms: { map: { value: m.map }, cut: { value: m.alphaTest } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+void main() {
+  mat4 own = mat4(1.0);
+  #ifdef USE_INSTANCING
+    own = instanceMatrix;
+  #endif
+  vUv = uv; vN = normalMatrix * mat3(own) * normal;
+  vec4 mv = modelViewMatrix * own * vec4(position, 1.0); vP = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform sampler2D map; uniform float cut;
+varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+void main() {
+  if (texture2D(map, vUv).a < cut) discard;
+  // Turned towards the eye as far as it needs: what faces away from it is all in shadow here.
+  vec3 n = normalize(vN), eye = normalize(-vP);
+  n = normalize(n + eye * max(0.0, 0.6 - dot(n, eye)) * 1.6);
+  gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
+}` }));
+  return cardShape.get(m.uuid);
+}
+function leavesCutOut(pass, camera) {
+  const plain = pass.renderOverride.bind(pass);
+  pass.renderOverride = (r, material, target, color, alpha) => {
+    const shown = cards.filter((m) => m.visible && m.material.map), mask = camera.layers.mask;
+    const shadows = r.shadowMap.autoUpdate, clear = r.autoClear, back = scene.background;
+    r.shadowMap.autoUpdate = false;              // the picture's own pass has just drawn them
+    for (const m of shown) m.visible = false;
+    plain(r, material, target, color, alpha);
+    const own = shown.map((m) => m.material);
+    for (const m of shown) { m.visible = true; m.material = shapeOf(m.material); }
+    camera.layers.set(CARDS); r.autoClear = false; scene.background = null;
+    r.setRenderTarget(target); r.render(scene, camera);
+    camera.layers.mask = mask; r.autoClear = clear; scene.background = back;
+    shown.forEach((m, i) => { m.material = own[i]; });
+    r.shadowMap.autoUpdate = shadows;
+  };
 }
 
 function sizeComposer(size, ratio) {
@@ -672,7 +722,15 @@ async function loadFile(spec, onProgress) {
 // was 20,000 calls a frame. Copies of a shape within one square of ground are drawn in one call;
 // by square, not all at once, so that what is out of view is still skipped. A light shape gets
 // a big square, because there the call costs more than the triangles; a heavy one a small.
-const isLeaf = (o, cls) => cls === 'canopy' || (cls === 'tree' && o.material.alphaTest > 0);
+const isLeaf = (o, cls) => cls === 'canopy' || (['tree', 'grass'].includes(cls) && o.material.alphaTest > 0);
+// Blades standing on the lawn (turf.py): seen from close by, and nothing walks or drives on them.
+const TURF_M = 38;
+const turf = [];
+const isTurf = (o) => /^turf_/.test(o.userData.real ? o.userData.real.name : o.material.name);
+function turfNear(at) {
+  const real = state.look === 'real';
+  for (const m of turf) m.visible = real && m.boundingSphere.distanceToPoint(at) < TURF_M;
+}
 const shareM = (tris) => (tris < 800 ? 300 : tris < 2500 ? 150 : 60);
 function shareCopies(root) {
   root.updateMatrixWorld(true);
@@ -682,7 +740,7 @@ function shareCopies(root) {
     let named = o;
     while (named && !(named.name || '').includes('|')) named = named.parent;
     const e = o.matrixWorld.elements, g = o.geometry;
-    const side = shareM((g.index ? g.index.count : g.attributes.position.count) / 3);
+    const side = isTurf(o) ? 12 : shareM((g.index ? g.index.count : g.attributes.position.count) / 3);
     // by class, not by name: the loader numbers every repeated name to make it unique
     const key = [g.uuid, o.material.uuid, named ? named.name.split('|')[1] : '',
       Math.floor(e[12] / side), Math.floor(e[14] / side)].join('~');
@@ -712,14 +770,19 @@ const LEAF_GLOW = q.get('leaf') ? parseFloat(q.get('leaf')) : 0.2;
 function litThrough(mat) {
   if (mat.userData.leaf) return;
   mat.userData.leaf = true;
+  // A crown's or a lawn's cards carry the normals of the whole they stand for (`_rounded` in
+  // vegetation.py). three.js turns a normal round on the back of a card; these must not be.
+  const whole = /^(crown|turf)_/.test(mat.name), glow = /^turf_/.test(mat.name) ? 0 : LEAF_GLOW;
   mat.onBeforeCompile = (s) => {
+    if (whole) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
       `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
-      reflectedLight.directDiffuse += ${LEAF_GLOW.toFixed(3)} * directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * vec3(0.85, 1.05, 0.5);
+      reflectedLight.directDiffuse += ${glow.toFixed(3)} * directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * vec3(0.85, 1.05, 0.5);
 #endif`);
   };
-  mat.customProgramCacheKey = () => 'leaf';
+  mat.customProgramCacheKey = () => `leaf-${whole}-${glow}`;
 }
 function prepare(root, receive = true) {
   shareCopies(root);
@@ -743,11 +806,14 @@ function prepare(root, receive = true) {
       // A leaf card shrinks through its mipmaps, and each step averages the gaps between
       // leaflets into them: at a hard 0.5 cut a palm 40 m off lost half its fronds. A lower
       // cut keeps the area, and letting the smoothed edge pick samples keeps it from crawling.
-      o.material.alphaTest = 0.32; o.material.alphaToCoverage = true;
+      // Without samples to pick (`?aa=0`) the smoothed edge is written as see-through instead,
+      // and the picture gets a black dot at every leaf's edge.
+      o.material.alphaTest = 0.32; o.material.alphaToCoverage = q.get('aa') !== '0';
+      if (o.material.map) { o.layers.enable(CARDS); cards.push(o); }
     }
     o.userData.label = new THREE.MeshBasicMaterial({ color: LABEL[cls] ?? 0x9e9e9e, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
     const lvl = D.levels.levels[cls] || 'blocked';
-    o.userData.trav = graded(cls)
+    o.userData.trav = graded(cls) && !isTurf(o)
       ? new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
           fragmentShader: SLOPE_FN + 'uniform vec3 cT; uniform vec3 cC; uniform vec3 cB; void main() { float l = levelHere(); gl_FragColor = vec4(l > 1.5 ? cT : l > 0.5 ? cC : cB, 1.0); }',
           uniforms: { uFree: { value: FREE_SLOPE }, uBlock: { value: BLOCK_SLOPE },
@@ -759,7 +825,10 @@ function prepare(root, receive = true) {
       : new THREE.MeshBasicMaterial({ color: TRAV[lvl] ?? TRAV.blocked, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
     o.castShadow = cls !== 'background'; o.receiveShadow = receive && cls !== 'background';
     meshes.push(o);
-    if (GROUND.has(cls)) groundMeshes.push(o);
+    if (isTurf(o)) {
+      o.castShadow = false; if (!o.boundingSphere && o.computeBoundingSphere) o.computeBoundingSphere();
+      if (o.boundingSphere) turf.push(o);
+    } else if (GROUND.has(cls)) groundMeshes.push(o);
   });
 }
 
@@ -1469,7 +1538,7 @@ function frame(now) {
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
     if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
-    fitShadows(state.mode === 'fly' ? orbit.target : camera.position);
+    fitShadows(state.mode === 'fly' ? orbit.target : camera.position); turfNear(camera.position);
     mirrorWorld(q.has('shot'));
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
     if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
@@ -1565,7 +1634,7 @@ function makeDatasetApi() {
         const cls = m.userData.cls;
         const base = LEVEL[D.levels.levels[cls] ?? 'blocked'] ?? 0;
         // a surface the rover stands on gets its level from its own grade, the rest from the table
-        const as = kind === 'trav' && graded(cls) ? 'slope' : kind;
+        const as = kind === 'trav' && graded(cls) && !isTurf(m) ? 'slope' : kind;
         m.material = made(m.userData.real, as, kind === 'sem' ? id[cls] : kind === 'trav' ? base : 0);
       }
     },
@@ -1581,7 +1650,7 @@ function makeDatasetApi() {
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
       sizeComposer(new THREE.Vector2(w, h), ratio);
       camera.aspect = w / h; camera.updateProjectionMatrix();
-      fitShadows(camera.position);   // this path never enters the frame loop
+      fitShadows(camera.position); turfNear(camera.position);   // this path never enters the frame loop
       if (metering) settleExposure();
       draw(camera);
       return canvas.toDataURL('image/png');

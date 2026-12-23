@@ -706,11 +706,21 @@ def build_world(site, scenario=None, route_key: str | None = None,
         paving = site.root / cfg.paving if cfg.paving else None
         paved = apply_paving(features, load_paving(paving))
         ground_colors = load_ground_colors(paving)
-        ground_report = add_landcover(
-            scene, paved, rasters, bbox, colors=ground_colors, crofts=crofts,
-            tint_for=aerial and aerial.ground_tint(
-                paved, lambda x, y: rasters.height_above_ground(x, y),
-                [building_polygon(b) for b in model.buildings]))
+        tint_for = aerial and aerial.ground_tint(
+            paved, lambda x, y: rasters.height_above_ground(x, y),
+            [building_polygon(b) for b in model.buildings])
+        ground_report = add_landcover(scene, paved, rasters, bbox, colors=ground_colors,
+                                      crofts=crofts, tint_for=tint_for)
+        if route_line is not None and ground_colors.get("grass"):
+            from .meshkit import hex_to_linear
+            from .turf import add_turf
+
+            ground_report["turf"] = add_turf(
+                scene, [g for g, c, paint in paved if c == "grass" and not paint], route_line,
+                hex_to_linear(ground_colors["grass"]),
+                tint=tint_for and tint_for("grass"),
+                taken=[building_polygon(b) for b in model.buildings])
+            progress(f"grass: {ground_report['turf']['patches']:,} patches along the routes")
         if ground_colors:
             ground_report["measured_colors"] = ground_colors
         shaded = ground_report.get("shaded") or {}
@@ -1811,7 +1821,14 @@ def shrink(data: bytes, max_px: int | None, alpha: bool = False) -> bytes:
         return data
     scale = max_px / max(img.size)
     size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
-    img = img.convert("RGBA" if alpha else "RGB").resize(size, Image.LANCZOS)
+    if alpha:
+        # colour and cut-out apart: resized together, the clear part's colour is thrown away,
+        # and a leaf seen from afar is averaged with the black that is left there
+        whole = img.convert("RGBA")
+        img = whole.convert("RGB").resize(size, Image.LANCZOS)
+        img.putalpha(whole.getchannel("A").resize(size, Image.LANCZOS))
+    else:
+        img = img.convert("RGB").resize(size, Image.LANCZOS)
     out = io.BytesIO()
     if alpha:
         img.save(out, "PNG", optimize=True)
@@ -1989,8 +2006,11 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
             for i, p in enumerate(asset.prims):
                 yup = np.c_[p.verts[:, 0], p.verts[:, 2], -p.verts[:, 1]].astype(np.float32)
                 attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
-                              "NORMAL": accessor(gltf_normals(p.verts, p.faces),
-                                                 "VEC3", 5126, 34962)}
+                              "NORMAL": accessor(
+                                  gltf_normals(p.verts, p.faces) if p.normals is None else
+                                  np.c_[p.normals[:, 0], p.normals[:, 2],
+                                        -p.normals[:, 1]].astype(np.float32),
+                                  "VEC3", 5126, 34962)}
                 pbr = {"baseColorFactor": [*p.color, 1.0], "roughnessFactor": p.roughness,
                        "metallicFactor": p.metallic}
                 extra = {}
@@ -2015,12 +2035,12 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                                                   5125, 34963)})
             meshes.append({"name": f"asset|{asset.cls}|{asset.name}", "primitives": prims})
             asset_mesh[inst.asset] = len(meshes) - 1
-        half = inst.yaw / 2.0
+        qw, qx, qy, qz = inst.turn()
         extras = {"extras": {"tint": inst.tint}} if inst.tint else {}
         nodes.append({**extras, "name": f"{inst.group}|{asset.cls}|{asset.name}",
                       "mesh": asset_mesh[inst.asset],
                       "translation": [inst.x - ox, inst.z - oz, -(inst.y - oy)],
-                      "rotation": [0.0, math.sin(half), 0.0, math.cos(half)],
+                      "rotation": [qx, qz, -qy, qw],
                       "scale": _glb_scale(inst.scale)})
 
     doc = {"asset": {"version": "2.0", "generator": "campus-rover"}, "scene": 0,
@@ -2289,8 +2309,7 @@ def export_usd(scene: Scene, path: Path, collision: bool = True, assets: Path | 
         for n, inst in items:
             positions.append(Gf.Vec3f(float(inst.x - ox), float(inst.y - oy),
                                       float(inst.z - oz)))
-            half = inst.yaw / 2.0
-            orients.append(Gf.Quath(math.cos(half), 0.0, 0.0, math.sin(half)))
+            orients.append(Gf.Quath(*(float(q) for q in inst.turn())))
             sx, sy, sz = (inst.scale,) * 3 if np.isscalar(inst.scale) else inst.scale
             scales.append(Gf.Vec3f(float(sx), float(sy), float(sz)))
             ids.append(n)
