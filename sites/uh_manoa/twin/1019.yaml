@@ -1,0 +1,8 @@
+# George Hall. The 400 level is the roof. Scale: photo 1019_01, 47 px a metre from the
+# lidar's 11.4 m over the lawn at the south front; the belt course stands at the 200 level's
+# floor, 2.6 m up, which is where the lawn meets that level on the north side.
+plans:
+  skip_labels: [ALL, '400']
+heights:
+  floor_z: [-0.4, 2.6, 5.4]
+roof: {flat: true}

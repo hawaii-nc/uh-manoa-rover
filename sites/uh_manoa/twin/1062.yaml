@@ -1,0 +1,5 @@
+# Miller Hall. The basement stands clear of the ground, with windows in it. Scale: photo
+# 1062_01, 43 px a metre from the lidar's 10.4 m to the eaves.
+plans: {basement: true}
+heights:
+  floor_z: [-0.9, 2.2, 6.15]

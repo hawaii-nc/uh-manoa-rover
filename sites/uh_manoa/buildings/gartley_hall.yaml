@@ -3,7 +3,7 @@ name: Gartley Hall
 tier: A
 floors: 2
 wall: '#d9d6c0'
-trim: '#c7c4aa'
+trim: '#e0dbc4'
 glass: '#5b6b5e'
 roof: null
 windows: grid
@@ -14,9 +14,45 @@ ground_floor: solid
 confidence: high
 notes: '1922 neoclassical: pale cream walls, green window frames, columned entry up a flight of steps. Floor plans
   show 2 floors plus basement. Corridors: enclosed (photo 1015_01 shows circulation inside, with the glazing in
-  the outside wall plane.)'
+  the outside wall plane.) Trim: Photo 1015_01: brown base with basement windows, tan window frames and stone sills,
+  two round columns two storeys tall at the recessed entrance, brackets under the eave (90 px a metre). The lidar
+  sees the eave reach 0.7 m. The top of the cornice is outside the photo: its depth and bracket spacing are Dean
+  Hall''s, a guess.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1015_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1015.pdf
 corridors: enclosed
+pier: '#e4e1cc'
+frame: '#a19970'
+parapet_m: 0.0
+cornice:
+  out_m: 0.7
+  deep_m: 0.7
+  drop_m: 0.55
+  bracket_m: 0.8
+  frieze_m: 1.8
+base:
+  to_m: 1.85
+  color: '#816d4b'
+belts:
+- - 1.75
+  - 1.95
+  - 0.06
+- - 9.45
+  - 9.75
+  - 0.08
+window_m:
+  0:
+  - 1.9
+  - 2.7
+  1:
+  - 0.87
+  - 3.37
+  2:
+  - 0.9
+  - 3.0
+sills_m: 0.12
+guesses:
+- 'The cornice''s depth and the spacing of its brackets (0.8 m) are Dean Hall''s: UH''s photo of Gartley cuts the
+  roof off.'

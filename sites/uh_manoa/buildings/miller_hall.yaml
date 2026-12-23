@@ -3,9 +3,9 @@ name: Miller Hall
 tier: A
 floors: 2
 wall: '#dcd9cc'
-trim: '#c9c6b8'
+trim: '#e4e1d8'
 glass: '#4a5450'
-roof: '#a84b32'
+roof: '#a66759'
 windows: grid
 bay_m: 3.0
 window_ratio: 0.4
@@ -13,9 +13,39 @@ shading: none
 ground_floor: solid
 confidence: high
 notes: '1939. Pale grey-cream walls under a red clay-tile hip roof. Floor plans show 2 floors plus basement. Corridors:
-  enclosed (photo 1062_01 shows circulation inside, with the glazing in the outside wall plane.)'
+  enclosed (photo 1062_01 shows circulation inside, with the glazing in the outside wall plane.) Trim: Photo 1062_01:
+  a flat white roof inside the red tiles, a white boxed eave, a beige base with a tan line, pale window frames,
+  round columns in the recessed entrance (43 px a metre).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1062_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1062.pdf
 corridors: enclosed
+frame: '#c5c4ba'
+roof_flat: '#e9e7e2'
+pier: '#dfdccf'
+base:
+  to_m: 2.15
+  color: '#ceb594'
+belts:
+- - 1.65
+  - 1.95
+  - 0.05
+  - '#ae9377'
+- - 2.15
+  - 2.9
+  - 0.05
+  - '#ceb594'
+- - 9.8
+  - 10.2
+  - 0.3
+window_m:
+  0:
+  - 1.2
+  - 2.3
+  1:
+  - 0.9
+  - 3.0
+  2:
+  - 0.95
+  - 3.05

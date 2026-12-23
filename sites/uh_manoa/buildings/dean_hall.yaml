@@ -3,19 +3,55 @@ name: Dean Hall
 tier: A
 floors: 2
 wall: '#ead9a8'
-trim: '#b9824f'
+trim: '#dbb076'
 glass: '#4b4a3a'
 roof: null
 windows: grid
 bay_m: 3.0
 window_ratio: 0.45
-shading: eyebrows
+shading: none
 ground_floor: solid
 confidence: high
 notes: '1929. Warm cream walls on a terracotta base, deep bracketed eaves. Floor plans show 2 floors plus basement.
-  Corridors: enclosed (photo 1030_01 shows circulation inside, with the glazing in the outside wall plane.)'
+  Corridors: enclosed (photo 1030_01 shows circulation inside, with the glazing in the outside wall plane.) Trim:
+  Photo 1030_01: bracketed cornice under a low parapet (53 px a metre; the lidar sees it reach 0.8 m, the photo
+  0.9 m), brackets 0.75 m apart, flat pilasters between the groups of three windows, terracotta base as tall as
+  the basement. The shades over the windows an earlier reading had are the cornice''s brackets.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1030_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1030.pdf
 corridors: enclosed
+frame: '#6e5248'
+parapet_m: 0.3
+cornice:
+  out_m: 0.9
+  deep_m: 0.7
+  drop_m: 0.4
+  bracket_m: 0.75
+base:
+  to_m: 2.2
+  color: '#dfac69'
+belts:
+- - 2.1
+  - 2.3
+  - 0.08
+- - 9.35
+  - 9.5
+  - 0.08
+pilasters:
+  least_m: 1.1
+  out_m: 0.12
+  from_m: 2.3
+  to_m: 9.35
+  color: '#eadfb5'
+window_m:
+  0:
+  - 0.9
+  - 2.3
+  1:
+  - 0.92
+  - 3.05
+  2:
+  - 0.95
+  - 3.05

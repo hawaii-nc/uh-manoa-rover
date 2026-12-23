@@ -1,9 +1,9 @@
 id: crawford_hall
 name: Crawford Hall
 tier: B
-floors: 4
+floors: 3
 wall: '#e3d7ae'
-trim: '#d0c49b'
+trim: '#cdb47c'
 glass: '#4a5246'
 roof: null
 windows: grid
@@ -12,10 +12,48 @@ window_ratio: 0.45
 shading: none
 ground_floor: solid
 confidence: medium
-notes: '1938. Cream walls, regular windows. Floor plans show 4 floors. Corridors: enclosed (photo 1057_01 shows
-  circulation inside, with the glazing in the outside wall plane.)'
+notes: '1938. Cream walls, regular windows. Floor plans show 3 floors and a plant room on the roof. Corridors: enclosed
+  (photo 1057_01 shows circulation inside, with the glazing in the outside wall plane.) Trim: Photo 1057_01: three
+  storeys of windows (the 400 level is a plant room on the roof), cornice with small brackets 0.75 m under the parapet,
+  round columns on the south front from the belt course to the architrave, a tan base (45 px a metre).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1057_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1057.pdf
 corridors: enclosed
+pier: '#efe9cb'
+frame: '#54493a'
+parapet_m: 0.25
+cornice:
+  out_m: 0.6
+  deep_m: 0.6
+  drop_m: 0.75
+  bracket_m: 0.65
+  frieze_m: 2.2
+base:
+  to_m: 0.75
+  color: '#c5ab6f'
+belts:
+- - 3.6
+  - 3.95
+  - 0.1
+- - 10.0
+  - 10.35
+  - 0.08
+pilasters:
+  least_m: 1.6
+  most_m: 0.95
+  out_m: 0.14
+  from_m: 3.95
+  to_m: 10.0
+  color: '#edebca'
+window_m:
+  1:
+  - 0.85
+  - 3.1
+  2:
+  - 0.87
+  - 2.95
+  3:
+  - 0.86
+  - 2.55

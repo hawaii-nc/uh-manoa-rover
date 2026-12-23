@@ -1,0 +1,5 @@
+# Architecture. The 100 level is the brown base, half in the slope; the entrance steps lead to
+# the 200 level. Scale: photo 1016_01, 27.5 px a metre (the west front is 39.3 m on the plan, and
+# the same scale gives the lidar's 13.0 m to the parapet).
+heights:
+  floor_z: [-0.9, 2.9, 6.55]

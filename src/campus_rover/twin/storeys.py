@@ -46,8 +46,13 @@ def heights(number: str, out_dir, cfg: dict, grids, footprint, levels: dict) -> 
         )
 
     # floor-to-floor: area-weighted median of roof height over floor count
-    est = [(regions[L]["roof"] / int(L), regions[L]["area"]) for L in order
-           if regions[L]["roof"] and regions[L]["roof"] > 2 and int(L) > 0]
+    given = hcfg.get("floor_z")
+    if given and len(given) != len(order):
+        raise ValueError(f"{number}: heights.floor_z has {len(given)} levels, "
+                         f"the plan {len(order)} ({', '.join(order)})")
+    under = 1 - int(order[0]) if order and int(order[0]) < 1 else 0      # a drawn basement
+    est = [(regions[L]["roof"] / (int(L) + under), regions[L]["area"]) for L in order
+           if regions[L]["roof"] and regions[L]["roof"] > 2 and int(L) + under > 0]
     if est:
         vals = np.array([e[0] for e in est])
         w = np.array([e[1] for e in est])
@@ -76,6 +81,12 @@ def heights(number: str, out_dir, cfg: dict, grids, footprint, levels: dict) -> 
     for i, level in enumerate(order):
         floor_z[level] = acc
         acc += storey[i]
+    if given:
+        roofs = [regions[L]["roof"] for L in order if regions[L]["roof"]]
+        floor_z = {L: float(z) for L, z in zip(order, given, strict=True)}
+        ends = [*given, max(max(roofs, default=0.0), given[-1] + hcfg["min_ff_m"])]
+        storey = [b - a for a, b in zip(ends[:-1], ends[1:], strict=True)] + [ff]
+        ff = float(max(storey[:-1]))
     for i, level in enumerate(order):
         nominal = floor_z[level] + storey[i]
         measured = regions[level]["roof"]

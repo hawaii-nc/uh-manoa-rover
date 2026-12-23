@@ -1,0 +1,5 @@
+# Dean Hall. The basement level is the terracotta base: its windows and its door are in the
+# photograph. Scale: photo 1030_01, 53 px a metre from the lidar's 11.2 m to the parapet.
+plans: {basement: true}
+heights:
+  floor_z: [-0.5, 2.2, 6.15]

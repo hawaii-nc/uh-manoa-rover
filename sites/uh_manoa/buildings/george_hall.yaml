@@ -3,19 +3,52 @@ name: George Hall
 tier: B
 floors: 4
 wall: '#e0d5ae'
-trim: '#cfc49c'
+trim: '#c9ad75'
 glass: '#4f5a4a'
 roof: null
 windows: grid
 bay_m: 3.0
 window_ratio: 0.45
 shading: none
-ground_floor: arcade
+ground_floor: solid
 confidence: medium
-notes: '1925. Cream, with a two-storey colonnade across the front. Floor plans show 4 floors. Corridors: open
-  (photo 1019_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+notes: '1925. Cream, with a two-storey colonnade across the front. Floor plans show 4 floors. Corridors: open (photo
+  1019_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Trim: Photo 1019_01:
+  tan ground floor under a belt course, two-storey round columns from there to the entablature, cornice with small
+  brackets under a 0.8 m parapet (47 px a metre; the lidar sees it reach 0.55 m).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1019_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1019.pdf
 corridors: open
+pier: '#e3dab0'
+frame: '#5a4a3a'
+parapet_m: 0.0
+cornice:
+  out_m: 0.55
+  deep_m: 0.7
+  drop_m: 0.8
+  bracket_m: 0.6
+  frieze_m: 2.7
+base:
+  to_m: 2.55
+  color: '#ccb386'
+belts:
+- - 2.0
+  - 2.6
+  - 0.1
+- - 7.9
+  - 8.05
+  - 0.06
+window_m:
+  1:
+  - 0.75
+  - 2.1
+  2:
+  - 0.45
+  - 2.4
+  3:
+  - 0.4
+  - 1.9
+sills_m: 0.08
+round_piers: true

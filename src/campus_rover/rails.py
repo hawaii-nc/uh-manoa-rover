@@ -1,4 +1,4 @@
-"""Guard rails: upright metal bars, wire between wooden posts, or a low wall."""
+"""Guard rails: upright metal bars, wire between wooden posts, a low wall, or balusters."""
 
 from __future__ import annotations
 
@@ -25,6 +25,12 @@ def add_rail(scene: Scene, group: str, line, z: float, color: str, kind: str = "
                       (length + 0.1, 0.12, RAIL_H_M), yaw)
             total += length
         return total
+    if kind == "balusters":
+        stone = scene.mesh(group, "rail", scene.color_material(
+            "stone", color, roughness=0.9, texture="plaster", tint=True))
+        for a, b in zip(line[:-1], line[1:], strict=True):
+            total += balustrade(stone, a, b, z)
+        return total
     metal = scene.mesh(group, "rail", scene.color_material(
         "metal", color, roughness=0.5, metallic=0.2))
     fill = scene.mesh(group, "rail", scene.material(
@@ -50,3 +56,23 @@ def add_rail(scene: Scene, group: str, line, z: float, color: str, kind: str = "
                       (thick, thick, RAIL_H_M - 0.02 + (0.3 if kind == "mesh" else 0.0)), yaw)
         total += length
     return total
+
+
+def balustrade(stone, a, b, z: float, every: float = 0.24) -> float:
+    """Turned stone balusters between a plinth and a rail."""
+    length = math.dist(a, b)
+    if length < 0.05:
+        return 0.0
+    yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    stone.box((*mid, z), (length, 0.24, 0.14), yaw)
+    stone.box((*mid, z + RAIL_H_M - 0.14), (length, 0.26, 0.14), yaw)
+    low, tall = z + 0.14, RAIL_H_M - 0.28
+    n = max(1, round(length / every))
+    for k in range(n):
+        t = (k + 0.5) / n
+        x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        stone.cylinder((x, y, low), 0.045, 0.30 * tall, 8, top_radius=0.08, cap=False)
+        stone.cylinder((x, y, low + 0.30 * tall), 0.08, 0.70 * tall, 8, top_radius=0.04,
+                       cap=False)
+    return length

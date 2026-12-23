@@ -50,7 +50,7 @@ sheet and reported with it; nothing measurable may be filled in this way.
 
 Generic "background" buildings are only allowed more than 120 m from the route. The year a building was built is never used to guess its look.
 
-**What still involves judgement.** A curb stands as high as the lidar measured it, which on the corridor is 7.2 km of curb edge, with another 0.5 km measured as dropped to the road; 5.0 km had too few points and is drawn 15 cm high, the standard 6-inch curb (see "Terrain and curbs"). A wall UH surveyed but the lidar could not measure takes that same height, which is an assumption and is counted as one; UH files these polygons in its Curbs layer, so a curb is the honest floor, and draping them flat instead left an obstacle the planner blocks invisible to the camera that has to see it. Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the *ground* takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain; and a surface whose colour was measured -- a wall read off UH's own photograph, a leaf, a roof -- keeps the measurement and takes only the photograph's variation (see "A measured colour is not the stock photo's colour"). Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights (Gartley and Miller Halls at 5.7 m, George Hall at 2.7 m) where a raised basement or a sloping site is involved. Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
+**What still involves judgement.** A curb stands as high as the lidar measured it, which on the corridor is 7.2 km of curb edge, with another 0.5 km measured as dropped to the road; 5.0 km had too few points and is drawn 15 cm high, the standard 6-inch curb (see "Terrain and curbs"). A wall UH surveyed but the lidar could not measure takes that same height, which is an assumption and is counted as one; UH files these polygons in its Curbs layer, so a curb is the honest floor, and draping them flat instead left an obstacle the planner blocks invisible to the camera that has to see it. Textures are generic CC0 material photos from Poly Haven and ambientCG (`fetch-pbr`), retiled to their measured real-world size; they show what concrete or asphalt looks like, not UH's actual pavement. Where a photographed set exists the *ground* takes the photo's own colour, so the flat tint that stood in for it is dropped; paint keeps its colour and takes only the surface's relief, because paint covers concrete's colour but not its grain; and a surface whose colour was measured -- a wall read off UH's own photograph, a leaf, a roof -- keeps the measurement and takes only the photograph's variation (see "A measured colour is not the stock photo's colour"). Wall colours and window patterns are read off one photo per building by eye. Floor counts come from UH's floor plans for 76 buildings; for the other 19 they come from the photo or the measured height. A plan's count covers the whole building, so it is matched to the roof level it explains best, which leaves a few odd floor heights where a raised basement or a sloping site is involved. Seven halls on the Quad have theirs from photographs instead (see "Columns, cornices and real floor levels"). Prop shapes are generic and their facing is arbitrary. People and vehicles are synthetic by design: the crowd model places walkers, but that a knot of people stands still, that someone uses a wheelchair, and that 12 % of the mapped outdoor seats are taken are assumptions in the scenario (`group_share`, `wheelchair_share`, `seated_share`) — nothing records how busy a bench is. Where a seated person sits is data: UH's Outdoor Seating layer.
 
 ### Checks against official data the world was not built from
 
@@ -288,6 +288,34 @@ Most buildings are an extruded outline with windows painted on. For six building
 **What is not from the plans:** wall and trim colours and the window pattern (photos), floor heights (the lidar main roof shared equally between the floors: 5.0 m on Holmes, 3.9 m on Architecture), and the windows themselves (a generic band on each room wall; the plans do not show windows). Doors are still only placed at UH's mapped door points, and the plans' interiors are not built.
 
 **Known limits.** Placement is good to about ±3 m: the stacked slabs' extents match the roof to 3.7 m on Holmes and to 5.4 m on Architecture, and part of that is roof overhang. A building that is nearly symmetrical could in principle fit equally well turned half a circle; the East/West naming and the column grid guard against it, but cannot rule it out for a symmetrical single sheet. Architecture's mostly open ground-floor sheet cannot be aligned by columns, so its ground floor takes the footprint of the floor above (a solid base, as in UH's photos). The plans are for information only and UH asks that they stay private, so the PDFs and the fitted layouts stay in `cache/` and out of this repository.
+
+## Columns, cornices and real floor levels (`trimwork.py`)
+
+The halls round the Quad were built as plain boxes with evenly spaced floors. Their photographs show raised basements, tall main floors, colonnades and bracketed cornices, and UH's plans draw more of that than was being read.
+
+**From the plan's line work** (`twin/drawing.py`):
+- **Round columns** (`find_rounds`). UH's PDFs hold a circle as a string of short strokes, so each bend votes for a centre and a radius, and the circle is fitted to the strokes along it. Half a ring counts (a column sunk in a wall); a quarter is a door's swing. Hawaiʻi Hall has 14, 0.46 m in radius, at their drawn places. A column's own arc used to be read as a door leaf, which closed the end bays of its loggias.
+- **The steps up to a main door**, as wide as they are drawn, on the two lowest sheets. The railing opens where they arrive, and the landing the sheet leaves white is filled in.
+- **A porch over a basement**: a small patch of floor with nothing drawn across its front is open, on Miller Hall's front for example.
+
+**From a photograph, on the style sheet.** The scale is the lidar's height for the same wall, checked against the plan's window or column spacing. Heights are metres over the building's grade.
+
+| Field | What it is |
+|---|---|
+| `cornice: {out_m, deep_m, drop_m, bracket_m, frieze_m}` | its reach (the lidar shows that too), depth, distance under the roof's edge, bracket spacing, and the depth of what the columns carry |
+| `parapet_m` | how far the wall stands over a flat roof |
+| `base: {to_m, color}` | the painted foot of the walls |
+| `belts: [[from, to, out], ...]` | belt courses |
+| `pilasters: {least_m, out_m, from_m, to_m}` | flat piers on the plain stretches between windows |
+| `window_m: {floor: [sill, head]}`, `sills_m` | each floor's own window heights |
+| `round_piers` | the columns are round in the photograph where the plan draws squares |
+| `railing: balusters` | turned stone balusters |
+
+The floors' own levels are `heights.floor_z` in `sites/<site>/twin/<number>.yaml`, with `plans.basement: true` where the 000 sheet shows above the ground and `skip_labels: ["400"]` where the top sheet is only a plant room.
+
+The cornice follows one outline round the roof and its big piers, and runs straight over a porch or a pair of columns (`trimwork.crown`). A court gets none, since no photograph shows one there. The sections are simplified to a lip, a moulding and a flare, a guess the building's record names. Buildings done so far: Hawaiʻi, Gartley, George, Crawford, Dean and Miller Halls, and the Architecture building.
+
+**Still missing:** George Hall's arched porch and the arches of its second-floor windows, the panels on Gartley's entrance piers, and the colour of a side no photograph shows (it takes the photographed side's).
 
 ## For the rover: network, traversability, physics
 

@@ -102,12 +102,29 @@ class Style:
     # What stands along the edge of an open floor, and its colour. Only `drawnbuild` uses it:
     # the plan says where a railing runs and a photograph says what it is.
     railing: str | None = None         # "bars" (upright metal bars), "mesh" (wooden posts and
-                                       # a rail with wire between) or "solid" (a low wall)
+                                       # a rail with wire between), "solid" (a low wall) or
+                                       # "balusters" (turned stone ones under a stone rail)
     rail: str | None = None            # colour of the bars; None = the trim's
     pier: str | None = None            # colour of the free-standing columns; None = the wall's
     # Ledges cast along the outside walls, each `[from, to, out]`: metres over the floor (a
     # negative one is on the slab's edge) and metres out from the wall. From a photograph.
     ledges: list = field(default_factory=list)
+    # The trim of a masonry building (`trimwork.py`). Heights are metres over the building's
+    # grade, read off a photograph whose scale is the lidar's height for the same wall.
+    cornice: dict | None = None        # {out_m, deep_m, drop_m: its upper edge under the roof's,
+                                       # bracket_m: spacing, frieze_m: from the roof's edge down
+                                       # to the columns' tops, over an open gallery}
+    parapet_m: float | None = None     # how far the wall's edge stands over a flat roof
+    base: dict | None = None           # {to_m, color}: the painted foot of the walls
+    belts: list = field(default_factory=list)              # belt courses, each [from, to, out]
+                                       # and maybe a colour, else the trim's
+    pilasters: dict | None = None      # {least_m: the plain stretch between two windows that
+                                       # carries one, out_m, from_m, to_m, most_m, color}
+    round_piers: bool = False          # a photograph shows the columns round where the plan
+                                       # draws small squares (circles it draws are round anyway)
+    window_m: dict = field(default_factory=dict)           # {floor: [sill, head]}, metres over it
+    sills_m: float = 0.0               # how far a sill stands out under each window
+    roof_flat: str | None = None       # colour of the flat middle of a tiled roof
     joints_m: float = 0.0              # spacing of the upright joints on a blank wall
     beams_m: float = 0.0               # spacing of the beams seen under a roof's overhang
     # Things on a wall a photograph shows and the plan leaves out: `{kind: louvre, at: [E, N],
@@ -161,8 +178,8 @@ class Style:
         check(len(self.window_band) == 2 and 0 <= self.window_band[0] < self.window_band[1] <= 1,
               "window_band is [sill, head] as shares of the floor height")
         check(0.0 <= self.eave_m <= 4.0, "eave_m must be 0-4 m")
-        check(self.railing in (None, "bars", "mesh", "solid"),
-              "railing must be bars, mesh, solid or left out")
+        check(self.railing in (None, "bars", "mesh", "solid", "balusters"),
+              "railing must be bars, mesh, solid, balusters or left out")
         check(0.0 <= self.raised_m <= 3.0 and self.raised in ("posts", "slats"),
               "raised_m must be 0-3 m, on posts or behind slats")
         check(self.panel is None or ({"color", "share"} <= set(self.panel)
@@ -180,6 +197,27 @@ class Style:
                   and f["kind"] in ("louvre", "window", "door", "wall") for f in self.fixtures),
               "a fixture needs kind (louvre, window, door, wall), at, levels, width_m, sill_m"
               " and head_m")
+        check(self.cornice is None or (
+            {"out_m", "deep_m", "drop_m"} <= set(self.cornice)
+            <= {"out_m", "deep_m", "drop_m", "bracket_m", "frieze_m"}
+            and 0.1 <= self.cornice["out_m"] <= 2.0 and 0.1 <= self.cornice["deep_m"] <= 2.0
+            and 0.0 <= self.cornice["drop_m"] <= 3.0),
+              "cornice needs out_m, deep_m and drop_m, and maybe bracket_m and frieze_m")
+        check(self.parapet_m is None or 0.0 <= self.parapet_m <= 2.0, "parapet_m must be 0-2 m")
+        check(self.base is None or ({"to_m", "color"} == set(self.base)
+                                    and bool(_HEX.match(str(self.base["color"])))),
+              "base needs to_m and a color")
+        check(all(len(v) in (3, 4) and v[0] < v[1] and 0 < v[2] <= 1.0
+                  and _HEX.match(str([*v, "#000000"][3])) for v in self.belts),
+              "each belt course is [from, to, out] in metres, and maybe a colour")
+        check(self.pilasters is None or (
+            {"least_m", "out_m", "from_m", "to_m"} <= set(self.pilasters)
+            <= {"least_m", "most_m", "out_m", "from_m", "to_m", "color"}
+            and bool(_HEX.match(str(self.pilasters.get("color", "#000000"))))),
+              "pilasters need least_m, out_m, from_m and to_m, and maybe most_m and a color")
+        check(all(len(v) == 2 and 0 <= v[0] < v[1] <= 8 for v in self.window_m.values()),
+              "window_m gives each floor its [sill, head] in metres")
+        check(0.0 <= self.sills_m <= 0.4, "sills_m must be 0-0.4 m")
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.porch is None or (
             {"face", "depth_m", "post_m"} <= set(self.porch) <= {"face", "depth_m", "post_m",
@@ -207,9 +245,10 @@ class Style:
         check(self.canopy is None or {"out_m", "inner_z", "outer_z"} <= set(self.canopy),
               "canopy needs out_m, inner_z and outer_z")
         for key in ("wall", "trim", "glass", "roof", "door", "frame", "dark_row", "rail",
-                    "pier", "infill"):
+                    "pier", "infill", "roof_flat"):
             value = getattr(self, key)
-            if key in ("roof", "frame", "dark_row", "rail", "pier", "infill") and value is None:
+            if key in ("roof", "frame", "dark_row", "rail", "pier", "infill",
+                       "roof_flat") and value is None:
                 continue
             check(bool(_HEX.match(str(value))), f"{key} must be a colour like #c9c2b2")
 

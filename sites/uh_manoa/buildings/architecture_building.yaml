@@ -3,7 +3,7 @@ name: Architecture Building
 tier: A
 floors: 3
 wall: '#e8dfc6'
-trim: '#c9a57a'
+trim: '#d9c7a0'
 glass: '#2f4f55'
 roof: null
 windows: grid
@@ -12,9 +12,11 @@ window_ratio: 0.4
 shading: none
 ground_floor: solid
 confidence: high
-notes: '1996. Cream walls with pilasters and a deep cornice over a tan rusticated base, teal-framed windows
-  in a regular grid, side stairs to raised entries, curved inner courtyard wall. Floor plans show 3 floors.
-  Corridors: enclosed (Photos 1016_01-04 show continuous windows and no galleries: corridors are inside.)'
+notes: '1996. Cream walls with pilasters and a deep cornice over a tan rusticated base, teal-framed windows in a
+  regular grid, side stairs to raised entries, curved inner courtyard wall. Floor plans show 3 floors. Corridors:
+  enclosed (Photos 1016_01-04 show continuous windows and no galleries: corridors are inside.) Trim: Photo 1016_01:
+  brown base with small windows, pale pilasters between the window bays, a deep bracketed cornice 1 m under the
+  parapet (27.5 px a metre from the 39.3 m front on the plan, which is also the lidar''s 13.0 m).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1016_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1016_04.jpg
@@ -23,3 +25,37 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1016.pdf
 corridors: enclosed
+frame: '#415a5d'
+parapet_m: 0.45
+cornice:
+  out_m: 1.0
+  deep_m: 0.8
+  drop_m: 1.0
+  bracket_m: 0.75
+base:
+  to_m: 1.9
+  color: '#a78f6a'
+belts:
+- - 1.7
+  - 2.1
+  - 0.1
+- - 10.45
+  - 10.65
+  - 0.08
+pilasters:
+  least_m: 1.0
+  most_m: 0.8
+  out_m: 0.18
+  from_m: 2.1
+  to_m: 10.15
+  color: '#eef0e2'
+window_m:
+  1:
+  - 1.6
+  - 2.3
+  2:
+  - 1.0
+  - 2.55
+  3:
+  - 1.0
+  - 3.0

@@ -1,0 +1,7 @@
+# Crawford Hall. The 400 level is one plant room standing on the roof (MECH 401), not a storey.
+# Scale: photo 1057_01, 45 px a metre from the lidar's 13.1 m over the ground at the south front;
+# the portico's columns stand 3.7 m apart on the plan, which gives 43.
+plans:
+  skip_labels: [ALL, '400']
+heights:
+  floor_z: [0.0, 3.75, 7.3]

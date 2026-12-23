@@ -18,7 +18,9 @@ DEFAULTS: dict = {
         "max_level_shift_ft": 60,
         "min_part_sf": 150,
         "use_mezzanine": False,
-        "skip_labels": ["ALL"],
+        "skip_labels": ["ALL"],       # add "400" for a sheet that is only a plant room on
+                                      # the roof, or every storey comes out too low
+        "basement": False,            # draw the 000 sheet too: it shows above the ground
         "group_offsets_ft": {},
         "composite_min_overlap": 0.8,
         # How much of a sheet part may lie over the parts already placed. The parts of
@@ -53,6 +55,10 @@ DEFAULTS: dict = {
         "max_ff_m": 7.0,
         "min_region_m2": 25,
         "tier_b_floor_m": 3.8,
+        # Metres over the grade of each drawn floor, lowest first, read off a photograph
+        # whose scale is the lidar's height for the same wall. Left out, every storey is as
+        # tall as the next, which a hall on a raised basement is not.
+        "floor_z": None,
     },
     # The facade itself. `module_ft` is one window bay; `pier_ft` the solid between bays.
     "facade": {
@@ -126,6 +132,8 @@ DEFAULTS: dict = {
         "k_prior": [0.075, -0.23],    # aerial relief shift per metre of roof height
         "window_m": 3.5,
         "min_shift_score": 0.15,
+        "flat": False,                # a photograph shows a flat roof: what stands on it is
+                                      # plant, not a slope
     },
     "tier": "auto",                   # "A" plans only, "B" massing only, "auto" plans then massing
 }

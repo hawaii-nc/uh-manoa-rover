@@ -201,8 +201,10 @@ def supported(floors: dict) -> list[str]:
     return gone
 
 
-def roofs(floors: dict, heights: dict, grids, footprint) -> list[dict]:
+def roofs(floors: dict, heights: dict, grids, footprint, flat: bool = False) -> list[dict]:
     """Every roof: `{poly, z, over, kind}`, heights over grade.
+
+    `flat`: a photograph shows no slope, so none is looked for in the plant standing on it.
 
     `kind` is `roof` over rooms, `cover` over open floor, `eave` past the walls, `house` for
     something standing on a roof (a lift or plant room the plans leave out).
@@ -225,7 +227,8 @@ def roofs(floors: dict, heights: dict, grids, footprint) -> list[dict]:
         tops[n] = slabs[n].difference(above.buffer(0.35, join_style=2))
     rooms = unary_union([Polygon(r).buffer(0) for n in order for r, _ in floors[n].solid
                          if Polygon(r).exterior.is_ccw])
-    out += sloped_roofs(footprint, tops, rooms, grids, grade)
+    if not flat:
+        out += sloped_roofs(footprint, tops, rooms, grids, grade)
     slopes = unary_union([r["poly"] for r in out])
     for n in order:
         top = tops[n] if slopes.is_empty else tops[n].difference(slopes.buffer(0.05))
@@ -369,10 +372,14 @@ def lend_windows(floors: dict, least_m: float = 6.0) -> dict[int, float]:
 
 
 def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool,
-                  out_dir=None) -> dict:                   # pragma: no cover - needs the PDFs
+                  out_dir=None, cfg: dict | None = None) -> dict:  # pragma: no cover - PDFs
     """Read, roof and save one building whose plan `build-twin`'s first stages have placed."""
+    from . import config
+
+    cfg = cfg or config.load(number, ws.configs, buildings=ws.styles)
     out_dir = Path(out_dir) if out_dir else ws.dir(number)
-    floors = drawing.read(ws.pdf(number), out_dir, open_corridors)
+    floors = drawing.read(ws.pdf(number), out_dir, open_corridors,
+                          lowest=0 if cfg["plans"].get("basement") else 1)
     heights = jload(out_dir / "heights.json")
     from .place import backing
 
@@ -380,7 +387,8 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     footprint = footprints[number]["geom"]
     hanging = supported(floors)
     lent = lend_windows(floors)
-    found = roofs(floors, heights, crop(grids, footprint), footprint)
+    found = roofs(floors, heights, crop(grids, footprint), footprint,
+                  flat=bool(cfg["roof"].get("flat")))
     doc = dict(
         number=number, grade=heights["grade"], floor_z=heights["floor_z"],
         storey_m=heights["floor_to_floor_m"], fit_iou=fitted["iou"],
@@ -471,11 +479,13 @@ def read_one(job) -> dict:                                       # pragma: no co
             fitted = place.georef(number, folder, cfg, s["grids"], footprint,
                                   s["points"].get(number, []))
             levels = {k: v for k, v in place.placed_levels(folder).items()
-                      if int(k) >= 1 and not v.is_empty}
+                      if int(k) >= (0 if cfg["plans"].get("basement") else 1)
+                      and not v.is_empty}
             storeys.heights(number, folder, cfg, s["grids"], footprint, levels)
         # A plan does not say whether a corridor is open to the air. Without a photograph that
         # does, it is read as closed and `world` leaves the building to its other builders.
-        doc = read_building(number, ws, s["grids"], s["prints"], corridors == "open", folder)
+        doc = read_building(number, ws, s["grids"], s["prints"], corridors == "open", folder,
+                            cfg)
         good = fits(doc)
         out.update(status="OK" if good and corridors else "NO-PHOTO" if good else "POOR-FIT",
                    iou=round(fitted["iou"], 2), corridors=corridors,

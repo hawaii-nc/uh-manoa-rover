@@ -3,7 +3,7 @@ name: Hawai`I Hall
 tier: A
 floors: 3
 wall: '#e3dfc0'
-trim: '#d2ceae'
+trim: '#ddd0a8'
 glass: '#55604f'
 roof: null
 windows: grid
@@ -12,11 +12,45 @@ window_ratio: 0.45
 shading: none
 ground_floor: solid
 confidence: high
-notes: '1912 neoclassical main building: cream walls, columned portico facing Varney Circle. Floor plans show
-  3 floors. Corridors: open (photo 1002_01 shows a walkway outside the wall, open to the air, so the glazing sits
-  behind it.)'
+notes: '1912 neoclassical main building: cream walls, columned portico facing Varney Circle. Floor plans show 3
+  floors. Corridors: open (photo 1002_01 shows a walkway outside the wall, open to the air, so the glazing sits
+  behind it.) Trim: Photo 1002_01: brown basement storey, white round columns two storeys tall with a white balustrade
+  between them, cornice on square brackets 0.6 m apart under a 0.6 m parapet (62 px a metre; the lidar sees it reach
+  0.8 m).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1002_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1002.pdf
 corridors: open
+pier: '#ece9d8'
+frame: '#373629'
+parapet_m: 0.0
+railing: balusters
+rail: '#ece9d8'
+cornice:
+  out_m: 0.8
+  deep_m: 0.7
+  drop_m: 0.6
+  bracket_m: 0.6
+  frieze_m: 2.1
+base:
+  to_m: 2.05
+  color: '#a08d66'
+belts:
+- - 1.95
+  - 2.15
+  - 0.08
+- - 9.2
+  - 9.35
+  - 0.06
+window_m:
+  1:
+  - 1.6
+  - 2.7
+  2:
+  - 0.88
+  - 2.95
+  3:
+  - 0.75
+  - 3.0
+sills_m: 0.08

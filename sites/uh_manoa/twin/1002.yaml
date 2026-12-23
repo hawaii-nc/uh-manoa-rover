@@ -1,0 +1,5 @@
+# Hawaii Hall. The 100 level is a basement standing half out of the ground, and the portico's
+# floor is the 200 level. Scale: photo 1002_01, 62 px a metre from the lidar's 11.0 m to the
+# parapet (parapet, portico floor, window sills and heads read off the same upright).
+heights:
+  floor_z: [-0.9, 2.1, 5.8]

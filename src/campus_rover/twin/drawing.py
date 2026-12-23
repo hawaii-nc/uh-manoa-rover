@@ -51,6 +51,7 @@ WALL_FT = 1.9                 # the thickest outside wall, room face to outer fa
 WAY_THROUGH_FT = 7.0          # a gap with nothing drawn across it: a way through, not an error
 MIN_VOID_SF = 80.0            # a closed white patch smaller than this is wall, not a court
 MIN_ROOM_SF = 25.0
+PORCH_SF = 400.0              # the most floor a porch over a basement has
 OUTDOOR_CODES = {"CORR", "STAIR", "STAIRS", "LOBBY", "EXTERNAL", "LANAI", "COURT", "PATIO"}
 INDOOR_CODES = {"MECH", "ELEC", "TELE", "JAN", "CUST", "WOMEN", "MEN", "RR", "BATH", "ELEV",
                 "PUBRSVC", "SHAFT", "STOR", "MACH", "DATA", "COMM"}
@@ -66,6 +67,7 @@ class Sheet:
     rooms: np.ndarray                       # raster: 0 nothing, 1 a department's room, 2 grey
     origin: tuple                           # plan feet of the raster's top left corner
     labels: list = field(default_factory=list)      # (code, x, y)
+    rounds: list = field(default_factory=list)      # (x, y, radius) of each circle drawn
 
 
 @dataclass
@@ -78,10 +80,99 @@ class Floor:
     flights: list = field(default_factory=list)     # (corner, along, across, treads)
     slab: list = field(default_factory=list)
     courts: list = field(default_factory=list)
+    rounds: list = field(default_factory=list)      # (x, y, radius) of round columns outside
     stats: dict = field(default_factory=dict)
 
 
 # ----------------------------------------------------------------------------- one page
+def find_rounds(segments, small: float = 0.45, large: float = 2.4,
+                share: float = 0.45, longest: float = 1.2) -> list[tuple[float, float, float]]:
+    """The circles among a page's strokes: `(x, y, radius)` in plan feet.
+
+    UH's PDFs hold an arc as a string of short straight strokes, each end rounded to the page's
+    grid. Every bend where one stroke carries on into the next names a circle; where several name
+    the same one it is fitted to all the strokes that lie along it, and kept if they go round at
+    least `share` of it (a column half sunk in a wall is drawn as half a circle). Of rings drawn
+    one inside the other the inner is the shaft of the column and the outer its base, unless the
+    inner is only a pipe in it.
+    """
+    seg = np.asarray(segments, float).reshape(-1, 4)
+    size = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
+    seg = seg[(size > 0.02) & (size < longest)]
+    ends: dict[tuple, list] = {}
+    for k, v in enumerate(seg):
+        for at, far in ((v[:2], v[2:]), (v[2:], v[:2])):
+            ends.setdefault((round(at[0] * 50), round(at[1] * 50)), []).append((k, at, far))
+    votes: list[list] = []
+    for met in ends.values():
+        if not 2 <= len(met) <= 4:
+            continue
+        for i in range(len(met)):
+            for j in range(i + 1, len(met)):
+                (ka, b, a), (kb, _, c) = met[i], met[j]
+                u, v = b - a, c - b
+                turn = abs(math.atan2(u[0] * v[1] - u[1] * v[0], float(u @ v)))
+                if ka == kb or not 0.6 < np.hypot(*u) / np.hypot(*v) < 1.7 \
+                        or not 0.05 < turn < 0.9:
+                    continue
+                d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+                q = [float(w @ w) for w in (a, b, c)]
+                x = (q[0] * (b[1] - c[1]) + q[1] * (c[1] - a[1]) + q[2] * (a[1] - b[1])) / d
+                y = (q[0] * (c[0] - b[0]) + q[1] * (a[0] - c[0]) + q[2] * (b[0] - a[0])) / d
+                r = math.dist((x, y), a)
+                if not 0.8 * small <= r <= 1.3 * large:
+                    continue
+                for w in votes:
+                    x0, y0, r0 = (t / w[3] for t in w[:3])
+                    if math.hypot(x0 - x, y0 - y) < 0.35 * r0 and abs(r0 - r) < 0.3 * r0:
+                        w[:] = [w[0] + x, w[1] + y, w[2] + r, w[3] + 1]
+                        break
+                else:
+                    votes.append([x, y, r, 1])
+    mid = (seg[:, :2] + seg[:, 2:]) / 2
+    along = seg[:, 2:] - seg[:, :2]
+    whole = []
+    for sx, sy, sr, n in votes:
+        if n < 3:
+            continue
+        cx, cy, about = sx / n, sy / n, sr / n
+        far = np.hypot(mid[:, 0] - cx, mid[:, 1] - cy)
+        left = (far > 0.6 * about) & (far < 1.4 * about)
+        for _ in range(3):                  # one centre can carry a shaft and its base
+            if left.sum() < 5:
+                break
+            tight = np.abs(far[left][:, None] - far[left]) < 0.06 * about + 0.03
+            x, y, r = cx, cy, float(far[left][tight.sum(axis=0).argmax()])
+            for slack in (0.1, 0.06, 0.06):
+                near = np.abs(np.hypot(mid[:, 0] - x, mid[:, 1] - y) - r) < slack * r + 0.03
+                if near.sum() < 5:
+                    break
+                px, py = mid[near].T
+                fit = np.linalg.lstsq(np.c_[2 * px, 2 * py, np.ones(len(px))],
+                                      px ** 2 + py ** 2, rcond=None)[0]
+                x, y = float(fit[0]), float(fit[1])
+                r = math.sqrt(max(float(fit[2]) + x * x + y * y, 1e-9))
+            used = near | (np.abs(far - r) < 0.06 * about + 0.03)
+            if not (left & used).any():
+                break
+            left &= ~used
+            if near.sum() < 5 or not small <= r <= large or math.dist((x, y), (cx, cy)) > 0.5 * r:
+                continue
+            out = mid[near] - (x, y)
+            flat = np.abs((along[near] * out).sum(axis=1)) \
+                < 0.35 * np.hypot(*along[near].T) * np.hypot(*out.T)
+            step = np.floor(np.degrees(np.arctan2(out[flat, 1], out[flat, 0])) / 20.0)
+            if len(np.unique(step)) >= share * 18:
+                whole.append((x, y, r))
+    kept: list[list[float]] = []
+    for x, y, r in sorted(whole, key=lambda f: -f[2]):
+        ring = next((o for o in kept if math.hypot(o[0] - x, o[1] - y) < 0.3), None)
+        if ring is None:
+            kept.append([x, y, r])
+        elif r > 0.6 * ring[2]:
+            ring[2] = r
+    return [tuple(o) for o in kept]
+
 
 def wall_pen(lengths: dict[float, float]) -> float:
     """The pen that draws cut walls, from how much line each pen width draws.
@@ -114,6 +205,14 @@ def pens(doc, pages, viewport) -> dict[float, float]:      # pragma: no cover - 
                 elif it[0] == "re":
                     out[width] = out.get(width, 0.0) + 2 * (it[1].width + it[1].height)
     return out
+
+
+def real_doors(doors, rounds) -> list:
+    """The doors that are not a round column's own arc, read as the swing of a leaf."""
+    def on(d, x, y, r):
+        return sum(math.hypot(d[k] - x, d[k + 1] - y) < 2.0 * r for k in (0, 2, 4)) >= 2
+
+    return [d for d in doors if not any(on(d, *c) for c in rounds)]
 
 
 def read_page(doc, number: int, ft_per_pt: float, viewport,
@@ -203,8 +302,10 @@ def read_page(doc, number: int, ft_per_pt: float, viewport,
         c0, c1 = (int((v - x0) * zoom) for v in (b[0], b[2]))
         r0, r1 = (int((v - y0) * zoom) for v in (b[1], b[3]))
         rooms[max(r0, 0):max(r1, 0), max(c0, 0):max(c1, 0)] = 0
+    rounds = find_rounds(swings)
     return Sheet(np.array(thick).reshape(-1, 4), np.array(thin).reshape(-1, 4),
-                 find_doors(swings), rooms, (pix.x / PX, -pix.y / PX), labels)
+                 real_doors(find_doors(swings), rounds), rooms, (pix.x / PX, -pix.y / PX),
+                 labels, rounds)
 
 
 # --------------------------------------------------------------------- a floor's raster
@@ -218,7 +319,7 @@ class Canvas:
         self.shape = (int((self.y1 - y0 + 6.0) * PX), int((x1 + 6.0 - self.x0) * PX))
         self.rooms = np.zeros(self.shape, np.uint8)
         self.thick, self.thin, self.swings = [], [], []
-        self.doors, self.doorways, self.labels = [], [], []
+        self.doors, self.doorways, self.labels, self.rounds = [], [], [], []
 
     def add(self, sheet: Sheet, shift, keep=None) -> None:
         """`keep`: the part of the page that is this floor, in the shifted frame."""
@@ -256,6 +357,10 @@ class Canvas:
             d = tuple(v + (dx, dy)[k % 2] for k, v in enumerate(d))
             if keep is None or keep.contains(Point(d[0], d[1])):
                 self.doors.append(d)
+        near = None if keep is None else keep.buffer(6.0)      # columns stand clear of a wall
+        for x, y, r in sheet.rounds:
+            if near is None or near.contains(Point(x + dx, y + dy)):
+                self.rounds.append((x + dx, y + dy, r))
         for code, x, y in sheet.labels:
             if keep is None or keep.contains(Point(x + dx, y + dy)):
                 self.labels.append((code, x + dx, y + dy))
@@ -443,8 +548,11 @@ def _parts(mask, least: int = 1):
     return lab, [i for i in range(1, n) if stat[i, cv2.CC_STAT_AREA] >= least], stat
 
 
-def sort_floor(cv: Canvas, ground: bool, open_corridors: bool) -> dict:
-    """Which cells of a floor are rooms, open floor, court and pier."""
+def sort_floor(cv: Canvas, ground: bool, open_corridors: bool, porch: bool = False) -> dict:
+    """Which cells of a floor are rooms, open floor, court and pier.
+
+    `porch`: a floor over a basement that steps lead up to. A small patch with nothing drawn
+    across its front is the porch there, not a corridor somebody forgot to close."""
     import cv2
 
     thick = np.concatenate(cv.thick) if cv.thick else np.zeros((0, 4))
@@ -513,7 +621,8 @@ def sort_floor(cv: Canvas, ground: bool, open_corridors: bool) -> dict:
         n_across, n_clear = across.sum() / PX, clear.sum() / PX
         said = codes.get(i, set())
         shut = bool(said & INDOOR_CODES) and not said & OUTDOOR_CODES
-        way = n_clear >= WAY_THROUGH_FT and (ground or open_corridors)
+        small = stat[i, 4] < PORCH_SF * PX * PX
+        way = n_clear >= WAY_THROUGH_FT and (ground or open_corridors or (porch and small))
         gallery = open_corridors and n_across >= WAY_THROUGH_FT
         is_air = not shut and (way or gallery)
         facts.append(dict(sf=round(stat[i, 4] / PX ** 2), codes=sorted(said),
@@ -748,6 +857,27 @@ def _stands_on(p: Polygon, below: Floor | None) -> Polygon:
     return p
 
 
+def despike(p: Polygon, sharp: float = 35.0, most_sf: float = 20.0) -> Polygon:
+    """The outline without the needles a stray line leaves: no wall turns back on itself."""
+    def clean(ring):
+        c = list(ring.coords)[:-1]
+        k = 0
+        while len(c) > 4 and k < len(c):
+            a, b, d = c[k - 1], c[k], c[(k + 1) % len(c)]
+            u, v = (a[0] - b[0], a[1] - b[1]), (d[0] - b[0], d[1] - b[1])
+            turn = abs(math.degrees(math.atan2(u[0] * v[1] - u[1] * v[0],
+                                               u[0] * v[0] + u[1] * v[1])))
+            if turn < sharp and Polygon([a, b, d]).area < most_sf:
+                del c[k]
+                k = max(k - 2, 0)
+            else:
+                k += 1
+        return c
+
+    out = Polygon(clean(p.exterior), [clean(h) for h in p.interiors])
+    return out if out.is_valid and out.area > 0.8 * p.area else p
+
+
 def shape_floor(cv: Canvas, s: dict, below: Floor | None = None) -> dict:
     """Outlines of the rooms, the open floor and the piers, in plan feet."""
     import cv2
@@ -767,7 +897,7 @@ def shape_floor(cv: Canvas, s: dict, below: Floor | None = None) -> dict:
             solid[lab == i] = 1
     rooms = [q for p in cv.outline(solid, 0.35) if p.area >= MIN_ROOM_SF
              for q in _tidy(p, 3.0)]
-    rooms = [_stands_on(true_up(p, turns, ref), below) for p in rooms]
+    rooms = [_stands_on(despike(true_up(p, turns, ref)), below) for p in rooms]
     inside = cv.mask(unary_union(rooms).buffer(0.25)) if rooms else np.zeros(cv.shape, np.uint8)
 
     # What is drawn with the wall pen outside the rooms: columns, fins, free-standing walls.
@@ -944,6 +1074,8 @@ def find_flights(thin, air, pitch=(0.75, 1.25), wide=(2.5, 14.0), rooms=None) ->
     """
     if not len(thin):
         return []
+    if rooms:                               # the steps up to a main door are as wide as its porch
+        wide = (wide[0], 45.0)
     d = thin[:, 2:] - thin[:, :2]
     size = np.hypot(*d.T)
     seg = thin[(size >= wide[0]) & (size <= wide[1])]
@@ -1011,12 +1143,18 @@ def rail_lines(air, rooms, piers, thick, beyond_ok=None, near: float = 1.3) -> l
 # --------------------------------------------------------------------- one whole floor
 
 def floor_from(cv: Canvas, level: int, ground: bool, open_corridors: bool,
-               below: Floor | None = None) -> Floor:
-    """Everything one floor has, still in plan feet. `below` is the floor it stands on."""
-    s = sort_floor(cv, ground, open_corridors)
+               below: Floor | None = None, yard: bool | None = None) -> Floor:
+    """Everything one floor has, still in plan feet. `below` is the floor it stands on; with
+    `yard`, steps drawn outside the walls are read too (left out: on the ground floor only)."""
+    yard = ground if yard is None else yard
+    s = sort_floor(cv, ground, open_corridors, porch=yard)
     g = shape_floor(cv, s, below)
     f = Floor(level)
     f.air, f.piers, f.courts = g["air"], g["piers"], g["courts"]
+    f.rounds = outside_rounds(cv.rounds, g["rooms"], [*g["rooms"], *g["air"], *g["piers"]])
+    # a round column is not also the lump the wall pen made of it
+    f.piers = [p for p in f.piers if not any(
+        p.distance(Point(x, y)) < 0.5 * r and p.area < 6.0 * r * r for x, y, r in f.rounds)]
     tally = dict.fromkeys(("wall", "glass", "door", "open"), 0.0)
     for p in g["rooms"]:
         for ring in [orient(p, 1.0).exterior, *orient(p, 1.0).interiors]:
@@ -1028,7 +1166,8 @@ def floor_from(cv: Canvas, level: int, ground: bool, open_corridors: bool,
                     tally[kind] += hi - lo
             f.solid.append((c[:-1], runs))
     f.rails = rail_lines(g["air"], g["rooms"], g["piers"], s["thick"])
-    f.flights = find_flights(s["thin"], g["air"], rooms=g["rooms"] if ground else None)
+    f.flights = find_flights(s["thin"], g["air"],
+                             rooms=g["rooms"] if yard else None)
     whole = unary_union([*g["rooms"], *g["air"]]).buffer(0.8, join_style=2)
     f.slab = [q for q in polys(whole.buffer(-0.8, join_style=2)) if q.area > MIN_ROOM_SF]
     f.stats = {**{k: round(v, 1) for k, v in tally.items()},
@@ -1036,6 +1175,15 @@ def floor_from(cv: Canvas, level: int, ground: bool, open_corridors: bool,
                "air_sf": round(sum(p.area for p in g["air"])),
                "piers": len(f.piers), "doors_drawn": len(cv.doors), "corridors": s["facts"]}
     return f
+
+
+def outside_rounds(rounds, rooms, built, reach: float = 6.0) -> list:
+    """The circles that are columns seen from outside: a basin or a table is inside a room."""
+    if not rounds or not built:
+        return []
+    inner, near = unary_union(rooms).buffer(-0.4), unary_union(built).buffer(reach)
+    return [(x, y, r) for x, y, r in rounds
+            if near.contains(Point(x, y)) and not inner.contains(Point(x, y))]
 
 
 def to_world(f: Floor, pose, nudge=(0.0, 0.0)) -> Floor:
@@ -1061,6 +1209,7 @@ def to_world(f: Floor, pose, nudge=(0.0, 0.0)) -> Floor:
     out.air = [poly(p) for p in f.air]
     out.piers = [poly(p) for p in f.piers]
     out.courts = [poly(p) for p in f.courts]
+    out.rounds = [(*pt((x, y)), r * k) for x, y, r in f.rounds]
     out.slab = [poly(p) for p in f.slab]
     out.rails = [[pt(p) for p in line] for line in f.rails]
     out.flights = [(pt(a), vec(b), vec(w), n) for a, b, w, n in f.flights]
@@ -1094,8 +1243,11 @@ def line_up(ref: np.ndarray, seg: np.ndarray, reach: float = 4.0) -> tuple[float
     return (c - r) / PX, -(w - r) / PX
 
 
-def read(pdf_path, out_dir, open_corridors: bool) -> dict[int, Floor]:     # pragma: no cover
-    """Every level of one building, placed on the ground by the fit `build-twin` made."""
+def read(pdf_path, out_dir, open_corridors: bool,
+         lowest: int = 1) -> dict[int, Floor]:                             # pragma: no cover
+    """Every level of one building, placed on the ground by the fit `build-twin` made.
+
+    `lowest`: 0 to draw a basement that stands clear of the ground."""
     from pathlib import Path
 
     import pymupdf
@@ -1116,7 +1268,7 @@ def read(pdf_path, out_dir, open_corridors: bool) -> dict[int, Floor]:     # pra
     levels: dict[str, list] = {}
     for part, pages_of in stacked["groups"].items():
         for level, page in pages_of.items():
-            if int(level) >= 1:
+            if int(level) >= lowest:
                 levels.setdefault(level, []).append((part, page))
     order = sorted(levels, key=int)
     floors: dict[int, Floor] = {}
@@ -1149,7 +1301,8 @@ def read(pdf_path, out_dir, open_corridors: bool) -> dict[int, Floor]:     # pra
         for sh, mv, keep in sheets:
             cv.add(sh, (mv[0] + slide[0], mv[1] + slide[1]),
                    None if keep is None else affinity.translate(keep, *slide))
-        f = floor_from(cv, int(level), level == order[0], open_corridors, under)
+        f = floor_from(cv, int(level), level == order[0], open_corridors, under,
+                       yard=level in order[:2])
         f.stats["slide_ft"] = [round(v, 2) for v in slide]
         if not f.slab:                        # a roof sheet, or one with nothing on it
             continue
@@ -1175,6 +1328,7 @@ def to_json(f: Floor) -> dict:
                  for e in runs]] for ring, runs in f.solid],
         air=[poly(p) for p in f.air], piers=[poly(p) for p in f.piers],
         courts=[poly(p) for p in f.courts], slab=[poly(p) for p in f.slab],
+        rounds=[[round(float(v), 2) for v in c] for c in f.rounds],
         rails=[[pt(p) for p in line] for line in f.rails],
         flights=[[pt(a), pt(b), pt(w), int(n)] for a, b, w, n in f.flights],
         stats={k: v for k, v in f.stats.items() if k != "corridors"})
@@ -1188,6 +1342,7 @@ def from_json(d: dict) -> Floor:
                  solid=[(ring, [[tuple(run) for run in e] for e in runs])
                         for ring, runs in d["solid"]],
                  air=[poly(p) for p in d["air"]], piers=[poly(p) for p in d["piers"]],
-                 courts=[poly(p) for p in d["courts"]], slab=[poly(p) for p in d["slab"]],
+                 courts=[poly(p) for p in d["courts"]],
+                 rounds=[tuple(c) for c in d.get("rounds", [])], slab=[poly(p) for p in d["slab"]],
                  rails=[[tuple(p) for p in line] for line in d["rails"]],
                  flights=[tuple(v) for v in d["flights"]], stats=d.get("stats", {}))

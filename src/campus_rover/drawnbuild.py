@@ -18,7 +18,7 @@ from shapely import prepare
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from . import glazing
+from . import glazing, trimwork
 from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
 from .rails import RAIL_H_M, add_rail
 from .style import Style
@@ -39,8 +39,12 @@ GUESSES = ("window reveals 0.18 m, door leaves 2.13 m high, guard rails 1.07 m h
            "edges 0.40 m: no plan or photograph gives them to scale; " + glazing.GUESS)
 
 
-def window_heights(style: Style, storey: float, ground: bool) -> tuple[float, float]:
+def window_heights(style: Style, storey: float, ground: bool,
+                   level: int | None = None) -> tuple[float, float]:
     """Sill and head of a window, as metres over the floor."""
+    if level in style.window_m:
+        sill, head = style.window_m[level]
+        return sill, min(head, storey - 0.15)
     if ground and style.ground_floor in ("storefront", "piers"):
         return 0.10, storey * 0.80
     if style.windows == "framed":
@@ -173,6 +177,19 @@ class Builder:
             prepare(self.slab[n])
             prepare(self.rooms[n])
         self.roofs = doc["roofs"]
+        if style.cornice:              # what the lidar saw past the wall is the cornice
+            self.roofs = [r for r in self.roofs if r["kind"] != "eave"]
+        self.parapet_m = PARAPET_M if style.parapet_m is None else style.parapet_m
+        if style.parapet_m:            # the wall's edge, where the lidar's median is the roof
+            self.roofs = [{**r, "z": r["z"] + style.parapet_m}
+                          if r["kind"] in ("roof", "cover") else r for r in self.roofs]
+        if style.cornice:
+            self.roofs = self.crowned(self.roofs)
+        self.columns: list = []
+        self.base = None if not style.base else scene.mesh(
+            group, "building", scene.color_material("base", style.base["color"], **wall))
+        self.flat_z = max((self.grade + r["z"] for r in self.roofs
+                           if r["kind"] in ("roof", "cover")), default=math.inf)
         self.nearest: dict = {}
         self.slopes = [r for r in self.roofs if r["kind"] in ("slope", "drape")]
         for r in self.slopes:
@@ -181,6 +198,33 @@ class Builder:
         self.joint = scene.mesh(group, "building", scene.material(
             f"joint_{style.wall.lstrip('#').lower()}",
             tuple(0.45 * v for v in hex_to_linear(style.wall)), roughness=0.95))
+
+    def crowned(self, roofs: list) -> list:
+        """The main flat roofs with one outline each, the one the cornice and parapet follow."""
+        flat = [r for r in roofs if r["kind"] in ("roof", "cover")]
+        # a terrace or a porch lower down has no cornice
+        main = max((r["z"] for r in flat if r["poly"].area > 40), default=math.inf) - 3.0
+        out = [r for r in roofs if r not in flat or r["z"] <= main]
+        top = self.order[-1]
+        left = [r for r in flat if r["z"] > main]
+        while left:                         # pieces of one roof come out a little apart
+            z = max(left, key=lambda r: r["poly"].area)["z"]
+            here = [r for r in left if abs(r["z"] - z) < 0.4]
+            left = [r for r in left if abs(r["z"] - z) >= 0.4]
+            over = max(r["over"] for r in here)
+            for p in trimwork.crown([r["poly"] for r in here],
+                                    self.floors[top].piers if over == top else []):
+                if p.area <= 40:
+                    continue
+                out.append(dict(kind="roof", poly=p, z=z, over=over, crown=True))
+                out += [dict(kind="soffit", poly=q, z=z, over=over) for q in trimwork.parts(
+                    p.difference(self.rooms[over].buffer(0.05, join_style=2)))]
+            # an open floor under the roof still finds it overhead
+            out += [{**r, "kind": "soffit", "drawn": True} for r in here if r["over"] != over]
+            out += [r for r in here if r["poly"].area <= 40 and not any(
+                q["poly"].contains(r["poly"].representative_point())
+                for q in out if q.get("crown"))]
+        return out
 
     # ------------------------------------------------------------------ heights
     def z(self, n: int) -> float:
@@ -196,12 +240,13 @@ class Builder:
         slope = self.slope_at(x, y)
         if slope is not None:
             return slope, True
-        best = [r for r in self.roofs if r["over"] == n and r["kind"] in ("roof", "cover")
-                and r["poly"].distance(here) < 1.0]
+        best = [r for r in self.roofs if r["over"] == n
+                and r["kind"] in ("roof", "cover", "soffit") and r["poly"].distance(here) < 1.0]
         if best:
             r = min(best, key=lambda q: q["poly"].distance(here))
             return self.grade + r["z"], True
-        return self.z(n) + self.doc["storey_m"], True
+        z = self.z(n) + self.doc["storey_m"]
+        return min(z, self.z(up)) if up in self.slab else z, True
 
     def slope_at(self, x: float, y: float, reach: float = 1.0) -> float | None:
         """The underside of a sloped or curved roof over a point."""
@@ -232,19 +277,33 @@ class Builder:
             return
         u = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
         nx, ny = wall_normal(a, b)
-        ground = n == self.order[0]
+        lowest = n == self.order[0]
         z0 = self.z(n)
+        # where a basement's sheet stops short of the wall over it, the wall goes on down
+        under = lowest or not self.style.base or n != self.order[1] or self.slab[
+            self.order[0]].buffer(0.6).contains(
+                Point((a[0] + b[0]) / 2 - nx * 0.3, (a[1] + b[1]) / 2 - ny * 0.3))
+        ground = lowest or not under
         mid = ((a[0] + b[0]) / 2 - nx * 0.6, (a[1] + b[1]) / 2 - ny * 0.6)
         z1, is_roof = self.top(n, *mid)
+        if is_roof and self.style.cornice:        # a wall the roof runs on over ends under it
+            on = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            z1 = min([z1, *(self.grade + r["z"] - self.parapet_m - 0.02 for r in self.roofs
+                            if r.get("crown") and r["poly"].buffer(-0.15).contains(on))])
         tops = self.topline(n, a, b, (nx, ny), length) if is_roof and self.slopes else None
         if tops:                              # a gable end rises, an eave wall does not
             z1 = min(z for _, z in tops)
         storey = max(z1 - z0, 2.4)
         if is_roof:
             storey = min(storey, self.doc["storey_m"] + 0.6)
-        raised = ground and self.style.raised_m > 0
+        raised = lowest and self.style.raised_m > 0
         base = z0 - RIM_M if raised else self.foot(a, b, z0) if ground else z0
-        sill, head = window_heights(self.style, storey, ground)
+        sill, head = window_heights(self.style, storey, lowest, n)
+        # a floor that is all painted base is drawn in its colour, a taller one only at its foot
+        walls, foot_of = self.walls, self.style.base
+        whole = foot_of and z1 <= self.grade + foot_of["to_m"] + 0.15
+        if whole:
+            self.walls = self.base
         # the back of these buildings is one long window from the sill to the roof
         glazed = sum(hi - lo for kind, lo, hi, _ in runs if kind == "glass")
         hood = self.style.hood_m > 0 and is_roof and glazed > 0.5 * length \
@@ -305,6 +364,9 @@ class Builder:
                 self.count["doors"] += 1
             else:
                 self.louvre(at, rect, lo, hi, za, zb, back)
+        # nobody leaves a hole in the wall of a closed building above its ground floor
+        if self.style.corridors == "enclosed" and n > max(self.order[0], 1):
+            runs = [("wall" if k == "open" else k, lo, hi, m) for k, lo, hi, m in runs]
         # stretches of plain wall are joined before they are drawn
         for kind, lo, hi, posts in runs:
             lo, hi = max(lo, 0.0), min(hi, length)
@@ -316,6 +378,8 @@ class Builder:
                 to_top(self.walls, lo, hi, zb)
                 hole(lo, hi, za, zb, REVEAL_M)
                 self.pane(at, rect, bar, lo, hi, za, zb, posts, hood)
+                if self.style.sills_m and za - z0 > 0.2:
+                    self.sill(at, max(lo - 0.08, 0.0), min(hi + 0.08, length), za)
                 self.count["windows"] += 1
             elif kind == "door" and hi - lo > 0.6:
                 zb = z0 + min(DOOR_H_M, storey - 0.3)
@@ -365,6 +429,57 @@ class Builder:
             for za, zb, out in self.style.ledges:
                 self.ledge(at, length, z0 + za, z0 + zb, out if full else 0.35 * out)
         self.extras(n, at, length, z0, z1, storey, yaw, runs, sill, head)
+        self.walls = walls
+        if foot_of and not whole and base < self.grade + foot_of["to_m"]:
+            top = self.grade + foot_of["to_m"]
+            low = min([z0 + sill] if glazed else [top])
+            for kind, lo, hi, _ in runs:
+                zb = min(top, low) if kind == "glass" else top
+                if kind in ("door", "open") or zb < base + 0.05:
+                    continue
+                lo = lo - 0.05 if lo < 0.05 else lo
+                hi = hi + 0.05 if hi > length - 0.05 else hi
+                self.base.quad(at(lo, base, 0.05), at(hi, base, 0.05), at(hi, zb, 0.05),
+                               at(lo, zb, 0.05))
+                self.base.quad(at(lo, zb, 0.05), at(hi, zb, 0.05), at(hi, zb), at(lo, zb))
+        if self.style.pilasters:
+            self.pilasters(at, runs, length, z0, z1)
+
+    def pilasters(self, at, runs, length, z0, z1) -> None:
+        """Flat pilasters on one storey of a wall, with a cap and a foot where they end."""
+        spec = self.style.pilasters
+        low, top = self.grade + spec["from_m"], self.grade + spec["to_m"]
+        za, zb = max(z0, low), min(z1, top)
+        if zb - za < 0.3:
+            return
+        skin = self.scene.mesh(self.group, "building", self.scene.color_material(
+            "pilaster", spec.get("color", self.style.wall), roughness=0.9, texture="plaster",
+            tint=True))
+
+        def slab(mesh, s0, s1, a, b, out):
+            mesh.quad(at(s0, a, out), at(s1, a, out), at(s1, b, out), at(s0, b, out))
+            mesh.quad(at(s0, a), at(s0, a, out), at(s0, b, out), at(s0, b))
+            mesh.quad(at(s1, a, out), at(s1, a), at(s1, b), at(s1, b, out))
+            mesh.quad(at(s0, b, out), at(s1, b, out), at(s1, b), at(s0, b))
+            mesh.quad(at(s0, a), at(s1, a), at(s1, a, out), at(s0, a, out))
+
+        out = spec["out_m"]
+        for s0, s1 in trimwork.pilasters(runs, length, spec):
+            slab(skin, s0, s1, za, zb, out)
+            if za <= low + 0.05:
+                slab(self.trim, s0 - 0.03, s1 + 0.03, za, za + 0.35, out + 0.04)
+            if zb >= top - 0.05:
+                slab(self.trim, s0 - 0.05, s1 + 0.05, zb - 0.3, zb, out + 0.06)
+            self.count["pilasters"] = self.count.get("pilasters", 0) + 1
+
+    def sill(self, at, lo, hi, z) -> None:
+        """The stone under a window."""
+        m, out, deep = self.trim, self.style.sills_m, 0.11
+        m.quad(at(lo, z - deep, out), at(hi, z - deep, out), at(hi, z, out), at(lo, z, out))
+        m.quad(at(lo, z, out), at(hi, z, out), at(hi, z), at(lo, z))
+        m.quad(at(lo, z - deep), at(hi, z - deep), at(hi, z - deep, out), at(lo, z - deep, out))
+        m.quad(at(lo, z - deep), at(lo, z - deep, out), at(lo, z, out), at(lo, z))
+        m.quad(at(hi, z - deep, out), at(hi, z - deep), at(hi, z), at(hi, z, out))
 
     def ledge(self, at, length, za, zb, out) -> None:
         """A cast band along a wall: face, top, soffit and ends."""
@@ -525,15 +640,50 @@ class Builder:
         if self.style.raised_m > 0:
             self.underfloor()
         self.cover()
+        self.dress()
         out = {"floors": len(self.order), "floor_height": round(self.doc["storey_m"], 2),
                **{k: round(v, 1) if isinstance(v, float) else v for k, v in self.count.items()},
                "blocks": len(self.order), "fit_iou": round(self.doc["fit_iou"], 3),
-               "guesses": GUESSES}
+               "guesses": GUESSES + (f"; {trimwork.GUESS}" if self.style.cornice else "")}
         if self.lent:
             out["windows_from"] = "photograph: the floor plan draws none"
         if self.doc.get("windows_lent_m"):
             out["windows_from_next_floor_m"] = self.doc["windows_lent_m"]
         return out
+
+    def dress(self) -> None:
+        """Columns, belt courses and the cornice: what runs across storeys."""
+        foot = self.grade + self.style.base["to_m"] if self.style.base else -math.inf
+        for x, y, r, low, top in trimwork.stack(self.columns):
+            if low < foot < top - 1.5:          # it stands on a block of the painted base
+                yaw = trimwork.bearing(self.rooms[self.order[-1]])
+                self.base.box((x, y, low), (2.7 * r, 2.7 * r, foot - low), yaw)
+                low = foot
+            trimwork.column(self.pier, self.trim, x, y, r, low, top)
+            self.count["columns"] = self.count.get("columns", 0) + 1
+        for za, zb, out, *color in self.style.belts:
+            za, zb = za + self.grade, zb + self.grade
+            skin = self.trim if not color else self.scene.mesh(
+                self.group, "building", self.scene.color_material(
+                    "belt", color[0], roughness=0.9, texture="plaster", tint=True))
+            # on the floor whose wall passes this height, or on the edge of its open floor
+            n = max((m for m in self.order if self.z(m) - 0.5 <= za), default=self.order[0])
+            outline = self.slab[n] if abs(self.z(n) - za) <= 0.5 else self.rooms[n]
+            if self.slopes and za > self.z(self.order[-1]) + 2.0:      # the eave of the roof
+                outline = unary_union([r["poly"] for r in self.slopes]).buffer(
+                    -out, join_style=2)
+            for p in trimwork.closed([outline]):
+                trimwork.skirt(skin, p, out, za, zb)
+        spec = self.style.cornice
+        if not spec:
+            return
+        crowns = [r for r in self.roofs if r.get("crown")]
+        for r in crowns:
+            taller = unary_union([q["poly"].buffer(0.05) for q in crowns
+                                  if q["z"] > r["z"] + 0.5])
+            self.count["brackets"] = self.count.get("brackets", 0) + trimwork.cornice(
+                self.trim, Polygon(r["poly"].exterior), self.grade + r["z"] - spec["drop_m"],
+                spec, taller)              # nobody has shown one in a court
 
     def open_floor(self, n: int, below, first: bool) -> None:
         z = self.z(n)
@@ -543,13 +693,7 @@ class Builder:
             inside = self.rooms[n].buffer(0.05)
             for p in f.air:
                 self.deck(p, z, 0.2, self.floor, p, inside)
-            gone = [Polygon(_corners(v)).buffer(0.2) for v in f.flights]
-            off = unary_union(gone) if gone else Polygon()
-            for line in f.rails:
-                left = LineString(line).difference(off)
-                for g in getattr(left, "geoms", [left]):
-                    if not g.is_empty and g.length > 0.4:
-                        self.rail(list(g.coords), z)
+            self.open_rails(n, z)
         elif first:
             for p in f.air:
                 self.floor.polygon_cap(p, z + 0.02)
@@ -571,14 +715,29 @@ class Builder:
             for p in getattr(open_air, "geoms", [open_air]):
                 if p.geom_type == "Polygon" and p.area > 0.2:
                     self.floor.polygon_cap(p, z + 0.01)
-            for line in f.rails:
-                self.rail(line, z)
+            self.open_rails(n, z)
         for flight in f.flights:
-            if first and not self.slab[n].buffer(-0.3).intersects(
+            if (first or n == self.order[1]) and not self.slab[n].buffer(-0.3).intersects(
                     Polygon(_corners(flight)).centroid):
                 self.steps_down(n, flight)
             else:
                 self.flight(n, flight)
+
+    def open_rails(self, n: int, z: float) -> None:
+        """The railings of a floor, left open where a stair arrives."""
+        f = self.floors[n]
+        gone = []
+        for (x, y), (ax, ay), across, _ in f.flights:      # and 1.5 m past either end of it
+            run = max(math.hypot(ax, ay), 1e-6)
+            bx, by = 1.5 * ax / run, 1.5 * ay / run
+            gone.append(Polygon(_corners(((x - bx, y - by), (ax + 2 * bx, ay + 2 * by),
+                                          across, 0))).buffer(0.2, join_style=2))
+        off = unary_union(gone) if gone else Polygon()
+        for line in f.rails:
+            left = LineString(line).difference(off)
+            for g in getattr(left, "geoms", [left]):
+                if not g.is_empty and g.length > 0.4:
+                    self.rail(list(g.coords), z)
 
     def _wells(self, n: int):
         """The holes the stairs of the floor below come up through."""
@@ -601,11 +760,42 @@ class Builder:
                 low = self.foot((c.x, c.y), (c.x + 0.1, c.y), z0)
             if self.style.raised_m and not self.slab[n].buffer(0.3).intersects(p):
                 continue                # a footing beside a raised floor, not a column
+            side = trimwork.square_side(p) if self.style.round_piers else None
+            if side:
+                frieze = (self.style.cornice or {}).get("frieze_m")
+                self.columns.append((c.x, c.y, side / 2 * 1.13, low, self.under_cornice(
+                    z1, low, frieze) if is_roof else z1))
+                continue
+            z1 = self.under_cornice(z1, low) if is_roof else z1
             mesh = self.pier if p.area < 1.2 else self.walls
-            mesh.prism_walls(p, low, z1)
+            foot = self.grade + self.style.base["to_m"] if self.style.base else -math.inf
+            if low < foot < z1:                 # the painted base goes round it too
+                self.base.prism_walls(p, low, foot)
+            mesh.prism_walls(p, max(low, min(foot, z1)), z1)
             if is_roof:
                 mesh.polygon_cap(p, z1)
             self.count["piers"] += 1
+        for x, y, r in self.floors[n].rounds:
+            above = self.floors.get(n + 1)
+            low = self.foot((x, y), (x + 0.1, y), z0) if first else z0
+            if above and any(math.dist((x, y), c[:2]) < 0.6 for c in above.rounds):
+                z1, is_roof = self.z(n + 1), False      # the next sheet draws it carrying on
+            else:
+                z1, is_roof = self.top(n, x, y)
+                near = [q for q in self.roofs if q["kind"] in ("roof", "cover")
+                        and q["over"] >= n and q["poly"].distance(Point(x, y)) < 2.5]
+                if is_roof and near and self.style.cornice:   # clear of the wall, under its eave
+                    z1 = self.grade + max(q["z"] for q in near)
+            if is_roof:
+                z1 = self.under_cornice(z1, low, (self.style.cornice or {}).get("frieze_m"))
+            self.columns.append((x, y, r, low, z1))
+
+    def under_cornice(self, z: float, low: float, frieze: float | None = None) -> float:
+        """Where a pier or a column stops under the roof: what lies on it is not cut by it."""
+        spec = self.style.cornice
+        if not spec:
+            return z
+        return max(z - (frieze or spec["drop_m"] + spec["deep_m"]), low + 1.0)
 
     # ----------------------------------------------------------- rails and stairs
     def rail(self, line, z: float) -> None:
@@ -659,6 +849,17 @@ class Builder:
             return
         steps = max(treads - 1, 1)
         rise = (z1 - g) / (steps + 1)
+        gap = slab.distance(LineString([(x, y), (x + wx, y + wy)]))
+        if 0.15 < gap < 4.5:                # the sheet leaves the landing before the door white
+            bx, by = (-v / run * (gap + 0.6) for v in (ax, ay))
+            landing = Polygon([(x, y), (x + wx, y + wy), (x + wx + bx, y + wy + by),
+                               (x + bx, y + by)]).difference(slab.buffer(0.01))
+            for p in getattr(landing, "geoms", [landing]):
+                if p.geom_type == "Polygon" and p.area > 0.1:
+                    self.floor.polygon_cap(p, z1)
+                    self.floor.prism_walls(p, g - 0.3, z1)
+        if n != self.order[0] and rise > 0.24:      # too few treads to come from the ground
+            return
         for k in range(steps):
             t0, t1 = k / steps, (k + 1) / steps
             tread = Polygon([(x + ax * t0, y + ay * t0), (x + ax * t0 + wx, y + ay * t0 + wy),
@@ -743,7 +944,7 @@ class Builder:
             if r["kind"] == "house":
                 for ring in polygon_rings(p):
                     for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
-                        self.walls.wall(a, b, self.grade + r["stands_on"] - PARAPET_M, z)
+                        self.walls.wall(a, b, self.grade + r["stands_on"] - self.parapet_m, z)
                 self.roof.polygon_cap(p, z)
                 continue
             if r["kind"] == "roof":
@@ -751,14 +952,27 @@ class Builder:
                 hangs = any(q["kind"] == "eave" and abs(q["z"] - r["z"]) < 0.1
                             and q["poly"].distance(p) < 0.3 for q in self.roofs)
                 walled = p.area > 40 and not hangs
-                self.roof.polygon_cap(p, z - (PARAPET_M if walled else 0.02))
+                self.roof.polygon_cap(p, z - (self.parapet_m if walled else 0.02))
                 if walled:
                     self.parapet(p, z, r)
+                continue
+            if r["kind"] == "soffit":           # what the roof carries past the walls
+                if not r.get("drawn"):
+                    top = z - self.parapet_m
+                    deep = self.style.cornice.get("frieze_m", 0.0) - self.parapet_m
+                    walls = self.rooms[r["over"]].buffer(0.06, join_style=2)
+                    self.deck(p, top - 0.01, max(deep, self.style.cornice["deep_m"]), None, p,
+                              walls)
+                    self.deck(p, z, self.parapet_m, None, None,
+                              unary_union([walls, *(q["poly"].buffer(-0.02) for q in self.roofs
+                                                    if q.get("crown"))]))
                 continue
             beside = unary_union([q["poly"].buffer(0.2) for q in self.roofs
                                   if q is not r and q["kind"] != "house"
                                   and abs(q["z"] - r["z"]) < 0.1])
-            self.deck(p, z - 0.02, FASCIA_M if r["kind"] != "canopy" else 0.3, self.roof, p,
+            thick = (self.style.cornice or {}).get("frieze_m", FASCIA_M) \
+                if r["kind"] == "cover" and z > self.flat_z - 1.0 else FASCIA_M
+            self.deck(p, z - 0.02, thick if r["kind"] != "canopy" else 0.3, self.roof, p,
                       beside)
             if r["kind"] == "eave" and self.style.beams_m:
                 self.beams(p, z - FASCIA_M)
@@ -783,7 +997,11 @@ class Builder:
             def up(x, y, a=a, b=b, px=px, py=py, z=z):
                 return self.grade + z + a * (x - px) + b * (y - py)
 
-            _tilted(self.roof, r["poly"], up, 0.0)
+            level = self.style.roof_flat and math.hypot(a, b) < 0.05
+            _tilted(self.roof if not level else self.scene.mesh(
+                self.group, "roof", self.scene.color_material(
+                    "roof_flat", self.style.roof_flat, roughness=0.95, texture="gravel",
+                    tint=True)), r["poly"], up, 0.0)
             past = r["poly"].difference(rooms)
             for q in getattr(past, "geoms", [past]):
                 if q.geom_type == "Polygon" and q.area > 0.1:
@@ -832,7 +1050,7 @@ class Builder:
             for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
                 m = Point((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
                 if not off.contains(m):
-                    self.walls.wall(b, a, z - PARAPET_M, z)
+                    self.walls.wall(b, a, z - self.parapet_m, z)
 
     def posts(self, p, z: float) -> None:
         """A canopy the plan does not draw stands on something: one post near each corner."""

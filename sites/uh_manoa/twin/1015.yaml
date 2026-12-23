@@ -1,0 +1,8 @@
+# Gartley Hall. The basement stands 1.6 m out of the ground, with windows in it, and the roof is
+# flat (the city's 3D layer says Flat, 10.8 m): the lidar's bumps are plant. Scale: photo 1015_01,
+# 90 px a metre, from the north entrance's steps (9 risers); the bracket's underside then comes
+# out at 10.0 m, just under the 10.4 m edge the lidar sees past the wall.
+plans: {basement: true}
+heights:
+  floor_z: [-1.3, 1.9, 6.2]
+roof: {flat: true}
