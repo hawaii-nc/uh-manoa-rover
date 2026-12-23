@@ -18,7 +18,7 @@ from shapely.validation import make_valid
 
 from . import drawing, posts, survey
 from .data import jload, jsave, mask_to_polys, polys
-from .setback import set_back
+from .setback import not_there, set_back
 
 OPEN_SKY_M = 1.9          # a floor with nothing measured this far over it has no roof
 MIN_ROOF_M2 = 4.0
@@ -441,6 +441,8 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
     for n in cfg["plans"].get("set_back", []):
         back[str(n)] = set_back(floors[n], near, heights["grade"]
                                 + float(heights["floor_z"][str(n)]))
+    off = not_there(floors, {int(k): v for k, v in heights["floor_z"].items()}, near,
+                    heights["grade"])
     found = roofs(floors, heights, near, footprint,
                   flat=bool(cfg["roof"].get("flat")))
     doc = dict(
@@ -449,6 +451,7 @@ def read_building(number: str, ws, grids, footprints: dict, open_corridors: bool
         **backing(out_dir, footprint, grids), accepted=fitted.get("accepted"),
         anchor_miss_m=fitted.get("anchor_miss_m"), open_corridors=open_corridors,
         windows_lent_m={str(k): round(v, 1) for k, v in lent.items()}, set_back_m=back,
+        not_there_m2={str(k): v for k, v in off.items()},
         left_out=hanging, unplaced=fitted.get("unplaced_groups") or [],
         floors=[drawing.to_json(floors[n]) for n in sorted(floors)],
         roofs=[{**r, "z": round(r["z"], 2), "poly": _rings(r["poly"])} for r in found])

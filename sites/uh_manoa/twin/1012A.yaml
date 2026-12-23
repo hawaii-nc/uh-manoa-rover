@@ -1,0 +1,4 @@
+# Institute for Astronomy machine shop. Level 2 is a loft along one side of the shop: the lidar's roof
+# is flat at 6.6 m over both levels.
+heights:
+  floor_z: [0.0, 3.3]

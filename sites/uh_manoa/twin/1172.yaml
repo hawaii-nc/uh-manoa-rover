@@ -1,0 +1,4 @@
+# Biomedical Sciences Building. Its five blocks are drawn on five sheets, and the fit turned them 4.7
+# degrees, 2.2 more than UH's outline stands (2.5 degrees), so the tower missed half of itself.
+georef:
+  rotation_deg: 2.5

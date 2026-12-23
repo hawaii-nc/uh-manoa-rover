@@ -1,10 +1,11 @@
 id: biomedical_sciences_building
 name: Biomedical Sciences Building
 tier: C
-wall: '#9a8a68'
-trim: '#7a6e52'
+wall: '#a0896b'
+trim: '#8a7a5e'
 glass: '#2e3438'
 floors: 8
+wall_texture: ribs_wide
 roof: null
 windows: ribbon
 shading: lanai
@@ -21,3 +22,90 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1172_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1172.pdf
+
+# 1172_01-03: ground-floor walls of tan vertical-ribbed panels; light ribbed bands, visors and fascias;
+# the tan is scaled against the white sign board in 1172_01.
+# Heights are over grade. Wings: roof 8.4 m (lidar); in 1172_01/02, scaled to it, tan wall to 5.0 m, a dark
+# set-back strip to 6.6 m, then a deep fascia. Drawn outside the plan wall, which cannot be moved in.
+# Tower (1172_03): each 4.19 m storey is a ribbed band, a dark window strip and a thin visor over it;
+# visors counted down from the lidar roof edge at 32.3 m.
+fronts:
+- line: [622932.9, 2356185.2, 622963.6, 2356186.5]
+  keep: true
+  parts: &tower
+  - {kind: panel, z: [7.11, 9.80], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [9.80, 11.05], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+  - {kind: panel, s: [-1.2, 31.9], z: [11.05, 11.30], out_m: 1.3, deep_m: 1.3, color: '#ccc4b0'}
+  - {kind: panel, z: [11.31, 14.00], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [14.00, 15.25], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+  - {kind: panel, s: [-1.2, 31.9], z: [15.25, 15.50], out_m: 1.3, deep_m: 1.3, color: '#ccc4b0'}
+  - {kind: panel, z: [15.51, 18.20], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [18.20, 19.45], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+  - {kind: panel, s: [-1.2, 31.9], z: [19.45, 19.70], out_m: 1.3, deep_m: 1.3, color: '#ccc4b0'}
+  - {kind: panel, z: [19.71, 22.40], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [22.40, 23.65], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+  - {kind: panel, s: [-1.2, 31.9], z: [23.65, 23.90], out_m: 1.3, deep_m: 1.3, color: '#ccc4b0'}
+  - {kind: panel, z: [23.91, 26.60], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [26.60, 27.85], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+  - {kind: panel, s: [-1.2, 31.9], z: [27.85, 28.10], out_m: 1.3, deep_m: 1.3, color: '#ccc4b0'}
+  - {kind: panel, z: [28.1, 30.7], out_m: 0.14, color: '#ccc4b0', texture: ribbed}
+  - {kind: glass, z: [30.7, 32.2], out_m: 0.1, bay_m: 1.1, color: '#2e3438', frame: '#33342f'}
+- line: [622963.6, 2356186.5, 622962.2, 2356217.2]
+  keep: true
+  parts: *tower
+- line: [622962.2, 2356217.2, 622931.6, 2356215.9]
+  keep: true
+  parts: *tower
+- line: [622931.6, 2356215.9, 622932.9, 2356185.2]
+  keep: true
+  parts: *tower
+# The tower roof: a 37 m square, edge 32.3 m, rising very flatly to a small housing (lidar, E 932-969). Its west
+# edge is carried 2 m further so it stands past the plan's wall, as the photos show on every side.
+- line: [622930.8, 2356180.6, 622969.8, 2356182.3]
+  keep: true
+  parts: 
+  - {kind: panel, s: [1.2, 37.8], z: [31.9, 32.3], out_m: -1.2, deep_m: 34.6, color: '#b9b3a6'}
+  - {kind: panel, z: [32.3, 33.0], out_m: 0.0, deep_m: 37.0, color: '#ccc4b0'}
+  - {kind: panel, s: [5.0, 34.0], z: [33.0, 33.55], out_m: -5.0, deep_m: 27.0, color: '#ccc4b0'}
+  - {kind: panel, s: [10.0, 29.0], z: [33.55, 34.0], out_m: -10.0, deep_m: 17.0, color: '#ccc4b0'}
+  - {kind: panel, s: [17.0, 20.0], z: [34.0, 35.0], out_m: -17.0, deep_m: 3.0, color: '#ccc4b0'}
+# The wings, side by side round the outline. The fascia runs unbroken over the east and west breezeways.
+- line: [622907.5, 2356149.4, 622942.9, 2356150.8]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 37.9], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 36.4], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+- line: [622966.8, 2356151.2, 623002.7, 2356152.7]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 36.4], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 34.9], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+- line: [623002.75, 2356152.7, 622998.65, 2356247.8]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 96.7], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 45.9], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+  - {kind: panel, s: [54.2, 95.2], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+- line: [622998.6, 2356247.8, 622962.6, 2356246.3]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 36.5], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 35.0], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+- line: [622938.8, 2356245.3, 622903.9, 2356243.8]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 37.4], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 35.9], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+- line: [622903.95, 2356243.8, 622907.55, 2356149.4]
+  keep: true
+  parts: 
+  - {kind: panel, s: [-1.5, 96.0], z: [6.6, 8.6], out_m: 1.5, deep_m: 1.5, color: '#ccc4b0', texture: ribbed}
+  - {kind: panel, s: [0, 37], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+  - {kind: panel, s: [58, 94.5], z: [5.0, 6.6], out_m: 0.06, color: '#33342f'}
+signs:
+# 1172_01: dark letters on a white board right of the east breezeway, about 4 m long, 2.5 m up
+- {text: BIOMEDICAL SCIENCES BUILDING, line: [623000.2, 2356207.3, 623000.0, 2356212.1], z: 2.5, high_m: 0.16,
+    color: '#3d332e', board: '#eeeeea', board_m: [4.8, 0.6], out_m: 0.25, deep_m: 0.02}
+guesses:
+- the mullion spacing of the tower's window strips, and the depth of its visors and of the fascias
+- the steps of the tower roof between its edge and the housing

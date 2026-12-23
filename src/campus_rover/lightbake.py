@@ -192,6 +192,33 @@ def gather(rays: Rays, points, suns, before=None, n_rays: int = RAYS, seed: int 
     return sky, bounce, inside
 
 
+def walled_off(rays: Rays, points, at, shape, light, good) -> np.ndarray:
+    """Points in a room beside the open: much darker than one next to them, and none that is
+    brighter in sight. A room with a gap somewhere is not shut in by `inside`, and its dark lay
+    on the wall outside as a smudge, because the page mixes the points either side of a wall.
+    The back of a covered walk is dark as well, but it sees the light it gets."""
+    index = np.full(shape, -1)
+    index[at] = np.arange(len(points))
+    layer, j, i = at
+    beside, seen = np.zeros(len(points), bool), np.zeros(len(points), bool)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            b, a = j + dj, i + di
+            ok = (b >= 0) & (b < shape[1]) & (a >= 0) & (a < shape[2]) & ((dj, di) != (0, 0))
+            other = np.where(ok, index[layer, np.where(ok, b, 0), np.where(ok, a, 0)], -1)
+            ok &= (other >= 0) & good[other]
+            beside |= ok & (light[other] > 2 * light + 0.04)
+            at_all = np.flatnonzero(ok & ~seen & (light[other] > 1.15 * light + 0.04))
+            if not len(at_all):
+                continue
+            way = points[other[at_all]] - points[at_all]
+            far = np.linalg.norm(way, axis=1)
+            prim, hit, _ = rays.cast(points[at_all].astype(np.float32),
+                                     (way / far[:, None]).astype(np.float32))
+            seen[at_all] = (prim < 0) | (hit > far - 0.05)
+    return beside & ~seen
+
+
 def _fill(values, good):
     """Points shut in a wall take the mean of the nearest good ones round them."""
     from scipy import ndimage
@@ -234,7 +261,8 @@ def bake(scene, line, ground_z, hours=HOURS, step: float = STEP_M, reach: float 
 
     def grids(sky, bounce, inside):
         good = np.zeros(shape, bool)
-        good[at] = inside < 0.2
+        fine = inside < 0.2
+        good[at] = fine & ~walled_off(rays, points, at, shape, sky[:, 0], fine)
         out = []
         for values in (sky, *bounce):
             g = np.zeros((*shape, values.shape[1]))

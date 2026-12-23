@@ -60,3 +60,27 @@ def test_a_closed_rooms_dark_does_not_show_on_its_wall_outside():
                                       [lightbake.sun_direction(12.0)])
     assert inside[0] == 1.0 and sky[0, 0] == 0
     assert inside[1] < 0.2 and sky[1, 0] > 0.3
+
+
+def test_a_room_with_a_gap_is_walled_off_and_the_back_of_a_covered_walk_is_not():
+    pytest.importorskip("embreex")
+    scene = Scene()
+    ground = scene.mesh("ground", "walkway", scene.material("g", (0.36, 0.36, 0.34)))
+    ground.quad((-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0))
+    house = scene.mesh("buildings/a", "building", scene.material("w", (0.6, 0.6, 0.6)))
+    for at, size in (((0, 1.1, 0), (18, 0.2, 4)), ((9, 5, 0), (0.2, 8, 4)),
+                     ((-9, 5, 0), (0.2, 8, 4)), ((-1, 9, 0), (16, 0.2, 4)),      # a gap at the back
+                     ((0, 5, 4), (18.4, 8.4, 0.2)),
+                     ((0, -6, 4), (18, 6, 0.2)), ((0, -9, 0), (18, 0.2, 4))):
+        house.box(at, size)                              # and a covered walk, open to y = 0
+    line = LineString([(-20, 0), (20, 0)])
+    rays = lightbake.Rays(*lightbake.surfaces(scene, line, 80), lightbake.domes(scene, line, 40))
+    ys, xs = np.array([5.0, 2.5, 0.0, -2.5, -5.0, -7.5]), np.arange(-2.5, 3, 2.5)
+    j, i = (v.ravel() for v in np.meshgrid(range(6), range(3), indexing="ij"))
+    points = np.c_[xs[i], ys[j], np.full(len(i), 2.0)]
+    at = (np.zeros(len(i), int), j, i)
+    sky, _, inside = lightbake.gather(rays, points, [lightbake.sun_direction(12.0)])
+    off = lightbake.walled_off(rays, points, at, (1, 6, 3), sky[:, 0], inside < 0.2)
+    room = slice(3, 6)                                   # against the front wall, inside
+    assert (inside[room] < 0.2).any() and (off[room] | (inside[room] >= 0.2)).all()
+    assert not off.reshape(6, 3)[2:].any()               # the open, and all of the covered walk

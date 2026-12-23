@@ -20,6 +20,8 @@ from shapely.ops import unary_union
 
 from .data import jsave, polys
 
+FLAT_ROOF_M2, ROUGH_M = 60.0, 3.5     # a roof's reading that a floor may not stand above: wide
+                                      # enough, and not the crown of a tree
 
 def heights(number: str, out_dir, cfg: dict, grids, footprint, levels: dict) -> dict:
     """Measure one building's floor stack. `levels` are world-placed plates, level >= 1."""
@@ -76,6 +78,8 @@ def heights(number: str, out_dir, cfg: dict, grids, footprint, levels: dict) -> 
     else:
         storey = [ff] * (n + 1)
 
+    if not given:
+        _under_the_roof(order, storey, regions)
     floor_z: dict[str, float] = {}
     acc = 0.0
     for i, level in enumerate(order):
@@ -104,6 +108,23 @@ def heights(number: str, out_dir, cfg: dict, grids, footprint, levels: dict) -> 
                floor_heights_m=storey[:n], floor_z=floor_z, regions=regions)
     jsave(out, out_dir / "heights.json")
     return out
+
+
+def _under_the_roof(order: list, storey: list, regions: dict) -> None:
+    """Press the storeys together where they stand through a roof the lidar has measured flat.
+
+    A mezzanine in a tall shed is a level of its own on the plan, and stacked on the shed's
+    height it came out as a second storey on its roof (Campus Services, twice as tall as it is).
+    A dormitory's storeys are lower than `min_ff_m`, thirteen times over."""
+    for i, level in enumerate(order):
+        r = regions[level]
+        floor = sum(storey[:i])
+        if i == 0 or not r["roof"] or r["area"] < FLAT_ROOF_M2 or r["spread"] > ROUGH_M \
+                or r["roof"] <= 2.0 or r["roof"] > floor + 1.5:
+            continue
+        share = r["roof"] / (floor + storey[i])
+        for k in range(i + 1):
+            storey[k] *= share
 
 
 def massing_steps(number: str, cfg: dict, grids, footprint) -> list[tuple]:

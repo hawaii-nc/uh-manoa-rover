@@ -1489,3 +1489,19 @@ def test_a_nameless_neighbours_sheet_is_not_the_named_buildings_evidence(tmp_pat
     (tmp_path / "footprints.yaml").write_text(
         "footprints:\n- {at: [1, 2], sheet: low_block, source: a photo}\n")
     assert evidence.load(folder)["1125"]["corridors"] == "open"
+
+
+def test_a_mezzanine_does_not_stand_on_the_roof_it_is_under(tmp_path):
+    """Level 2 of a flat 6.6 m shed is a floor inside it, not a storey on top."""
+    shed, loft = box(0, 0, 40, 30), box(0, 0, 14, 30)
+
+    class Flat:
+        def grade(self, _):
+            return 10.0, 10.0, 10.0
+
+        def values(self, _region, _name):
+            return np.full(200, 16.6)
+
+    got = storeys.heights("9", tmp_path, DEFAULTS, Flat(), shed, {"1": shed, "2": loft})
+    assert got["floor_z"]["2"] == pytest.approx(3.3)
+    assert got["regions"]["2"]["roof_used"] == pytest.approx(6.6)

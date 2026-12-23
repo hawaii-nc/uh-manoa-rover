@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 import pytest
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
 from test_trimwork import built, hall, points, style
 
 from campus_rover import castframe, fronts, sunscreen
@@ -397,3 +397,36 @@ def test_a_panel_with_a_depth_stands_free_of_the_wall():
         {"kind": "panel", "z": [3, 4], "out_m": 5.0, "deep_m": 1.0}]}], COLORS, lambda x, y: 0.0)
     pts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
     assert pts[:, 1].min() == pytest.approx(-5.0) and pts[:, 1].max() == pytest.approx(-4.0)
+
+
+def test_a_storey_the_lidar_sees_a_lower_roof_in_place_of_comes_off():
+    """Bilger Hall's east end: the sheet draws the outline of the roof below as rooms. A court
+    where the lidar reaches the ground is no roof, and a wall that stays keeps its windows."""
+    from types import SimpleNamespace
+
+    from campus_rover.twin.drawing import Floor
+    from campus_rover.twin.setback import not_there
+
+    ring = [(0.0, 0.0), (60.0, 0.0), (60.0, 20.0), (0.0, 20.0)]
+    court = [(5.0, 5.0), (5.0, 15.0), (15.0, 15.0), (15.0, 5.0)]
+    runs = [[("glass", 0.0, 30.0, []), ("wall", 30.0, 60.0, [])], [("wall", 0.0, 20.0, [])],
+            [("wall", 0.0, 60.0, [])], [("wall", 0.0, 20.0, [])]]
+
+    def floor(n):
+        return Floor(level=n, solid=[(ring, runs), (court, [[("wall", 0.0, 10.0, [])]] * 4)],
+                     slab=[Polygon(ring, [court])])
+
+    dsm = np.full((80, 160), 10.0)                        # half-metre cells, grade 10 m
+    dsm[20:60, 20:140] = 18.0                             # two storeys of 4 m
+    dsm[20:60, 100:140] = 14.2                            # and one, from x = 40
+    dsm[30:50, 30:50] = 10.0
+    grids = SimpleNamespace(dsm=dsm, x0=-10.0, y1=30.0, res=0.5)
+    floors = {1: floor(1), 2: floor(2)}
+    gone = not_there(floors, {1: 0.0, 2: 4.0}, grids, 10.0)
+    assert list(gone) == [2] and gone[2] == pytest.approx(400, abs=30)
+    assert sum(p.area for p in floors[1].slab) == pytest.approx(1100)
+    assert sum(p.area for p in floors[2].slab) == pytest.approx(700, abs=30)      # court still open
+    outer, edges = next((r, e) for r, e in floors[2].solid if Polygon(r).exterior.is_ccw)
+    assert max(x for x, _ in outer) == pytest.approx(40, abs=1.0)
+    assert any(k == "glass" and h - w > 28 for e in edges for k, w, h, _ in e)
+    assert not_there(floors, {1: 0.0, 2: 4.0}, grids, 10.0) == {}

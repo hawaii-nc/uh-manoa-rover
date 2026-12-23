@@ -154,6 +154,16 @@ mistake needs. `sites/uh_manoa/twin/1163.yaml` (Holmes Hall) is the worked examp
   {set_back: [7]}` moves that floor's walls back to where the lidar's roof ends
   (`setback.py`), and `drawn.json` records by how much (`set_back_m`). It is set by hand, from
   a photograph that shows the terrace.
+- **A storey can be drawn where there is only a roof.** Bilger Hall's sheet outlines the lower
+  roof at its east end as if it were rooms, and the hall came out a storey too tall there.
+  `setback.not_there` takes a storey off where the lidar sees a flat roof, at least 60 m2 of it,
+  no higher than that storey's floor (`not_there_m2` in `drawn.json`). A court or a glass roof
+  lets the lidar through to the ground and is left as drawn.
+- **A storey can be stacked on the roof it is under.** Level 2 of Campus Services is a mezzanine
+  in a flat 6.6 m shed, and stood on top of it. Where the lidar's flat roof over a level lies
+  below that level's floor, the storeys are pressed together under it (`storeys._under_the_roof`).
+- **A plan knows storeys, not halls.** Kennedy Theatre's stage tower is 25 m tall on a plan of
+  2.8 m storeys. `lidar_shape: true` in the building's sheet builds it on the lidar's shape.
 - **A sheet can lie further off than the last fine step looks.** `drawing.line_up` slides each
   floor's cut lines onto the floor below's, up to 4 ft. A best match at the very end of that
   reach is the slope of a better one, so it then looks 16 ft out, and takes what it finds only
