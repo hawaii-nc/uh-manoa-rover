@@ -457,6 +457,12 @@ def explorer_page(explorer_dir: Path, width: int, height: int):  # pragma: no co
             server.shutdown()
 
 
+# A frame's moment is drawn from this many seconds of campus life: longer than any walk or round
+# of the traffic takes, so that nobody turns up twice in the same spot by design.
+CLOCK_S = 3600.0
+HOLD_CLOCK = "(t) => window.__dataset.clock && window.__dataset.clock(t)"
+
+
 def frame_rng(seed: int, index: int):
     """The random draws for one frame, from its own number.
 
@@ -508,6 +514,8 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
                     "wet": bool(rng.random() < spec.wet_share[int(cloud)]),
                     "exposure": float(rng.uniform(*spec.exposure)),
                     "agents": bool(rng.random() < spec.people_share)}
+            # The campus moves: each frame is a moment of its own, one for all its cameras.
+            moment = round(float(frame_rng(spec.seed + 1, n).uniform(0.0, CLOCK_S)), 2)
             # the body's rock (pitch and height error) is shared by every camera on it
             rock = pose["pitch"] - math.radians(camera.tilt_deg)
             lift = pose["eye"] - camera.height_m
@@ -525,6 +533,7 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
                 if not placed:
                     skipped += 1
                     continue
+                page.evaluate(HOLD_CLOCK, moment)
                 page.evaluate("() => window.__dataset.pass('real')")
                 drawn = png_array(page.evaluate(
                     f"window.__dataset.render({pad['render_w']}, {pad['render_h']}, {ss})"))
@@ -569,7 +578,7 @@ def _render_shard(job: dict) -> dict:  # pragma: no cover - browser
                     "camera_height_m": round(view["eye"] + lift, 3),
                     "route_heading_error_deg": round(-pose["yaw_error_deg"], 2),
                     "route_side_offset_m": round(-pose["side_m"], 3),
-                    "route_s_m": round(sample["s"], 1), **look,
+                    "route_s_m": round(sample["s"], 1), "clock_s": moment, **look,
                     "classes": class_fractions(sem, names),
                     "traversable_share": round(float((trav == 2).mean()), 4),
                     "blocked_share": round(float((trav == 0).mean()), 4)})

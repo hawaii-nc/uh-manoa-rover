@@ -106,6 +106,7 @@ def test_bundle_has_the_page_the_data_and_small_files(demo, tmp_path):
                  "world_objects.glb"):
         assert files[name].exists()
     assert (tmp_path / "x" / "vendor" / "three.module.min.js").exists()
+    assert (tmp_path / "x" / "lod.js").exists()             # the page imports it as it loads
     data = json.loads(files["data.json"].read_text())
     assert set(data["files"]) == {"ground", "structures", "objects", "agents"}
 
@@ -793,3 +794,26 @@ def test_the_page_carries_its_moving_parts(tmp_path):
         assert f.stem in names or f.stem.startswith("_"), f"{f.name} is never loaded"
         if f.stem in names:
             assert "export async function start(" in f.read_text()
+
+
+def test_the_curve_from_light_to_picture_does_what_the_photographs_do():
+    """Fitted to UH's photographs (docs/WORLD.md): shade is dim, not black, white walls are white.
+    The page's own GLSL is read here, so the curve and its reasons cannot part."""
+    import re
+
+    import campus_rover
+
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    body = re.search(r"vec3 photoCurve\(vec3 x\) \{(.*?)\}", page).group(1)
+    slope = float(re.search(r"pow\(x, vec3\(([\d.]+)\)\)", body).group(1))
+    toe = float(re.search(r"\(x \+ ([\d.]+)\)", body).group(1))
+    white = float(re.search(r"o / ([\d.]+)\)", body).group(1))
+
+    def curve(x):
+        o = x ** slope * x / (x + toe)
+        return o * (1 + o / white) / (1 + o)
+
+    assert 0.14 < curve(0.051) / curve(0.495) < 0.34         # a lawn's shade over its sun
+    assert curve(0.004) < 0.004 and curve(3.0) > 0.9         # black stays black, white is white
+    lit = [curve(0.01 * 1.3 ** k) for k in range(24)]
+    assert lit == sorted(lit)

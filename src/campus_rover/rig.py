@@ -31,6 +31,7 @@ import numpy as np
 MIN_DEPTH_M = 0.18
 # People are the scenario's agents of these kinds; the rest (cars, carts, animals) are not counted
 PEOPLE = ("person", "wheelchair_user", "cyclist", "skateboarder")
+DRIVE_MPS = 1.2                               # assumption: a walking pace, for when it passes
 BODY_POINTS_M = (0.5, 0.9, 1.3)               # knee, waist and shoulder height on a person
 # Bearings round the rover, measured from straight ahead, left or right alike
 SECTORS = (("ahead", 0, 30), ("front corner", 30, 75), ("side", 75, 105),
@@ -225,7 +226,14 @@ def simulate(explorer_dir: Path, out_dir: Path, rigs: dict, spacing_m: float = 8
     `sim.json`, `sim.png` (where people were seen round the rover) and, at `views` stops, what
     each camera saw (`views/`). `scale` shrinks the depth image (0.5: 424 x 240, a D435 mode).
     `only` runs just those stops (their numbers in `stops.jsonl`) and saves the views at each."""
-    from .dataset import decode_depth_mm, explorer_page, png_array, route_samples, rover_legs
+    from .dataset import (
+        HOLD_CLOCK,
+        decode_depth_mm,
+        explorer_page,
+        png_array,
+        route_samples,
+        rover_legs,
+    )
 
     data = json.loads((explorer_dir / "data.json").read_text())
     if "agents" not in data:
@@ -262,7 +270,14 @@ def simulate(explorer_dir: Path, out_dir: Path, rigs: dict, spacing_m: float = 8
                 continue
             x, z, hd = stop["x"], stop["z"], stop["heading"]
             foot = page.evaluate("(a) => window.__dataset.groundAt(a.x, a.z)", {"x": x, "z": z})
-            people = people_near(agents, x, z, hd, radius_m, 0.0)
+            # The rover drives on while they walk: its own time of passing here. It is put in
+            # place first, for they step aside for it.
+            page.evaluate("(a) => window.__dataset.setView(a)", {
+                "x": x, "z": z, "yaw": 0.0, "pitch": 0.0, "eye": 1.0, "foot": foot,
+                "hfov": 60.0, "aspect": 1.5})
+            page.evaluate(HOLD_CLOCK, stop["s"] / DRIVE_MPS)
+            now = page.evaluate("() => window.__dataset.people && window.__dataset.people()")
+            people = people_near(agents if now is None else now, x, z, hd, radius_m, 0.0)
             if foot is None or any(p["dist"] < too_close_m for p in people):
                 skipped += 1                  # off the ground, or someone stands where the rover is
                 continue
@@ -278,6 +293,7 @@ def simulate(explorer_dir: Path, out_dir: Path, rigs: dict, spacing_m: float = 8
                 if not page.evaluate("(a) => window.__dataset.setView(a)",
                                      {**view, "foot": foot, "hfov": cam["hfov"], "aspect": w / h}):
                     continue
+                page.evaluate(HOLD_CLOCK, stop["s"] / DRIVE_MPS)
                 page.evaluate("() => window.__dataset.pass('depth')")
                 depth = decode_depth_mm(png_array(page.evaluate(
                     f"window.__dataset.render({w}, {h}, 1)"))).astype(np.float64)

@@ -1,0 +1,77 @@
+"""The page's coarser far shapes (`viewer/lod.js`): run in node on made-up shapes."""
+
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+VIEWER = Path(__file__).parents[1] / "src" / "campus_rover" / "viewer"
+NODE = shutil.which("node")
+
+SCRIPT = """
+const L = await import(process.argv[1]);
+// 400 leaf cards scattered through a ball, each a square of side 0.2
+const P = [], U = [], I = [];
+for (let c = 0; c < 400; c++) {
+  const x = Math.sin(c * 12.9) * 3, y = Math.sin(c * 78.2) * 3, z = Math.sin(c * 37.7) * 3;
+  for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(x + u * 0.2, y + v * 0.2, z); U.push(u, v); }
+  I.push(c * 4, c * 4 + 1, c * 4 + 2, c * 4, c * 4 + 2, c * 4 + 3);
+}
+const crown = { attrs: { position: { data: P, size: 3 }, uv: { data: U, size: 2 } }, index: I };
+const [mid, far] = L.coarser(crown, 5, true);
+const area = (s) => { let a = 0; const Q = s.attrs.position.data;
+  for (let t = 0; t < s.index.length; t += 3) {
+    const [p, q, r] = [0, 1, 2].map((k) => Array.from(Q.slice(s.index[t + k] * 3, s.index[t + k] * 3 + 3)));
+    const e = q.map((v, j) => v - p[j]), f = r.map((v, j) => v - p[j]);
+    a += Math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) / 2;
+  }
+  return a; };
+// a frond: 5 columns by 8 rows of one picture
+const FP = [], FU = [], FI = [];
+for (let r = 0; r < 8; r++) for (let c = 0; c < 5; c++) { FP.push(c, r, 0); FU.push(c / 4, r / 7); }
+for (let r = 0; r < 7; r++) for (let c = 0; c < 4; c++) {
+  const a = r * 5 + c; FI.push(a, a + 1, a + 6, a, a + 6, a + 5);
+}
+const frond = L.sheets({ attrs: { position: { data: FP, size: 3 }, uv: { data: FU, size: 2 } }, index: FI }, 2);
+let ratio = [], step = 0;
+const govern = L.governor((s) => ratio.push(s[0]));
+for (let i = 0; i < 100; i++) step = govern(60);
+const slow = step;
+for (let i = 0; i < 4000; i++) step = govern(10);
+const crawl = L.governor(() => {});              // two frames a second, or one long gap
+let crawled = 0; for (let i = 0; i < 30; i++) crawled = crawl(900);
+const gap = L.governor(() => {});
+let gapped = 0; for (let i = 0; i < 300; i++) gapped = gap(i % 30 ? 15 : 5000);
+console.log(JSON.stringify({
+  tris: [I.length / 3, mid.index.length / 3, far.index.length / 3], area: [area(crown), area(mid), area(far)],
+  frond: [frond.index.length / 3, Math.max(...frond.attrs.position.data.filter((_, i) => i % 3 === 0))],
+  levels: [L.levelAt(10, 24, 85), L.levelAt(50, 24, 85), L.levelAt(200, 24, 85), L.levelAt(83, 24, 85, 2), L.levelAt(70, 24, 85, 2)],
+  slow, back: step, ratio, crawled, gapped }));
+"""  # noqa: E501
+
+
+@pytest.mark.skipif(NODE is None, reason="needs node")
+def test_far_shapes_are_lighter_and_cover_about_as_much(tmp_path):
+    module = tmp_path / "lod.mjs"
+    shutil.copy(VIEWER / "lod.js", module)
+    run = subprocess.run([NODE, "--input-type=module", "-e", SCRIPT, module.as_uri()],
+                         capture_output=True, text=True, check=True)
+    got = json.loads(run.stdout)
+    full, mid, far = got["tris"]
+    assert mid <= full / 2.5 and far <= full / 6
+    for kept in got["area"][1:]:
+        assert 0.5 < kept / got["area"][0] < 1.1
+    assert got["frond"][0] < 56 / 2 and got["frond"][1] == 4          # the outline stays
+    assert got["levels"] == [0, 1, 2, 2, 1]                           # the hold on the way back
+    assert got["slow"] > 0 and got["back"] == 0 and got["ratio"]
+    assert got["crawled"] == 3 and got["gapped"] == 0                 # slow all along, or one gap
+
+
+def test_the_page_leaves_ground_whole_and_can_switch_all_of_it_off():
+    page = (VIEWER / "explorer.html").read_text()
+    assert re.search(r"q\.get\('lod'\) === '0' \? null : await import\('\./lod\.js'\)", page)
+    assert "GROUND.has(cls) || BUILDINGISH.has(cls) || isTurf(o)" in page
+    assert "prepare(root, receive, false)" in page                   # what moves is left alone

@@ -4,6 +4,7 @@ small end-to-end run in a headless browser (skipped when there is none)."""
 import json
 import math
 import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -531,3 +532,24 @@ def test_a_photographed_open_ground_floor_is_not_a_solid_building():
     assert not _under_solid(idx, bare, *through)        # outline wider than the building
     assert not _under_solid(idx, roofed, *past)         # nowhere near it
     assert not _under_solid(_solid_footprints([open_]), roofed, *through)
+
+
+def test_every_frame_is_a_moment_of_its_own_for_all_its_cameras():
+    """The campus moves. Without the clock every image of a set showed the same second, with the
+    same people in the same stride; and the rig looked for people where they no longer are."""
+    import inspect
+
+    from campus_rover import dataset, rig
+
+    page = (Path(dataset.__file__).parent / "viewer" / "explorer.html").read_text()
+    assert "clock(t) {" in page and "people() {" in page
+    draw = inspect.getsource(dataset._render_shard)
+    # after the camera is placed (who is near is drawn in detail), before the first pass
+    assert draw.index("__dataset.setView") < draw.index("HOLD_CLOCK, moment") \
+        < draw.index("__dataset.pass('real')")
+    stops = inspect.getsource(rig.simulate)
+    assert stops.index("HOLD_CLOCK") < stops.index("__dataset.people()") \
+        < stops.index("people_near(")
+    drawn = {round(float(dataset.frame_rng(8, n).uniform(0.0, dataset.CLOCK_S)), 2)
+             for n in range(50)}
+    assert len(drawn) == 50

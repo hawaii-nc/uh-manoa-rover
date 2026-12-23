@@ -225,6 +225,26 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.get('aa') !== '0', preserveDrawingBuffer: q.has('shot') });   // ?aa=0 for exact label images
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
+// The curve from light to picture, fitted to UH's photographs. In 168 of them a lawn in shade has
+// 0.26 of the brightness of the same lawn in sun, and pavement 0.21; the light in this scene holds
+// about a tenth, which is right (a phone's camera lifts shade, and so did the film before it), but
+// the film curve three.js brings (ACES) took it down to 0.06: shade as black-green holes beside
+// lawns three times too bright. A gentler slope, a short toe that keeps true black black, a
+// shoulder for white walls; half on the colour as a whole, so that a measured hue survives. It
+// goes in under the built-in name because every pass asks for that one. `?tone=aces` to compare.
+if (q.get('tone') !== 'aces') {
+  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
+  THREE.ShaderChunk.tonemapping_pars_fragment = chunk.replace('vec3 ACESFilmicToneMapping(', 'vec3 filmTone(') + `
+vec3 photoCurve(vec3 x) { vec3 o = pow(x, vec3(0.85)) * x / (x + 0.015); return o * (1.0 + o / 3.0) / (1.0 + o); }
+vec3 ACESFilmicToneMapping(vec3 color) {
+  color = max(color * toneMappingExposure, vec3(1e-6));
+  float y = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  vec3 whole = color * photoCurve(vec3(y)).x / y;
+  whole /= max(1.0, max(whole.r, max(whole.g, whole.b)));
+  return clamp(mix(photoCurve(color), whole, 0.65), 0.0, 1.0);
+}
+`;
+}
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 let shadowsOn = q.get('shadows') !== '0';
@@ -437,10 +457,11 @@ const METER_W = 64, METER_H = 36;
 const meterTarget = new THREE.WebGLRenderTarget(METER_W, METER_H,
   { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace });
 const meterPixels = new Uint8Array(METER_W * METER_H * 4);
-// ASSUMPTION, calibrated against the noon frame on Dole St: scene 0.456 wants exposure
-// 0.75, so the product is 0.34. A little under photographic middle grey, because a rover
-// frame is mostly dark pavement and metering that to grey blows the sky out.
-const METER_GREY = 0.34;
+// Fitted to 333 of UH's photographs: whatever they show, sun or shade, half of them have a middle
+// brightness between 96 and 125 of 255. The reading is of an encoded picture, so dividing by it
+// makes up less than half of a difference in light, and a plaza under trees came out at 80 beside
+// a street in the sun at 157. With this power twelve views run from 91 to 149, their middle at 101.
+const METER_NORMAL = 0.42, METER_GREY = 0.39, METER_POWER = 1.8;
 // Six is eight times the noon setting: three stops, what a camera opens by going from the sun
 // into a covered walk. Held to 3, the arcades came out near black.
 const EXPOSURE_RANGE = [0.06, 6.0];         // night to glare; outside this it is a bug
@@ -466,7 +487,8 @@ function meterScene() {
 // camera's metering lags for a moment when it drives from sun into shade.
 function autoExpose(rate = 1.0) {
   if (!metering) return;
-  const want = (METER_GREY / Math.max(meterScene(), 0.002)) * exposureBias;
+  const reading = METER_NORMAL / Math.max(meterScene(), 0.002);
+  const want = METER_GREY / METER_NORMAL * reading ** METER_POWER * exposureBias;
   const next = renderer.toneMappingExposure * (1 - rate) + want * rate;
   renderer.toneMappingExposure =
     Math.min(EXPOSURE_RANGE[1], Math.max(EXPOSURE_RANGE[0], next));
@@ -922,8 +944,31 @@ function inVolume(mat) {
   };
   mat.customProgramCacheKey = () => `volume-${key}`;
 }
-function prepare(root, receive = true) {
+// ---------------------------------------------------------------- less to draw (lod.js)
+// Coarser shapes for what is far off, and fewer pixels where frames stay slow. `?lod=0` draws
+// everything in full. A page without the file does the same.
+const Lod = q.get('lod') === '0' ? null : await import('./lod.js').catch(() => null);
+const lod = Lod && Lod.makeLod(THREE, renderer);
+// Never touched: ground that is stood on, turf (shown by `turfNear`) and buildings.
+const keptWhole = (o, cls) => GROUND.has(cls) || BUILDINGISH.has(cls) || isTurf(o);
+// Not for a script or a label image: there the size of the picture is what was asked for.
+let steady = q.has('shot') || q.get('aa') === '0';
+const govern = Lod && Lod.governor(([ratio, shadow]) => {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, ratio)); renderer.setSize(innerWidth, innerHeight);
+  sizeComposer(new THREE.Vector2(innerWidth, innerHeight), renderer.getPixelRatio());
+  sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null;
+  _shadowAt.x = NaN;
+});
+// What follows the camera each frame. `settle`: as if it had just got here (stills, datasets).
+function lookOver(settle) {
+  const on = state.mode === 'fly' ? orbit.target : camera.position;
+  fitShadows(on); turfNear(camera.position);
+  lod?.update(camera, sun.shadow.camera.right, settle);
+}
+// `far` false: what moves has its own near and far shapes.
+function prepare(root, receive = true, far = true) {
   shareCopies(root);
+  if (far) lod?.add(root, keptWhole);
   root.traverse((o) => {
     if (!o.isMesh) return;
     let named = o;
@@ -1679,7 +1724,7 @@ async function startLiving() {
   scene.add(living.group);
   const only = q.has('living') ? q.get('living').split(',') : LIVING;
   const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer, camera,
-    adopt: (root, receive = true) => { prepare(root, receive); return root; },
+    adopt: (root, receive = true) => { prepare(root, receive, false); return root; },
     rover: () => ({ x: state.x, y: state.foot, z: state.z, on: state.mode !== 'fly' }) };
   await Promise.all(LIVING.filter((n) => only.includes(n)).map(async (name) => {
     try {
@@ -1697,7 +1742,9 @@ function liveAt(t, dt) { living.t = t; for (const p of living.parts) p.update(t,
 let last = performance.now(), hudAt = 0, miniAt = 0, meterAt = 0;
 let opened = false;                 // nothing is drawn behind the loading screen: it only holds the loading up
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  // The visitor's own steps stay short enough not to jump a curb or a wall. The campus keeps real
+  // time down to four frames a second: held to the same step, a slow computer saw it in slow motion.
+  const ms = now - last, dt = Math.min(0.1, ms / 1000), real = Math.min(0.25, ms / 1000); last = now;
   if (!opened) { requestAnimationFrame(frame); return; }
   if (D) {
     if (state.playing && play) playStep(dt); else if (state.mode !== 'fly') walk(dt);
@@ -1705,8 +1752,9 @@ function frame(now) {
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
     if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
     if (selRing) selRing.rotation.z += dt;
-    if (living.run && living.parts.length) liveAt(living.t + dt, dt);
-    fitShadows(state.mode === 'fly' ? orbit.target : camera.position); turfNear(camera.position);
+    if (living.run && living.parts.length) liveAt(living.t + real, real);
+    lookOver(false);
+    if (!steady) govern?.(ms);
     mirrorWorld(q.has('shot'));
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
     if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
@@ -1718,7 +1766,7 @@ function frame(now) {
 function still(t) {
   opened = false;
   if (t != null) liveAt(t, 0);
-  fitShadows(state.mode === 'fly' ? orbit.target : camera.position); turfNear(camera.position);
+  lookOver(true);
   mirrorWorld(true); autoExpose(1); draw(camera);
 }
 function hud() {
@@ -1799,6 +1847,11 @@ function makeDatasetApi() {
     },
     // hold the campus clock at `t` seconds: where everybody is, how far a crown has swung
     clock(t) { living.run = false; liveAt(t, 0); return living.parts.map((p) => p.name); },
+    // everybody as the clock has them now, `[kind, x, y, z]` like `D.agents`; null without a crowd
+    people() {
+      const crowd = living.parts.find((p) => p.name === 'crowd'), as = { ride: 'cyclist', skate: 'skateboarder', wheel: 'wheelchair_user' };
+      return crowd ? crowd.folk.filter((p) => p.out && p.act !== 'drive').map((p) => [as[p.act] || 'person', p.x, p.y, p.z]) : null;
+    },
     pass(kind) {                     // 'real' | 'sem' | 'trav' | 'depth'
       metering = kind === 'real';    // a class-id image has no exposure to meter
       aoThisPass = kind === 'real';  // nor any corner to darken: an occluded id is another id
@@ -1829,7 +1882,9 @@ function makeDatasetApi() {
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
       sizeComposer(new THREE.Vector2(w, h), ratio);
       camera.aspect = w / h; camera.updateProjectionMatrix();
+      steady = true;
       fitShadows(camera.position); turfNear(camera.position);   // this path never enters the frame loop
+      lod?.update(camera, sun.shadow.camera.right, true);
       if (metering) settleExposure();
       draw(camera);
       return canvas.toDataURL('image/png');
@@ -1875,11 +1930,14 @@ async function main() {
   if (q.has('hide')) q.get('hide').split(',').forEach((id) => { if ($(id)) $(id).setAttribute('aria-pressed', 'false'); applyLayers(); });
   if (q.has('cam')) { camera.position.set(...q.get('cam').split(',').map(Number)); if (q.has('at')) orbit.target.set(...q.get('at').split(',').map(Number)); orbit.update(); }
   if (q.has('mode')) setMode(q.get('mode'));
+  // On foot where the most is going on (`explorer.opening_view`), unless the link says where.
+  const start = D.opening;
+  if (start && !['cam', 'mode', 'walk', 'check', 'building', 'files', 'shot', 'aa'].some((k) => q.has(k))) { setMode('person'); if (!stand(start.x, start.z, start.yaw)) setMode('fly'); }
   if (q.has('walk')) { const [x, z, yaw] = q.get('walk').split(',').map(Number); setMode(q.get('mode') || 'person'); stand(x, z, yaw || 0, 0); }
   if (q.has('check')) select(q.get('check'), true);
   if (q.has('building')) openBuilding(q.get('building'), true);
   if (q.has('tab')) setTab(q.get('tab'));
-  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still };
+  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still, lod };
   window.__dataset = makeDatasetApi();
 
   window.__ready = true;

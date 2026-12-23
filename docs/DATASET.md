@@ -111,7 +111,7 @@ not detected by a model.
 
 | File | Content |
 |---|---|
-| `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), clear or overcast, wet or dry pavement, exposure, people or not, through the lens and the sensor above |
+| `_rgb.jpg` | the camera image: random hour (7:30, 9:20, noon, 3:30, 5:45), clear or overcast, wet or dry pavement, exposure, people or not, its own moment of the moving campus (`clock_s`), through the lens and the sensor above |
 | `_sem.png` | class id per pixel, `classes.json` has the names; 0 is sky |
 | `_trav.png` | 0 blocked, 1 conditional, 2 traversable, 3 people and vehicles, 4 overhead, 255 sky; the table in `traversal.py`, **and its slope rule** |
 | `_depth.png` | 16-bit millimetres along the camera axis; 65535 means farther than 65 m |

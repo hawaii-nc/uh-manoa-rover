@@ -180,13 +180,17 @@ def pack_living(live: dict, files: dict) -> None:
         live["animal_models"]["file"] = pack(live["animal_models"]["file"], False)
 
 
+MORNING_SUN = math.radians(110.0)         # from north, clockwise: about 9:20, when the page opens
+
+
 def opening_view(data: dict) -> dict | None:
     """Where the page opens: on foot on one of the routes, looking where the most is going on.
 
     From the air the people are specks. So every few metres of the drawn routes, in every
     direction, count who and what moves in view over a minute (nearer counts more, a wall in
-    between hides them), and take the best spot that also has open ground ahead. Page metres;
-    None when nothing moves."""
+    between hides them), and take the best spot that also has open ground ahead. With the sun
+    behind the viewer they are lit; against it the same people are silhouettes under dark trees,
+    so that direction counts less. Page metres; None when nothing moves."""
     import numpy as np
     import shapely
     from shapely.geometry import Polygon
@@ -215,7 +219,7 @@ def opening_view(data: dict) -> dict | None:
         if len(t) > 1 and np.ptp(pts, axis=0).max() > 3.0:
             u = (v["at"] + times) % t[-1]
             tracks.append(np.column_stack([np.interp(u, t, pts[:, 0]), np.interp(u, t, pts[:, 1])]))
-            worth.append(1.2)
+            worth.append(0.3)                              # it opens on a walk, not on a road
     if not any(w >= 1.0 for w in worth):
         return None
     tracks, worth = np.stack(tracks), np.array(worth)
@@ -241,7 +245,8 @@ def opening_view(data: dict) -> dict | None:
                 gain = worth[i] * np.minimum(1.0, 12.0 / far[i, j])
                 for yaw in np.radians(np.arange(0, 360, 15)):
                     aside = np.abs((bearing - yaw + np.pi) % (2 * np.pi) - np.pi)
-                    score = gain[aside < 0.6].sum() / len(times)
+                    score = (gain[aside < 0.6].sum() / len(times)
+                             * (0.7 - 0.3 * np.cos(yaw - MORNING_SUN)))
                     if score <= best[0]:
                         continue
                     fan = [((x, z), (x + 18 * np.sin(yaw + a), z - 18 * np.cos(yaw + a)))
@@ -402,6 +407,7 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
 
     viewer = Path(__file__).parent / "viewer"
     shutil.copy(viewer / "explorer.html", out_dir / "index.html")
+    shutil.copy(viewer / "lod.js", out_dir / "lod.js")
     shutil.copytree(viewer / "vendor", out_dir / "vendor", dirs_exist_ok=True)
     shutil.copytree(viewer / "living", out_dir / "living", dirs_exist_ok=True)
     files["index.html"] = out_dir / "index.html"
