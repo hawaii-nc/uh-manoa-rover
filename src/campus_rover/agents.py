@@ -493,6 +493,7 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     from shapely.geometry import Point
 
     from .assets import of_class
+    from .roadmotion import footprint, site_traffic
     from .vehicles import Fleet
 
     car_models = of_class(library or {}, "car")
@@ -515,12 +516,12 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
             return None
         return None if any(ground.intersects(o) for o in taken) else ground
 
-    def car(x, y, yaw) -> None:
+    def car(x, y, yaw, to=scene) -> None:
         """A car model from the library if it holds any, else one drawn by `vehicles`."""
         far = route is not None and route.distance(Point(x, y)) > CAR_DETAIL_M
         model = (car_models[rng.integers(len(car_models))] if car_models
                  else fleet.pick(rng, lod=int(far)))
-        scene.place(model, "agents/cars", x, y, z_at(x, y), yaw)
+        to.place(model, "agents/cars", x, y, z_at(x, y), yaw)
 
     setting_out: list = []             # walks are planned once it is known who stands where
     # People (and riders) along walkways, as many as the crowd model expects.
@@ -666,18 +667,18 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                     best, best_d = math.atan2(b[1] - a[1], b[0] - a[0]), d
         return best
 
+    parked, moving = [], 0
     for stall in model.vehicle_spawns if model else []:
         x, y = stall.xy
         if not inside(x, y):
             continue
         if stall.cls == "moped_stall":
-            # UH maps 48 moped and motorcycle bays. Nothing free models a moped -- Poly
-            # Haven has none in its 522 -- so the bay is counted and left empty rather
-            # than filled with a guess at the shape of one.
-            counts["moped_stall_empty"] = counts.get("moped_stall_empty", 0) + 1
+            # `streetkit` parks the mopeds: UH's layer of the bays says how many fit.
             continue
         if rng.random() < scenario.parked_share:
-            car(x, y, road_heading(x, y) + math.pi / 2)
+            yaw = road_heading(x, y) + math.pi / 2
+            car(x, y, yaw)
+            parked.append(footprint(x, y, yaw))
             taken.append(Point(x, y).buffer(CAR_SIZE_M[1] / 2))
             counts["car"] += 1
     for seg in roads:
@@ -693,7 +694,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                                 -1.5 if forward else 1.5)
                 ground = room(px, py, yaw) if inside(px, py) else None
                 if ground is not None:
-                    car(px, py, yaw if forward else yaw + math.pi)
+                    car(px, py, yaw if forward else yaw + math.pi, pen)
+                    moving += 1
                     taken.append(ground)
                     counts["car"] += 1
 
@@ -738,4 +740,6 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
         for who, act, x, y, face, start in setting_out:
             way = walks.walk(*start, who, dice)
             live(who, act if way else "stand", x, y, z_at(x, y), face, **(way or {}))
+        scene.motion += site_traffic(site, road_segments or [], z_at, pavement, bbox, within,
+                                     parked, moving, scenario.seed + 2)
     return counts

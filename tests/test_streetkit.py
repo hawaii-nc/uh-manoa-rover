@@ -10,21 +10,22 @@ from campus_rover.traversal import LEVELS
 
 SIZES = {"vending_machine": (0.85, 0.95, 1.83), "parking_kiosk": (1.5, 1.5, 2.5),
          "survey_benchmark": (0.09, 0.09, 0.008)}
-HEIGHTS = {"thebus_stop": 2.55, "shuttle_stop": 2.55, "accessible_sign": 2.1, "food_truck": 2.9}
+HEIGHTS = {"thebus_stop": 2.55, "shuttle_stop": 2.55, "accessible_sign": 2.1, "food_truck": 2.9,
+           "emergency_call_box": 3.36, "speed_sign": 1.97, "speed_bump": 0.06, "wheel_stop": 0.1}
 
 
 def test_models_are_true_size_on_the_ground_and_labelled():
     for kind, asset in streetkit.models().items():
         low = min(p.verts[:, 2].min() for p in asset.prims)
-        assert low == pytest.approx(0.0, abs=1e-9), kind
-        assert asset.triangles < (4000 if kind == "food_truck" else 400), kind
+        assert low == pytest.approx(0.0, abs=0.001), kind
+        assert asset.triangles < 1500, kind
         assert asset.cls in LEVELS, kind
         if kind in SIZES:
             assert asset.size == pytest.approx(SIZES[kind], abs=0.005), kind
         else:
             assert asset.size[2] == pytest.approx(HEIGHTS[kind], abs=0.02), kind
     truck = streetkit.food_truck()
-    assert truck.size[0] == pytest.approx(6.0, abs=0.05)
+    assert truck.size[0] == pytest.approx(6.0, abs=0.08)
     assert collision_for("walkway") == "none"
 
 

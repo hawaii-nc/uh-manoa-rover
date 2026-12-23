@@ -388,3 +388,60 @@ class Fleet:
         if key not in self.built:
             self.built[key] = build(kind, paint, lod)
         return self.built[key]
+
+
+# Mopeds, to Honda's published Metropolitan (NCW50): 1.65 m long, 0.67 wide, 1.03 high,
+# wheelbase 1.18, seat 0.72, 80/100-10 tyres. Colours: black and tan stand in UH photo 1049_02;
+# white is an assumption.
+MOPED_PAINTS = {"black": "#1d1e21", "tan": "#b79b84", "white": "#dcdcd6"}
+MOPED_WHEEL_M, MOPED_BASE_M = 0.207, 1.18
+
+
+def moped(paint: str = "black", crate: bool = False) -> Asset:
+    """A step-through 50 cc scooter facing +x, upright; `crate` adds a milk crate on the rack."""
+    from .furniture import _box, _drawn, _prim, _rod, _slab, _wheel_ring
+
+    r, rear, front = MOPED_WHEEL_M, -MOPED_BASE_M / 2, MOPED_BASE_M / 2
+    tyres = [_wheel_ring(x, r, r, 0.045, 16, 6) for x in (rear, front)]
+    hubs = [_rod((x, -0.035, r), (x, 0.035, r), 0.115, 10) for x in (rear, front)]
+    body = [  # tail and side panels, rising from the floor under the seat
+        _slab([(-0.80, 0.56), (-0.70, 0.40), (-0.42, 0.30), (-0.08, 0.24), (-0.02, 0.60),
+               (-0.20, 0.66), (-0.74, 0.69)], 0.15),
+        # the leg shield, curving up from the floor to the head
+        _slab([(0.24, 0.22), (0.40, 0.24), (0.50, 0.52), (0.45, 0.88), (0.38, 0.88),
+               (0.40, 0.55), (0.30, 0.33), (0.22, 0.30)], 0.2),
+        _slab([(0.44, 0.50), (0.56, 0.56), (0.50, 0.80), (0.45, 0.84)], 0.09),   # nose
+        _slab([(0.40, 0.44), (0.52, 0.47), (0.70, 0.43), (0.83, 0.31), (0.78, 0.29),
+               (0.66, 0.39), (0.52, 0.42)], 0.08),                              # front mudguard
+        _slab([(0.30, 0.90), (0.50, 0.90), (0.52, 0.99), (0.34, 1.03)], 0.12)]   # head cover
+    black = [_slab([(-0.10, 0.20), (0.28, 0.20), (0.28, 0.28), (-0.10, 0.28)], 0.18),
+             _slab([(-0.66, 0.68), (-0.10, 0.63), (0.02, 0.69), (-0.02, 0.75), (-0.30, 0.74),
+                    (-0.64, 0.76)], 0.13),                                       # seat
+             _rod((0.40, 0, 0.94), (0.37, -0.335, 0.96), 0.018),
+             _rod((0.40, 0, 0.94), (0.37, 0.335, 0.96), 0.018),
+             *[_rod((0.44, s * 0.07, 0.62), (front, s * 0.07, r), 0.022) for s in (-1, 1)],
+             _rod((-0.45, 0.09, 0.28), (rear, 0.09, r), 0.05),                  # swing arm
+             _rod((-0.15, -0.08, 0.24), (-0.20, -0.20, 0.012), 0.012),          # stand
+             _rod((-0.15, 0.08, 0.24), (-0.20, 0.20, 0.012), 0.012),
+             *[_box((0.345, s * 0.30, 1.125), (0.025, 0.11, 0.07)) for s in (-1, 1)]]  # mirrors
+    metal = [_rod((0.39, s * 0.16, 0.95), (0.35, s * 0.29, 1.10), 0.007, 4) for s in (-1, 1)]
+    for s in (-1, 1):
+        metal.append(_rod((-0.84, s * 0.11, 0.72), (-0.62, s * 0.11, 0.73), 0.012, 4))
+    metal.append(_rod((-0.84, -0.11, 0.72), (-0.84, 0.11, 0.72), 0.012, 4))
+    prims = [_prim("#111113", *tyres, rough=0.9), _prim("#6f7478", *hubs, rough=0.4),
+             _prim(MOPED_PAINTS[paint], *body, rough=0.3), _prim("#151517", *black),
+             _prim("#a8adb0", *metal, rough=0.35),
+             _prim("#e8ecee", _box((0.515, 0, 0.74), (0.04, 0.13, 0.09)), rough=0.15),
+             _prim("#9e1410", _box((-0.80, 0, 0.60), (0.04, 0.16, 0.07)), rough=0.2)]
+    if crate:                       # the black milk crate of 1049_02: a lattice, 0.33 m square
+        x, z, h = -0.80, 0.745, 0.165
+        bars = [_box((x, 0, z + 0.008), (0.33, 0.33, 0.016))]
+        for dz in (0.1, 0.19, 0.275):
+            bars += [_box((x + s * h, 0, z + dz), (0.012, 0.342, 0.02)) for s in (-1, 1)]
+            bars += [_box((x, s * h, z + dz), (0.342, 0.012, 0.02)) for s in (-1, 1)]
+        for k in (-0.165, -0.0825, 0.0, 0.0825, 0.165):
+            bars += [_box((x + s * h, k, z + 0.14), (0.01, 0.018, 0.28)) for s in (-1, 1)]
+            bars += [_box((x + k, s * h, z + 0.14), (0.018, 0.01, 0.28)) for s in (-1, 1)]
+        prims.append(_prim("#16161a", *bars, rough=0.6))
+    name = f"moped_{paint}" + ("_crate" if crate else "")
+    return _drawn(name, "bicycle", prims, "UH photo 1049_02; Honda NCW50 sizes")

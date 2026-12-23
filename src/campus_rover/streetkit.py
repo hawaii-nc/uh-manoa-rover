@@ -1,7 +1,9 @@
-"""Street objects UH's map layers hold and the model did not draw: bus and shuttle stops,
-outdoor vending machines, the staffed parking kiosks, accessible-stall signs, survey benchmarks
-and the food trucks. Positions come from the layers; every shape and colour here is a plain,
-marked likeness at a usual published size, with no logos or artwork.
+"""Street objects along the routes: bus and shuttle stops, outdoor vending machines, the staffed
+parking kiosks, accessible-stall signs, survey benchmarks, food trucks, parked mopeds, emergency
+towers, refuse and recycling containers, Biki docks and lamp-post banners. Positions come from
+UH's layers; the few things no layer holds (a speed bump, its sign, two wheel stops) are read off
+a photograph against the mapped walls and roads and listed in `sites/<site>/street.yaml`. Every
+shape is a plain likeness, with no logos or artwork.
 
 Each model faces +x. The class each one is labelled with is the nearest the traversal table
 already knows:
@@ -11,6 +13,8 @@ already knows:
 - parking_kiosk: `building` (UH's layer is "Visitor Staffed Kiosks": a booth, not a pay machine)
 - food_truck: `car` (the traversal table has no `vehicle`; parked cars are `car`)
 - survey_benchmark: `walkway` (a disc flush with the ground is ground)
+- moped: `bicycle` (the two-wheeler the table knows)
+- speed_bump: `road`; wheel_stop: `curb`; speed_sign: `bulletin_board`
 
 EV chargers are already drawn by `world.add_prop`. ATMs and water refill points are left out.
 """
@@ -24,10 +28,13 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
+import yaml
 
+from . import furniture
 from .assets import Asset, Primitive
-from .furniture import _box, _join, _tube
+from .furniture import _box, _drawn, _join, _prim, _slab, _text, _tube
 from .meshkit import stable_seed
+from .vehicles import MOPED_PAINTS, moped
 
 LAYERS = {
     "thebus_stops": "thebus_stop",
@@ -37,16 +44,40 @@ LAYERS = {
     "accessible_parking": "accessible_sign",
     "survey_benchmarks": "survey_benchmark",
     "food_trucks": "food_truck",
+    "moped_parking": "moped_bay",
+    "visitor_moped": "moped_bay",
+    "emergency_call_boxes": "emergency_call_box",
+    "recycling": "recycling_bin",
+    "refuse": "trash_can",
+    "biki_stops": "bike_share_dock",
 }
 GROUND_FLOORS = {None, "", "01", "1", "GroundLevel"}
 # A sign stands at the head of its stall: half a 5.5 m stall back from the surveyed point.
 STALL_HALF_M = 2.75
 TRUCK_L, TRUCK_W = 6.0, 2.2
+# Mopeds. UH maps a bay, not its spaces: how many stand in it and how they sit are assumptions.
+MOPED_PITCH_M = 1.1        # along the row
+MOPED_SLOTS = 4            # where no paved pad says how long the row is
+MOPED_PAD_SLOTS = 8        # most drawn in one pad
+MOPED_IN_USE = 0.5         # share of spaces taken
+MOPED_CRATE = 0.25         # share with a crate on the rack
+MOPED_ANGLE = math.pi / 4  # to the row's line, as they stand in UH photo 1049_02
+PAD_MAX_M2 = 400.0         # a paved piece this small round a bay is the bay's own pad
+# Biki docks
+BIKI_PITCH_M = 0.75
+BIKI_IN_DOCK = 0.6         # share of docks holding a bike: an assumption
+BIKI_CAPACITY = 15         # where the layer has none: its smallest
+# Banners: foot and top over the ground; under the lamp head on a short pole
+BANNER_TOP_UNDER_M, BANNER_TOP_M, BANNER_LOW_M = 0.45, 4.2, 2.2
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 GUESS = ("street objects: positions are UH's, but their shapes, sizes and colours are plain "
          "likenesses no UH photo was read for; headings are towards the nearest road (stops, "
          "signs), along the food truck row, or arbitrary; an accessible sign stands 2.75 m "
-         "behind its stall's point; food trucks are drawn as on the chosen weekday")
+         "behind its stall's point; food trucks are drawn as on the chosen weekday; mopeds "
+         "fill half the spaces 1.1 m apart in each mapped bay, at 45 degrees, facing and "
+         "colour arbitrary; Biki docks hold bikes in 6 of 10; bins at one point stand side by "
+         "side; which shape a CONTAINERTYPE means is a reading of its name; banner art is "
+         "left off")
 
 WHITE, DARK, METAL = (0.82, 0.82, 0.80), (0.06, 0.07, 0.08), (0.42, 0.44, 0.46)
 
@@ -108,44 +139,73 @@ def benchmark_disc() -> Asset:
 
 
 def food_truck() -> Asset:
-    """6 x 2.2 x 2.9 m: a step van, its serving hatch and awning on +y, the cab at +x."""
-    from .vehicles import _Parts, _wheel
+    """6 x 2.2 x 2.9 m: a blue step van (UH photo 1163_04), the cab at +x. The serving window,
+    its awning, counter and menu board on +y are how such a truck trades: the photo shows the
+    van closed, so those are a guess."""
+    wide = 1.06
+    # The side seen from +y: a box with a raked windscreen.
+    van = _slab([(-2.95, 0.45), (2.95, 0.45), (2.95, 1.3), (2.88, 1.45), (2.55, 1.6),
+                 (2.15, 2.8), (1.95, 2.9), (-2.85, 2.9), (-2.95, 2.8)], wide)
+    y = wide + 0.006
+    glass = [_slab([(1.4, 1.62), (2.4, 1.62), (2.12, 2.5), (1.4, 2.5)], 0.004, s * y)
+             for s in (-1, 1)]
+    glass.append(_slab([(2.52, 1.73), (2.545, 1.73), (2.215, 2.72), (2.19, 2.72)], 0.94))
+    white = [_box((-0.45, s * (wide + 0.005), 1.18), (4.9, 0.01, 0.1)) for s in (-1, 1)]
+    white += [_box((-1.5, -wide - 0.006, 1.75), (1.3, 0.012, 0.8)),        # the side panel
+              _box((-0.55, wide + 0.02, 2.24), (2.55, 0.03, 0.06)),        # the window's frame
+              _box((-0.55, wide + 0.02, 1.36), (2.55, 0.03, 0.06)),
+              *[_box((x, wide + 0.02, 1.8), (0.06, 0.03, 0.94)) for x in (-1.8, -0.55, 0.7)]]
+    awning = [_box((-0.55, wide + 0.34, 2.37), (2.7, 0.68, 0.05)),
+              _box((-0.55, wide + 0.67, 2.29), (2.7, 0.03, 0.14))]
+    metal = [_box((-0.55, wide + 0.16, 1.31), (2.6, 0.3, 0.04)),           # counter
+             _box((2.98, 0, 0.55), (0.08, 2.16, 0.22)), _box((-2.98, 0, 0.5), (0.08, 2.16, 0.16)),
+             *[_box((x, wide + 0.3, 2.3), (0.03, 0.62, 0.03)) for x in (-1.85, 0.75)]]
+    hatch = [_box((-0.55, wide + 0.006, 1.8), (2.45, 0.012, 0.86))]
+    board = [_box((1.0, wide + 0.02, 1.75), (0.5, 0.03, 0.8))]
+    lines = [_box((0.97 + 0.02 * (k % 2), wide + 0.038, 2.05 - 0.11 * k),
+                  (0.32 + 0.06 * (k % 2), 0.004, 0.025)) for k in range(6)]
+    vents = [_box((-2.2, -wide - 0.008, 2.45 + 0.05 * k), (0.5, 0.012, 0.022)) for k in range(4)]
+    tyres = [furniture._rod((x, s * (wide - 0.2), 0.4), (x, s * (wide + 0.03), 0.4), 0.4, 16)
+             for x in (-1.75, 2.0) for s in (-1, 1)]
+    rims = [furniture._rod((x, s * (wide + 0.02), 0.4), (x, s * (wide + 0.045), 0.4), 0.21, 10)
+            for x in (-1.75, 2.0) for s in (-1, 1)]
+    lamps = [_box((2.96, s * 0.82, 0.93), (0.03, 0.24, 0.16)) for s in (-1, 1)]
+    tails = [_box((-2.96, s * 0.92, 0.95), (0.03, 0.12, 0.3)) for s in (-1, 1)]
+    return _drawn("food_truck", "car",
+                  [_prim("#2b78c4", van, rough=0.35), _prim("#eceee8", *white, *awning, *lines),
+                   _prim("#1a2228", *glass, rough=0.1), _prim("#101113", *hatch, *board, *vents),
+                   _prim("#a9adb0", *metal, *rims, rough=0.4),
+                   _prim("#131313", *tyres, rough=0.9), _prim("#e8eaee", *lamps),
+                   _prim("#8c1010", *tails)], "UH photo 1163_04")
 
-    parts, wide = _Parts(), 1.06
-    # The side seen from +y, clockwise from the back of the sill: a box with a raked windscreen.
-    side = [(-2.95, 0.45), (-2.95, 2.8), (-2.85, 2.9), (1.95, 2.9), (2.15, 2.8), (2.55, 1.6),
-            (2.88, 1.45), (2.95, 1.3), (2.95, 0.45)]
-    parts.both_sides("paint", [[(x, wide, z) for x, z in (side[0], side[k], side[k + 1])]
-                               for k in range(1, len(side) - 1)])
-    for (x0, z0), (x1, z1) in zip(side[:-1], side[1:], strict=True):
-        parts.quad("paint", (x0, wide, z0), (x0, -wide, z0), (x1, -wide, z1), (x1, wide, z1))
-    parts.quad("dark", (-2.95, -wide, 0.45), (-2.95, wide, 0.45), (2.95, wide, 0.45),
-               (2.95, -wide, 0.45))
-    # The windscreen lies on the rake, 1 cm proud of it; a side window follows the same line.
-    a, b = (2.194 + 0.01, 2.68), (2.517 + 0.01, 1.71)
-    parts.quad("glass", (b[0], -0.94, b[1]), (b[0], 0.94, b[1]), (a[0], 0.94, a[1]),
-               (a[0], -0.94, a[1]))
-    y = wide + 0.008
-    parts.both_sides("glass", [[(1.4, y, 1.62), (1.4, y, 2.5), (2.12, y, 2.5)],
-                               [(1.4, y, 1.62), (2.12, y, 2.5), (2.4, y, 1.62)]])
-    parts.both_sides("lamp", [[(2.96, 0.95, 0.85), (2.96, 0.7, 0.85), (2.96, 0.7, 1.02)][::-1],
-                              [(2.96, 0.95, 0.85), (2.96, 0.7, 1.02), (2.96, 0.95, 1.02)][::-1]])
-    parts.both_sides("tail", [[(-2.96, 0.98, 0.8), (-2.96, 0.86, 0.8), (-2.96, 0.86, 1.1)],
-                              [(-2.96, 0.98, 0.8), (-2.96, 0.86, 1.1), (-2.96, 0.98, 1.1)]])
-    for x in (-1.75, 2.0):
-        _wheel(parts, x, wide + 0.02, 0.4, seg=20)
-    prims = parts.primitives(WHITE)
-    # The hatch: a dark opening, its shelf, the awning on two stays, the bumpers.
-    hatch = [(-0.9, 1.075, 1.75), (2.4, 0.03, 0.9)]
-    for colour, boxes in ((DARK, [hatch]),
-                          (METAL, [[(-0.9, 1.2, 1.27), (2.5, 0.28, 0.04)],
-                                   [(2.97, 0, 0.55), (0.06, 2.1, 0.2)],
-                                   [(-2.97, 0, 0.5), (0.06, 2.1, 0.14)]]),
-                          ((0.55, 0.12, 0.10), [[(-0.9, 1.4, 2.26), (2.7, 0.66, 0.05)]])):
-        v, f = _join([_box(*b) for b in boxes])
-        prims.append(Primitive(v, f, None, colour))
-    return Asset("food_truck", "car", prims,
-                 {"source": "drawn for this project", "licence": "own work"})
+
+def speed_sign() -> Asset:
+    """SPEED LIMIT 5 on a post, facing +x: a 0.46 x 0.61 m plate, its foot 1.36 m up (UH photo
+    1049_04)."""
+    black = [_box((0.044, 0, z), (0.004, 0.42, 0.012)) for z in (1.38, 1.95)]
+    black += [_box((0.044, y, 1.665), (0.004, 0.012, 0.58)) for y in (-0.205, 0.205)]
+    black += [_text("SPEED", 0.085, (0.046, 0, 1.87), 0.0),
+              _text("LIMIT", 0.085, (0.046, 0, 1.74), 0.0),
+              _text("5", 0.24, (0.046, 0, 1.53), 0.0)]
+    return _drawn("speed_sign", "bulletin_board",
+                  [_prim("#8d9092", _tube(0.025, 0.025, 0.0, 1.95, 8)),
+                   _prim("#eceee8", _box((0.033, 0, 1.665), (0.016, 0.46, 0.61))),
+                   _prim("#141414", *black)], "UH photo 1049_04")
+
+
+def speed_bump() -> Asset:
+    """One metre of the worn yellow hump across the road, 0.4 m wide and 6 cm high, running
+    along y; laid metre by metre so it follows the road's fall (UH photo 1049_04)."""
+    hump = _slab([(-0.2, 0.0), (0.2, 0.0), (0.12, 0.045), (0.04, 0.06), (-0.04, 0.06),
+                  (-0.12, 0.045)], 0.5)
+    return _drawn("speed_bump", "road", [_prim("#d8a83c", hump, rough=0.8)], "UH photo 1049_04")
+
+
+def wheel_stop() -> Asset:
+    """A yellow kerb block at the head of a stall, 1.8 x 0.15 x 0.1 m, running along y (UH
+    photo 1103E_02)."""
+    block = _slab([(-0.075, 0.0), (0.075, 0.0), (0.05, 0.1), (-0.05, 0.1)], 0.9)
+    return _drawn("wheel_stop", "curb", [_prim("#e0b63a", block)], "UH photo 1103E_02")
 
 
 def models() -> dict[str, Asset]:
@@ -153,7 +213,8 @@ def models() -> dict[str, Asset]:
             "shuttle_stop": stop_sign("shuttle_stop", (0.03, 0.32, 0.14)),
             "vending_machine": vending_machine(), "parking_kiosk": parking_booth(),
             "accessible_sign": accessible_sign(), "survey_benchmark": benchmark_disc(),
-            "food_truck": food_truck()}
+            "food_truck": food_truck(), "emergency_call_box": furniture.call_box(),
+            "speed_sign": speed_sign(), "speed_bump": speed_bump(), "wheel_stop": wheel_stop()}
 
 
 def street_props(layers_dir, bbox) -> list[tuple]:
@@ -167,14 +228,135 @@ def street_props(layers_dir, bbox) -> list[tuple]:
             continue
         for f in json.loads(path.read_text()).get("features", []):
             geom, attrs = f.get("geometry") or {}, f.get("properties") or {}
-            if geom.get("type") != "Point" or attrs.get("FLOOR") not in GROUND_FLOORS:
+            if geom.get("type") != "Point" or attrs.get("FLOOR", attrs.get("FLR")) \
+                    not in GROUND_FLOORS:
                 continue
             if attrs.get("STATUS") not in (None, "", "Active"):
                 continue
             x, y = geom["coordinates"][:2]
             if x0 <= x <= x1 and y0 <= y <= y1:
                 out.append((kind, float(x), float(y), None, attrs))
+    listed = Path(layers_dir).parent.parent / "street.yaml"
+    if listed.exists():
+        out += [p for p in photo_props(listed) if x0 <= p[1] <= x1 and y0 <= p[2] <= y1]
     return out
+
+
+def photo_props(path) -> list[tuple]:
+    """What a site's `street.yaml` places from photographs, in the same form as layer points.
+    Each entry has a kind, `at: [E, N]`, `bearing` (degrees from north, the way it faces) and
+    its `sources`; a speed bump also has `length_m`."""
+    out = []
+    for item in (yaml.safe_load(Path(path).read_text()) or {}).get("objects", []):
+        yaw = math.radians(90.0 - float(item["bearing"]))
+        out.append((item["kind"], float(item["at"][0]), float(item["at"][1]), yaw, item))
+    return out
+
+
+def drawn_layers(layers_dir) -> set[str]:
+    """The layers whose points are drawn here, so that the builder does not draw them too."""
+    return {stem for stem in LAYERS if (Path(layers_dir) / f"{stem}.geojson").exists()}
+
+
+def bin_model(kind: str, attrs: dict) -> str:
+    """Which container stands for a refuse or recycling row, from UH's CONTAINERTYPE."""
+    shape = str(attrs.get("CONTAINERTYPE") or "").strip().lower()
+    recycling = kind == "recycling_bin"
+    if shape == "2in1":
+        return "drum_pair"
+    if shape == "cart":
+        return "cart_recycling" if recycling else "cart_refuse"
+    if shape == "box":
+        return "recycling_tote" if recycling else "dumpster"
+    if shape == "other" and recycling:
+        return "recycling_tote"
+    return "recycling_drum" if recycling else "trash_can_slotted"
+
+
+def bin_models() -> dict[str, Asset]:
+    made = [furniture.slotted_trash_can(), furniture.slotted_trash_can(recycling=True),
+            furniture.drum_pair(), furniture.wheeled_cart(), furniture.wheeled_cart(True),
+            furniture.dumpster(), furniture.recycling_tote()]
+    return {a.name: a for a in made}
+
+
+def hang_banner(scene, attrs: dict, x: float, y: float, z: float, yaw: float,
+                pole_m: float) -> bool:
+    """A banner on a surveyed lamp pole whose BANNER says Y, out along the pole's ANGLE."""
+    if str(attrs.get("BANNER") or "").strip().upper() != "Y":
+        return False
+    foot = min(pole_m - BANNER_TOP_UNDER_M, BANNER_TOP_M) - furniture.BANNER_H
+    if foot < BANNER_LOW_M:
+        return False
+    for asset in (furniture.banner_cloth(), furniture.banner_bracket()):
+        scene.place(asset, "props", x, y, z + foot, yaw)
+        scene.record("prop", asset.name, x, y, z + foot, yaw, cls=asset.cls, model=asset.name)
+    return True
+
+
+def _roads(paved) -> tuple[Callable, Callable]:
+    """`pad(x, y)`: the small piece of surveyed road round a point, or None; and
+    `on_road(x, y)`."""
+    from shapely import STRtree
+    from shapely.geometry import Point
+
+    roads = [p[0] for p in paved if p[1].split(":")[0] == "road"]
+    tree = STRtree(roads)
+
+    def pad(x, y):
+        hits = [roads[i] for i in tree.query(Point(x, y), predicate="intersects")]
+        small = [g for g in hits if g.area <= PAD_MAX_M2]
+        return min(small, key=lambda g: g.area) if small else None
+
+    def on_road(x, y):
+        return len(tree.query(Point(x, y), predicate="intersects")) > 0
+
+    return pad, on_road
+
+
+def moped_row(x: float, y: float, facing_yaw: float, pad=None) -> list[tuple]:
+    """(x, y, heading) of the spaces in one bay. In a pad the row runs along its long side,
+    otherwise across the line to the road."""
+    from shapely.geometry import Point
+
+    axis, slots, along = facing_yaw + math.pi / 2, MOPED_SLOTS, 0.0
+    if pad is not None:
+        box = pad.minimum_rotated_rectangle
+        ring = np.array(box.exterior.coords)[:3]
+        side = max((ring[1] - ring[0], ring[2] - ring[1]), key=np.linalg.norm)
+        axis = math.atan2(side[1], side[0])
+        length = float(np.linalg.norm(side))
+        slots = max(1, min(MOPED_PAD_SLOTS, int(length // MOPED_PITCH_M)))
+        unit = np.array([math.cos(axis), math.sin(axis)])
+        here = float((np.array([x, y]) - np.array(box.centroid.coords[0])) @ unit)
+        room = max(length / 2 - slots * MOPED_PITCH_M / 2, 0.0)
+        along = float(np.clip(here, -room, room)) - here
+    out = []
+    for i in range(slots):
+        d = along + (i - (slots - 1) / 2) * MOPED_PITCH_M
+        px, py = x + d * math.cos(axis), y + d * math.sin(axis)
+        if pad is None or pad.buffer(-0.3).contains(Point(px, py)):
+            out.append((px, py, axis + MOPED_ANGLE))
+    return out
+
+
+def _bin_spots(props: list) -> list[tuple]:
+    """Refuse and recycling points gathered where they share a spot: (x, y, [(kind, model)]).
+    UH lists a 2-in-1 container in both layers; it is one object."""
+    spots: list = []
+    for kind, x, y, _, attrs in props:
+        if kind not in ("recycling_bin", "trash_can"):
+            continue
+        spot = next((s for s in spots if math.dist(s[:2], (x, y)) < 0.5), None)
+        if spot is None:
+            spot = (x, y, [])
+            spots.append(spot)
+        model = bin_model(kind, attrs)
+        if model != "drum_pair" or all(m != model for _, m in spot[2]):
+            spot[2].append(("recycling_bin" if model == "drum_pair" else kind, model))
+    return spots
+
+
 
 
 def open_on(hours, day: str) -> bool:
@@ -223,13 +405,44 @@ def _row_heading(points: list) -> float:
     return math.atan2(sy, sx) / 2
 
 
+def _dock(scene, x, y, yaw, attrs, ground_z, indoors) -> int:
+    """A Biki stop: CAPACITY docks in a row across `yaw`, a kiosk at one end. Returns the
+    bikes standing in it."""
+    docks = int(float(attrs.get("CAPACITY") or BIKI_CAPACITY))
+    post, bike, kiosk = (furniture.biki_post(BIKI_PITCH_M), furniture.biki_bike(),
+                         furniture.biki_kiosk())
+    c, s = math.cos(yaw), math.sin(yaw)
+
+    def put(asset, along, out, turn):
+        px, py = x - s * along + c * out, y + c * along + s * out
+        if indoors(px, py):
+            return False
+        z = float(ground_z(px, py))
+        scene.place(asset, "props", px, py, z, turn)
+        scene.record("prop", asset.name, px, py, z, turn, cls=asset.cls, model=asset.name)
+        return True
+
+    bikes = 0
+    for i in range(docks):
+        along = (i - (docks - 1) / 2) * BIKI_PITCH_M
+        # the post stands ahead of the front wheel: the bike noses into it
+        if put(post, along, 0.0, yaw) and stable_seed(x, y, i) % 100 < 100 * BIKI_IN_DOCK:
+            bikes += put(bike, along, -0.9, yaw)
+    put(kiosk, (docks / 2 + 0.5) * BIKI_PITCH_M, 0.0, yaw + math.pi)
+    return bikes
+
+
 def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Callable,
-               day: str = "Mon", walked: Callable = lambda x, y: False) -> dict:
+               day: str = "Mon", walked: Callable = lambda x, y: False, paved=()) -> dict:
     """Place the models and return counts by kind, what was left out, and the guess line.
 
     `walked(x, y)`: is this a path? UH surveyed the stall, not its sign post, and a post whose
-    place is worked out must not come to stand in somebody's way."""
+    place is worked out must not come to stand in somebody's way. `paved`: the surveyed ground
+    pieces as (polygon, class, ...), for the moped pads and to report bins on asphalt."""
     library = models()
+    bins, mopeds = bin_models(), {}
+    pad, on_road = _roads(paved)
+    on_asphalt: list = []
     counts: dict = {}
     row = _row_heading([(x, y) for kind, x, y, _, _ in props if kind == "food_truck"])
     trucks: list = []
@@ -237,12 +450,41 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
     def note(key):
         counts[key] = counts.get(key, 0) + 1
 
+    def put(asset, key, x, y, yaw):
+        z = float(ground_z(x, y))
+        scene.place(asset, "props", x, y, z, yaw)
+        scene.record("prop", key, x, y, z, yaw, cls=asset.cls, model=asset.name,
+                     size_m=[round(float(v), 3) for v in asset.size])
+
+    for x, y, here in _bin_spots(props):
+        yaw = facing(x, y)
+        yaw = (stable_seed(x, y) % 8) * math.pi / 4 if yaw is None else yaw
+        widths = [float(bins[m].size[1]) + 0.08 for _, m in here]
+        at = -sum(widths) / 2
+        for (kind, model), width in zip(here, widths, strict=True):
+            px = x - math.sin(yaw) * (at + width / 2)
+            py = y + math.cos(yaw) * (at + width / 2)
+            at += width
+            if indoors(px, py):
+                note("skipped_indoors")
+                continue
+            if on_road(px, py):
+                on_asphalt.append([round(px, 1), round(py, 1), model])
+            put(bins[model], model, px, py, yaw)
+            note(kind)
+
     for kind, x, y, heading, attrs in props:
+        if kind in ("recycling_bin", "trash_can"):
+            continue
         if kind == "food_truck" and not open_on(attrs.get("HOURS"), day):
             note("skipped_closed")
             continue
+        if kind == "emergency_call_box" and str(attrs.get("TYPE")).strip().lower() == "wall":
+            note("skipped_wall_unit")
+            continue
         yaw = heading
-        if yaw is None and kind in ("thebus_stop", "shuttle_stop", "accessible_sign"):
+        if yaw is None and kind in ("thebus_stop", "shuttle_stop", "accessible_sign",
+                                    "moped_bay", "emergency_call_box", "bike_share_dock"):
             yaw = facing(x, y)
         if yaw is None:
             yaw = (row if kind == "food_truck" else 0.0 if kind == "survey_benchmark"
@@ -255,6 +497,33 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
         if indoors(x, y):
             note("skipped_indoors")
             continue
+        if kind == "moped_bay":
+            for i, (px, py, turn) in enumerate(moped_row(x, y, yaw, pad(x, y))):
+                seed = stable_seed(x, y, i)
+                if seed % 100 >= 100 * MOPED_IN_USE:
+                    continue
+                if indoors(px, py) or walked(px, py):
+                    note("skipped_moped_on_a_path" if walked(px, py) else "skipped_indoors")
+                    continue
+                paint = list(MOPED_PAINTS)[(seed // 100) % len(MOPED_PAINTS)]
+                key = (paint, (seed // 1000) % 100 < 100 * MOPED_CRATE)
+                if key not in mopeds:
+                    mopeds[key] = moped(*key)
+                put(mopeds[key], mopeds[key].name, px, py, turn)
+                note("moped")
+            continue
+        if kind == "bike_share_dock":
+            bikes = _dock(scene, x, y, yaw, attrs, ground_z, indoors)
+            counts["biki_bike"] = counts.get("biki_bike", 0) + bikes
+            note(kind)
+            continue
+        if kind == "speed_bump":
+            pieces = max(1, round(float(attrs["length_m"])))
+            for k in range(pieces):
+                d = k - (pieces - 1) / 2
+                put(library[kind], kind, x - d * math.sin(yaw), y + d * math.cos(yaw), yaw)
+            note(kind)
+            continue
         if kind == "food_truck":
             # UH's points can be closer than a truck is long; two cannot share the ground.
             c, s = math.cos(yaw), math.sin(yaw)
@@ -263,10 +532,12 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
                 note("skipped_overlap")
                 continue
             trucks.append((x, y))
-        asset, z = library[kind], float(ground_z(x, y))
-        scene.place(asset, "props", x, y, z, yaw)
-        scene.record("prop", kind, x, y, z, yaw, cls=asset.cls, model=asset.name,
-                     size_m=[round(float(v), 3) for v in asset.size])
+        put(library[kind], kind, x, y, yaw)
+        if kind == "emergency_call_box":
+            put(furniture.beacon(), "beacon", x, y, yaw)
         note(kind)
+    if on_asphalt:
+        counts["bins_on_asphalt"] = len(on_asphalt)
+        counts["bins_on_asphalt_at"] = on_asphalt
     counts["guess"] = GUESS
     return counts

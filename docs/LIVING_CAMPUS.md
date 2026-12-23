@@ -21,10 +21,12 @@ is the plan to change that, and the record of what is done. Work from the first 
   and carts the same, never on stairs.
 - [ ] **4. People in the page.** `living/crowd.js`: feet that do not slide, knots of people who
   talk, sitters who look round, people who make room for the rover.
-- [ ] **5. Traffic.** `roadmotion.py` + `living/traffic.js`: cars that drive the mapped roads in
-  their lane, slow at crossings, wheels that turn.
-- [ ] **6. Wind.** `living/wind.js`: crowns, fronds, grass and flags in the trade wind; clouds
-  that drift and shade the ground.
+- [x] **5. Traffic.** `roadmotion.py` + `living/traffic.js`: cars that drive the mapped roads in
+  their lane, slow at crossings, wheels that turn; TheBus and the Rainbow Shuttle call at UH's
+  mapped stops. Speeds, one-way streets and right of way are assumptions: no layer has them.
+- [x] **6. Wind.** `living/wind.js`: crowns, fronds, grass and flags in the trade wind; clouds
+  that drift and shade the ground. Direction and mean speed are the airport's (ENE, 4.6 m/s);
+  how far a branch moves is an assumption.
 - [ ] **7. Animals.** `living/animals.js`: the birds and chickens really seen at Mānoa.
 - [ ] **8. The same in Isaac Sim.** `UsdSkel` people and time-sampled vehicles from the same
   tracks, with colliders the rover can meet.
@@ -49,12 +51,13 @@ options), `rover()` (where the viewer stands: `{x, y, z, on}`).
 
 `D.living` (page coordinates: x east, y up, z south, metres; heading 0 = +x, turning left):
 
-    { "rigs": {"files": {"female_adult_01": <file or list of packed parts>},
-               "clips": {"walk_a": {"m_per_s": 1.31, "s": 1.07}, ...}},
-      "people": [{"id": 0, "rig": "female_adult_01", "act": "walk", "clip": "walk_a",
-                  "pts": [[x, y, z], ...], "speed": 1.3, "at": 41.2, "gap": 6.0}, ...],
-      "vehicles": [...], "animals": [...] }
+    { "rigs": {"files": {"female_adult_01": <file or list of packed parts>}, "info": <rigs.json>},
+      "rides": <file: ride_bicycle_0..., one mesh each>,
+      "people": [{"act": "walk", "rig": "female_adult_01", "seed": 7, "bag": 1,
+                  "pts": [dx, dy, dz, ...], "speed": 1.3, "at": 41.2, "gap": 6.0}, ...],
+      "vehicle_models": <file>, "vehicles": [{"model": ..., "t": [...], "pts": [[x, y, z]...]}],
+      "animal_models": <file>, "animals": [...] }
 
-`act`: `walk` (moves along `pts` at `speed`; `at` = metres along at t = 0; out of sight for `gap`
+A person's `pts` are whole centimetres, each point the step from the one before. `act`: `walk` (moves along `pts` at `speed`; `at` = metres along at t = 0; out of sight for `gap`
 seconds at the end, behind the door, then again from the start), `stand`, `talk`, `sit` (one point
 and a `yaw`), `ride`, `skate`, `wheel`.

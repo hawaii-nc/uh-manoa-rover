@@ -15,6 +15,7 @@ import math
 import numpy as np
 
 from .assets import Asset, Primitive
+from .meshkit import hex_to_linear, triangulate_polygon
 
 
 def _tube(radius0, radius1, z0, z1, seg=8):
@@ -36,6 +37,104 @@ def _join(parts):
         faces.append(f + n)
         n += len(v)
     return np.vstack(verts), np.vstack(faces)
+
+
+def _prim(hex_colour: str, *parts, rough: float = 0.7) -> Primitive:
+    """One primitive of a colour read off a photograph or a brand sheet (sRGB hex)."""
+    v, f = _join(parts)
+    return Primitive(v, f, None, hex_to_linear(hex_colour), roughness=rough)
+
+
+def _outward(verts, faces):
+    """A closed solid with its triangles turned outwards, whichever way they were listed."""
+    t = verts[faces]
+    volume = np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum()
+    return verts, faces if volume >= 0 else faces[:, ::-1]
+
+
+def _rod(a, b, radius: float, seg: int = 6):
+    """A round bar from `a` to `b`, closed at both ends."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.cross(d, (0, 0, 1) if abs(d[2]) < 0.9 else (1, 0, 0))
+    u /= np.linalg.norm(u)
+    w = np.cross(d, u)
+    ang = np.linspace(0, 2 * math.pi, seg, endpoint=False)
+    ring = radius * (np.cos(ang)[:, None] * u + np.sin(ang)[:, None] * w)
+    i = np.arange(seg)
+    j = (i + 1) % seg
+    faces = np.r_[np.c_[i, j, j + seg], np.c_[i, j + seg, i + seg],
+                  np.c_[j, i, np.full(seg, 2 * seg)],
+                  np.c_[i + seg, j + seg, np.full(seg, 2 * seg + 1)]]
+    return _outward(np.vstack([a + ring, b + ring, a, b]), faces)
+
+
+def _wheel_ring(x: float, z: float, radius: float, thick: float, around: int = 14,
+                across: int = 5):
+    """A tyre of outer radius `radius`, standing in the x-z plane."""
+    a = np.linspace(0, 2 * math.pi, around, endpoint=False)
+    t = np.linspace(0, 2 * math.pi, across, endpoint=False)
+    r = radius - thick + thick * np.cos(t)
+    verts = np.array([(x + r[k] * math.cos(q), thick * math.sin(t[k]), z + r[k] * math.sin(q))
+                      for q in a for k in range(across)])
+    faces = []
+    for i in range(around):
+        for k in range(across):
+            p, q = i * across + k, i * across + (k + 1) % across
+            u, w = (p + across) % len(verts), (q + across) % len(verts)
+            faces += [(p, q, w), (p, w, u)]
+    return _outward(verts, np.array(faces))
+
+
+def _flat(polygon):
+    """A polygon triangulated, every triangle turning left."""
+    flat, faces = triangulate_polygon(polygon)
+    flat, faces = np.asarray(flat, float)[:, :2], np.asarray(faces)
+    a, b = flat[faces[:, 1]] - flat[faces[:, 0]], flat[faces[:, 2]] - flat[faces[:, 0]]
+    turned = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] < 0
+    faces[turned] = faces[turned][:, ::-1]
+    return flat, faces
+
+
+def _slab(profile, half_width: float, y: float = 0.0):
+    """A side view (x, z) given thickness across, centred on `y`."""
+    from shapely.geometry import Polygon
+    from shapely.geometry.polygon import orient
+
+    shape = orient(Polygon(profile), 1.0)
+    flat, faces = _flat(shape)
+    n = len(flat)
+    verts = [np.c_[flat[:, 0], np.full(n, y + side), flat[:, 1]]
+             for side in (-half_width, half_width)]
+    walls, ring = [], np.asarray(shape.exterior.coords)[:-1]
+    out_f = [faces, faces[:, ::-1] + n]
+    base = 2 * n
+    for p, q in zip(ring, np.roll(ring, -1, axis=0), strict=True):
+        walls += [(p[0], y - half_width, p[1]), (p[0], y + half_width, p[1]),
+                  (q[0], y + half_width, q[1]), (q[0], y - half_width, q[1])]
+        out_f.append(np.array([(0, 1, 2), (0, 2, 3)]) + base)
+        base += 4
+    return np.vstack([*verts, np.array(walls)]), np.vstack(out_f)
+
+
+def _text(text: str, cap: float, centre, facing: float):
+    """Flat lettering on an upright face whose outward direction is `facing` radians."""
+    from .signs import outlines
+
+    n = np.array([math.cos(facing), math.sin(facing), 0.0])
+    right = np.cross((0, 0, 1), n)
+    parts = []
+    for shape in outlines(text):
+        flat, faces = _flat(shape)
+        verts = (np.asarray(centre, float)
+                 + cap * (flat[:, :1] * right + flat[:, 1:] * np.array([0, 0, 1.0])))
+        parts.append((verts, faces))
+    return _join(parts)
+
+
+def _drawn(name: str, cls: str, prims, photo: str) -> Asset:
+    return Asset(name, cls, prims, {"source": "drawn for this project", "licence": "own work",
+                                    "from": photo})
 
 
 def drum_lamp(height: float = 5.0) -> Asset:
@@ -81,35 +180,221 @@ def shoebox_lamp(height: float = 5.0) -> Asset:
                   "from": "UH photos 1162_02, 1162_04, 1163_04"})
 
 
-def slotted_trash_can() -> Asset:
-    """A white drum with dark slots, 0.95 m tall (UH photo 1055_03)."""
-    body = _tube(0.30, 0.30, 0.0, 0.95, 12)
-    cap = _tube(0.31, 0.31, 0.95, 1.0, 12)
-    slots = []
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        for z in (0.35, 0.55, 0.75):
-            c, s = math.cos(a), math.sin(a)
-            slots.append((np.array([[0.305 * c - 0.04 * s, 0.305 * s + 0.04 * c, z],
-                                    [0.305 * c + 0.04 * s, 0.305 * s - 0.04 * c, z],
-                                    [0.305 * c + 0.04 * s, 0.305 * s - 0.04 * c, z + 0.12],
-                                    [0.305 * c - 0.04 * s, 0.305 * s + 0.04 * c, z + 0.12]]),
-                          np.array([[0, 1, 2], [0, 2, 3]])))
-    sv, sf = _join(slots)
-    white = _join([body, cap])
-    return Asset("trash_can_slotted", "trash_can",
-                 [Primitive(white[0], white[1], None, (0.86, 0.87, 0.86)),
-                  Primitive(sv, sf, None, (0.15, 0.16, 0.16))],
-                 {"source": "drawn for this project", "licence": "own work",
-                  "from": "UH photo 1055_03"})
-
-
 def _box(center, size):
     sx, sy, sz = (v / 2 for v in size)
     v = np.array([[x * sx, y * sy, z * sz] for z in (-1, 1) for y in (-1, 1) for x in (-1, 1)])
     f = [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6), (0, 1, 4), (1, 5, 4), (2, 6, 3), (3, 6, 7),
          (0, 4, 2), (2, 4, 6), (1, 3, 5), (3, 7, 5)]
     return v + np.asarray(center), np.array(f)
+
+
+# A recycling mark is a small three-sided loop on the drum's wall (UH photo 1055_03).
+def _recycle_mark(x: float, z: float):
+    corners = [(0.0, z + 0.06), (-0.055, z - 0.035), (0.055, z - 0.035)]
+    return _join([_rod((x, p[0], p[1]), (x, q[0], q[1]), 0.008, 4)
+                  for p, q in zip(corners, corners[1:] + corners[:1], strict=True)])
+
+
+def _drum(y: float = 0.0, mark: bool = False):
+    """(white parts, dark parts, green parts) of one slotted drum, about 1.05 m tall."""
+    white = [_tube(0.31, 0.31, 0.03, 0.14, 16), _tube(0.31, 0.31, 0.78, 0.86, 16),
+             _tube(0.33, 0.33, 0.99, 1.05, 16)]
+    dark = [_tube(0.24, 0.24, 0.14, 0.80, 10), _tube(0.27, 0.27, 0.0, 0.03, 10)]
+    for k in range(22):                                      # the upright bars between slots
+        a = 2 * math.pi * k / 22
+        c, s = math.cos(a), math.sin(a)
+        v, f = _box((0, 0, 0.46), (0.02, 0.05, 0.66))
+        turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        white.append((v @ turn + (0.29 * c, 0.29 * s, 0), f))
+    for x in (-0.24, 0.24):                                  # the lid stands over an opening
+        white.append(_box((x, 0, 0.925), (0.04, 0.07, 0.14)))
+    green = [_recycle_mark(0.318, 0.82)] if mark else []
+    shift = np.array([0.0, y, 0.0])
+    return tuple([(v + shift, f) for v, f in group] for group in (white, dark, green))
+
+
+def _drums(name: str, cls: str, drums) -> Asset:
+    white, dark, green = ([p for d in drums for p in d[k]] for k in range(3))
+    prims = [_prim("#e8e8e2", *white), _prim("#33363a", *dark)]
+    if green:
+        prims.append(_prim("#2f7d52", *green))
+    return _drawn(name, cls, prims, "UH photo 1055_03")
+
+
+def slotted_trash_can(recycling: bool = False) -> Asset:
+    """The plaza's white drum: upright slots, a flat lid held over the opening."""
+    if recycling:
+        return _drums("recycling_drum", "recycling_bin", [_drum(mark=True)])
+    return _drums("trash_can_slotted", "trash_can", [_drum()])
+
+
+def drum_pair() -> Asset:
+    """Two drums side by side, one marked for recycling (the pair in photo 1055_03)."""
+    return _drums("drum_pair", "recycling_bin", [_drum(-0.38), _drum(0.38, mark=True)])
+
+
+def wheeled_cart(recycling: bool = False) -> Asset:
+    """A 0.6 x 0.7 x 1.1 m two-wheeled cart (the usual 96 US gallon size): blue for
+    recycling, dark green for refuse, as in UH photo 1068_01. It faces +x."""
+    body = _slab([(-0.24, 0.08), (0.22, 0.08), (0.31, 0.99), (-0.31, 0.99)], 0.28)
+    lid = _slab([(-0.33, 0.99), (0.34, 0.99), (0.32, 1.06), (0.05, 1.1), (-0.31, 1.07)], 0.3)
+    handle = [_rod((-0.35, -0.24, 1.02), (-0.35, 0.24, 1.02), 0.018),
+              *[_rod((-0.3, s * 0.22, 1.0), (-0.35, s * 0.22, 1.02), 0.018) for s in (-1, 1)]]
+    wheels = [_rod((-0.22, s * 0.28, 0.1), (-0.22, s * 0.35, 0.1), 0.1, 12) for s in (-1, 1)]
+    name, cls, colour = (("cart_recycling", "recycling_bin", "#1f5fb8") if recycling
+                         else ("cart_refuse", "trash_can", "#2c4a36"))
+    return _drawn(name, cls, [_prim(colour, body, lid, *handle),
+                              _prim("#1c1d1f", *wheels, rough=0.9)], "UH photo 1068_01")
+
+
+def dumpster() -> Asset:
+    """A black lidded container on casters, about 1.6 x 1.0 x 1.3 m (UH photo 1068_01; the
+    size is read by eye against the carts beside it)."""
+    body = _slab([(-0.45, 0.18), (0.45, 0.18), (0.5, 1.2), (-0.5, 1.2)], 0.76)
+    lids = [_slab([(-0.52, 1.2), (0.53, 1.2), (0.5, 1.27), (-0.52, 1.31)], 0.375, s * 0.385)
+            for s in (-1, 1)]
+    bars = [_rod((0.0, s * 0.8, 0.95), (0.0, s * 0.74, 0.95), 0.04) for s in (-1, 1)]
+    ribs = [_box((0.485, y, 0.7), (0.03, 0.06, 0.9)) for y in (-0.5, 0.0, 0.5)]
+    wheels = [_rod((x, y - 0.03, 0.09), (x, y + 0.03, 0.09), 0.09, 12)
+              for x in (-0.33, 0.33) for y in (-0.66, 0.66)]
+    return _drawn("dumpster", "trash_can",
+                  [_prim("#24282a", body, *bars, *ribs), _prim("#33393c", *lids),
+                   _prim("#151515", *wheels, rough=0.9)], "UH photo 1068_01")
+
+
+def recycling_tote() -> Asset:
+    """A small blue lidded tote, 0.45 x 0.4 x 0.6 m: what UH's "Box" and "Other" recycling
+    containers are drawn as. A guess: no photograph shows one."""
+    body = _slab([(-0.17, 0.0), (0.17, 0.0), (0.2, 0.55), (-0.2, 0.55)], 0.2)
+    lid = _box((0, 0, 0.575), (0.45, 0.43, 0.05))
+    slot = _box((0.0, 0, 0.603), (0.06, 0.24, 0.006))
+    grips = [_rod((-0.14, s * 0.225, 0.5), (0.14, s * 0.225, 0.5), 0.012, 8) for s in (-1, 1)]
+    return _drawn("recycling_tote", "recycling_bin",
+                  [_prim("#1f5fb8", body, lid, *grips), _prim("#101418", slot)],
+                  "UH photo 1068_01")
+
+
+# The emergency tower, measured off UH photo 1049_04 against the 0.61 m sign beside it.
+CALLBOX_POST_M, CALLBOX_HALF_M = 2.48, 0.115
+CALLBOX_BLUE = "#1e8fe0"
+
+
+def call_box() -> Asset:
+    """The blue emergency tower: a square post lettered EMERGENCY downwards, a neck with an
+    arm and a white lamp towards +x. Its beacon is `beacon`, so that it can be flashed."""
+    h, half = CALLBOX_POST_M, CALLBOX_HALF_M
+    blue = [_box((0, 0, h / 2), (2 * half, 2 * half, h)), _box((0, 0, 0.03), (0.3, 0.3, 0.06)),
+            _rod((0, 0, h), (0.0, 0, 3.36), 0.05, 8),
+            _rod((0, 0, 2.95), (0.12, 0, 3.22), 0.022), _rod((0, 0, 3.22), (0.44, 0, 3.24), 0.03),
+            _rod((0.0, 0, 2.74), (0.2, 0, 2.86), 0.018)]
+    white = []
+    for k in range(4):
+        a = k * math.pi / 2
+        for i, letter in enumerate("EMERGENCY"):
+            at = ((half + 0.003) * math.cos(a), (half + 0.003) * math.sin(a), 2.29 - 0.125 * i)
+            white.append(_text(letter, 0.095, at, a))
+    lamp = [_tube(0.11, 0.13, 3.02, 3.13, 12), _tube(0.13, 0.07, 3.13, 3.2, 12)]
+    lamp = [(v + (0.44, 0, 0), f) for v, f in lamp]
+    v, f = _tube(0.05, 0.08, 2.82, 2.87, 8)
+    lamp.append((v + (0.2, 0, 0), f))
+    return _drawn("emergency_call_box", "emergency_call_box",
+                  [_prim(CALLBOX_BLUE, *blue, rough=0.45), _prim("#f2f4f2", *white),
+                   _prim("#dfe4e2", *lamp, rough=0.3)], "UH photo 1049_04")
+
+
+def beacon() -> Asset:
+    """The blue light on top of the tower, at its height over the same foot."""
+    return _drawn("beacon", "emergency_call_box",
+                  [_prim("#1040ff", _tube(0.075, 0.075, 3.36, 3.54, 12),
+                         _tube(0.085, 0.03, 3.54, 3.6, 12), rough=0.15)], "UH photo 1049_04")
+
+
+# Lamp-post banners. UH's survey says which poles carry one (BANNER = Y); the art on them is
+# not legible in any photograph, so the cloth is Manoa Green
+# (manoa.hawaii.edu/brand/brand-elements/typography-colors.php) with no wording.
+BANNER_W, BANNER_H, BANNER_OUT = 0.6, 1.5, 0.09
+MANOA_GREEN = "#024731"
+
+
+def banner_cloth() -> Asset:
+    """0.6 x 1.5 m of cloth beside a pole, its foot at z = 0, both faces, in small panels so
+    that a wind module can bend it. Its material is `banner_0`."""
+    xs = np.linspace(BANNER_OUT, BANNER_OUT + BANNER_W, 5)
+    zs = np.linspace(0.0, BANNER_H, 9)
+    verts = np.array([(x, 0.0, z) for z in zs for x in xs])
+    front = []
+    for r in range(8):
+        for c in range(4):
+            a = r * 5 + c
+            front += [(a, a + 1, a + 6), (a, a + 6, a + 5)]
+    front = np.array(front)
+    faces = np.vstack([front, front[:, ::-1] + len(verts)])
+    prim = Primitive(np.vstack([verts, verts + (0, 0.004, 0)]), faces, None,
+                     hex_to_linear(MANOA_GREEN))
+    return _drawn("banner", "street_light", [prim], "UH photo 1017_01")
+
+
+def banner_bracket() -> Asset:
+    """The two arms the cloth is stretched between."""
+    end = BANNER_OUT + BANNER_W + 0.03
+    arms = [_rod((0.0, 0, z), (end, 0, z), 0.015) for z in (-0.015, BANNER_H + 0.015)]
+    return _drawn("banner_bracket", "street_light", [_prim("#3a3a38", *arms)],
+                  "UH photo 1017_01")
+
+
+# Biki, Honolulu's bike share: teal bikes with a black front basket in grey docks (UH photo
+# 1049_02). Sizes are those of a city share bike, not a published Biki sheet.
+BIKI_TEAL = "#3fa9b8"
+
+
+def biki_bike() -> Asset:
+    """A step-through share bike, 1.75 m long, facing +x."""
+    r, rear, front = 0.31, -0.55, 0.55
+    tyres = [_wheel_ring(x, r, r, 0.025, 16, 4) for x in (rear, front)]
+    spokes = [_rod((x, 0, r), (x + 0.28 * math.cos(a), 0, r + 0.28 * math.sin(a)), 0.004, 3)
+              for x in (rear, front) for a in np.linspace(0.3, 0.3 + 2 * math.pi, 7)[:-1]]
+    teal = [_rod((0.42, 0, 0.78), (0.2, 0, 0.36), 0.035),
+            _rod((0.2, 0, 0.36), (-0.1, 0, 0.3), 0.035),
+            _rod((-0.1, 0, 0.3), (-0.22, 0, 0.74), 0.028),
+            _rod((0.42, 0, 0.78), (0.45, 0, 0.94), 0.028),
+            *[_rod((-0.1, s * 0.04, 0.3), (rear, s * 0.04, r), 0.014, 4) for s in (-1, 1)],
+            *[_rod((-0.19, s * 0.04, 0.62), (rear, s * 0.04, r), 0.012, 4) for s in (-1, 1)],
+            *[_rod((0.42, s * 0.04, 0.78), (front, s * 0.04, r), 0.018, 4) for s in (-1, 1)]]
+    arc = [(rear + 0.34 * math.cos(q), 0, r + 0.34 * math.sin(q))
+           for q in np.linspace(0.35, 2.5, 5)]                          # rear mudguard
+    teal += [_rod(p, q, 0.022, 4) for p, q in zip(arc, arc[1:], strict=False)]
+    black = [_box((-0.25, 0, 0.83), (0.26, 0.15, 0.06)),
+             _rod((-0.22, 0, 0.72), (-0.25, 0, 0.82), 0.015),
+             _rod((0.45, 0, 0.94), (0.46, 0, 1.06), 0.018),
+             _rod((0.42, -0.29, 1.06), (0.42, 0.29, 1.06), 0.016)]
+    for z, half in ((0.74, 0.14), (0.86, 0.16), (0.96, 0.17)):          # the basket's rails
+        ring = [(0.56, -half), (0.56 + 1.6 * half, -half), (0.56 + 1.6 * half, half),
+                (0.56, half)]
+        black += [_rod((p[0], p[1], z), (q[0], q[1], z), 0.009, 3)
+                  for p, q in zip(ring, ring[1:] + ring[:1], strict=True)]
+    black += [_rod((x, y, 0.74), (x, y, 0.96), 0.007, 3)
+              for x in (0.57, 0.68, 0.79) for y in (-0.155, 0.155)]
+    black.append(_box((0.68, 0, 0.74), (0.22, 0.27, 0.012)))
+    return _drawn("biki_bike", "bike_share_dock",
+                  [_prim("#17181a", *tyres, rough=0.9), _prim("#9aa0a4", *spokes),
+                   _prim(BIKI_TEAL, *teal, rough=0.4), _prim("#1b1d20", *black)],
+                  "UH photo 1049_02")
+
+
+def biki_post(pitch: float) -> Asset:
+    """One dock: a grey post on its stretch of ground rail; the bike noses in from -x."""
+    post = _slab([(-0.07, 0.04), (0.09, 0.04), (0.06, 0.72), (-0.1, 0.8), (-0.14, 0.74)], 0.06)
+    rail = _box((0.02, 0, 0.02), (0.3, pitch, 0.04))
+    return _drawn("biki_post", "bike_share_dock",
+                  [_prim("#8d9296", post), _prim("#4a4e52", rail)], "UH photo 1049_02")
+
+
+def biki_kiosk() -> Asset:
+    """The pay station at the end of a dock: its shape is a guess."""
+    return _drawn("biki_kiosk", "bike_share_dock",
+                  [_prim("#8d9296", _box((0, 0, 0.75), (0.16, 0.45, 1.5))),
+                   _prim("#15191c", _box((0.085, 0, 1.2), (0.01, 0.3, 0.28))),
+                   _prim(BIKI_TEAL, _box((0, 0, 1.82), (0.06, 0.5, 0.65)))], "UH photo 1049_02")
 
 
 def slat_bench() -> Asset:

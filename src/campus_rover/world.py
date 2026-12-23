@@ -1316,7 +1316,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
     prop_models["ahu"] = ahu()                       # drawn from UH's photos of all three
     prop_models["bike_repair"] = bike_repair_station()
     table_model, cafe_model, monument_cache = picnic_table(), cafe_set(), {}
+    from .streetkit import drawn_layers, hang_banner
+    drawn_here = drawn_layers(site.root / "cache" / "layers")
     for prop in model.props:
+        if prop.layer in drawn_here:
+            continue
         x, y = prop.xy
         if prop.cls in INDOOR_PROPS or not inside(x, y, 1.0) or inside_any_building(model, (x, y)):
             continue
@@ -1406,6 +1410,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
                          model=lamp.name, height_m=round(float(height), 2),
                          size_from=height_from)
             n_models["street_light"] = n_models.get("street_light", 0) + 1
+            if hang_banner(scene, props, x, y, float(rasters.ground_z(x, y)),
+                           math.radians(90.0 - float(angle)), float(height)):
+                n_models["banner"] = n_models.get("banner", 0) + 1
 
     from shapely import STRtree
     from shapely.geometry import Point as At
@@ -1417,7 +1424,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         scene, [p for p in street_props(site.root / "cache" / "layers", bbox)
                 if inside(p[1], p[2])],
         rasters.ground_z, lambda x, y: inside_any_building(model, (x, y)),
-        facing_roads(road_lines),
+        facing_roads(road_lines), paved=paved,
         walked=lambda x, y: len(paths.query(At(x, y), predicate="dwithin", distance=0.4)) > 0)
     no_model.pop("parking_kiosk", None)
 

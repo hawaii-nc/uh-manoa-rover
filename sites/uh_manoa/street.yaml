@@ -1,0 +1,27 @@
+# Street things no map layer holds, read off UH's photographs against UH's mapped points and
+# ground polygons. at: [E, N] EPSG:32604 m; bearing: degrees from north, the way it faces.
+# Good to about 1-2 m. What could not be placed that well (the yellow rail of 1049_02, the
+# speed sign of 1126A_02) is left out.
+objects:
+# 1049_04 is taken from Correa Road looking at the mapped call box "CORREA RD ART/BILGER"
+# (622707.6, 2355664.5): the sign stands beside it, the bump crosses the road 4 m east of its
+# foot, from the kerb UH's ground cover draws 2.7 m south of it to the far kerb.
+- kind: speed_sign
+  at: [622707.9, 2355664.3]
+  bearing: 143
+  sources: [https://map.hawaii.edu/images/MA/building_images/1049_04.jpg]
+- kind: speed_bump
+  at: [622711.6, 2355657.3]
+  bearing: 90
+  length_m: 9
+  sources: [https://map.hawaii.edu/images/MA/building_images/1049_04.jpg]
+# 1103E_02: yellow blocks at the head of the two accessible stalls beside Bachman Annex 13
+# (UH's accessible parking points); the head is the lot's south edge, 2.4 m from each point.
+- kind: wheel_stop
+  at: [622458.1, 2355539.0]
+  bearing: 0
+  sources: [https://map.hawaii.edu/images/MA/building_images/1103E_02.jpg]
+- kind: wheel_stop
+  at: [622464.5, 2355539.0]
+  bearing: 0
+  sources: [https://map.hawaii.edu/images/MA/building_images/1103E_02.jpg]

@@ -1250,7 +1250,7 @@ def cmd_build_explorer(args) -> int:
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
                         lite=True, focus_m=None if args.campus else args.focus,
-                        campus=args.campus)
+                        campus=args.campus, alive=True)
     # The planner's own slope plane, so the page's grade and the planner's cannot differ.
     # Rebuilding it here would use only the buildings the world drew, not every footprint.
     npz = site.root / "cache" / "traversability.npz"

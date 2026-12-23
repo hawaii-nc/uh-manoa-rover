@@ -171,7 +171,8 @@ def pack_living(live: dict, files: dict) -> None:
         files.update({p.name: p for p in parts})
         return [p.name for p in parts]
 
-    live["rigs"]["files"] = {k: pack(n, True) for k, n in live["rigs"]["files"].items()}
+    if live.get("rigs"):
+        live["rigs"]["files"] = {k: pack(n, True) for k, n in live["rigs"]["files"].items()}
     for key in ("rides", "vehicle_models", "animal_models"):
         if live.get(key):
             live[key] = pack(live[key], False)

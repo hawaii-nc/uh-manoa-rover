@@ -317,44 +317,51 @@ function buildComposer(camera) {
 // The pass draws the whole scene in one plain material to learn its shape, and that material
 // knows nothing of a leaf card's cut-out: every card was a solid plate to it, and the plates
 // shaded one another black. Cards are left out of that drawing and drawn after it, cut out.
+// So is everything that moves its own vertices (`userData.deform`): the plain material would
+// draw a walking person standing still, and shade the ground round somebody who is not there.
 const CARDS = 1;                                 // the layer leaf cards are also in
 const cards = [];
 const cardShape = new Map();
-function shapeOf(m) {
-  if (!cardShape.has(m.uuid)) cardShape.set(m.uuid, new THREE.ShaderMaterial({
-    side: THREE.DoubleSide, blending: THREE.NoBlending,
-    uniforms: { map: { value: m.map }, cut: { value: m.alphaTest } },
-    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+function shapeOf(m, deform) {
+  const key = m.uuid + (deform ? deform.key : ''), leaf = m.map && m.alphaTest > 0;
+  if (!cardShape.has(key)) cardShape.set(key, new THREE.ShaderMaterial({
+    side: leaf ? THREE.DoubleSide : m.side, blending: THREE.NoBlending, defines: { ...(leaf && { LEAF: '' }), ...(deform && deform.defines) },
+    uniforms: { map: { value: m.map }, cut: { value: m.alphaTest }, ...(deform && deform.uniforms) },
+    vertexShader: `${deform ? deform.head : ''}varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() {
   mat4 own = mat4(1.0);
   #ifdef USE_INSTANCING
     own = instanceMatrix;
   #endif
-  vUv = uv; vN = normalMatrix * mat3(own) * normal;
-  vec4 mv = modelViewMatrix * own * vec4(position, 1.0); vP = mv.xyz;
+  vec3 P = position, N = normal;
+  ${deform ? deform.body : ''}
+  vUv = uv; vN = normalMatrix * mat3(own) * N;
+  vec4 mv = modelViewMatrix * own * vec4(P, 1.0); vP = mv.xyz;
   gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform sampler2D map; uniform float cut;
 varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() {
-  if (texture2D(map, vUv).a < cut) discard;
-  // Turned towards the eye as far as it needs: what faces away from it is all in shadow here.
   vec3 n = normalize(vN), eye = normalize(-vP);
-  n = normalize(n + eye * max(0.0, 0.6 - dot(n, eye)) * 1.6);
+  #ifdef LEAF
+    if (texture2D(map, vUv).a < cut) discard;
+    // Turned towards the eye as far as it needs: what faces away from it is all in shadow here.
+    n = normalize(n + eye * max(0.0, 0.6 - dot(n, eye)) * 1.6);
+  #endif
   gl_FragColor = vec4(n * 0.5 + 0.5, 1.0);
 }` }));
-  return cardShape.get(m.uuid);
+  return cardShape.get(key);
 }
 function leavesCutOut(pass, camera) {
   const plain = pass.renderOverride.bind(pass);
   pass.renderOverride = (r, material, target, color, alpha) => {
-    const shown = cards.filter((m) => m.visible && m.material.map), mask = camera.layers.mask;
+    const shown = cards.filter((m) => m.visible && (m.material.map || m.userData.deform)), mask = camera.layers.mask;
     const shadows = r.shadowMap.autoUpdate, clear = r.autoClear, back = scene.background;
     r.shadowMap.autoUpdate = false;              // the picture's own pass has just drawn them
     for (const m of shown) m.visible = false;
     plain(r, material, target, color, alpha);
     const own = shown.map((m) => m.material);
-    for (const m of shown) { m.visible = true; m.material = shapeOf(m.material); }
+    for (const m of shown) { m.visible = true; m.material = shapeOf(m.material, m.userData.deform); }
     camera.layers.set(CARDS); r.autoClear = false; scene.background = null;
     r.setRenderTarget(target); r.render(scene, camera);
     camera.layers.mask = mask; r.autoClear = clear; scene.background = back;
@@ -1634,6 +1641,7 @@ async function startLiving() {
     } catch (e) { console.warn(`living/${name}.js: ${e.message}`); }     // the campus still stands without it
   }));
   liveAt(living.t, 0);
+  scene.traverse((o) => { if (o.isMesh && o.userData.deform && !cards.includes(o)) { o.layers.enable(CARDS); cards.push(o); } });
 }
 function liveAt(t, dt) { living.t = t; for (const p of living.parts) p.update(t, dt, camera.position); }
 

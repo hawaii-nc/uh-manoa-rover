@@ -7,6 +7,7 @@
 const FPS = 15;                    // of the poses kept; the shader fills in between
 const NEAR_M = 26, GROUND_M = 45, SEEN_M = 320;
 const CLIPS = { stroll: 1.05, a: 1.55 };  // slower than this strolls, faster than that hurries
+const WALKERS_M = 80;               // of the eye: the people that cars know about
 const STOP_M = 2.4;                // from the rover, where somebody walking makes room for it
 const ASIDE_M = 0.95;              // the gap they leave it
 
@@ -104,7 +105,7 @@ export async function start(ctx) {
     }
     const mean = [[0, 0], [0, 0]], p = mesh.geometry.attributes.position, uv = mesh.geometry.attributes.uv;
     for (let v = 0; v < p.count; v++) {
-      const y = p.getY(v); if (y > neck - 0.03 || y < 0.14) continue;
+      const y = p.getY(v); if (y > neck + 0.02 || y < 0.14) continue;
       const at = (Math.min(h - 1, Math.max(0, Math.floor(uv.getY(v) * h))) * w + Math.min(w - 1, Math.max(0, Math.floor(uv.getX(v) * w)))) * 4;
       if (!px[at + 3]) continue;
       const m = mean[y > hip + 0.03 ? 0 : 1];
@@ -150,7 +151,7 @@ export async function start(ctx) {
     const gear = new Float32Array(n + k).fill(1, n); g.setAttribute('gear', new THREE.BufferAttribute(gear, 1));
     return { g, isFar, rig };
   }
-  const sharedUniforms = (rig) => ({ uPose: { value: rig.pose }, uBand: { value: new THREE.Vector2(rig.neck - 0.04, rig.hip + 0.03) }, uMean: { value: new THREE.Vector2(...rig.cloth.mean) } });
+  const sharedUniforms = (rig) => ({ uPose: { value: rig.pose }, uBand: { value: new THREE.Vector2(rig.neck + 0.08, rig.hip + 0.03) }, uMean: { value: new THREE.Vector2(...rig.cloth.mean) } });
   function skinned(mat, rig, isFar, painted) {
     if (isFar) mat.defines = { ...mat.defines, FAR: '' };
     const uniforms = sharedUniforms(rig);
@@ -270,9 +271,13 @@ export async function start(ctx) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Matrix4();
   const byRig = new Map(sets.map((s) => [s.rig.name + s.isFar, s]));
   const turnBy = { skate: -Math.PI / 2 };
+  // Everyone on foot near the eye, as x, z pairs: the cars look here before they drive on.
+  const near = new Float32Array(folk.length * 2); let nearN = 0;
+  ctx.walkers = () => near.subarray(0, nearN);
 
   function update(t, dt, eye) {
     for (const s of sets) s.n = 0;
+    nearN = 0;
     const rover = ctx.rover();
     for (const p of folk) {
       p.out = false;
@@ -300,6 +305,7 @@ export async function start(ctx) {
         const g = ctx.groundAt(P.x, P.z, P.y + 0.6);
         if (g && Math.abs(g.y - P.y) < 0.6 && g.cls !== 'stairs') P.y = g.y;
       }
+      if (far < WALKERS_M) { near[nearN++] = P.x; near[nearN++] = P.z; }
       p.out = true; p.x = P.x; p.y = P.y; p.z = P.z; p.turn = yaw;
       if (p.act === 'sit') P.y += (p.seat || 0.44) - p.rig.sit * p.size;
       else if (p.act === 'drive') { P.x -= Math.cos(yaw) * 0.2; P.z += Math.sin(yaw) * 0.2; P.y += 0.95 - p.rig.sit * p.size; }

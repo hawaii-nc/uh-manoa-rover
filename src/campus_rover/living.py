@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -93,21 +94,29 @@ def people(motion: list, frame, seed: int = 11) -> list:
 
 
 def write(motion: list, frame, out_dir: Path, assets: Path | None) -> tuple[dict, dict]:
-    """(`living` for data.json, files written). Empty when nobody can move."""
+    """(`living` for data.json, files written). Empty when nothing can move."""
+    from . import roadmotion
     from .world import export_glb
 
-    names = rig_names(assets)
-    crowd = people(motion, frame)
-    if not names or not crowd:
-        return {}, {}
-    folder, files = Path(assets) / RIGS, {}
-    info = json.loads((folder / "rigs.json").read_text())
-    rigs = {}
-    for name in sorted({p["rig"] for p in crowd if p["rig"]}):
-        to = out_dir / f"rig_{name}.glb"
-        shutil.copy(folder / f"person_{name}.glb", to)
-        files[to.name], rigs[name] = to, to.name
-    rides = out_dir / "rides.glb"
-    export_glb(rides_scene(), rides, lite=True)
-    files[rides.name] = rides
-    return {"rigs": {"files": rigs, "info": info}, "rides": rides.name, "people": crowd}, files
+    live, files = {}, {}
+
+    def put(name: str, draw) -> str:
+        files[name] = out_dir / name
+        draw(files[name])
+        return name
+
+    names, crowd = rig_names(assets), people(motion, frame)
+    if names and crowd:
+        folder = Path(assets) / RIGS
+        used = sorted({p["rig"] for p in crowd if p["rig"]})
+        live["rigs"] = {
+            "files": {n: put(f"rig_{n}.glb", partial(shutil.copy, folder / f"person_{n}.glb"))
+                      for n in used},
+            "info": json.loads((folder / "rigs.json").read_text())}
+        live["rides"] = put("rides.glb", lambda to: export_glb(rides_scene(), to, lite=True))
+        live["people"] = crowd
+    cars = [m for m in motion if m["act"] == "car"]
+    if cars:
+        live["vehicles"] = roadmotion.for_page(cars, frame)
+        live["vehicle_models"] = put("vehicles.glb", partial(roadmotion.write_models, cars))
+    return live, files
