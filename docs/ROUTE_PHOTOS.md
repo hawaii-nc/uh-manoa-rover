@@ -56,3 +56,17 @@ Murals and indoor pieces are not drawn. UH's seating layer says **Bench** or **T
 steel frames (Campus Center photos), tables are picnic tables (Architecture photos). The green terrace stairs and
 the stair handrails at Campus Center and Architecture come from photos 1055_01/_05 and 1016_01/_03/_04; the survey
 maps neither the colour nor the rails.
+
+## Where students walked ("Manoa Maps")
+
+"Manoa Maps" (T. Visitacion, P. Namahoe-Maeda, J. V. Cabanela, a student presentation) maps the campus paths from Holmes Hall to the Warrior Recreation Center as 204 numbered meeting points of paths, with a photograph taken along each path in both directions. 133 of the points and 182 links can be read off its map. Laid over the walk network (0.6 m median error), 16 of the links leave it outdoors and 29 pass through a building; the rest follow it. A link says a person walked there. It does not say a wheeled rover can, and it sets no `curb_cut` and no crossing tier. These are places to look at, nearest to the routes first:
+
+| Where (EPSG:32604) | What the students' map has and the network does not |
+|---|---|
+| 622703, 2355664 to 622702, 2355654 (Correa Road, 7 m from `red_kuykendall`) | a crossing; ours is a `candidate`, so it is not used |
+| 622811, 2355762 to 622798, 2355760 and 622795, 2355759 to 622788, 2355758 (3-7 m from `blue`) | two short crossings of service drives |
+| 622594, 2355591 to 622587, 2355587 (10 m from `yellow`) | a crossing of a drive |
+| 622602, 2355592 to 622594, 2355591 to 622596, 2355581 (14 m from `yellow`) | a path the survey does not draw |
+| 622745, 2355610 and 622757, 2355578 (Hawaiʻi Institute of Geophysics, 8-12 m from `red`) | ways through the ground floor |
+
+Only two of the presentation's photographs are at a readable size, both of POST's west walk. The other 520 or so are in a folder the authors keep.

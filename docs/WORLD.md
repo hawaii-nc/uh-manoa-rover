@@ -269,6 +269,15 @@ there are some, the windows come from the photograph's rhythm (`photo_windows` i
 `drawnbuild.py`) and the building's record says so (`windows_from`). Where the sheet describes a
 whole framed facade, as POST's does, that facade is built on the lidar's shape instead.
 
+**Laid on the survey** (`twin/survey.py`, part of `read-plans`). A plan is fitted to the building's
+outline and roof, and an outline can be the eaves. UH's survey of the ground draws the slab wall by
+wall and an island for each column, so the plan's ground floor is laid over both: a move counts when
+four or more columns ask for the same one to within 0.2 m, or most of the walls land on the slab's
+edge, or the two agree where either alone would be ambiguous. Twelve plans moved, 0.8 to 1.9 m:
+Kuykendall (0.93 m, 23 columns), Webster (1.10 m), the IT Center (1.92 m), the Student Success Center
+(0.95 m), Administrative Services 1 and seven portables. Fourteen more agree with the survey to within
+0.25 m and stay (Art to 1 cm on 34 columns). The rest have too little in the survey to say.
+
 > **Superseded by `build-twin`.** This chapter describes the first pass at building from
 > the plans (`plans.py`, `planbuild.py`, `campus-rover build-plans`), which fitted six
 > buildings. `campus-rover build-twin` now does the same job for the whole campus and
@@ -403,14 +412,16 @@ Two assumptions are named in `WalkParams`: the narrowest strip counted as a path
 
 6. A path that ends within 1 m of more pavement, with no curb, wall, step or bed between, carries on, bent once round the end of a curb if need be (`WalkParams.seam_max_m`). UH's path through the lawn from the Dole Street entrance stops 0.6 m short of the entrance plaza; without this the only way between them was 250 m round.
 
+7. Columns block the walk (`standing.py`). The survey leaves a hole round each column it saw, but closing the hairline gaps in step 1 closed the thin holes too, and paths ran through columns under Kuykendall Hall. Each of the survey's small islands of building slab (under 4 m²) is now a blocked shape; round a building where the survey draws no columns, they come off its floor plan. 946 in all.
+
 **The rover's routes** (`sites/uh_manoa/routes.yaml`) are the three coloured lines and the dashed ways round that the owner drew on the overhead view on 2026-12-22. A drawn line says where the rover is wanted, not where the pavement is, so `RoutePlanner.follow` takes the surveyed walkway nearest to it: a metre of path costs more the further it is from the line, impassable ground is worth going round for, and the car lane is never an option because it is not in the network. It reports every stretch the rover cannot use and every stretch where the line has no walkway within 10 m. `plan` on a main route may take its dashed alternates when a crowd makes them better.
 
 | Route | Length | Drivable |
 |---|---|---|
-| `red` Holmes Hall → Campus Center → Architecture | 607 + 251 m | yes |
+| `red` Holmes Hall → Campus Center → Architecture | 599 + 253 m | yes |
 | `red_kuykendall`, `red_quad` (dashed) | 166 m, 195 m | yes |
 | `blue` Holmes Hall → Physical Science Building | 311 m | yes |
-| `yellow` Holmes Hall → Dole Street → Campus Center | 449 m | all but one: an 8 m driveway mouth on Dole Street by Holmes Hall, with a curb gap mapped at one end only |
+| `yellow` Holmes Hall → Dole Street → Campus Center | 452 m | all but one: an 8 m driveway mouth on Dole Street by Holmes Hall, with a curb gap mapped at one end only |
 | `yellow_dole` (branch) | 48 m | yes |
 
 These come from the walk network. Without `cache/graph.walk.yaml` the site falls back to OpenStreetMap's streets and every route runs down the road: run `build-walknet` first.
@@ -1069,3 +1080,5 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 **Exposure on the page** may open to six (three stops over noon) instead of three, so that a covered walk reads as it would to a camera that has settled in it. Deep under a building the page never lets the light fall below a twentieth of the open sky: lamps and lit windows, which no source places, an assumption.
 
 **Isaac Sim** gets all of it: worn walls and ground as up to twelve tones a part, and each plant's own colour as up to eight versions of its model per instancer.
+
+**POST's covered walk** is drawn from its parts (`arcade.py`: sill, piers, seats, ceiling frames, lamps). Two photographs in "Manoa Maps", a presentation by students who walked the paths between Holmes Hall and the Warrior Recreation Center, look along it from both ends. The shape of the piers and the places and sizes of the seats are UH's survey, which draws the seats as low walls; the seats read off the photographs fell on the same bays. Heights are by eye. The photographs also show people walking through, so the network now runs inside.

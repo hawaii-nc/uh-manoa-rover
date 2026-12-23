@@ -16,7 +16,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.validation import make_valid
 
-from . import drawing, posts
+from . import drawing, posts, survey
 from .data import jload, jsave, mask_to_polys, polys
 from .setback import set_back
 
@@ -501,12 +501,25 @@ def prepare_site(site_name: str, sites_dir=None) -> dict:        # pragma: no co
         from .evidence import load as load_evidence
         from .workspace import Workspace
 
-        ws = Workspace.for_site(load_site(site_name, sites_dir) if sites_dir
-                                else load_site(site_name))
+        site = load_site(site_name, sites_dir) if sites_dir else load_site(site_name)
+        ws = Workspace.for_site(site)
         prints = ws.footprints()
         _SITE.update(name=(site_name, str(sites_dir)), ws=ws, prints=prints, grids=ws.grids(),
-                     points=ws.anchors(prints), said=load_evidence(ws.styles))
+                     points=ws.anchors(prints), said=load_evidence(ws.styles),
+                     slabs=surveyed_slabs(site))
     return _SITE
+
+
+def surveyed_slabs(site) -> list:                                # pragma: no cover - site data
+    """Every piece of building slab UH's survey of the ground draws."""
+    from ..world import WorldConfig, load_landcover
+
+    cover = WorldConfig.from_site(site).landcover
+    path = site.root / cover["file"] if cover else None
+    if path is None or not path.exists():
+        return []
+    return [q for g, cls, _ in load_landcover(path, cover) if cls == "building_slab"
+            for q in polys(g) if q.area > 0.03]
 
 
 FIT_FILES = ("pages.json", "pages.npz", "levels.json", "georef.json")
@@ -599,6 +612,18 @@ def read_one(job) -> dict:                                       # pragma: no co
         # does, it is read as closed and `world` leaves the building to its other builders.
         doc = read_building(number, ws, s["grids"], s["prints"], corridors == "open", folder,
                             cfg)
+        if "survey" not in fitted and s["slabs"]:
+            moved = survey.of_plan({f["level"]: drawing.from_json(f) for f in doc["floors"]},
+                                   s["slabs"], s["prints"][number]["geom"])
+            fitted["survey"] = moved
+            if moved and math.hypot(*moved["move_m"]) >= survey.LEAST_M:
+                fitted["tx"] += moved["move_m"][0]
+                fitted["ty"] += moved["move_m"][1]
+            jsave(fitted, folder / "georef.json")
+            if moved and math.hypot(*moved["move_m"]) >= survey.LEAST_M:
+                out["moved_m"] = moved["move_m"]
+                doc = read_building(number, ws, s["grids"], s["prints"], corridors == "open",
+                                    folder, cfg)
         good = fits(doc)
         out.update(status="OK" if good and corridors else "NO-PHOTO" if good else "POOR-FIT",
                    iou=round(fitted["iou"], 2), corridors=corridors,
@@ -626,5 +651,7 @@ def read_all(site_name: str, numbers, sites_dir=None, redo: bool = False, jobs: 
     for i, r in enumerate(results, 1):
         out.append(r)
         extra = r.get("why") or f"fit {r.get('iou')}  floors {r.get('floors')}"
+        if r.get("moved_m"):
+            extra += "  moved {:+.2f} E {:+.2f} N onto UH's survey".format(*r["moved_m"])
         progress(f"[{i}/{len(todo)}] {r['number']:6s} {r['status']:9s} {extra}")
     return out

@@ -38,7 +38,8 @@ LEVELS = {
     "road_marking": CONDITIONAL, "building_slab": BLOCKED,
     "stairs": BLOCKED, "curb": BLOCKED, "wall": BLOCKED, "planter": BLOCKED, "water": BLOCKED,
     # structures and things standing on the ground
-    "building": BLOCKED, "window": BLOCKED, "door": BLOCKED, "roof": BLOCKED, "tree": BLOCKED,
+    "building": BLOCKED, "column": BLOCKED, "window": BLOCKED, "door": BLOCKED,
+    "roof": BLOCKED, "tree": BLOCKED,
     # A tree is its trunk, which the rover goes round, and its crown, which it drives under.
     # Both were `tree` and both were blocked, which nothing else in the project agrees with:
     # `physics.PART_RULES` collides with the bark and not the leaves, and the planner's

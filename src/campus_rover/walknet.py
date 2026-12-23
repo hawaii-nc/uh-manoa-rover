@@ -137,11 +137,12 @@ def walkable_surface(by: dict, bbox, params: WalkParams):
 
 
 def blocked_surface(by: dict):
-    """Everything that blocks wheels at ground level: curbs, walls, planters, water and
-    flights of stairs (blocked as a whole, including the gaps between treads)."""
+    """Everything that blocks wheels at ground level: curbs, walls, planters, water, the
+    columns that stand in a walk (`standing.py`) and flights of stairs (blocked as a whole,
+    including the gaps between treads)."""
     from shapely.ops import unary_union
 
-    parts = [g for c in ("curb", "wall", "rock_wall", "planter", "water", "fence")
+    parts = [g for c in ("curb", "wall", "rock_wall", "planter", "water", "fence", "column")
              for g in by.get(c, [])]
     parts += [t.buffer(0.35) for t in by.get("stairs", [])]
     return unary_union(parts)

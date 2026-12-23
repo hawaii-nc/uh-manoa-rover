@@ -233,6 +233,7 @@ def cmd_build_walknet(args) -> int:
     import json
 
     from .curbs import CURB_MIN_M, load_points, measure_steps
+    from .standing import standing
     from .style import Style, load_styles, slug
     from .undercroft import level_terraces
     from .walknet import WalkParams, build_walk_graph, landmark_connectivity
@@ -249,6 +250,10 @@ def cmd_build_walknet(args) -> int:
     rasters = cfg.lidar(site.root / cfg.rasters)
     features = load_landcover(site.root / cfg.landcover["file"], cfg.landcover)
     features += fence_polygons(site, cfg)
+    model = site.load_model()
+    styles = load_styles(site.root / cfg.styles)
+    stood = standing(site, cfg, model.buildings, styles, features)
+    features += stood
     by: dict = {}
     for geom, cls, _paint in features:
         by.setdefault(cls, []).append(geom)
@@ -257,7 +262,6 @@ def cmd_build_walknet(args) -> int:
         segments = json.loads((site.root / cfg.segments).read_text())
         crossings = [s["coords"] for s in segments if s.get("subclass") == "crosswalk"]
     bbox = rasters.bounds
-    model = site.load_model()
     params = WalkParams(min_width_m=args.min_width)
     found = find_crossings(site, by, bbox, crossings, params)
     stepped = measure_steps(found, load_points(curb_file(site.root / cfg.rasters)))
@@ -265,7 +269,6 @@ def cmd_build_walknet(args) -> int:
         save_crossings(site, found)
     # What a photograph of each building's ground floor says, so an edge that runs under one
     # records it. Only `enclosed` stops the planner; no photograph is not a no.
-    styles = load_styles(site.root / cfg.styles)
     level_terraces(rasters, [(slug(b.name or ""), building_polygon(b)) for b in model.buildings],
                    styles, features)
     corridors = [(building_polygon(b),
@@ -324,6 +327,8 @@ def cmd_build_walknet(args) -> int:
         print(f"    the pavement with no path of its own: {len(a)} piece(s), "
               f"{a[0]:.0f}-{a[-1]:.0f} m2, median {a[len(a) // 2]:.0f} m2 "
               f"-- a kerb apron or median the skeleton's min-width erosion removes")
+    if stood:
+        print(f"  columns that block the walk: {len(stood)}")
     if rep.passages_m:
         print(f"  running under a building (m, by what its photograph says): {rep.passages_m}"
               f" -- only 'enclosed' is refused; 'unknown' means nobody has photographed it")
@@ -422,6 +427,7 @@ def save_crossings(site, found) -> None:
 
 def cmd_build_traversal(args) -> int:
     """Label the ground traversable / conditional / blocked, with a slope and a cost map."""
+    from .standing import standing
     from .style import Style, load_styles, slug
     from .traversal import (
         Limits,
@@ -448,6 +454,7 @@ def cmd_build_traversal(args) -> int:
     # raster would block UH's own surveyed walkway where it runs under a building, which is
     # turning evidence into "no" -- the one thing the project rules forbid.
     styles = load_styles(site.root / cfg.styles)
+    features += standing(site, cfg, model.buildings, styles, features)
     open_corridors = [building_polygon(b) for b in model.buildings
                       if (styles.get(slug(b.name or "")) or Style(id="")).ground_passage()
                       == "open"]

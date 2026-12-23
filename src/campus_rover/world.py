@@ -715,6 +715,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
             features = [(g.intersection(focus), c, p) for g, c, p in features
                         if g.intersects(focus)]
             features = [f for f in features if not f[0].is_empty]
+        from .arcade import without_seats
+
+        features = without_seats(features, [s.fronts for s in styles.values() if s.fronts])
         planter_polys = [g for g, c, _ in features if c == "planter"]
         grid, covered = coarse_grid(features, rasters)
         surface = np.where(covered, grid, surface).astype(np.uint8)

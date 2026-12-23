@@ -28,6 +28,8 @@ the ground post by post.
       - {kind: brace, z: [1, 3.8], out_m: 0.1, deep_m: 0.2, bar_m: 0.25, count: 2}
       - {kind: walk_roof, z: [2.6, 2.75], out_m: 3.8, every_m: 3.5}
 
+The sills, seats, ceiling frames and lamps of a covered walk are in `arcade.py`.
+
 A front with `keep: true` is added to the wall, which keeps the windows the generator gives it.
 
 `roof_lights` are the curved ones on a hall: a profile measured across one (distance from its
@@ -43,14 +45,14 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from . import glazing
+from . import arcade, glazing
 from .meshkit import wall_normal
 
 KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
-         "pediment", "brace", "walk_roof"}
+         "pediment", "brace", "walk_roof"} | arcade.KINDS
 OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
            "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture",
-           "bar_m"}
+           "bar_m", "nose"}
 TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
@@ -61,13 +63,17 @@ def check(front: dict) -> str | None:
     for p in front["parts"]:
         if p.get("kind") not in KINDS or not set(p) <= OPTIONS or len(p.get("z", ())) != 2:
             return f"front part {p}: kind is one of {sorted(KINDS)}, with z: [from, to]"
-        if p["kind"] in ("box", "roof", "awning", "fins", "blades",
-                         "walk_roof") and "out_m" not in p:
+        if p["kind"] in {"box", "roof", "awning", "fins", "blades",
+                         "walk_roof"} | arcade.KINDS and "out_m" not in p:
             return f"front part {p['kind']} needs out_m"
         if p.get("texture", "plaster") not in TEXTURES:
             return f"a front panel's texture is one of {sorted(TEXTURES)}"
         if "at" in p and "wide_m" not in p:
             return "a front part repeated `at` several places needs its wide_m"
+        if p["kind"] in ("lamp", "pier") and "wide_m" not in p:
+            return f"a {p['kind']} needs its wide_m"
+        if p["kind"] == "pier" and "deep_m" not in p:
+            return "a pier needs its deep_m"
     return None
 
 
@@ -205,6 +211,8 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
         _brace(w, p, trim, s0, s1)
     elif kind == "walk_roof":
         _walk_roof(w, p, colors, s0, s1, ground_z)
+    elif kind in arcade.KINDS:
+        arcade.draw(w, p, colors)
     return 0
 
 

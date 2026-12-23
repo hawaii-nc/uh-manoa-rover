@@ -91,6 +91,105 @@ fronts:
      at: [3.25, 9.37, 15.49, 21.61, 27.73, 33.85, 39.97, 46.09, 52.21]}
   - {kind: panel, z: [28.31, 29.06], out_m: 0.0, wide_m: 5.2, color: '#34374B',
      at: [3.25, 9.37, 15.49, 21.61, 27.73, 33.85, 39.97, 46.09, 52.21]}
+# The covered walk on the west side, off two photographs the students of "Manoa Maps" took in it: teal
+# glass in two rows with a pale band between, a half-round sill on a stepped plinth, rounded seats
+# between the piers, framed ceilings. The walls are the plan's; the piers' shape and the seats' places
+# and sizes are UH's survey (land cover: the islands in the walk, and the low walls between them).
+- line: [622761.08, 2355557.29, 622763.28, 2355502.19]
+  keep: true
+  parts:
+  - {kind: roll, s: [0.0, 7.9], z: [0, 0.56], out_m: 0.45, color: '#CBBDAA'}
+  - {kind: glass, s: [0.0, 7.9], z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [0.0, 7.9], z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, s: [0.0, 7.9], z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [0.0, 7.9], z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+  - {kind: roll, s: [10.68, 18.98], z: [0, 0.56], out_m: 0.45, color: '#CBBDAA'}
+  - {kind: glass, s: [10.68, 18.98], z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [10.68, 18.98], z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, s: [10.68, 18.98], z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [10.68, 18.98], z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+  - {kind: roll, s: [19.02, 22.9], z: [0, 0.56], out_m: 0.09, color: '#CBBDAA'}
+  - {kind: glass, s: [19.02, 22.9], z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: -0.3}
+  - {kind: panel, s: [19.02, 22.9], z: [2.4, 2.7], out_m: -0.24, color: '#76A096'}
+  - {kind: glass, s: [19.02, 22.9], z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: -0.3}
+  - {kind: panel, s: [19.02, 22.9], z: [3.4, 3.57], out_m: -0.26, color: '#76A096'}
+  - {kind: roll, s: [33.42, 44.5], z: [0, 0.56], out_m: 0.45, color: '#CBBDAA'}
+  - {kind: glass, s: [33.42, 44.5], z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [33.42, 44.5], z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, s: [33.42, 44.5], z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [33.42, 44.5], z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+  - {kind: roll, s: [47.3, 55.1], z: [0, 0.56], out_m: 0.45, color: '#CBBDAA'}
+  - {kind: glass, s: [47.3, 55.1], z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [47.3, 55.1], z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, s: [47.3, 55.1], z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, s: [47.3, 55.1], z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+  - {kind: pier, at: [6.14, 12.23, 18.33, 24.42, 30.52, 36.61, 42.71, 48.80], z: [0, 3.57], wide_m: 1.78, out_m: 4.69,
+     deep_m: 1.33, nose: [0.74, 0.13], color: '#CBBDAA'}
+  - {kind: pier, at: [-0.18, 55.11], z: [0, 3.57], wide_m: 1.34, out_m: 4.7, deep_m: 1.78, color: '#CBBDAA'}
+  - {kind: seat, s: [0.49, 5.25], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: seat, s: [13.12, 17.44], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: seat, s: [19.22, 23.53], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: seat, s: [31.41, 35.72], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: seat, s: [37.5, 41.82], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: seat, s: [49.69, 54.45], z: [0, 0.45], out_m: 4.25, deep_m: 0.89, color: '#CBBDAA'}
+  - {kind: coffer, s: [0.61, 5.62], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
+  - {kind: coffer, s: [6.72, 11.72], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA', every_m: 0.3, soffit: '#78492C'}
+  - {kind: coffer, s: [12.82, 17.83], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
+  - {kind: coffer, s: [18.93, 23.93], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA', every_m: 0.3, soffit: '#78492C'}
+  - {kind: coffer, s: [25.03, 30.04], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
+  - {kind: coffer, s: [31.14, 36.14], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA', every_m: 0.3, soffit: '#78492C'}
+  - {kind: coffer, s: [37.24, 42.24], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
+  - {kind: coffer, s: [43.34, 48.35], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA', every_m: 0.3, soffit: '#78492C'}
+  - {kind: coffer, s: [49.45, 54.45], z: [3.35, 3.57], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
+  - {kind: lamp, at: [6.14, 12.23, 18.33, 24.42, 30.52, 36.61, 42.71, 48.80], z: [2.25, 2.6], out_m: 5.06, wide_m: 0.35}
+- line: [622761.39, 2355549.36, 622763.33, 2355549.44]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+- line: [622762.79, 2355546.7, 622761.49, 2355546.64]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+- line: [622762.73, 2355533.07, 622764.98, 2355533.16]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+- line: [622764.05, 2355524.0, 622762.42, 2355523.93]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+- line: [622762.87, 2355512.79, 622764.79, 2355512.87]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
+- line: [622764.25, 2355510.11, 622762.98, 2355510.05]
+  keep: true
+  parts:
+  - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
+  - {kind: glass, z: [0.56, 2.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [2.4, 2.7], out_m: 0.12, color: '#76A096'}
+  - {kind: glass, z: [2.7, 3.4], rows: 1, bay_m: 0.9, out_m: 0.06}
+  - {kind: panel, z: [3.4, 3.57], out_m: 0.1, color: '#76A096'}
 notes: >-
   1995. Cream piers and bands with teal glass set back between them, four panes to a bay over a
   dark blind row, white rainwater pipes down every other pier, and a sloped screen of sun panels
@@ -99,12 +198,20 @@ notes: >-
   spacing on UH's floor plan. The screen's reach and slope are the lidar's: 34.0 m at the wall,
   35.4 m at its edge 4.6 m out, the same on all four sides. Floor plans show 8 floors plus
   basement. Corridors: enclosed (1162_01 shows glass on every floor: corridors are inside).
+  Walkway under: open. A covered walk runs the length of the west side behind ten piers (1162_02), and
+  photographs 8_9 and 9_8 of the student presentation "Manoa Maps" look along it from both ends with
+  people walking through. The low walls UH's survey draws between the piers are rounded seats.
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1162_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1162_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1162_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1162_04.jpg
+- '"Manoa Maps" (T. Visitacion, P. Namahoe-Maeda, J. V. Cabanela, student presentation, photographs 8_9 and 9_8 of the west covered walk)'
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1162.pdf
 - airborne lidar (roof levels, sun screen)
 corridors: enclosed
+walkway_under: open  # the covered walk along the west side, walked end to end (8_9, 9_8, 1162_02)
+guesses:
+- "west walk: heights of the sill and seats, and sizes of the ceiling frames and lamps, are read by eye off the two photographs"
+- "west walk: every second ceiling frame holds a lattice; the photographs show both kinds, not the full order"
