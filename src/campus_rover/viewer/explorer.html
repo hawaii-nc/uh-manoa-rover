@@ -233,23 +233,22 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.get('aa') !== '0', preserveDrawingBuffer: q.has('shot') });   // ?aa=0 for exact label images
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-// The curve from light to picture, fitted to UH's photographs. In 168 of them a lawn in shade has
-// 0.26 of the brightness of the same lawn in sun, and pavement 0.21; the light in this scene holds
-// about a tenth, which is right (a phone's camera lifts shade, and so did the film before it), but
-// the film curve three.js brings (ACES) took it down to 0.06: shade as black-green holes beside
-// lawns three times too bright. A gentler slope, a short toe that keeps true black black, a
-// shoulder for white walls; half on the colour as a whole, so that a measured hue survives. It
-// goes in under the built-in name because every pass asks for that one. `?tone=aces` to compare.
+// The curve from light to picture, fitted to the owner's own photographs of the walks: places drawn
+// from where a photograph was taken and laid beside it. In the photographs a lawn's shade is 0.27
+// as bright as its sun and a walk's 0.35; the light here holds 0.20 and 0.15, and a steeper curve,
+// which made the whole picture as contrasty as a photograph, took that to 0.10. Mostly on the
+// colour as a whole, so that a measured hue survives. It goes in under the built-in name because
+// every pass asks for that one. `?tone=aces` to compare.
 if (q.get('tone') !== 'aces') {
   const chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
   THREE.ShaderChunk.tonemapping_pars_fragment = chunk.replace('vec3 ACESFilmicToneMapping(', 'vec3 filmTone(') + `
-vec3 photoCurve(vec3 x) { vec3 o = pow(x, vec3(0.85)) * x / (x + 0.015); return o * (1.0 + o / 3.0) / (1.0 + o); }
+vec3 photoCurve(vec3 x) { vec3 o = 1.35 * pow(x, vec3(0.9)) * x / (x + 0.006); return o * (1.0 + o / 2.5) / (1.0 + o); }
 vec3 ACESFilmicToneMapping(vec3 color) {
   color = max(color * toneMappingExposure, vec3(1e-6));
   float y = dot(color, vec3(0.2126, 0.7152, 0.0722));
   vec3 whole = color * photoCurve(vec3(y)).x / y;
   whole /= max(1.0, max(whole.r, max(whole.g, whole.b)));
-  return clamp(mix(photoCurve(color), whole, 0.65), 0.0, 1.0);
+  return clamp(mix(photoCurve(color), whole, 0.8), 0.0, 1.0);
 }
 `;
 }
@@ -275,8 +274,10 @@ const SUN_OVERCAST = 1.1;           // the disc is still there, just diffused
 // Light off the ground and off haze. The drawn sky is a purer blue than a real one: lit by it
 // alone, shaded concrete came out with 1.6 times as much blue as red on screen, where UH's
 // photographs of shaded walks and walls sit between 0.8 and 1.1. This is the neutral share.
-const HEMI_CLEAR = 0.62;
-const ENV_CLEAR = 0.17;             // and this the blue one
+// A sixth of the sun: a sky with white trade-wind clouds in it, as in most of the owner's pictures,
+// throws down more than the clear blue one the 6-8x above is for.
+const HEMI_CLEAR = 1.8;
+const ENV_CLEAR = 0.09;             // and this the blue one: shade on the walks is warm (Lab b about 6)
 const HEMI_OVERCAST = 0.95;         // under cloud the sky IS the light
 // Manoa is overcast or showering a good part of the day, and the two look nothing
 // alike: cloud turns the sky into one big soft source and the shadows go away. The
@@ -432,9 +433,12 @@ function fitShadows(target) {
 // A physically based sky, with the sun where it really is over Honolulu at the chosen time.
 const sky = new Sky();
 sky.scale.setScalar(6000);
-Object.assign(sky.material.uniforms, { turbidity: { value: 3.2 }, rayleigh: { value: 1.1 },
-  mieCoefficient: { value: 0.004 }, mieDirectionalG: { value: 0.82 } });
+Object.assign(sky.material.uniforms, { turbidity: { value: 1.6 }, rayleigh: { value: 1.9 },       // the blue between trade-wind clouds
+  mieCoefficient: { value: 0.003 }, mieDirectionalG: { value: 0.82 } });
 scene.add(sky);
+// The blue overhead is less than half as bright as sunlit concrete, and deeper than the sky
+// model has it (Lab b -31 in the owner's photographs against its -18); what it lights (`setTime`) is set apart from what is seen.
+sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * vec3(0.30, 0.41, 0.56), 1.0 );');
 const pmrem = new THREE.PMREMGenerator(renderer);
 function sunDirection(hour, date = new Date()) {
   const lat = 21.3 * Math.PI / 180, lon = -157.8;
@@ -469,6 +473,7 @@ const meterPixels = new Uint8Array(METER_W * METER_H * 4);
 // brightness between 96 and 125 of 255. The reading is of an encoded picture, so dividing by it
 // makes up less than half of a difference in light, and a plaza under trees came out at 80 beside
 // a street in the sun at 157. With this power twelve views run from 91 to 149, their middle at 101.
+const METER_TOP = 0.6;
 const METER_NORMAL = 0.42, METER_GREY = 0.39, METER_POWER = 1.8;
 // Six is eight times the noon setting: three stops, what a camera opens by going from the sun
 // into a covered walk. Held to 3, the arcades came out near black.
@@ -476,18 +481,23 @@ const EXPOSURE_RANGE = [0.06, 6.0];         // night to glare; outside this it i
 let exposureBias = 1.0;                     // what the scenario asks for, on top of metering
 let metering = true;                        // off during the label passes
 
+let meterHigh = 1;                          // how bright the brightest tenth of the frame is
 function meterScene() {
   const was = renderer.getRenderTarget();
   renderer.setRenderTarget(meterTarget);
   renderer.render(scene, camera);
   renderer.readRenderTargetPixels(meterTarget, 0, 0, METER_W, METER_H, meterPixels);
   renderer.setRenderTarget(was);
+  const lights = [];
   let logSum = 0, n = 0;
   for (let i = 0; i < meterPixels.length; i += 4) {
     const y = (0.2126 * meterPixels[i] + 0.7152 * meterPixels[i + 1]
                + 0.0722 * meterPixels[i + 2]) / 255;
     logSum += Math.log(Math.max(y, 0.002)); n++;
+    lights.push(y);
   }
+  lights.sort((a, b) => a - b);
+  meterHigh = lights[Math.floor(n * 0.9)];
   return Math.exp(logSum / n);              // geometric mean: one bright sky cannot run it
 }
 
@@ -497,7 +507,10 @@ function autoExpose(rate = 1.0) {
   if (!metering) return;
   const reading = METER_NORMAL / Math.max(meterScene(), 0.002);
   const want = METER_GREY / METER_NORMAL * reading ** METER_POWER * exposureBias;
-  const next = renderer.toneMappingExposure * (1 - rate) + want * rate;
+  // A camera does not let the sunlit tenth of a picture burn out to save the shade: a plaza
+  // under trees came out white where the photograph of it is a middle grey.
+  const most = METER_TOP / Math.max(meterHigh, 0.02) ** 2.2;
+  const next = renderer.toneMappingExposure * (1 - rate) + Math.min(want, Math.max(most, 0.3)) * rate;
   renderer.toneMappingExposure =
     Math.min(EXPOSURE_RANGE[1], Math.max(EXPOSURE_RANGE[0], next));
 }
@@ -864,6 +877,10 @@ function shareCopies(root) {
 // stands as bright against the lawn as on the aerial photograph (0.75 of it), but it reaches
 // leaves in a building's shade too, and those glowed: 0.2 is the two weighed against each other.
 const LEAF_GLOW = q.get('leaf') ? parseFloat(q.get('leaf')) : 0.2;
+// A leaf's own colour, off a scan taken flat, is stronger than a tree's: waxed and dusty, it throws
+// the sky back; and in a real crown it stands among a thousand shaded ones. On the owner's
+// photographs a crown has this much of the drawn one's strength, and of its brightness.
+const LEAF_HUE = '0.82', LEAF_DEEP = '0.70';
 function litThrough(mat) {
   if (mat.userData.leaf) return;
   mat.userData.leaf = true;
@@ -871,6 +888,8 @@ function litThrough(mat) {
   // vegetation.py). three.js turns a normal round on the back of a card; these must not be.
   const whole = /^(crown|turf|shrub_bush)_/.test(mat.name), glow = /^turf_/.test(mat.name) ? 0 : LEAF_GLOW;
   mat.onBeforeCompile = (s) => {
+    if (glow) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>\ndiffuseColor.rgb = ${LEAF_DEEP} * mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, ${LEAF_HUE});`);
     if (whole) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',

@@ -22,7 +22,8 @@ HIGH_M = 14.0               # and so does what stands higher over the ground
 STEP_M = 0.24               # the width of the narrowest streak; a sixtieth of the distance beyond
 RUN_M = np.array([0.1, 0.4, 1.1, 2.6])      # where a wall is cut below its free top
 SPLASH_M = np.array([0.12, 0.4])            # and above the ground
-STONY = {"plaster", "concrete", "concrete_wall", "boarded", "ribbed", "ribs_wide", "brick"}
+STONY = {"plaster", "concrete", "concrete_wall", "boarded", "ribbed", "ribs_wide", "brick",
+         "split_block"}
 # What a stain takes out of red, green and blue: rain leaves grey-brown on a pale wall.
 STREAK = np.array([0.50, 0.53, 0.58])
 SOIL = np.array([0.34, 0.42, 0.55])

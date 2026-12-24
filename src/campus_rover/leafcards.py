@@ -17,9 +17,11 @@ import math
 import numpy as np
 
 # How long one of the sheet's leaves is on the side of its card, in shares of that side. The
-# cards are 2.2-2.7 m of crown (`vegetation.crown`): a monkeypod's or a jacaranda's compound
-# leaf runs about 40 cm, a mango's or a fig's 18 cm, a small-leaved shrub's 8 cm.
-LEAF_SHARE = {"fine_flower": 0.19, "fine": 0.042, "pale": 0.075, "broad": 0.15}
+# cards are 1.7-2.7 m of crown (`vegetation.crown`). A monkeypod's or a jacaranda's compound leaf
+# runs about 40 cm, but what an eye sees from the path is its pinnae, 12-15 cm each with gaps
+# between: drawn whole, every crown wore leaves like rags. A mango's or a fig's leaf is 18 cm, a
+# small-leaved shrub's 8 cm.
+LEAF_SHARE = {"fine_flower": 0.085, "fine": 0.042, "pale": 0.075, "broad": 0.10}
 SINGLE = ("fern", "strap", "ti")            # drawn leaf by leaf: the card is one leaf
 COVER = 0.62                                # how much of a spray's circle the leaves close
 # The sheets were photographed under different lights: a leaf of one is three times as bright as

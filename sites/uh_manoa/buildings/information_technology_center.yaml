@@ -54,7 +54,18 @@ shutters:
   - [2.9, 7.4, 3.4, '#7e745d']
 fixtures:
 - {kind: door, at: [622762.91, 2355678.32], levels: [1], width_m: 1.1, sill_m: 0.0, head_m: 2.3, color: '#7e745d'}
+# The north wall at the ground: a long pane of dark mirror glass, two smaller windows, a deep
+# doorway near the west end and a dark plinth (158_142, 159_158, 142_158). Places are to 2 m.
+fronts:
+- keep: true
+  line: [622782.0, 2355717.5, 622752.6, 2355716.3]
+  parts:
+  - {kind: panel, s: [0.0, 29.4], z: [0.0, 1.05], out_m: 0.05, color: '#5c5a54'}
+  - {kind: glass, s: [3.0, 5.0], z: [1.1, 4.2], out_m: 0.06, rows: 1, bay_m: 1.0, color: '#2c3a40'}
+  - {kind: glass, s: [13.5, 22.5], z: [1.1, 5.0], out_m: 0.06, rows: 1, bay_m: 1.5, color: '#2c3a40'}
+  - {kind: panel, s: [25.0, 26.8], z: [1.05, 4.1], out_m: 0.04, color: '#55575a'}
 guesses:
+- where along the north wall its windows and doorway stand, to 2 m
 - where along the canopy its Y-shaped posts stand (photo 1140_02 shows them, nothing maps them)
 confidence: high
 notes: >-
@@ -76,4 +87,5 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1140.pdf
 - airborne lidar (roof, parapet, screen and canopy)
+- owner's walk photographs (158_142, 159_158, 142_158)
 corridors: enclosed

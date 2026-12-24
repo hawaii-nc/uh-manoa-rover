@@ -77,8 +77,10 @@ class Palm:
 
 
 KINDS = {
-    "coconut": Palm(("coconut", "niu", "cocos"), fronds=26, leaf="palm_coconut", width=0.32,
-                    up=80, down=-38, bend=62, fold=38, nuts=7, trunk=TRUNK_BROWN, lean=0.16,
+    # Long fronds that arch over and end pointing at the ground, their leaflets hanging: the
+    # owner's walk photographs 87_69 and 198_195.
+    "coconut": Palm(("coconut", "niu", "cocos"), fronds=30, leaf="palm_coconut", width=0.46,
+                    up=78, down=-48, bend=84, fold=50, nuts=7, trunk=TRUNK_BROWN, lean=0.16,
                     # Seven crowns in the campus environments picture of Holmes Hall, against
                     # the building's surveyed length, come to 3.3-3.8 m.
                     crown_m=(3.2, 7.7), ceiling_m=30, usual_m=15),
@@ -163,7 +165,7 @@ def crown_radius(rasters, x: float, y: float, top: float, reach: float = 4.5,
 # ---- the leaflet cards --------------------------------------------------------------------
 
 # leaflets a side, how far they lean toward the tip, bare stalk at the foot, leaflet thickness
-CARDS = {"palm_coconut": (54, 0.62, 0.17, 0.0165), "palm_feather": (40, 0.55, 0.20, 0.0205),
+CARDS = {"palm_coconut": (60, 0.72, 0.14, 0.0078), "palm_feather": (40, 0.55, 0.20, 0.0205),
          "palm_plume": (74, 0.38, 0.12, 0.0130), "palm_foxtail": (74, 0.38, 0.12, 0.0130)}
 PLUMES = ("palm_plume", "palm_foxtail")          # leaflets all round the midrib
 

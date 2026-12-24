@@ -31,7 +31,8 @@ from shapely.geometry import LineString, Point
 from . import castframe, glazing
 from .meshkit import stable_seed, wall_normal
 
-TEXTURES = {"plaster", "boarded", "ribs_wide", "rock_wall", "brick", "concrete_wall", "ribbed"}
+TEXTURES = {"plaster", "boarded", "ribs_wide", "rock_wall", "brick", "concrete_wall", "ribbed",
+            "split_block"}
 BAY_M = 9.0                  # two columns further apart than this are not one bay
 SLAB_M, FASCIA_M = 0.40, 0.55  # the edges `drawnbuild` gives a floor and a roof
 REACH_M = 4.5                # a gallery wider than this is not carried by a beam off the wall

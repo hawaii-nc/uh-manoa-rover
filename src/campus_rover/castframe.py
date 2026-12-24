@@ -14,7 +14,8 @@ are told apart (Kuykendall Hall: a wing of four storeys, a tower of seven).
       panel: {share: 0.4, color: '#6b7070', right: [s]}   # a blind leaf beside each window
       cooler: {share: 0.8, color: '#c9cbca'}              # an air conditioner in the window
       tips_m: 0.8                       # the fins run on past the roof, cut to a point
-      columns: {neck: 0.6, cap_m: 1.6}  # the crosses under it taper, and carry a cap
+      columns: {neck: 0.6, cap_m: 1.6}  # the crosses under it taper, and carry a cap;
+                                        # `arms: true` makes it four brackets
     - top: 4
       strips: {wide_m: 2.6, gap_m: 0.4} # windows in what the plan draws as plain wall
       window: [2.4, 3.6]
@@ -297,6 +298,19 @@ def cross_column(mesh, cross, low: float, top: float, spec: dict | None = None) 
     if not cap:
         return
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    if spec.get("arms"):                    # four brackets, deep at the column, thin at the tip
+        root, tip, half = 0.1, cap / 2, max(arm * neck, 0.25) / 2
+        for k in range(4):
+            u, v = (c, s) if k == 0 else (-s, c) if k == 1 else (-c, -s) if k == 2 else (s, -c)
+
+            def at(o, side, z, u=u, v=v):
+                return (x + u * o - v * side * half, y + v * o + u * side * half, z)
+            low_z, thin = mid - 0.1, top - 0.14
+            mesh.quad(at(root, -1, low_z), at(tip, -1, thin), at(tip, -1, top), at(root, -1, top))
+            mesh.quad(at(tip, 1, thin), at(root, 1, low_z), at(root, 1, top), at(tip, 1, top))
+            mesh.quad(at(tip, -1, thin), at(tip, 1, thin), at(tip, 1, top), at(tip, -1, top))
+            mesh.quad(at(root, 1, low_z), at(tip, 1, thin), at(tip, -1, thin), at(root, -1, low_z))
+        return
     lo, hi = ([(x + c * u * h - s * v * h, y + s * u * h + c * v * h)
                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
               for h in (wide * neck / 2, cap / 2))

@@ -1,81 +1,271 @@
-# What the ground is made of and what colour it is, where UH's own photographs say.
+# What the ground is made of and what colour it is, where photographs say.
 #
-# `colors`: a class keeps the colour read here, and the stock CC0 photograph supplies only the
-# variation across it. Each was read as the median of sunlit ground in the pictures cited, then
-# scaled so the sunlit concrete in the same picture comes to its #A3A29C: the pictures differ in
-# exposure by a factor of two, and the ratio between two surfaces in one picture does not.
+# `colors`: a class keeps the colour read here, and the tile supplies only the variation across it.
+# The walks, lawns and roads were read off the owner's own eye-level photographs: 491 of them, taken
+# walking from one marked spot to the next (`photo_spots.json`; `134_135` is the one taken at spot
+# 134 looking towards 135). The pictures themselves stay out of the repository: people can be
+# recognised in them. Each colour is the middle of the ground patch in front of the photographer,
+# over every picture that shows that paving, in Lab: plain concrete reads L 57, a 1.3, b 6.7 in the
+# middle of 356 pictures and up to b 10 in the sun, brick b 17, asphalt L 47. `any:slate` is slate
+# whatever the survey calls the surface it lies on. The rest was read off UH's own photographs,
+# scaled so that the concrete in the same picture comes to the concrete here.
 colors:
   walkway:
-    hex: "#A3A29C"                  # plain broom-finished grey, slightly warm
-    sources: &walks
+    hex: "#978D7F"                  # weathered concrete: warm, and darker than UH's pictures of
+    sources: &walks                 # new walks had it (#A3A29C)
+      - owner's walk photographs (356 of plain concrete, among them 97_95, 175_173, 87_69, 34_33)
       - https://map.hawaii.edu/images/MA/building_images/1047_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1143_03.jpg
-  ramp: {hex: "#A3A29C", sources: *walks}
-  stairs: {hex: "#A3A29C", sources: *walks}
-  stepstone: {hex: "#A3A29C", sources: *walks}
-  building_slab: {hex: "#A3A29C", sources: *walks}
-  curb: {hex: "#A3A29C", sources: *walks}
+  ramp: {hex: "#978D7F", sources: *walks}
+  stairs: {hex: "#978D7F", sources: *walks}
+  stepstone: {hex: "#978D7F", sources: *walks}
+  building_slab: {hex: "#978D7F", sources: *walks}
+  curb: {hex: "#978D7F", sources: *walks}
   wall:
-    hex: "#A3A29C"                  # planter walls: as grey as the steps beside them
+    hex: "#978D7F"                  # planter walls: the same as the steps beside them
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1047_05.jpg
       - https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
   rock_wall:
-    hex: "#8B7D68"                  # lava rock in the sun, against the concrete beside it
+    hex: "#7A6D5B"                  # lava rock in the sun, against the concrete beside it
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1088_01.jpg
       - https://map.hawaii.edu/images/MA/building_images/1212_05.jpg
   walkway:brick:
-    hex: "#B09E84"                  # sunlit tan pavers, beside the building's pale frame
+    hex: "#B0A192"                  # tan pavers in running bond, their joints hardly darker
     sources:
-      - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
-      - https://map.hawaii.edu/images/MA/building_images/1055_04.jpg
+      - owner's walk photographs (53_55, 55_53)
   stairs:green:
     hex: "#2F6552"                  # deep green in 2014 (1055_02), worn towards teal by 2019
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
+  any:herringbone:
+    hex: "#A6886F"                  # orange-tan brick, the colour of the sunlit ones
+    sources: &walked
+      - owner's walk photographs (the ones each region names)
+  any:slate: {hex: "#958D82", sources: *walked}       # all stones together
+  any:aggregate: {hex: "#8C7D68", sources: *walked}   # washed pebbles, brown
+  any:aggregate_dark: {hex: "#5F5851", sources: *walked}   # the strips across Legacy Path
+  any:aggregate_tan: {hex: "#A48D6E", sources: *walked}    # golden, inside the Dole Street gate
+  any:aggregate_brown: {hex: "#8F7157", sources: *walked}  # Legacy Path, against the walk beside it
+  any:brick_brown: {hex: "#856A55", sources: *walked}
+  any:asphalt: {hex: "#746F6A", sources: *walked}     # the narrow paths across the lawns
+  any:floor_tile: {hex: "#A2907E", sources: *walked}
+  any:green_brick: {hex: "#8E9591", sources: *walked}
+  any:yellow: {hex: "#E7C356", sources: *walked}
   road:
-    hex: "#66666A"
+    hex: "#6F6A65"                  # worn asphalt: 57 pictures, L 47, a trace of brown
     sources:
+      - owner's walk photographs (57 of asphalt, among them 67_66, 61_52, 74_54)
       - https://map.hawaii.edu/images/MA/building_images/1047_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1143_01.jpg
   road:concrete:
-    hex: "#ABAAA8"
+    hex: "#9E9489"
     sources: &lot
       - https://map.hawaii.edu/images/MA/building_images/1163_04.jpg
-  road:aggregate: {hex: "#8E8E90", sources: *lot}
+  road:aggregate: {hex: "#837B75", sources: *lot}
   dirt:
-    hex: "#95887C"                  # bare red-brown earth beside the path, against the path's grey
+    hex: "#83776D"                  # bare red-brown earth beside the path, against the path's grey
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
   planter:
-    hex: "#776D63"                  # that earth's hue, 0.43 as bright as the walks: what the
+    hex: "#685F56"                  # that earth's hue, 0.43 as bright as the walks: what the
     sources:                        # aerial photograph shows of both in the shade
       - https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
       - https://www.fisheries.noaa.gov/inport/item/69406
   grass:
-    hex: "#7A864A"                  # red a little under green: a dry-season lawn, not emerald.
-    sources:                        # Halfway between the 1163 reading (#757C3B) and 1016_02's
+    hex: "#707D3B"                  # the lawns in the owner's pictures: Lab 50, -18, 33 in the
+    sources:                        # middle, and close to what 1163 showed (#757C3B)
+      - owner's walk photographs (every lawn in every third picture)
       - https://map.hawaii.edu/images/MA/building_images/1016_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1163_01.jpg
       - https://map.hawaii.edu/images/MA/building_images/1163_02.jpg
       - https://map.hawaii.edu/images/MA/building_images/1130_04.jpg
       - https://manoa.hawaii.edu/campus-environments/
 
-# `regions`: where the walkway is not plain concrete, read from UH's building photos
-# (https://map.hawaii.edu/images/MA/building_images/1055_01.jpg, _03.jpg, _04.jpg).
-# The photos show the extent only roughly, so each region is a circle: check it in the explorer
-# ("Paving") and move or resize it.
+# `regions`: where the ground is not plain concrete (or plain asphalt, for a street). Outlines are
+# in site x, y (EPSG:32604); what counts is the surveyed surface inside one, so they are drawn
+# loosely where a building or a lawn is the edge. The owner's photographs show where each paving
+# starts and stops; the public aerial photograph shows the outline. `photos` names the pictures.
 regions:
   - name: campus_center_plaza
-    material: brick                 # tan running-bond pavers around the stepping-stone lawn
-    center: [622550, 2355630]       # site x, y (EPSG:32604), near the large monkeypod
-    radius_m: 45
-    sources:
-      - https://map.hawaii.edu/images/MA/building_images/1055_01.jpg
-      - https://map.hawaii.edu/images/MA/building_images/1055_03.jpg
-      - https://map.hawaii.edu/images/MA/building_images/1055_04.jpg
+    class: [walkway, building_slab, ramp]
+    material: herringbone
+    # round the stepping-stone lawn; concrete again east of it (40_39, 40_48)
+    polygon: [[622518.0, 2355666.3], [622557.0, 2355667.3], [622557.0, 2355634.0], [622553.0, 2355626.0], [622540.0, 2355624.0], [622518.0, 2355624.0]]
+    photos: [40_41, 40_49, 41_40, 41_88, 88_41, 88_49]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: hemenway_walk
+    class: [walkway, building_slab, ramp]
+    material: herringbone
+    polygon: [[622476.0, 2355698.0], [622492.5, 2355695.0], [622494.0, 2355701.0], [622493.0, 2355740.0], [622474.0, 2355740.0]]
+    photos: [93_92, 93_94, 94_93, 94_96, 95_94, 95_96, 96_94, 96_95]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: ballroom_walk_slate
+    class: [walkway, building_slab, ramp]
+    material: slate
+    # the covered walk and the way down
+    polygon: [[622516.0, 2355667.3], [622557.5, 2355668.2], [622557.5, 2355676.0], [622522.0, 2355676.0], [622500.0, 2355701.0], [622494.0, 2355701.0], [622492.5, 2355695.0], [622511.0, 2355676.0]]
+    photos: [88_89, 89_88, 89_90, 89_91, 91_89, 92_91, 92_93]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: ballroom_steps_slate
+    class: [stairs]
+    material: slate
+    polygon: [[622498.0, 2355697.0], [622518.0, 2355679.0], [622511.0, 2355672.0], [622492.0, 2355690.0]]
+    photos: [91_92]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: dining_terrace_slate
+    class: [walkway, building_slab, ramp]
+    material: slate
+    polygon: [[622540.0, 2355623.0], [622545.0, 2355627.0], [622552.5, 2355620.5], [622554.0, 2355615.5], [622549.0, 2355609.0], [622541.0, 2355616.0]]
+    photos: [47_40, 47_41, 47_48, 48_47]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: bachman_annex_walk_brick
+    material: brick
+    polygon: [[622580.5, 2355584.0], [622587.5, 2355584.0], [622587.5, 2355598.0], [622580.5, 2355598.0]]
+    photos: [53_55, 55_53]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: lot_crossing_green_brick
+    class: [walkway, road]
+    material: green_brick
+    # a painted picture in greens, long worn, over brick
+    polygon: [[622602.5, 2355644.5], [622610.5, 2355644.5], [622610.5, 2355653.0], [622602.5, 2355653.0]]
+    photos: [37_103, 103_37]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: lot_edge_path
+    material: asphalt
+    polygon: [[622600.0, 2355653.0], [622611.0, 2355653.0], [622608.0, 2355691.0], [622597.0, 2355691.0]]
+    photos: [103_104, 104_103, 104_105]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: path_behind_58
+    material: asphalt
+    polygon: [[622609.0, 2355608.5], [622610.0, 2355612.5], [622633.0, 2355606.0], [622645.0, 2355604.5], [622645.0, 2355598.0], [622626.0, 2355598.0]]
+    photos: [58_188, 188_58, 188_189]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_lawn_path
+    material: asphalt
+    # across the palm lawn; at spot 194 it is still concrete
+    polygon: [[622708.5, 2355474.5], [622712.0, 2355474.5], [622725.0, 2355466.0], [622725.0, 2355441.0], [622716.0, 2355441.0]]
+    photos: [195_196, 195_198, 196_195, 196_198, 198_195, 198_196]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_side_path
+    material: asphalt
+    polygon: [[622715.5, 2355488.0], [622725.0, 2355488.0], [622725.0, 2355464.0], [622718.5, 2355464.0], [622718.5, 2355484.0]]
+    photos: [196_197, 197_194, 197_196]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: dole_gateway_ring
+    class: [walkway, building_slab, ramp]
+    material: brick_brown
+    # a ring of brick laid in the tan, 4.3 m across, 5.7 m in from spot 73
+    center: [622592.9, 2355459.5]
+    radius_m: 2.15
+    inner_m: 1.35
+    photos: [73_70]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: dole_gateway_curb_strip
+    class: [walkway, building_slab, ramp]
+    material: brick_brown
+    # brick between the walk along Dole Street and the bollards
+    polygon: [[622573.0, 2355454.6], [622610.0, 2355453.4], [622610.0, 2355454.7], [622573.0, 2355455.9]]
+    photos: [72_73, 73_72]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: dole_gateway
+    material: aggregate_tan
+    # the half circle inside the gate posts
+    polygon: [[622573.0, 2355452.8], [622610.0, 2355451.5], [622610.0, 2355466.0], [622600.0, 2355475.0], [622597.0, 2355483.0], [622587.5, 2355483.0], [622585.0, 2355474.0], [622577.0, 2355466.0]]
+    photos: [68_69, 70_69, 70_73, 73_70]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: walk_past_the_art_building
+    class: [walkway]
+    material: aggregate
+    polygon: [[622598.0, 2355719.0], [622610.0, 2355719.0], [622611.0, 2355750.0], [622616.0, 2355772.0], [622624.0, 2355785.0], [622619.0, 2355791.0], [622606.0, 2355775.0], [622601.0, 2355756.0]]
+    photos: [107_98, 107_108, 108_107, 108_109, 109_108, 109_110]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: legacy_path
+    class: [walkway]
+    material: aggregate_brown
+    # brown slabs with darker strips laid across them
+    polygon: [[622757.0, 2355662.0], [622803.0, 2355662.0], [622803.0, 2355694.0], [622794.0, 2355694.0], [622794.0, 2355718.0], [622783.0, 2355718.0], [622783.0, 2355676.0], [622757.0, 2355672.0]]
+    bands:
+      material: aggregate_dark
+      spacing_m: 6.0
+      width_m: 0.9
+      through: [622788.4, 2355688.3]
+      bearing_deg: 2.0
+    photos: [142_143, 143_142, 143_144, 143_151, 144_143, 144_145, 144_168, 145_144, 167_168, 168_144, 168_167]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: lower_mall_corner
+    class: [walkway]
+    material: aggregate
+    polygon: [[622783.0, 2355635.0], [622790.0, 2355632.5], [622803.0, 2355645.0], [622811.0, 2355648.0], [622820.0, 2355639.0], [622826.0, 2355641.0], [622826.0, 2355660.0], [622804.0, 2355660.0]]
+    bands:
+      material: aggregate_dark
+      spacing_m: 6.5
+      width_m: 0.8
+      through: [622813.4, 2355656.4]
+      bearing_deg: 28.0
+    photos: [26_24, 26_25, 26_27, 26_30, 28_30]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_north_passage
+    class: [walkway, building_slab]
+    material: floor_tile
+    polygon: [[622689.0, 2355538.5], [622705.0, 2355538.5], [622705.0, 2355543.5], [622689.0, 2355543.5]]
+    photos: [4_11, 11_4]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_east_passage
+    class: [walkway, building_slab]
+    material: floor_tile
+    polygon: [[622707.0, 2355526.0], [622712.5, 2355526.0], [622712.5, 2355533.0], [622707.0, 2355533.0]]
+    photos: [1_3]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_west_passage
+    class: [walkway, building_slab]
+    material: floor_tile
+    polygon: [[622683.5, 2355524.0], [622689.5, 2355524.0], [622689.5, 2355530.5], [622683.5, 2355530.5]]
+    photos: [82_11, 82_203]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_north_door
+    class: [walkway, building_slab]
+    material: floor_tile
+    polygon: [[622700.5, 2355569.5], [622706.5, 2355569.5], [622706.0, 2355577.5], [622700.0, 2355577.5]]
+    photos: [12_86]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: sakamaki_south_doors
+    class: [walkway, building_slab]
+    material: floor_tile
+    polygon: [[622689.0, 2355489.5], [622708.5, 2355490.5], [622708.5, 2355496.0], [622689.0, 2355495.0]]
+    photos: [191_193, 192_194]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
+    extent: approximate
+  - name: keller_loading_bay
+    class: [walkway, building_slab, ramp]
+    material: yellow
+    # painted yellow across the walk
+    polygon: [[622781.0, 2355783.5], [622791.5, 2355783.5], [622791.5, 2355788.8], [622781.0, 2355788.8]]
+    photos: [146_141]
+    sources: [owner's walk photographs, sites/uh_manoa/cache/aerial]
     extent: approximate
   - name: campus_center_terrace_stairs
     class: stairs

@@ -155,6 +155,10 @@ def test_paint_seen_from_the_air_marks_a_crossing_and_says_nothing_about_the_cur
     (c,) = load_painted(f)
     assert c.tier == "marked" and c.curb_cut is None and c.paint_width_m == 4
     assert c.note == "a photo" and c.length_m == pytest.approx(9)
+    f.write_text("painted:\n  - {from: [0, 0], to: [0, 9], source: two pictures, "
+                 "photos: [1_2, 2_1], curb_cut: true}\n")
+    (c,) = load_painted(f)                               # at eye level the curb can be seen
+    assert c.tier == "marked" and c.curb_cut is True and "walk photographs" in c.evidence[0]
     f.write_text("painted:\n  - {from: [0, 0], to: [0, 9]}\n")
     with pytest.raises(ValueError, match="source"):
         load_painted(f)

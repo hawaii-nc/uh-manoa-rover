@@ -5,7 +5,7 @@ floors: 3
 wall: '#c6c4ba'
 wear: 0.1  # painted concrete mostly even (1055_05)
 trim: '#d4d2ca'
-infill: '#6b6f5f'
+infill: '#7c8075'  # sage, read against the white piers (40_41, 48_47)
 glass: '#39403f'
 rail: '#4c4f4d'
 roof: null
@@ -28,6 +28,27 @@ notes: '1973 student union: a pale grey concrete frame, its posts about 8 m apar
   on the north-east side one bay is open two storeys up (1055_04). The terrace''s level is the
   cafe deck''s, 48.9 m before the height shift, read by the lidar where it runs out past the roof;
   the alley at the north-east side reads 48.8. Its rooms and columns are UH''s survey.'
+# The ground floor's walls at the north-east corner are ribbed from floor to soffit, with a pair of
+# glass doors in a recess (48_47, 47_41). The walls' places are UH's survey.
+fronts:
+- keep: true
+  line: [622553.4, 2355608.9, 622551.5, 2355610.5]
+  parts:
+  - {kind: panel, z: [0.1, 3.85], out_m: 0.32, color: '#7c8075', texture: ribbed}
+- keep: true
+  line: [622549.3, 2355612.4, 622545.4, 2355615.4]
+  parts:
+  - {kind: panel, z: [0.1, 3.85], out_m: 0.32, color: '#7c8075', texture: ribbed}
+- keep: true
+  line: [622545.5, 2355615.6, 622533.5, 2355625.9]
+  parts:
+  - {kind: panel, z: [0.1, 3.85], out_m: 0.32, color: '#7c8075', texture: ribbed}
+- keep: true
+  line: [622549.4, 2355608.0, 622547.2, 2355609.9]
+  parts:
+  - {kind: panel, z: [0.1, 3.0], out_m: 0.3, color: '#2f5747'}
+  - {kind: doors, s: [0.45, 2.45], z: [0.1, 2.5], out_m: 0.36, bay_m: 1.0, rows: 1,
+     frame: '#7a5a42'}
 guesses:
 - which bay has how many slots, past the ones the photographs show
 - the fronts of the rooms on the terrace, and how deep the two-storey bay runs (6 m)
@@ -39,3 +60,4 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1055_02.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - UH Mānoa land cover (walking surface, rooms, columns and steps inside the footprint)
+- owner's walk photographs (47_41, 48_47, 40_41, 41_40)

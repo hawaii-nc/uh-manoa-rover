@@ -4,7 +4,7 @@ tier: B
 floors: 5
 wall: '#c9c3b0'
 wear: 0.1  # even paint (1047_01)
-trim: '#bdb6a2'
+trim: '#c8bea6'
 glass: '#394246'
 roof: null
 windows: framed
@@ -28,11 +28,70 @@ fixtures:
 - {kind: louvre, at: [622682.3, 2355536.6], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
 - {kind: louvre, at: [622715.6, 2355532.7], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
 - {kind: louvre, at: [622715.4, 2355538.0], levels: [2, 3, 4], width_m: 1.2, sill_m: 1.4, head_m: 3.75}
+- {kind: door, at: [622696.6, 2355541.4], levels: [1], width_m: 1.1, sill_m: 0, head_m: 2.2,
+   color: '#453a30'}
+- {kind: door, at: [622699.6, 2355541.4], levels: [1], width_m: 1.1, sill_m: 0, head_m: 2.2,
+   color: '#453a30'}
 railing: bars
 tables: umbrella
 rail: '#b9ab93'
 ground_floor: piers
+# ground floor (walk photos 1_3, 4_12, 11_4, 11_82, 12_13, 13_12, 3_1, 4_1): colours are the
+# walk photos' share of the paving beside them; sizes read against the 2.1 m doors
+pier: '#b29c78'
+pier_corner_m: 0.2                   # the columns' corners are rounded (4_12, 12_4, 1_3)
+door: '#5a4534'
+base: {to_m: 0.28, color: '#4a362a'}
+clad:
+# the core's ribbed pink-tan concrete
+- {levels: [1], box: [622692.5, 2355527, 622705.5, 2355542.3], color: '#9b7a60', texture: ribbed}
+# the tan fins between the tall dark glass, and the rooms' other walls (13_12, 12_13)
+- {levels: [1], box: [622670, 2355480, 622730, 2355590], color: '#b09a76'}
+signs:
+# the name over the east and west walk-throughs (2_1, 81_82)
+- {text: SAKAMAKI HALL, line: [622718.25, 2355532.0, 622718.05, 2355536.8], z: 4.7, high_m: 0.2,
+   color: '#3b3224', board: '#c9bc98', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
+- {text: SAKAMAKI HALL, line: [622679.9, 2355536.8, 622680.1, 2355532.0], z: 4.7, high_m: 0.2,
+   color: '#3b3224', board: '#c9bc98', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
+fronts:
+# brown glazed tile on the middle of the core's east face, with its joints (3_1, 4_1)
+- keep: true
+  line: [622704.83, 2355528.0, 622704.33, 2355541.6]
+  parts:
+  - {kind: panel, s: [3.5, 10.0], z: [0.0, 3.9], out_m: 0.05, color: '#66533a'}
+  - {kind: panel, s: [3.5, 10.0], z: [0.95, 0.98], out_m: 0.06, color: '#2f271d'}
+  - {kind: panel, s: [3.5, 10.0], z: [1.93, 1.96], out_m: 0.06, color: '#2f271d'}
+  - {kind: panel, s: [3.5, 10.0], z: [2.91, 2.94], out_m: 0.06, color: '#2f271d'}
+  - {kind: panel, z: [0.0, 3.9], at: [4.6, 5.7, 6.8, 7.9, 9.0], wide_m: 0.03, out_m: 0.06,
+     color: '#2f271d'}
+# deep beams under the cream ceiling: across at each column, and along the edge (4_12)
+- keep: true
+  line: [622689.1, 2355540.1, 622687.8, 2355573.6]
+  parts:
+  - {kind: panel, z: [3.55, 3.92], at: [6.0, 13.0, 20.5, 27.8], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
+     color: '#877d6b'}
+  - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
+- keep: true
+  line: [622706.9, 2355574.3, 622708.2, 2355540.9]
+  parts:
+  - {kind: panel, z: [3.55, 3.92], at: [5.7, 13.0, 20.2, 27.7], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
+     color: '#877d6b'}
+  - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
+- keep: true
+  line: [622708.8, 2355527.1, 622710.0, 2355495.2]
+  parts:
+  - {kind: panel, z: [3.55, 3.92], at: [4.5, 11.8, 19.0, 26.5], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
+     color: '#877d6b'}
+  - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
+- keep: true
+  line: [622690.9, 2355494.5, 622689.6, 2355527.8]
+  parts:
+  - {kind: panel, z: [3.55, 3.92], at: [5.6, 13.1, 20.3, 27.6], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
+     color: '#877d6b'}
+  - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
 confidence: high
+guesses:
+- tile joint spacing on the core, and where along its face the two lift doors stand
 notes: >-
   1977. Beige precast wings round two open courts. Between columns 24 ft (7.4 m) apart on UH's
   plan the long sides carry a band of dark glass over a deep ledged spandrel (photo 1047_02); the
@@ -55,4 +114,5 @@ sources:
 - https://manoa.hawaii.edu/campus-environments/2026/05/29/sakamaki-hall/
 - https://www.hawaii.edu/news/wp-content/uploads/2016/12/manoa-sakamaki-new-bamboo.jpg
 - airborne lidar (roof heights)
+- owner's walk photographs (1_3, 3_1, 4_1, 4_12, 11_4, 11_82, 12_13, 13_12, 82_203, 2_1, 81_82)
 corridors: open

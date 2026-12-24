@@ -32,9 +32,17 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1159_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1159_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1159_04.jpg
+- owner's walk photographs (148_149)
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1159.pdf
 corridors: open
+fronts:
+# 148_149: two red vending machines on the west side of the covered walk, beside the door.
+- line: [622810.55, 2355759.3, 622810.4, 2355762.3]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.2, 1.3], z: [0, 1.85], out_m: 0.8, color: '#9d2a24'}
+  - {kind: panel, s: [1.45, 2.55], z: [0, 1.85], out_m: 0.8, color: '#9d2a24'}
 signs:
 # 1159_01.jpg: south end, right of the stair
 - {text: PHYSICAL, line: [622810.8, 2355692.08, 622812.2, 2355692.14], z: 3.43, high_m: 0.17, color: '#453f34',

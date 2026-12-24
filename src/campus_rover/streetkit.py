@@ -15,6 +15,8 @@ already knows:
 - survey_benchmark: `walkway` (a disc flush with the ground is ground)
 - moped: `bicycle` (the two-wheeler the table knows)
 - speed_bump: `road`; wheel_stop: `curb`; speed_sign: `bulletin_board`
+- bollard, gate_post: `column`; utility_cabinet: `mailbox`
+- water_barrier, hoarding (a construction fence): `fence`; pipe_rail: `rail`
 
 EV chargers are already drawn by `world.add_prop`. ATMs and water refill points are left out.
 """
@@ -208,8 +210,147 @@ def wheel_stop() -> Asset:
     return _drawn("wheel_stop", "curb", [_prim("#e0b63a", block)], "UH photo 1103E_02")
 
 
+# Barriers, posts and fences read off the owner's eye-level photographs. Sizes are judged from
+# the same photographs against the 1.6 m eye height, so good to about 10 cm.
+BOLLARDS = ("black", "concrete", "yellow", "green")
+BARRIER_PAINTS = {"red": "#c8261c", "white": "#e4e6e2", "orange": "#e8641c"}
+BARRIER_M = 1.8             # one plastic barrier section
+RAIL_PAINTS = {"galvanised": "#9ea4a6", "white": "#e6e6e0", "yellow": "#e0b414"}
+FENCE_PAINTS = {"mint": "#9db8a6", "orange": "#e0641e", "dark": "#2a2c2c"}
+PANEL_M = 2.4               # the solid part of a mint hoarding; dark screen stands above it
+
+
+def _cone(radius: float, z0: float, z1: float, seg: int):
+    return _tube(radius, 0.004, z0, z1, seg)
+
+
+def bollard(style: str) -> Asset:
+    """A post that stops cars and lets people by; the campus has four looks."""
+    if style == "concrete":     # square, exposed aggregate, a pyramid cap
+        v, f = _cone(0.24, 0.92, 1.1, 4)
+        turn = np.array([[1, -1, 0], [1, 1, 0], [0, 0, math.sqrt(2)]]) / math.sqrt(2)
+        prims = [_prim("#8f877b", _box((0, 0, 0.46), (0.34, 0.34, 0.92)), (v @ turn.T, f),
+                       rough=0.95)]
+    elif style == "black":
+        prims = [_prim("#16171a", _tube(0.045, 0.045, 0.0, 0.95, 10), _cone(0.055, 0.95, 1.0, 10))]
+    elif style == "yellow":
+        prims = [_prim("#e8c012", _tube(0.06, 0.06, 0.0, 0.97, 10), _cone(0.06, 0.97, 1.0, 10))]
+    elif style == "green":
+        prims = [_prim("#12685a", _tube(0.075, 0.075, 0.0, 1.0, 12)),
+                 _prim("#e4e6e2", _tube(0.078, 0.078, 0.84, 0.89, 12))]
+    else:
+        raise KeyError(style)
+    return _drawn(f"bollard_{style}", "column", prims, "owner's walk photographs")
+
+
+def gate_post() -> Asset:
+    """A tall tan stone post with a cap, 2.7 m, as at the Dole Street gateway."""
+    return _drawn("gate_post", "column", [
+        _prim("#c4a878", _box((0, 0, 1.18), (0.68, 0.68, 2.36)), rough=0.9),
+        _prim("#d6c29a", _box((0, 0, 0.14), (0.82, 0.82, 0.28)),
+              _box((0, 0, 2.44), (0.88, 0.88, 0.16)), _box((0, 0, 2.6), (0.6, 0.6, 0.2)))],
+        "owner's walk photograph 73_70")
+
+
+def utility_cabinet() -> Asset:
+    """A grey street cabinet on a concrete pad."""
+    return _drawn("utility_cabinet", "mailbox", [
+        _prim("#8f9294", _box((0, 0, 0.94), (0.55, 0.75, 1.62)), rough=0.5),
+        _prim("#a8a49c", _box((0, 0, 0.065), (0.7, 0.9, 0.13))),
+        _prim("#3a3c3e", _box((0.277, 0, 0.95), (0.006, 0.015, 1.5)))],
+        "owner's walk photograph 73_71")
+
+
+def water_barrier(colour: str) -> Asset:
+    """One water-filled plastic section, 1.8 m along y and 1.0 m tall, with slots."""
+    solid = [_box((0, 0, 0.09), (0.45, BARRIER_M - 0.02, 0.18)),
+             _box((0, 0, 0.5), (0.14, BARRIER_M - 0.04, 0.2)),
+             _box((0, 0, 0.94), (0.14, BARRIER_M - 0.04, 0.12)),
+             *[_box((0, y, 0.53), (0.13, 0.09, 0.72)) for y in np.linspace(-0.84, 0.84, 6)]]
+    return _drawn(f"water_barrier_{colour}", "fence",
+                  [_prim(BARRIER_PAINTS[colour], *solid, rough=0.5)],
+                  "owner's walk photographs 134_146, 146_134")
+
+
+def _along(line, ground_z: Callable, step: float) -> list[tuple[float, float, float]]:
+    """Points on the line no more than `step` apart, on the ground, the corners kept."""
+    out = []
+    for (ax, ay), (bx, by) in zip(line, line[1:], strict=False):
+        n = max(1, math.ceil(math.hypot(bx - ax, by - ay) / step - 1e-9))
+        for k in range(n):
+            x, y = ax + (bx - ax) * k / n, ay + (by - ay) * k / n
+            out.append((x, y, float(ground_z(x, y))))
+    x, y = line[-1]
+    out.append((x, y, float(ground_z(x, y))))
+    return out
+
+
+def _sheet(a, b, low: float, high: float, thick: float):
+    """An upright board from `a` to `b` whose foot and top follow the ground at each end."""
+    d = np.subtract(b[:2], a[:2])
+    n = np.array([-d[1], d[0], 0.0]) / np.linalg.norm(d) * thick / 2
+    v, f = _box((0, 0, 0), (2, 2, 2))
+    out = [np.add(a if x < 0 else b, n * y + np.array([0, 0, low if z < 0 else high]))
+           for x, y, z in v]
+    return np.array(out), f
+
+
+def line_model(kind: str, attrs: dict, ground_z: Callable):
+    """A rail, fence or chain of posts drawn along `attrs['line']`, as (asset, origin). It is
+    one model of its own, since no two runs are alike."""
+    line = [(float(x), float(y)) for x, y in attrs["line"]]
+    origin = np.array([*line[0], float(ground_z(*line[0]))])
+    if kind == "pipe_rail":
+        colour, tall = attrs.get("color", "galvanised"), float(attrs.get("height_m", 1.0))
+        pts = [np.array(p) - origin for p in _along(line, ground_z, 1.8)]
+        parts = [furniture._rod(p, p + (0, 0, tall), 0.025) for p in pts]
+        for a, b in zip(pts, pts[1:], strict=False):
+            parts += [furniture._rod(a + (0, 0, h), b + (0, 0, h), 0.024)
+                      for h in (tall - 0.025, tall * 0.55)]
+        cls, prims = "rail", [_prim(RAIL_PAINTS[colour], *parts, rough=0.4)]
+    elif kind == "hoarding":
+        colour, tall = attrs.get("color", "dark"), float(attrs.get("height_m", 1.8))
+        pts = [np.array(p) - origin for p in _along(line, ground_z, 2.4)]
+        runs = list(zip(pts, pts[1:], strict=False))
+        solid = min(PANEL_M, tall) if colour == "mint" else tall
+        prims = [_prim(FENCE_PAINTS[colour],
+                       *[_sheet(a, b, 0.05, solid, 0.05) for a, b in runs], rough=0.9)]
+        if solid < tall:
+            prims.append(_prim("#2e2c28", *[_sheet(a, b, solid, tall, 0.02) for a, b in runs]))
+        prims.append(_prim("#8a7a5c" if colour == "mint" else "#9ea4a6",
+                           *[furniture._rod(p, p + (0, 0, tall), 0.035) for p in pts]))
+        cls = "fence"
+    elif kind == "bollard" and attrs.get("style") == "black":      # posts with a chain between
+        pts = [np.array(p) - origin for p in _along(line, ground_z, 2.2)]
+        parts = [furniture._rod(p, p + (0, 0, 0.98), 0.045, 8) for p in pts]
+        for a, b in zip(pts, pts[1:], strict=False):
+            mid = (a + b) / 2 + (0, 0, 0.66)
+            parts += [furniture._rod(a + (0, 0, 0.86), mid, 0.012, 4),
+                      furniture._rod(mid, b + (0, 0, 0.86), 0.012, 4)]
+        cls, prims = "column", [_prim("#16171a", *parts)]
+    else:
+        raise KeyError(f"{kind} cannot run along a line")
+    name = f"{kind}_{stable_seed(*line[0], *line[-1])}"
+    return _drawn(name, cls, prims, ", ".join(attrs.get("sources", []))), origin
+
+
+def barrier_row(line) -> list[tuple[float, float, float]]:
+    """(x, y, yaw) for each barrier section standing end to end along a line."""
+    out = []
+    for (ax, ay), (bx, by) in zip(line, line[1:], strict=False):
+        long = math.hypot(bx - ax, by - ay)
+        n = max(1, round(long / BARRIER_M))
+        yaw = math.atan2(by - ay, bx - ax) - math.pi / 2
+        out += [(ax + (bx - ax) * (k + 0.5) / n, ay + (by - ay) * (k + 0.5) / n, yaw)
+                for k in range(n)]
+    return out
+
+
 def models() -> dict[str, Asset]:
-    return {"thebus_stop": stop_sign("thebus_stop", (0.75, 0.50, 0.04)),
+    extra = [*[bollard(s) for s in BOLLARDS], *[water_barrier(c) for c in BARRIER_PAINTS],
+             gate_post(), utility_cabinet()]
+    return {**{a.name: a for a in extra},
+            "thebus_stop": stop_sign("thebus_stop", (0.75, 0.50, 0.04)),
             "shuttle_stop": stop_sign("shuttle_stop", (0.03, 0.32, 0.14)),
             "vending_machine": vending_machine(), "parking_kiosk": parking_booth(),
             "accessible_sign": accessible_sign(), "survey_benchmark": benchmark_disc(),
@@ -245,9 +386,16 @@ def street_props(layers_dir, bbox) -> list[tuple]:
 def photo_props(path) -> list[tuple]:
     """What a site's `street.yaml` places from photographs, in the same form as layer points.
     Each entry has a kind, `at: [E, N]`, `bearing` (degrees from north, the way it faces) and
-    its `sources`; a speed bump also has `length_m`."""
+    its `sources`; a speed bump also has `length_m`. A rail or fence has `line: [[E, N], ...]`
+    instead, and stands in the list at the middle of it."""
     out = []
     for item in (yaml.safe_load(Path(path).read_text()) or {}).get("objects", []):
+        if "line" in item:
+            line = np.asarray(item["line"], float)
+            steps = np.r_[0.0, np.cumsum(np.hypot(*np.diff(line, axis=0).T))]
+            x, y = (np.interp(steps[-1] / 2, steps, line[:, i]) for i in (0, 1))
+            out.append((item["kind"], float(x), float(y), 0.0, item))
+            continue
         yaw = math.radians(90.0 - float(item["bearing"]))
         out.append((item["kind"], float(item["at"][0]), float(item["at"][1]), yaw, item))
     return out
@@ -450,11 +598,14 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
     def note(key):
         counts[key] = counts.get(key, 0) + 1
 
-    def put(asset, key, x, y, yaw):
-        z = float(ground_z(x, y))
+    def put(asset, key, x, y, yaw, z=None, attrs=()):
+        z = float(ground_z(x, y)) if z is None else z
+        # A construction thing will be gone one day; say so, and when it was seen.
+        kept = {k: str(v) if k == "seen" else v for k, v in dict(attrs).items()
+                if k in ("temporary", "seen")}
         scene.place(asset, "props", x, y, z, yaw)
         scene.record("prop", key, x, y, z, yaw, cls=asset.cls, model=asset.name,
-                     size_m=[round(float(v), 3) for v in asset.size])
+                     size_m=[round(float(v), 3) for v in asset.size], **kept)
 
     for x, y, here in _bin_spots(props):
         yaw = facing(x, y)
@@ -475,6 +626,20 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
 
     for kind, x, y, heading, attrs in props:
         if kind in ("recycling_bin", "trash_can"):
+            continue
+        if "line" in attrs:
+            if kind == "water_barrier":
+                unit = library[f"water_barrier_{attrs['color']}"]
+                for px, py, turn in barrier_row(attrs["line"]):
+                    if indoors(px, py):
+                        note("skipped_indoors")
+                        continue
+                    put(unit, unit.name, px, py, turn, attrs=attrs)
+                    note(kind)
+                continue
+            asset, (px, py, pz) = line_model(kind, attrs, ground_z)
+            put(asset, kind, float(px), float(py), 0.0, z=float(pz), attrs=attrs)
+            note(kind)
             continue
         if kind == "food_truck" and not open_on(attrs.get("HOURS"), day):
             note("skipped_closed")
@@ -532,7 +697,9 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
                 note("skipped_overlap")
                 continue
             trucks.append((x, y))
-        put(library[kind], kind, x, y, yaw)
+        model = (f"{kind}_{attrs['style']}" if kind == "bollard" else
+                 f"{kind}_{attrs['color']}" if kind == "water_barrier" else kind)
+        put(library[model], model, x, y, yaw, attrs=attrs)
         if kind == "emergency_call_box":
             put(furniture.beacon(), "beacon", x, y, yaw)
         note(kind)

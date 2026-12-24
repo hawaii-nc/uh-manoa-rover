@@ -63,10 +63,30 @@ maps neither the colour nor the rails.
 
 | Where (EPSG:32604) | What the students' map has and the network does not |
 |---|---|
-| 622703, 2355664 to 622702, 2355654 (Correa Road, 7 m from `red_kuykendall`) | a crossing; ours is a `candidate`, so it is not used |
+| 622703, 2355664 to 622702, 2355654 (Correa Road, 7 m from `red_kuykendall`) | a crossing; ours was a `candidate`. **Settled 2026-12-24**: photographs 36_128 and 128_36 show a zebra across the whole road and no step at either end, so it is `marked` with its curb cuts |
 | 622811, 2355762 to 622798, 2355760 and 622795, 2355759 to 622788, 2355758 (3-7 m from `blue`) | two short crossings of service drives |
 | 622594, 2355591 to 622587, 2355587 (10 m from `yellow`) | a crossing of a drive |
 | 622602, 2355592 to 622594, 2355591 to 622596, 2355581 (14 m from `yellow`) | a path the survey does not draw |
 | 622745, 2355610 and 622757, 2355578 (Hawaiʻi Institute of Geophysics, 8-12 m from `red`) | ways through the ground floor |
 
-Only two of the presentation's photographs are at a readable size, both of POST's west walk. The other 520 or so are in a folder the authors keep.
+Only two of the presentation's own photographs are at a readable size, both of POST's west walk. The owner has since handed over the photographs themselves:
+
+## The walk photographs (491, handed over on 2026-12-24)
+
+Each picture is named `<from>_<to>.jpg`: taken at one numbered point, at eye level, looking towards the next. `sites/uh_manoa/photo_spots.json` puts the 204 points into site coordinates (fitted from the map's pixels onto the walks: 88 % of the walked lines come within 4 m of a surveyed one), so the page can be drawn from where a picture was taken:
+
+```bash
+campus-rover compare-photos --site uh_manoa --explorer out/explorer --photos <folder> --out out/compare
+```
+
+It writes each pair side by side and `compare.json`, with the colour of the ground, the lawns and the sky in both (`walkphotos.py`). **The pictures are not in the repository or on the page, and must not be: people can be recognised in them.** What the model takes from them:
+
+| What | Where it is kept |
+|---|---|
+| Colours of concrete, asphalt, lawn and brick; 26 outlined pavings (herringbone at Campus Center and Hemenway, slate past the ballroom, brown aggregate with dark strips on Legacy Path, tan aggregate with a brick ring at the Dole Street gate) | `paving.yaml`, tiles drawn by `pavers.py` |
+| The curve from light to picture, the fill light, the sky's and the leaves' colour, the clouds | `viewer/explorer.html`, `viewer/living/wind.js` (`docs/WORLD.md`) |
+| Fourteen buildings at ground level: Art, Sakamaki, Bilger and its addition, Campus Center, Warrior Recreation, ITC, Health Services, POST, HIG, Watanabe, Physical Science, Keller, Kuykendall | their sheets, each naming its pictures |
+| Bollards, gate posts, a street cabinet, pipe rails | `street.yaml` |
+| Construction fences and water barriers, `temporary: true` with the month they were seen | `street.yaml`; take them out when the work is done |
+| The crossing of Correa Road | `crossings.yaml` |
+| Rain trees and coconuts: how they branch, how fine the leaves look, how the fronds hang | `vegetation.py`, `palms.py`, `leafcards.py` |

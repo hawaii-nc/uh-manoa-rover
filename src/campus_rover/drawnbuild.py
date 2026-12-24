@@ -25,6 +25,7 @@ from .rails import RAIL_H_M, add_rail
 from .style import Style
 
 BLIND_PLAN = 0.055        # a plan with less window than this in its outside walls draws none
+SMALL_M2 = 25.0           # a closed shape bigger than this is a room: `not_walls` leaves it alone
 REVEAL_M = 0.18           # how far glass stands back from the face of its wall
 SLAB_M = 0.40             # the edge of a floor, as seen from outside
 FASCIA_M = 0.55           # the edge of a roof
@@ -131,6 +132,33 @@ def under(roofs: list, top_m: float) -> list:
             if r["z"] <= top_m or (main is not None and r["kind"] in ("roof", "cover"))]
 
 
+def without(floors: dict, not_walls: list) -> tuple[dict, list]:
+    """The plan's floors less what a photograph shows is no wall, and what was taken out."""
+    from dataclasses import replace
+
+    floors, out = dict(floors), []
+    for spec in not_walls:
+        f, at = floors[spec["level"]], Point(spec["at"])
+        piers = [p for p in f.piers if p.distance(at) < 0.3]
+        rings = [] if piers else [s for s in f.solid if Polygon(s[0]).buffer(0).contains(at)
+                                  and Polygon(s[0]).area < SMALL_M2]
+        if not piers and not rings:
+            raise ValueError(f"not_walls: no pier and no small closed shape at {spec['at']}")
+        floors[spec["level"]] = replace(f, piers=[p for p in f.piers if p not in piers],
+                                        solid=[s for s in f.solid if s not in rings])
+        out += [(spec, p) for p in piers] + [(spec, Polygon(r).buffer(0)) for r, _ in rings]
+    return floors, out
+
+
+def rounded(poly: Polygon, corner_m: float) -> Polygon:
+    """A column's outline with its corners rounded, as far as its narrow side allows."""
+    x, y = poly.minimum_rotated_rectangle.exterior.coords.xy
+    narrow = min(math.dist((x[i], y[i]), (x[i + 1], y[i + 1])) for i in (0, 1))
+    r = min(corner_m, 0.48 * narrow)
+    out = poly.buffer(-r, join_style=2).buffer(r, quad_segs=3) if r > 0.02 else poly
+    return out if out.geom_type == "Polygon" and not out.is_empty else poly
+
+
 def _tilted(mesh, poly, height, drop: float, down: bool = False) -> None:
     """A flat-shaded polygon laid on a slope: capped flat, then each corner lifted."""
     before = len(mesh.verts)
@@ -153,6 +181,11 @@ class Builder:
         self.scene, self.group, self.doc, self.style = scene, group, doc, style
         self.ground_z = ground_z
         self.floors, self.grade = doc["floors"], doc["grade"]
+        if style.not_walls:
+            self.floors, self.gone = without(self.floors, style.not_walls)
+            doc = self.doc = {**doc, "floors": self.floors}
+        else:
+            self.gone = []
         self.lent = {}                 # (floor, ring, edge) -> runs, where the plan has no windows
         if windows_missing(doc, style):
             self.lent = {(n, id(ring), i): photo_windows(runs, style)
@@ -942,6 +975,8 @@ class Builder:
                     z1, low, frieze) if is_roof else z1))
                 continue
             z1 = self.under_cornice(z1, low) if is_roof else z1
+            if self.style.pier_corner_m and p.area < 1.2:
+                p = rounded(p, self.style.pier_corner_m)
             mesh = self.pier if p.area < 1.2 else self.walls
             clad = gallery.clad_at(self.style, n, c.x, c.y) if self.style.clad else None
             if clad:                            # a wall standing by itself, faced like the rest
@@ -956,6 +991,17 @@ class Builder:
                 if cast and cast.get("tips_m") and p.area < 0.3:
                     castframe.horn(mesh, p, z1, cast["tips_m"], self.rooms[n])
             self.count["piers"] += 1
+        for spec, p in self.gone:              # a planter where the plan drew a closed shape
+            if spec["level"] == n and spec.get("low_m"):
+                c = p.centroid
+                low = self.foot((c.x, c.y), (c.x + 0.1, c.y), z0) if first else z0
+                rim = (low + FOOTING_M if first else low) + spec["low_m"]
+                bed = p.buffer(-0.18, join_style=2)
+                self.walls.prism_walls(p, low, rim)
+                self.walls.polygon_cap(p.difference(bed), rim)
+                self.walls.prism_walls(p.difference(bed), rim - 0.12, rim)
+                self.scene.mesh(self.group, "building", self.scene.color_material(
+                    "soil", "#5a4a38", roughness=1.0)).polygon_cap(bed, rim - 0.1)
         for p in self.floors[n].posts:         # free-standing: up to the first floor over it
             c = p.centroid
             up = next((m for m in self.order if m > n

@@ -51,7 +51,15 @@ fronts:
 - line: [622496.31, 2355699.42, 622519.91, 2355679.22]         # beside the steps down from the street
   parts:
   - {kind: glass, s: [28.0, 31.0], z: [0.1, 8.0], rows: 7, bay_m: 1.5}
-  - {kind: glass, s: [2.0, 26.0], z: [4.6, 7.4], rows: 2, bay_m: 1.5}
+  # from the NW end: a tall narrow window, a two-leaf grey louvre, a window bay framed in ochre,
+  # and white downpipes near the foot of the steps (93_92, 89_91)
+  - {kind: glass, s: [1.1, 2.1], z: [4.4, 9.2], rows: 3, bay_m: 1.0}
+  - {kind: ribs, s: [4.4, 6.6], z: [3.5, 8.8], out_m: 0.15, every_m: 0.14, color: '#85898b'}
+  - {kind: panel, s: [4.4, 6.6], z: [6.1, 6.25], out_m: 0.18, color: '#6f7375'}
+  - {kind: panel, s: [8.0, 13.4], z: [5.3, 9.3], out_m: 0.1, color: '#b09a66'}
+  - {kind: glass, s: [8.5, 10.4], z: [5.8, 8.8], out_m: 0.14, rows: 2, bay_m: 0.65}
+  - {kind: glass, s: [11.0, 12.9], z: [5.8, 8.8], out_m: 0.14, rows: 2, bay_m: 0.65}
+  - {kind: column, at: [19.0, 19.7], wide_m: 0.25, z: [0.0, 4.8], out_m: 0.18, color: '#dcdad4'}
   - {kind: ledge, s: [0.0, 31.0], z: [7.4, 7.7], deep_m: 0.8, color: '#b0aca0'}
 - line: [622491.81, 2355721.62, 622492.61, 2355702.72]         # the west end
   parts:
@@ -68,8 +76,7 @@ fronts:
   - {kind: fins, z: [3.6, 7.4], s: [0.8, 27.0], out_m: 0.8, deep_m: 0.42, every_m: 1.25, color: '#b9ac96'}
   - {kind: ledge, z: [7.4, 7.7], deep_m: 0.95, color: '#b0aca0'}
 guesses:
-- where the row of windows over the steps from the street begins and ends (photo 1250_02 shows one
-  end of it)
+- how far along the wall beside the steps its openings stand, to a metre or two
 - the spacing of the ribs on the east wall's screen
 confidence: high
 notes: >-
@@ -91,3 +98,4 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1031C_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - airborne lidar (roof levels, roof lights, the roof over the terrace, the canopy)
+- owner's walk photographs (89_90, 89_91, 93_92, 88_89)

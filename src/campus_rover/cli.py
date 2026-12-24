@@ -1359,6 +1359,23 @@ def cmd_sim_rig(args) -> int:  # pragma: no cover - drives a browser
     return 0
 
 
+def cmd_compare_photos(args) -> int:  # pragma: no cover - drives a browser
+    """Draw the model from the spots the owner's photographs were taken at, beside them."""
+    from .walkphotos import compare, load_spots
+
+    site = load_site(args.site, args.sites_dir)
+    data = json.loads((Path(args.explorer) / "data.json").read_text())
+    out = Path(args.out)
+    summary = compare(Path(args.explorer), Path(args.photos),
+                      load_spots(site.root / "photo_spots.json"), data["origin"], out,
+                      only=args.only.split(",") if args.only else None, hour=args.hour)
+    print(f"compare-photos: {summary['pictures']} pictures, lightness at 10/50/90 %")
+    for name, r in summary["surfaces"].items():
+        print(f"  {name:<14} photograph {r['photo']['L']}  model {r['model']['L']}")
+    print(f"  -> {out / 'compare.json'}")
+    return 0
+
+
 def cmd_build_dataset(args) -> int:  # pragma: no cover - drives a browser
     """Render training images along the route with class, traversability and depth labels."""
     from .dataset import CameraSpec, DatasetSpec, NoBrowser, build_dataset
@@ -1569,6 +1586,17 @@ def build_parser() -> argparse.ArgumentParser:
     sim.add_argument("--stops", help="run only these stops, e.g. 9,20 (numbers from an earlier "
                                      "run's stops.jsonl, same --spacing) and save their pictures")
     sim.set_defaults(func=cmd_sim_rig)
+
+    cp = sub.add_parser("compare-photos",
+                        help="the model beside eye-level photographs, from the same spots")
+    cp.add_argument("--site", required=True)
+    cp.add_argument("--explorer", required=True, help="a folder from build-explorer")
+    cp.add_argument("--photos", required=True,
+                    help="folder of <from>_<to>.jpg (spots: sites/<site>/photo_spots.json)")
+    cp.add_argument("--out", required=True, help="output folder")
+    cp.add_argument("--only", help="just these, e.g. 134_135,97_95")
+    cp.add_argument("--hour", type=float, default=11.0)
+    cp.set_defaults(func=cmd_compare_photos)
 
     data = sub.add_parser("fetch-world-data",
                           help="download walkways, roads, footprints and lidar for build-world")

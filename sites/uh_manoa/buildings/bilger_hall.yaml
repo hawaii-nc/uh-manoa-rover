@@ -29,7 +29,329 @@ fronts:
   - {kind: panel, z: [-0.8, 5.4], s: [0.0, 0.15], out_m: 0.98, color: '#ccc5bb'}
   - {kind: panel, z: [-0.8, 5.4], s: [8.55, 8.7], out_m: 0.98, color: '#ccc5bb'}
   - {kind: panel, z: [5.25, 5.4], s: [0.0, 8.7], out_m: 0.98, color: '#ccc5bb'}
+- line: [622737.64, 2355747.12, 622739.81, 2355746.26]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.33], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622739.81, 2355746.26, 622739.90, 2355744.14]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.12], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+- line: [622739.90, 2355744.14, 622738.52, 2355744.08]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622738.52, 2355744.08, 622739.20, 2355728.61]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.44], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [4.32, 7.75], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [8.76, 11.36], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [13.24, 15.48], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622739.20, 2355728.61, 622740.94, 2355728.47]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.81], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.81, 1.75], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+- line: [622737.22, 2355713.13, 622736.68, 2355725.44]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.33], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [2.17, 2.90], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [2.90, 5.94], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [5.94, 7.77], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [8.78, 9.44], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [9.44, 10.33], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [10.33, 10.72], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [10.72, 11.73], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [11.73, 12.32], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622736.28, 2355725.75, 622731.00, 2355725.52]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 4.55], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.00, 2355725.52, 622730.88, 2355728.40]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.37], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [1.24, 2.88], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.25, 2355728.56, 622732.00, 2355728.33]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.78], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622732.00, 2355728.33, 622732.07, 2355726.77]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.99, 1.56], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622732.07, 2355726.77, 622735.70, 2355726.92]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.45], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [1.45, 3.63], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+- line: [622735.99, 2355727.14, 622736.59, 2355727.17]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.50], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+- line: [622736.59, 2355727.17, 622735.93, 2355742.19]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.05, 1.53], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [1.53, 15.03], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.53, 2355742.47, 622735.45, 2355744.19]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.34], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.34, 1.72], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.10, 2355744.17, 622734.75, 2355745.14]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.15], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.87, 1.03], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622734.75, 2355745.14, 622735.02, 2355746.44]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.47], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.02, 2355746.44, 622735.76, 2355746.47]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.74], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.76, 2355746.47, 622735.55, 2355751.17]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.76], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [2.76, 3.56], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [3.56, 4.70], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.55, 2355751.17, 622734.73, 2355751.34]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.84], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622734.73, 2355751.34, 622734.39, 2355751.86]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.62], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.52, 2355751.98, 622735.47, 2355753.05]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.07], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.32, 2355753.15, 622735.40, 2355754.78]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.63], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.19, 2355754.87, 622735.14, 2355756.11]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.24], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622734.88, 2355756.10, 622734.85, 2355756.89]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.79], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.30, 2355756.91, 622735.14, 2355760.66]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 3.75], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622735.14, 2355760.66, 622734.07, 2355760.62]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.39], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.39, 1.07], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+- line: [622732.71, 2355759.83, 622732.77, 2355758.45]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622732.77, 2355758.45, 622731.37, 2355758.39]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.40], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.37, 2355758.39, 622731.13, 2355763.97]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 5.59], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.13, 2355763.97, 622729.70, 2355763.91]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.43], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622729.70, 2355763.91, 622730.40, 2355765.26]
+  keep: true
+  parts:
+  - {kind: panel, s: [1.00, 1.52], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622730.40, 2355765.26, 622720.33, 2355764.82]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 10.08], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622720.22, 2355764.59, 622718.54, 2355763.47]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.02], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622718.54, 2355763.47, 622718.49, 2355764.72]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.25], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622718.49, 2355764.72, 622715.32, 2355764.58]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 3.17], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622715.32, 2355764.58, 622715.41, 2355762.50]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.08], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622715.41, 2355762.50, 622711.37, 2355762.32]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 4.04], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622736.79, 2355776.40, 622737.01, 2355774.83]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.58], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622737.17, 2355774.73, 622737.59, 2355765.05]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.32], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.32, 1.99], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [1.99, 2.90], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [2.90, 4.13], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [4.13, 4.57], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [4.57, 6.25], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [6.25, 9.69], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622713.00, 2355767.44, 622712.30, 2355767.05]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.80], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622712.30, 2355767.05, 622731.66, 2355767.89]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 0.72], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [0.72, 2.43], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [3.27, 7.59], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [8.43, 11.92], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [12.85, 13.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [14.34, 19.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.66, 2355767.89, 622731.37, 2355774.48]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 2.84], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+  - {kind: panel, s: [3.67, 6.59], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622731.63, 2355774.59, 622731.56, 2355776.17]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.00, 1.57], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
+- line: [622742.95, 2355762.45, 622743.95, 2355762.45]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622762.87, 2355763.32, 622763.87, 2355763.32]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622748.08, 2355762.67, 622749.08, 2355762.67]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622753.22, 2355762.90, 622754.22, 2355762.90]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622758.04, 2355763.11, 622759.04, 2355763.11]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622737.81, 2355762.23, 622738.81, 2355762.23]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622737.85, 2355751.51, 622738.85, 2355751.51]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622738.07, 2355746.58, 622739.07, 2355746.58]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622739.40, 2355715.40, 622740.40, 2355715.40]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622748.82, 2355747.48, 622749.82, 2355747.48]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622739.17, 2355720.58, 622740.17, 2355720.58]
+  keep: true
+  parts:
+  - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
+  - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
+- line: [622732.91, 2355775.32, 622732.96, 2355767.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
+- line: [622735.91, 2355775.32, 622735.96, 2355767.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
+- line: [622732.91, 2355775.32, 622735.91, 2355775.32]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
+- line: [622732.91, 2355771.62, 622735.91, 2355771.62]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
+- line: [622732.91, 2355767.92, 622735.91, 2355767.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
+- line: [622716.11, 2355766.12, 622717.31, 2355766.12]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622721.11, 2355766.12, 622722.31, 2355766.12]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622726.11, 2355766.12, 622727.31, 2355766.12]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622737.11, 2355758.12, 622737.11, 2355756.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622737.11, 2355750.12, 622737.11, 2355748.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622737.11, 2355739.12, 622737.11, 2355737.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622737.11, 2355733.12, 622737.11, 2355731.92]
+  keep: true
+  parts:
+  - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
+- line: [622737.01, 2355772.62, 622737.11, 2355769.62]
+  keep: true
+  parts:
+  - {kind: seat, z: [0, 0.48], out_m: 0.5, deep_m: 0.48, color: '#b9b2a6'}
+- line: [622732.71, 2355780.92, 622732.71, 2355777.32]
+  keep: true
+  parts:
+  - {kind: rail, z: [0, 0.95], out_m: 0, every_m: 1.8, count: 2, color: '#24242a'}
+- line: [622735.51, 2355780.92, 622735.51, 2355777.32]
+  keep: true
+  parts:
+  - {kind: rail, z: [0, 0.95], out_m: 0, every_m: 1.8, count: 2, color: '#24242a'}
+tables: umbrella      # green sun umbrellas over the court's tables (139_140)
 guesses:
+- the brown dado is painted to 1.2 m on the passage walls, columns 0.44 m thick
+- where the passage lamps and the lobby's ceiling frame hang along their lengths
 - the lettering cut into the portal (CHEMISTRY, BILGER HALL) is left out
 confidence: high
 notes: >-
@@ -54,10 +376,13 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1126_07.jpg
 - https://manoa.hawaii.edu/planning/Public/PDF/1126.pdf
 - UH Mānoa campus map, Buildings layer (year built, description)
+- owner's walk photographs (135_133, 135_134, 135_136, 136_135, 136_137, 136_139, 137_138, 139_140,
+  139_161)
 signs:
 # 1126_02.jpg: stone portal; dark incised
 - {text: BILGER HALL, line: [622735.09, 2355776.76, 622733.44, 2355776.7], z: 3.8, high_m: 0.17,
     color: '#5f5a50', out_m: 0.02, deep_m: 0.015}
 # 1126_02.jpg: faint incised, widely spaced, above BILGER HALL
-- {text: C H E M I S T R Y, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3, high_m: 0.34,
+- {text: C H E M I S T R Y, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3,
+    high_m: 0.34,
     color: '#a29a8a', out_m: 0.02, deep_m: 0.015}

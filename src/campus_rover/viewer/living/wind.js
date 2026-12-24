@@ -113,7 +113,8 @@ export function windUniforms(m) {
 // Trade-wind cumulus. The base height, cover, size and drift are assumptions: about a third of
 // the sky, and a drift a little above the surface wind.
 export const CLOUD_BASE_M = 750;
-export const CLOUD_COVER = 0.36;
+export const CLOUD_TALL_M = 520;        // flat feet, and heads this high over them
+export const CLOUD_COVER = 0.4;
 export const CLOUD_MS = 6.0;
 export const CLOUD_TILE_M = 4096;       // the field repeats after this
 export const CLOUD_DIM = 0.45;          // share of the direct sun a thick cloud takes
@@ -165,26 +166,39 @@ const SKY_FRAGMENT = `
 uniform sampler2D uCloudMap; uniform vec2 uCloudShift; uniform float uCloudEdge;
 uniform vec3 uCloudSun; uniform vec3 uSunDir; uniform float uCloudShow;
 varying vec3 vRay;
-float cloudAt(vec2 q) {
+float cloudAt(vec2 q, float fine) {
   vec2 uv = (q - uCloudShift) / ${CLOUD_TILE_M.toFixed(1)};
-  return texture2D(uCloudMap, uv).r + (texture2D(uCloudMap, uv * 7.0 + 0.37).r - 0.5) * 0.22;
+  return texture2D(uCloudMap, uv).r + (texture2D(uCloudMap, uv * 7.0 + 0.37).r - 0.5) * 0.20 * fine
+    + (texture2D(uCloudMap, uv * 29.0 + 0.71).r - 0.5) * 0.09 * fine * fine;
 }
 void main() {
   vec3 d = normalize(vRay);
   if (uCloudShow < 0.5 || d.y <= 0.02 || cameraPosition.y >= ${CLOUD_BASE_M.toFixed(1)}) discard;
-  vec2 q = cameraPosition.xz + d.xz * (${CLOUD_BASE_M.toFixed(1)} - cameraPosition.y) / d.y;
-  float n = cloudAt(q);
-  float a = smoothstep(uCloudEdge - 0.015, uCloudEdge + 0.11, n);
-  if (a <= 0.0) discard;
-  float thick = smoothstep(uCloudEdge, uCloudEdge + 0.22, n);
-  // Lit where the cloud thins out towards the sun; grey under its own middle.
-  float behind = cloudAt(q + normalize(uSunDir.xz + 1e-4) * 140.0);
-  float lit = clamp(0.6 + (n - behind) * 4.0 - 0.45 * thick, 0.0, 1.0);
-  vec3 sun = uCloudSun;
-  vec3 colour = mix(vec3(0.50, 0.57, 0.68), vec3(1.15, 1.13, 1.08), lit) * sun;
-  colour += sun * 0.5 * pow(max(dot(d, uSunDir), 0.0), 12.0) * (1.0 - thick);
+  // Twenty looks up through the layer, front to back. A cloud's foot is flat; the higher, the less
+  // of the field is cloud, which rounds its head; what is left of the light has come through what
+  // stands between the spot and the sun.
+  // Low in the sky two looks lie far apart along the ground: the small lumps between them, which
+  // would come out as copies of one edge side by side, are left away there.
+  float left = 1.0, glow = 0.0, fine = smoothstep(0.03, 0.55, d.y);
+  float jump = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 toSun = normalize(uSunDir.xz + 1e-4);
+  for (int i = 0; i < 20; i++) {
+    float up = (float(i) + jump) / 20.0;
+    vec2 q = cameraPosition.xz + d.xz * (${CLOUD_BASE_M.toFixed(1)} + up * ${CLOUD_TALL_M.toFixed(1)} - cameraPosition.y) / d.y;
+    float rise = uCloudEdge + 0.20 * up * up, n = cloudAt(q, fine);
+    float a = smoothstep(rise, rise + 0.16 - 0.08 * fine, n) * 0.26;
+    if (a <= 0.0) continue;
+    float shut = smoothstep(rise - 0.02, rise + 0.16, cloudAt(q + toSun * 110.0, fine));
+    glow += left * a * clamp(0.55 + 0.7 * up - 0.40 * shut * (1.0 - up), 0.0, 1.0);
+    left *= 1.0 - a;
+    if (left < 0.03) break;
+  }
+  float a = 1.0 - left;
+  if (a <= 0.01) discard;
+  vec3 sun = uCloudSun, colour = mix(vec3(0.50, 0.53, 0.57), vec3(1.7, 1.68, 1.62), glow / a) * sun;
+  colour += sun * 0.6 * pow(max(dot(d, uSunDir), 0.0), 12.0) * left;
   // Thin towards the horizon, where the far field would repeat and shimmer.
-  gl_FragColor = vec4(colour, a * 0.93 * smoothstep(0.02, 0.22, d.y));
+  gl_FragColor = vec4(colour, a * smoothstep(0.02, 0.16, d.y));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

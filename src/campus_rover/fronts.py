@@ -52,10 +52,11 @@ from .meshkit import wall_normal
 
 KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
          "pediment", "brace", "walk_roof"} | arcade.KINDS | frontkit.KINDS
-OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
-           "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture",
+OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "head_m", "every_m", "wide_m",
+           "color", "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture",
            "bar_m", "nose"} | frontkit.OPTIONS
-TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced", "rock_wall"}
+TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced", "rock_wall",
+            "split_block"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
@@ -180,9 +181,13 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
         return made
     if kind == "panel":
         look = p.get("texture", "plaster")
-        w.bar(w.mesh("panel" if look == "plaster" else f"panel_{look}", trim, roughness=0.85,
-                     texture=look, tint=True),
-              s0, s1, z0, z1, out - p["deep_m"] if "deep_m" in p else -0.05, out)
+        skin = w.mesh("panel" if look == "plaster" else f"panel_{look}", trim, roughness=0.85,
+                      texture=look, tint=True)
+        back = out - p["deep_m"] if "deep_m" in p else -0.05
+        if "head_m" in p:                     # a post that widens towards its top
+            _flared(w, skin, s0, s1, z0, z1, back, out, p["head_m"])
+        else:
+            w.bar(skin, s0, s1, z0, z1, back, out)
     elif kind == "ledge":
         w.bar(w.mesh("ledge", trim, roughness=0.9, texture="plaster", tint=True),
               s0, s1, z0, z1, -0.05, p.get("deep_m", 0.8))
@@ -221,6 +226,18 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
     elif kind in frontkit.KINDS:
         return frontkit.draw(w, p, colors, ground_z)
     return 0
+
+
+def _flared(w: _Wall, mesh, s0, s1, z0, z1, back, out, head) -> None:
+    """A post from its foot to a wider head `[wide, out from the line]`, its back upright."""
+    mid, half = (s0 + s1) / 2, head[0] / 2
+    lo = [w.at(s, z0, o) for s, o in ((s0, out), (s1, out), (s1, back), (s0, back))]
+    hi = [w.at(s, z1, o) for s, o in ((mid - half, head[1]), (mid + half, head[1]),
+                                      (mid + half, back), (mid - half, back))]
+    for i in range(4):
+        j = (i + 1) % 4
+        mesh.quad(lo[i], lo[j], hi[j], hi[i])
+    mesh.quad(*hi)
 
 
 def _brace(w: _Wall, p: dict, color: str, s0, s1) -> None:

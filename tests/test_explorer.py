@@ -797,7 +797,8 @@ def test_the_page_carries_its_moving_parts(tmp_path):
 
 
 def test_the_curve_from_light_to_picture_does_what_the_photographs_do():
-    """Fitted to UH's photographs (docs/WORLD.md): shade is dim, not black, white walls are white.
+    """Fitted to the owner's photographs of the walks (docs/WORLD.md): a lawn's shade has 0.23 to
+    0.34 of the light of its sun there, a walk's 0.21 to 0.43. White walls are white.
     The page's own GLSL is read here, so the curve and its reasons cannot part."""
     import re
 
@@ -805,15 +806,18 @@ def test_the_curve_from_light_to_picture_does_what_the_photographs_do():
 
     page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
     body = re.search(r"vec3 photoCurve\(vec3 x\) \{(.*?)\}", page).group(1)
+    gain = float(re.search(r"o = ([\d.]+) \*", body).group(1))
     slope = float(re.search(r"pow\(x, vec3\(([\d.]+)\)\)", body).group(1))
     toe = float(re.search(r"\(x \+ ([\d.]+)\)", body).group(1))
     white = float(re.search(r"o / ([\d.]+)\)", body).group(1))
 
     def curve(x):
-        o = x ** slope * x / (x + toe)
+        o = gain * x ** slope * x / (x + toe)
         return o * (1 + o / white) / (1 + o)
 
-    assert 0.14 < curve(0.051) / curve(0.495) < 0.34         # a lawn's shade over its sun
+    # what the light of the scene puts on a lawn and on a walk, in the shade and in the sun
+    assert 0.23 < curve(0.0384) / curve(0.19) < 0.34
+    assert 0.20 < curve(0.0592) / curve(0.398) < 0.43
     assert curve(0.004) < 0.004 and curve(3.0) > 0.9         # black stays black, white is white
     lit = [curve(0.01 * 1.3 ** k) for k in range(24)]
     assert lit == sorted(lit)

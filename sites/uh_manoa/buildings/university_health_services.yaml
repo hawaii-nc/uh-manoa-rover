@@ -3,7 +3,9 @@ name: University Health Services
 tier: A
 floors: 1
 wall: '#dcd3ad'
-trim: '#3b3f3a'
+# The underside of the flat roofs and the walk's beams are pale tan (171_172, 172_171); the dark
+# fascia is the belt below.
+trim: '#c9bb96'
 # One storey throughout, its walk to the garden under the same roof, trees over it (1190_01, 1190_02).
 top_m: 5.0
 # A dark fascia along the flat roof and a red-brown foot to the cream panels (1190_01).
@@ -33,6 +35,24 @@ fronts:
   line: [622877.9, 2355603.2, 622885.5, 2355603.5]
   parts:
   - {kind: panel, z: [0.35, 2.9], out_m: 0.12, color: '#d3cdb0', texture: pierced}
+# The pipe rails of the ramp up to the covered walk (171_172) and two white benches in it
+# (172_171). Places are read from the two spots, to a metre or two.
+- keep: true
+  line: [622897.7, 2355660.0, 622897.8, 2355655.0]
+  parts:
+  - {kind: rail, z: [0.0, 0.95], out_m: 0.05, every_m: 1.6, count: 2, bar_m: 1.6, color: '#d8d3c0'}
+- keep: true
+  line: [622900.4, 2355660.0, 622900.5, 2355655.0]
+  parts:
+  - {kind: rail, z: [0.0, 0.95], out_m: 0.05, every_m: 1.6, count: 2, bar_m: 1.6, color: '#d8d3c0'}
+- keep: true
+  line: [622900.6, 2355638.0, 622900.55, 2355640.0]
+  parts:
+  - {kind: seat, z: [0.0, 0.45], out_m: 0.5, deep_m: 0.45, color: '#dcd8cc'}
+- keep: true
+  line: [622898.95, 2355647.0, 622899.0, 2355645.0]
+  parts:
+  - {kind: seat, z: [0.0, 0.45], out_m: 0.5, deep_m: 0.45, color: '#dcd8cc'}
 notes: '1963 single storey: cream panels, dark fascia, patterned screen-block wall. Floor plans show
   1 floor. Corridors: enclosed (photos 1190_01, 1190_02, 1190_03 show solid walls and concrete-block
   screens around a glazed entrance lobby.)'
@@ -42,6 +62,7 @@ sources:
 - https://manoa.hawaii.edu/planning/Public/PDF/1190.pdf
 - https://map.hawaii.edu/images/MA/building_images/1190_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1190_03.jpg
+- owner's walk photographs (171_172, 172_171, 173_172)
 corridors: enclosed
 signs:
 # 1190_01.jpg: on the long blank wall south of the screen; which wall is inferred

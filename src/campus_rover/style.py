@@ -124,7 +124,8 @@ class Style:
     jambs: dict | None = None          # them, and upright sun blades before them: all in
     blades: dict | None = None         # `wallstrips.py`
     wall_texture: str = "plaster"      # "boarded": cast with a groove every 0.2 m; "ribs_wide":
-                                       # panels with narrow upright ribs 0.3 m apart
+                                       # panels with narrow upright ribs 0.3 m apart;
+                                       # "split_block": rough concrete block, 40 x 20 cm
     piers_run: bool = False            # a photograph shows the piers standing right through a
                                        # storey whose sheet leaves them out
     terraces: list = field(default_factory=list)       # storeys whose roof the next one steps out
@@ -149,6 +150,11 @@ class Style:
                                        # carries one, out_m, from_m, to_m, most_m, color}
     round_piers: bool = False          # a photograph shows the columns round where the plan
                                        # draws small squares (circles it draws are round anyway)
+    pier_corner_m: float = 0.0         # a photograph shows the columns' corners rounded this much
+    # Walls the plan draws and a photograph shows are not there: `{level, at: [E, N]}` takes out
+    # the pier or the small closed shape round that point; with `low_m` it is a planter or a
+    # bench that high.
+    not_walls: list = field(default_factory=list)
     window_m: dict = field(default_factory=dict)           # {floor: [sill, head]}, metres over it
     sills_m: float = 0.0               # how far a sill stands out under each window
     roof_flat: str | None = None       # colour of the flat middle of a tiled roof
@@ -232,8 +238,11 @@ class Style:
         check(all(f in BEARINGS and k in rails for f, k in self.rail_faces.items()),
               "rail_faces gives a compass bearing one of the railings")
         check(0.1 <= self.kerb_m <= 0.95, "kerb_m must be 0.1-0.95 m")
-        check(self.wall_texture in ("plaster", "boarded", "ribs_wide"),
-              "wall_texture must be plaster, boarded or ribs_wide")
+        check(self.wall_texture in ("plaster", "boarded", "ribs_wide", "split_block"),
+              "wall_texture must be plaster, boarded, ribs_wide or split_block")
+        check(0.0 <= self.pier_corner_m <= 0.5, "pier_corner_m must be 0-0.5 m")
+        check(all({"level", "at"} <= set(g) <= {"level", "at", "low_m"} and len(g["at"]) == 2
+                  for g in self.not_walls), "not_walls needs level and at, and may give low_m")
         from .wallstrips import check as strips_wrong
         wrong = strips_wrong(self)
         check(wrong is None, wrong)

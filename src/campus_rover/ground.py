@@ -57,6 +57,24 @@ CLASSES = {
     "water":        (None,        (0.20, 0.42, 0.55), "flat"),
     "sports_court": (None,        (0.22, 0.45, 0.36), "flat"),
 }
+# What a paving region (`paving.yaml`) can lay in place of plain concrete, whatever the survey
+# calls the surface: material -> (texture, tint where nobody measured one).
+MATERIALS = {
+    "herringbone": ("herringbone", (0.38, 0.25, 0.16)),
+    "slate":       ("slate",       (0.30, 0.27, 0.23)),
+    "aggregate":   ("aggregate",   (0.30, 0.24, 0.18)),
+    "aggregate_dark": ("aggregate", (0.11, 0.10, 0.08)),
+    "aggregate_tan": ("aggregate", (0.38, 0.27, 0.16)),
+    "aggregate_brown": ("aggregate", (0.28, 0.17, 0.09)),
+    "brick_brown": ("brick",       (0.24, 0.15, 0.09)),
+    "asphalt":     ("asphalt",     (0.17, 0.16, 0.14)),
+    "floor_tile":  ("floor_tile",  (0.36, 0.28, 0.21)),
+    "green_brick": ("brick",       (0.27, 0.30, 0.28)),
+    "yellow":      ("concrete",    (0.80, 0.56, 0.09)),
+}
+for _cls in ("walkway", "road", "building_slab", "ramp", "stairs"):
+    for _name, (_tile, _tint) in MATERIALS.items():
+        CLASSES[f"{_cls}:{_name}"] = (_tile, _tint, CLASSES[_cls][2])
 PAINT = {"red": (0.72, 0.12, 0.10), "yellow": (0.90, 0.75, 0.10), "green": (0.15, 0.50, 0.25),
          "blue": (0.12, 0.30, 0.70), "orange": (0.92, 0.50, 0.10), "white": (0.93, 0.93, 0.90)}
 # What each class counts as in the coarse road / walkway / grass grid.
@@ -665,6 +683,7 @@ def load_paving(path) -> list[dict]:
 
 def load_ground_colors(path) -> dict[str, str]:
     """`colors` in the same file: class -> the colour read off the site's photographs.
+    `any:slate` is the colour of slate whatever the survey calls the surface it lies on.
 
     Each entry has to say where it was read (`sources`), like every other measured colour."""
     import yaml
@@ -673,22 +692,26 @@ def load_ground_colors(path) -> dict[str, str]:
         return {}
     out = {}
     for cls, spec in ((yaml.safe_load(path.read_text()) or {}).get("colors") or {}).items():
-        if cls not in CLASSES:
+        on, _, material = cls.partition(":")
+        named = [c for c in CLASSES if c.endswith(f":{material}")] if on == "any" else [cls]
+        if not named or named[0] not in CLASSES:
             raise ValueError(f"{path.name}: no ground class called {cls!r}")
         if not spec.get("sources"):
             raise ValueError(f"{path.name}: the colour of {cls!r} cites no source")
-        out[cls] = str(spec["hex"])
+        out.update({c: str(spec["hex"]) for c in named if on != "any" or c not in out})
     return out
 
 
 def _paving_zone(region: dict):
-    """The region's outline: a `polygon` of site points, or a circle where the photographs
-    show only roughly how far the paving runs."""
+    """The region's outline: a `polygon` of site points, a circle where the photographs show
+    only roughly how far the paving runs, or a ring (`inner_m`) laid as one."""
     from shapely.geometry import Point, Polygon
 
     if region.get("polygon"):
         return Polygon(region["polygon"])
-    return Point(*region["center"]).buffer(float(region["radius_m"]))
+    middle = Point(*region["center"])
+    zone = middle.buffer(float(region["radius_m"]))
+    return zone.difference(middle.buffer(region["inner_m"])) if "inner_m" in region else zone
 
 
 def _bands(region: dict, zone):
@@ -713,16 +736,20 @@ def _bands(region: dict, zone):
 
 def apply_paving(features: list, regions: list[dict]) -> list:
     """Split polygons by paving region: the part of a `class` (walkway unless the region says
-    otherwise) inside a region becomes `<class>:<material>`, the rest keeps its class."""
+    otherwise; it may name several) inside a region becomes `<class>:<material>`, the rest keeps
+    its class."""
     zones: dict[str, list] = {}
     for r in regions:
-        zone, into = _paving_zone(r), zones.setdefault(r.get("class", "walkway"), [])
-        if r.get("bands"):                           # first, so the slabs take what is left
-            strips = _bands(r, zone)
-            # Drawn a finger wider than the slot left for them: the two are cut into triangles
-            # separately, and a shared edge with different corners shows as a dotted crack.
-            into.append((strips, r["bands"]["material"], strips.buffer(0.03)))
-        into.append((zone, r["material"], zone))
+        zone, on = _paving_zone(r), r.get("class", "walkway")
+        strips = _bands(r, zone) if r.get("bands") else None
+        for cls in [on] if isinstance(on, str) else on:
+            into = zones.setdefault(cls, [])
+            if strips is not None:                   # first, so the slabs take what is left
+                # Drawn a finger wider than the slot left for them: the two are cut into
+                # triangles separately, and a shared edge with different corners shows as a
+                # dotted crack.
+                into.append((strips, r["bands"]["material"], strips.buffer(0.03)))
+            into.append((zone, r["material"], zone))
     out = []
     for geom, cls, paint in features:
         if cls not in zones:

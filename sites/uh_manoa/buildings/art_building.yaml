@@ -2,10 +2,16 @@ id: art_building
 name: Art Building
 tier: A
 floors: 4
-wall: '#9c9c9f'
+# Ground-floor walls are grey split-face block in courses, the beams and columns smooth beige
+# concrete, the doors red (owner's walk photographs 118_132, 132_118, 132_131, 131_132, 131_126;
+# medians in linear light against the plain concrete paving beside them). `boarded` stands for the
+# block's 0.2 m courses.
+wall: '#aaa398'
+wall_texture: split_block
+door: '#8a241c'
 wear: 0.3  # stains under the ledges in UH's photos of 1049
-trim: '#c9c1b0'
-pier: '#c9c1b0'
+trim: '#c3ae8d'
+pier: '#bfa98a'
 glass: '#41525a'
 roof: null
 windows: ribbon
@@ -36,6 +42,8 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1049_06.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1049.pdf
+- owner's walk photographs (118_132, 132_118, 132_131, 131_132, 119_120, 121_120, 131_126,
+  122_121, 131_121)
 corridors: enclosed
 # Cream beams between the panels of grey block, off photos 1049_01 and 1049_02: one at the edge of
 # each upper floor and a deeper one under the roof (10.74 m by the lidar).
@@ -56,3 +64,54 @@ fronts:
   keep: true
   parts:
   - {kind: brace, z: [0, 3.1], out_m: 0.1, deep_m: 0.2, bar_m: 0.5}
+# Beige beams under the first slab, from column to column of the walks and across to the wall
+# (walk photographs 118_119, 131_121, 132_118, 122_121). Lines join the columns of UH's plan;
+# about 0.4 m deep under the 0.4 m slab and 0.4 m wide, read against the 3.58 m storey.
+- line: [622637.10, 2355719.50, 622663.42, 2355720.52]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622645.93, 2355720.50, 622646.03, 2355717.80]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622654.68, 2355720.50, 622654.78, 2355717.80]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622663.35, 2355720.50, 622663.45, 2355717.80]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622618.39, 2355751.02, 622644.63, 2355752.05]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622644.63, 2355752.05, 622661.88, 2355758.73]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622628.56, 2355716.39, 622630.57, 2355733.98]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622630.57, 2355733.98, 622627.14, 2355751.36]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622669.19, 2355726.74, 622668.44, 2355744.23]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622669.19, 2355726.74, 622671.30, 2355726.84]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622668.79, 2355735.48, 622671.30, 2355735.58]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+- line: [622668.44, 2355744.23, 622671.30, 2355744.33]
+  keep: true
+  parts:
+  - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}

@@ -337,6 +337,35 @@ def _frame(normal, roll):
     return a * c + b * s, -a * s + b * c
 
 
+def _umbrella_cards(b: _Builder, rng, radius, thickness, count, size) -> None:
+    """A rain tree's crown: a wide low vault of leaves, thinner towards the rim and open from
+    below, where the limbs show (the owner's photographs 73_70, 87_69 and 69_70). Clumps, not an
+    even skin: what lets the sky through in specks."""
+    clumps = max(9, int(1.1 * radius))
+    at = 2 * math.pi * (np.arange(clumps) * 0.618) + rng.uniform(-0.2, 0.2, clumps)
+    out = np.sqrt((np.arange(clumps) + 0.6) / clumps) * 0.86
+    lift = rng.uniform(-0.07, 0.10, clumps)
+    wide = radius * 1.12 / clumps ** 0.5
+    for k in range(count):
+        i = k % clumps
+        spot = np.array([math.cos(at[i]), math.sin(at[i])]) * out[i] * radius
+        spot = spot + rng.normal(scale=0.62 * wide, size=2)
+        r = float(np.hypot(*spot)) / radius
+        if r > 1.0:
+            spot, r = spot / r, 1.0 - 0.04 * rng.random()
+        near = 1 - min(1.0, float(np.hypot(*(spot - radius * out[i] * np.array(
+            [math.cos(at[i]), math.sin(at[i])])))) / (1.6 * wide))
+        top = 0.30 + 0.62 * math.sqrt(max(0.0, 1 - r * r)) + lift[i] + 0.10 * near
+        z = thickness * (top - 0.20 * rng.random() ** 1.5)
+        away = np.array([spot[0], spot[1], 0.0]) / radius
+        normal = _unit(0.45 * away + np.array([0, 0, 1.0]) + rng.normal(scale=0.24, size=3))
+        u, v = _frame(normal, rng.random() * 2 * math.pi)
+        if u @ np.cross(v, normal) < 0:
+            u = -u
+        sz = size * rng.uniform(0.8, 1.15)
+        b.bough(np.array([spot[0], spot[1], z]), u * sz, v * sz, rng.uniform(0.1, 0.4))
+
+
 def _crown_cards(b: _Builder, rng, radius, thickness, count, size, flat=0.0, hollow=0.55,
                  lift=0.0) -> None:
     """Leaf cards over the shell of an oblate spheroid (the crown)."""
@@ -381,12 +410,12 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
     """
     rng = np.random.default_rng(seed * 7919 + int(radius * 10))
     b = _Builder()
-    counts = {"umbrella": 520, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
+    counts = {"umbrella": 640, "dome": 380, "spreading": 340, "plumeria": 120, "narrow": 200,
               "screwpine": 0}[archetype]
     counts = int(counts * (radius / CROWN_REF[archetype]) ** 1.2)
-    counts = max(18, counts // (1 if lod == 0 else 3))
-    size = {"umbrella": 1.1, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
-            "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.7)
+    counts = max(18, counts if lod == 0 else int(0.45 * counts))
+    size = {"umbrella": 0.95, "dome": 1.35, "spreading": 1.2, "plumeria": 0.9,
+            "narrow": 0.8, "screwpine": 1.0}[archetype] * (1.0 if lod == 0 else 1.35)
     # A small tree has small boughs: a 2.4 m card on a 2 m crown was most of the crown.
     held = min(size, BOUGH_SHARE * radius)
     counts, size = min(int(counts * (size / held) ** 1.6), 5 * counts), held
@@ -403,8 +432,10 @@ def crown(archetype: str, radius: float, lod: int, seed: int, cls: str = "canopy
             b.strip(pts, [0.35 * radius * (1 - 0.8 * t) for t in np.linspace(0, 1, 5)], side)
         tex, height = "strap", radius
     else:
-        _crown_cards(b, rng, radius, thickness, counts, size,
-                     flat=0.5 if archetype == "umbrella" else 0.0)
+        if archetype == "umbrella":
+            _umbrella_cards(b, rng, radius, thickness, counts, size)
+        else:
+            _crown_cards(b, rng, radius, thickness, counts, size)
         tex = {"umbrella": "fine_flower", "dome": "pale" if seed % 2 else "broad",
                "spreading": "fine_flower" if seed % 2 else "fine", "plumeria": "broad",
                "narrow": "fine"}[archetype]
@@ -699,13 +730,40 @@ def trunk_shape(archetype: str, height: float, radius: float, trunk_r: float, rn
         pts = [np.array([0, 0, top * k / 3]) for k in range(4)]
         tubes.append((pts, [trunk_r * (1.4 - 0.4 * k / 3) for k in range(4)]))
         return tubes, pts[-1]
-    split = {"umbrella": 0.42, "dome": 0.4, "spreading": 0.45, "plumeria": 0.3,
+    split = {"umbrella": 0.32, "dome": 0.4, "spreading": 0.45, "plumeria": 0.3,
              "narrow": 0.35}[archetype]
     top = height * split
     pts = [np.array([0, 0, top * k / 3]) for k in range(4)]
     tubes.append((pts, [trunk_r * (1.2 - 0.3 * k / 3) for k in range(4)]))
-    n_limbs = {"umbrella": 5, "dome": 4, "spreading": 3, "plumeria": 4, "narrow": 2}[archetype]
-    reach = radius * {"umbrella": 0.6, "dome": 0.5, "spreading": 0.5, "plumeria": 0.55,
+    if archetype == "umbrella":
+        # Low fork, long limbs that rise outwards and fork twice more under the leaves.
+        up = height - top
+        n = 5 if radius < 9 else 6
+        for i in range(n):
+            a = 2 * math.pi * i / n + rng.uniform(-0.35, 0.35)
+            d = np.array([math.cos(a), math.sin(a), 0.0])
+            knee = np.array([0, 0, top]) + d * radius * rng.uniform(0.20, 0.30) + np.array(
+                [0, 0, up * rng.uniform(0.28, 0.40)])
+            tubes.append(([np.array([0, 0, top * 0.94]), (np.array([0, 0, top]) + knee) / 2
+                           + d * 0.04 * radius, knee],
+                          [trunk_r * 0.66, trunk_r * 0.52, trunk_r * 0.40]))
+            for turn in (-0.42, 0.38):
+                b = a + turn + rng.uniform(-0.12, 0.12)
+                e = np.array([math.cos(b), math.sin(b), 0.0])
+                far = rng.uniform(0.62, 0.86)
+                tip = e * radius * far + np.array(
+                    [0, 0, top + up * (0.24 + 0.60 * math.sqrt(1 - far * far))])
+                bend = knee * 0.45 + tip * 0.55 + np.array([0, 0, 0.05 * up])
+                tubes.append(([knee, bend, tip], [trunk_r * 0.34, trunk_r * 0.20, trunk_r * 0.07]))
+                c = b + (0.5 if turn > 0 else -0.5)
+                twig = bend + np.array([math.cos(c), math.sin(c), 0.0]) * radius * 0.26
+                twig[2] = top + up * (0.20 + 0.60 * math.sqrt(max(
+                    0.0, 1 - min(1.0, float(np.hypot(twig[0], twig[1])) / radius) ** 2)))
+                tubes.append(([bend, (bend + twig) / 2 + np.array([0, 0, 0.02 * up]), twig],
+                              [trunk_r * 0.18, trunk_r * 0.12, trunk_r * 0.05]))
+        return tubes, np.array([0, 0, top])
+    n_limbs = {"dome": 4, "spreading": 3, "plumeria": 4, "narrow": 2}[archetype]
+    reach = radius * {"dome": 0.5, "spreading": 0.5, "plumeria": 0.55,
                       "narrow": 0.2}[archetype]
     for i in range(n_limbs):
         a = 2 * math.pi * i / n_limbs + rng.uniform(-0.4, 0.4)
@@ -781,12 +839,18 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     # brown would cover.
     bark = scene.material(f"bark_{arch}", tint, texture="bark", tint=arch == "narrow")
     mesh = scene.mesh("trees", "tree", bark)
-    for k, (pts, radii) in enumerate(tubes):
-        if lod and k:
-            continue                                # far trees: the trunk alone, no limbs
-        if lod:
-            pts, radii = [pts[0], pts[-1]], [radii[0], radii[-1]]
-        v, f = trunk_tube([p + np.array([x, y, z]) for p in pts], radii, 10 if not lod else 5)
+    if lod:
+        # Far trees: the trunk, carried on up into the leaves. A rain tree keeps its first limbs:
+        # its crown stands open from below, and without them it floats.
+        pts, radii = tubes[0]
+        limbs = [(p[::2], r[::2]) for p, r in tubes[1:] if min(r) > 0.3 * trunk_r]
+        into = [] if arch == "umbrella" else [top + np.array([0, 0, 0.4 * (height - top[2])])]
+        tubes = [([pts[0], pts[-1], *into], [radii[0], radii[-1], *[0.4 * trunk_r] * len(into)]),
+                 *(limbs if arch == "umbrella" else [])]
+    for pts, radii in tubes:
+        sides = 10 if max(radii) > 0.7 * trunk_r else 6 if max(radii) > 0.3 * trunk_r else 4
+        v, f = trunk_tube([p + np.array([x, y, z]) for p in pts], radii, min(sides, 5) if lod
+                          else sides)
         mesh.add([tuple(r) for r in v], [list(r) for r in f])
     # The crown sits on the trunk top, so where that is says whether the rover goes under it.
     crown_cls = "canopy" if float(top[2]) >= clearance_m else "tree"

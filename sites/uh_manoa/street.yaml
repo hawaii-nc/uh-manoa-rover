@@ -25,3 +25,243 @@ objects:
   at: [622464.5, 2355539.0]
   bearing: 0
   sources: [https://map.hawaii.edu/images/MA/building_images/1103E_02.jpg]
+# From the owner's eye-level walk photographs: placed by the spot, the way it looks and where
+# the foot stands in the picture, good to about 2 m.
+# The Dole Street gateway: two tall posts, the row of short stone posts along the sidewalk.
+- kind: gate_post
+  at: [622596.6, 2355464.5]
+  bearing: 180
+  sources: ["owner's walk photograph 73_70", "owner's walk photograph 69_70"]
+- kind: gate_post
+  at: [622588.7, 2355464.3]
+  bearing: 180
+  sources: ["owner's walk photograph 73_70", "owner's walk photograph 69_70"]
+- kind: bollard
+  at: [622602.7, 2355454.6]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 72_73", "owner's walk photograph 73_72"]
+- kind: bollard
+  at: [622600.5, 2355454.6]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 72_73", "owner's walk photograph 73_72"]
+- kind: bollard
+  at: [622598.2, 2355454.5]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 72_73", "owner's walk photograph 73_72"]
+- kind: bollard
+  at: [622596.0, 2355454.5]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 72_73", "owner's walk photograph 73_72"]
+- kind: bollard
+  at: [622588.3, 2355455.0]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 73_71"]
+- kind: bollard
+  at: [622586.0, 2355455.2]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 73_71"]
+- kind: bollard
+  at: [622583.8, 2355455.4]
+  bearing: 180
+  style: concrete
+  sources: ["owner's walk photograph 73_71"]
+- kind: utility_cabinet
+  at: [622584.4, 2355452.4]
+  bearing: 0
+  sources: ["owner's walk photograph 73_71"]
+# Posts across the walks: yellow at the brick court's crossing and near the Campus Center.
+- kind: bollard
+  at: [622482.5, 2355731.2]
+  bearing: 150
+  style: yellow
+  sources: ["owner's walk photograph 95_96", "owner's walk photograph 96_94"]
+- kind: bollard
+  at: [622484.2, 2355732.1]
+  bearing: 150
+  style: yellow
+  sources: ["owner's walk photograph 95_96", "owner's walk photograph 96_94"]
+- kind: bollard
+  at: [622561.0, 2355628.8]
+  bearing: 90
+  style: yellow
+  sources: ["owner's walk photograph 39_40", "owner's walk photograph 40_39"]
+- kind: bollard
+  at: [622561.0, 2355630.6]
+  bearing: 90
+  style: yellow
+  sources: ["owner's walk photograph 39_40", "owner's walk photograph 40_39"]
+- kind: bollard
+  at: [622561.0, 2355632.4]
+  bearing: 90
+  style: yellow
+  sources: ["owner's walk photograph 39_40", "owner's walk photograph 40_39"]
+- kind: bollard
+  at: [622571.2, 2355698.7]
+  bearing: 0
+  style: green
+  sources: ["owner's walk photograph 99_98"]
+- kind: bollard
+  at: [622573.1, 2355698.8]
+  bearing: 0
+  style: green
+  sources: ["owner's walk photograph 99_98"]
+- kind: bollard
+  at: [622571.0, 2355602.0]
+  bearing: 90
+  style: green
+  sources: ["owner's walk photograph 50_48", "owner's walk photograph 48_50"]
+- kind: bollard
+  at: [622571.1, 2355604.2]
+  bearing: 90
+  style: green
+  sources: ["owner's walk photograph 50_48", "owner's walk photograph 48_50"]
+- kind: bollard
+  at: [622571.2, 2355606.3]
+  bearing: 90
+  style: green
+  sources: ["owner's walk photograph 50_48", "owner's walk photograph 48_50"]
+- kind: bollard
+  at: [622571.3, 2355608.2]
+  bearing: 90
+  style: green
+  sources: ["owner's walk photograph 50_48", "owner's walk photograph 48_50"]
+# A chain on black posts beside the standing stone.
+- kind: bollard
+  line: [[622811.30, 2355655.60], [622807.20, 2355655.50]]
+  style: black
+  sources: ["owner's walk photograph 26_27", "owner's walk photograph 30_26"]
+# Pipe handrails, 0.15 m in from the edge of the surveyed walk; side walks are left open.
+- kind: pipe_rail
+  line: [[622601.63, 2355785.35], [622597.19, 2355780.47]]
+  color: galvanised
+  height_m: 1.0
+  sources: ["owner's walk photograph 112_111", "owner's walk photograph 113_114", "owner's walk photograph 115_116", "owner's walk photograph 117_116"]
+- kind: pipe_rail
+  line: [[622596.59, 2355779.81], [622595.90, 2355779.43], [622585.41, 2355778.96]]
+  color: galvanised
+  height_m: 1.0
+  sources: ["owner's walk photograph 112_111", "owner's walk photograph 113_114", "owner's walk photograph 115_116", "owner's walk photograph 117_116"]
+- kind: pipe_rail
+  line: [[622583.31, 2355778.88], [622575.64, 2355778.58], [622558.65, 2355761.85], [622549.15, 2355753.42], [622542.70, 2355748.02], [622536.26, 2355743.62], [622532.41, 2355741.31], [622529.25, 2355739.83], [622517.93, 2355735.65], [622513.19, 2355734.38], [622508.20, 2355733.56], [622499.75, 2355733.01], [622489.93, 2355732.65]]
+  color: galvanised
+  height_m: 1.0
+  sources: ["owner's walk photograph 112_111", "owner's walk photograph 113_114", "owner's walk photograph 115_116", "owner's walk photograph 117_116"]
+- kind: pipe_rail
+  line: [[622572.01, 2355777.99], [622558.56, 2355764.72], [622555.96, 2355762.36]]
+  color: yellow
+  height_m: 1.0
+  sources: ["owner's walk photograph 114_115", "owner's walk photograph 115_114"]
+- kind: pipe_rail
+  line: [[622490.96, 2355727.73], [622521.73, 2355729.00]]
+  color: galvanised
+  height_m: 1.0
+  sources: ["owner's walk photograph 95_97"]
+- kind: pipe_rail
+  line: [[622491.03, 2355725.90], [622521.81, 2355727.17]]
+  color: galvanised
+  height_m: 1.0
+  sources: ["owner's walk photograph 95_97"]
+- kind: pipe_rail
+  line: [[622868.94, 2355778.30], [622869.16, 2355771.30], [622869.74, 2355770.60], [622869.79, 2355768.50]]
+  color: white
+  height_m: 1.0
+  sources: ["owner's walk photograph 154_157", "owner's walk photograph 157_154"]
+- kind: pipe_rail
+  line: [[622867.59, 2355778.30], [622867.89, 2355771.30], [622867.72, 2355770.60], [622867.15, 2355769.90]]
+  color: white
+  height_m: 1.0
+  sources: ["owner's walk photograph 154_157", "owner's walk photograph 157_154"]
+# Construction, as it stood in December 2026: the mint-green hoarding north of the walk
+# between the Art Building and Bilger, a screened chain-link fence, orange mesh, barriers.
+- kind: hoarding
+  line: [[622632.24, 2355795.24], [622636.35, 2355796.26], [622640.17, 2355796.92]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622646.37, 2355798.36], [622646.88, 2355797.59], [622648.09, 2355796.71], [622652.11, 2355795.78]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622657.91, 2355793.20], [622661.03, 2355791.08], [622661.77, 2355791.00]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622670.29, 2355788.51], [622688.31, 2355789.24], [622688.98, 2355789.46]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622693.01, 2355786.98], [622715.39, 2355787.87]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622716.03, 2355789.28], [622732.82, 2355790.04], [622733.51, 2355790.63]]
+  color: mint
+  height_m: 3.5
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 129_130", "owner's walk photograph 130_123", "owner's walk photograph 133_124"]
+- kind: hoarding
+  line: [[622812.97, 2355803.02], [622816.46, 2355803.18], [622823.44, 2355804.17], [622865.32, 2355805.90]]
+  color: dark
+  height_m: 2.2
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 152_153", "owner's walk photograph 153_152"]
+- kind: hoarding
+  line: [[622743.68, 2355790.53], [622782.83, 2355792.30]]
+  color: orange
+  height_m: 1.2
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 134_146", "owner's walk photograph 146_134"]
+- kind: water_barrier
+  line: [[622745.20, 2355785.40], [622766.00, 2355786.20]]
+  color: white
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 134_146", "owner's walk photograph 146_134"]
+- kind: water_barrier
+  line: [[622766.00, 2355786.20], [622783.00, 2355786.80]]
+  color: red
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 146_134"]
+- kind: water_barrier
+  line: [[622792.00, 2355788.20], [622804.00, 2355790.20]]
+  color: red
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 146_147"]
+- kind: water_barrier
+  line: [[622783.00, 2355774.00], [622783.00, 2355783.00]]
+  color: red
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 146_141", "owner's walk photograph 141_146"]
+- kind: water_barrier
+  line: [[622788.80, 2355772.00], [622788.80, 2355785.00]]
+  color: red
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 146_141"]

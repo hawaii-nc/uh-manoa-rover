@@ -41,9 +41,20 @@ fronts:
 # end of wall equipment
 - line: [622812.4, 2355790.95, 622808.0, 2355790.7]
   parts:
-  - {kind: doors, z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
+  # 147_148: the middle doors stand open on the passage through the building.
+  - {kind: doors, s: [0, 1.1], z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
+  - {kind: doors, s: [3.2, 4.3], z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
+  - {kind: panel, at: [1.14, 3.16], wide_m: 0.07, z: [0, 2.3], out_m: 0.95, color: '#d9d9d4'}
   - {kind: panel, z: [2.3, 2.95], color: '#dcd8cb', out_m: 0.12}
   - {kind: glass, z: [2.95, 12.9], rows: 14, bay_m: 0.55, frame: '#dfe0dc'}
+# 148_147: the south doorway of the passage, in mustard boarding with white upright louvres beside it.
+- line: [622804.4, 2355773.1, 622813.5, 2355773.5]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.0, 6.4], z: [0, 3.6], out_m: 0.08, color: '#b4955f', texture: ribbed}
+  - {kind: fins, s: [3.6, 5.9], z: [0.9, 3.1], out_m: 0.22, bay_m: 0.3, color: '#dcdcd8'}
+  - {kind: panel, s: [6.4, 9.1], z: [2.7, 3.6], out_m: 0.08, color: '#b4955f', texture: ribbed}
+  - {kind: glass, s: [6.5, 9.0], z: [2.3, 2.7], rows: 1, bay_m: 0.8, frame: '#d9d9d4'}
 shading: none
 ground_floor: solid
 confidence: medium
@@ -56,6 +67,7 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1158_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1158_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1158_05.jpg
+- owner's walk photographs (147_148, 148_147)
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1158.pdf
 corridors: open

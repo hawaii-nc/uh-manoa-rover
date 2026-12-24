@@ -2,11 +2,14 @@ id: hawaii_institute_of_geophysics
 name: Hawai`I Institute Of Geophysics
 tier: A
 floors: 6
-wall: '#c2c0b7'
+wall: '#d0c3a2'  # tan-cream painted walls (31_32, 32_45, 16_46)
 wear: 0.3  # faint streaks on balcony fascias and wall (1165_02)
 wall_texture: boarded
 trim: '#dfe0dd'
-pier: '#cbcac3'
+pier: '#d6c9a8'
+# The taupe painted foot of the walls and piers in the walks (31_32, 32_36, 32_45), about 0.9 m by
+# the doorway's height.
+base: {to_m: 0.9, color: '#8a7262'}
 glass: '#3c464b'
 door: '#a9b5c0'
 frame: '#8d9091'
@@ -38,6 +41,21 @@ clad:
   color: '#6f6660'
   texture: rock_wall
 ground_floor: solid
+# The glazed doorway at the west end of the passage, under its transom (46_32), and the doorway seen
+# at its east end (32_36). The passage between them is solid on UH's plan as drawn here.
+fronts:
+- line: [622738.1, 2355611.5, 622738.2, 2355609.3]
+  keep: true
+  parts:
+  - {kind: doors, z: [0, 2.45], rows: 1, bay_m: 1.1, out_m: 0.06, color: '#2a211b'}
+  - {kind: glass, z: [2.5, 3.4], rows: 1, bay_m: 1.1, out_m: 0.06}
+- line: [622747.65, 2355609.9, 622747.65, 2355611.5]
+  keep: true
+  parts:
+  - {kind: doors, z: [0, 2.35], rows: 1, bay_m: 0.8, out_m: 0.06, color: '#6b4a30'}
+signs:
+- {text: HIG, line: [622738.1, 2355611.5, 622738.2, 2355609.3], z: 2.95, high_m: 0.3,
+   color: '#1c1c1c', board: '#ded7bd', board_m: [1.0, 0.45], out_m: 0.22}
 confidence: medium
 notes: '1963. Galleries on every floor, each edged with a deep white band of concrete and pipes over it, on beams that
   taper out from the columns; a strip of dark windows runs over the doors from column to column (1165_01, 1165_02).
@@ -52,4 +70,5 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1165_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1165.pdf
+- "owner's walk photographs (16_46, 31_32, 32_36, 32_45, 33_46, 46_32)"
 corridors: open

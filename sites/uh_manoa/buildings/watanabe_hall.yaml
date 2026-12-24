@@ -2,13 +2,17 @@ id: watanabe_hall
 name: Watanabe Hall
 tier: A
 floors: 5
-wall: '#c9beb7'
+wall: '#cbbba5'  # warm cream panels (28_24 against the path)
 wear: 0.1  # even paint, little marking (1160_01)
 trim: '#cbbfb0'
+# the wall the plan draws across the west end of the north walk: the walk runs on there in the
+# owner's walk photographs
+not_walls:
+- {level: 1, at: [622799.1, 2355638.5]}
 pier: '#c3b8ac'
 glass: '#2a3134'
 frame: '#4b3a33'
-door: '#a3a9ab'
+door: '#b8aa94'  # beige doors along the walkway (24_28)
 roof: null
 windows: grid
 bay_m: 3.5
@@ -23,13 +27,26 @@ jambs: {wide_m: 0.3, out_m: 0.06, color: '#b5b4a2'}
 # there; on the ground floor they flare out to carry the floor above (1160_01, 1160_03, 1160_04).
 wall_columns:
   under_m: 0.6
-  flared: {levels: [1], foot_m: [0.64, 0.25], head_m: [1.2, 0.85], to_m: 3.4, color: '#9c7b5f'}
+  flared: {levels: [1], foot_m: [0.64, 0.25], head_m: [1.2, 0.85], to_m: 3.4, color: '#c29a70'}
 belts:
 - [3.37, 4.7, 0.9, '#cbbfb0']
 - [4.7, 4.9, 1.0, '#b5a48c']
 - [14.4, 14.6, 1.0, '#b5a48c']
 - [14.6, 16.3, 1.0, '#d0c4bb']
 parapet_m: 0.9
+fronts:
+# 24_28, 28_24, 25_24, 26_24: tan columns along the open side of the north walkway, about 5.9 m
+# apart as the plan's columns are, each flaring to its top. From the east end going west.
+- line: [622827.6, 2355641.25, 622799.0, 2355640.2]
+  keep: true
+  parts:
+  - {kind: panel, at: [1.8, 7.0, 10.6, 16.5, 22.4, 28.3], wide_m: 0.5, z: [0, 3.4], out_m: 0.0,
+     deep_m: 0.4, head_m: [1.0, 0.45], color: '#c29a70'}
+# 23_24: a brown roll-up door on the west side of the through passage, near its south end.
+- line: [622825.9, 2355615.8, 622825.05, 2355637.7]
+  keep: true
+  parts:
+  - {kind: panel, s: [1.5, 5.0], z: [0, 2.9], out_m: 0.06, color: '#7d5c40', texture: ribbed}
 shading: lanai
 railing: panel
 rail: '#aebccb'
@@ -43,6 +60,7 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1160_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1160_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1160_04.jpg
+- owner's walk photographs (23_24, 24_28, 25_24, 26_24, 28_24)
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1160.pdf
 corridors: open

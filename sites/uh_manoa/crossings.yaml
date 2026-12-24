@@ -35,3 +35,13 @@ painted:
     road: Maile Way
     width_m: 8.5
     source: "USDA NAIP 2022-01-27: a band of pale paving across the asphalt"
+  # Under trees, so not on the aerial photograph. Seen from both ends at eye level, which shows
+  # the curbs too: at the south end the white curb tapers down to the road on either side of the
+  # walk, at the north end a service drive meets the road without a step.
+  - from: [622703.8, 2355654.1]
+    to:   [622703.4, 2355664.9]
+    road: Correa Rd
+    width_m: 4.0
+    curb_cut: true
+    photos: ["36_128", "128_36"]
+    source: "owner's walk photographs 36_128 and 128_36 (2026): white zebra bars across the whole road, no step at either end"

@@ -24,7 +24,7 @@ cast:
   panel: {share: 0.4, color: '#5c6464', right: [s, n]}
   cooler: {share: 0.8, color: '#c3c7c6'}
   tips_m: 0.8
-  columns: {neck: 0.62, cap_m: 1.7, cap_deep_m: 0.45}
+  columns: {neck: 0.62, cap_m: 1.9, cap_deep_m: 0.4, arms: true}   # 189_84
 - top: 4
   strips: {wide_m: 2.55, gap_m: 0.4}
   window: [2.4, 3.6]
@@ -35,6 +35,9 @@ guesses:
   on which side of the north and east windows the grey leaf sits
 - how far the ledges (0.55 m) and the roof's edge beam (0.8 m) stand out, judged against the fins,
   whose 0.6 m the plan draws
+# a low planter in the middle of the walk, where the plan draws a closed shape (189_188, 190_189)
+not_walls:
+- {level: 1, at: [622670.1, 2355601.8], low_m: 0.6}
 confidence: high
 notes: >-
   1964. Two cast concrete buildings joined by a bridge. A classroom wing of four storeys: piers
@@ -48,6 +51,7 @@ notes: >-
   daylight through the floors behind the louvres, with an open stair and an open ground level).
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1192_01.jpg
+- owner's walk photographs (189_84, 189_188, 190_189, 189_190, 83_84)
 - https://map.hawaii.edu/images/MA/building_images/1192_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1192_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1192_04.jpg
