@@ -880,13 +880,17 @@ const LEAF_GLOW = q.get('leaf') ? parseFloat(q.get('leaf')) : 0.2;
 // A leaf's own colour, off a scan taken flat, is stronger than a tree's: waxed and dusty, it throws
 // the sky back; and in a real crown it stands among a thousand shaded ones. On the owner's
 // photographs a crown has this much of the drawn one's strength, and of its brightness.
-const LEAF_HUE = '0.82', LEAF_DEEP = '0.70';
+const LEAF_HUE = '0.82', LEAF_DEEP = '0.72';
+// Under a crown and inside it little sky is left: this much of it, against all of it on top. The
+// darkest twentieth of the leaves in the photographs is half as light (L 10) as it was here (20).
+const LEAF_UNDER = '0.22';
 function litThrough(mat) {
   if (mat.userData.leaf) return;
   mat.userData.leaf = true;
   // A crown's or a lawn's cards carry the normals of the whole they stand for (`_rounded` in
   // vegetation.py). three.js turns a normal round on the back of a card; these must not be.
   const whole = /^(crown|turf|shrub_bush)_/.test(mat.name), glow = /^turf_/.test(mat.name) ? 0 : LEAF_GLOW;
+  const deep = /^crown_/.test(mat.name);
   mat.onBeforeCompile = (s) => {
     if (glow) s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>',
       `#include <color_fragment>\ndiffuseColor.rgb = ${LEAF_DEEP} * mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, ${LEAF_HUE});`);
@@ -894,11 +898,13 @@ function litThrough(mat) {
       '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>',
       `#include <lights_fragment_end>
+      float underLeaves = ${deep ? `mix(${LEAF_UNDER}, 1.0, smoothstep(-0.35, 0.75, inverseTransformDirection(normal, viewMatrix).y))` : '1.0'};
+      reflectedLight.indirectDiffuse *= underLeaves;
 #if NUM_DIR_LIGHTS > 0
-      reflectedLight.directDiffuse += ${glow.toFixed(3)} * directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * vec3(0.85, 1.05, 0.5);
+      reflectedLight.directDiffuse += underLeaves * ${glow.toFixed(3)} * directionalLights[0].color * BRDF_Lambert(material.diffuseColor) * vec3(0.85, 1.05, 0.5);
 #endif`);
   };
-  mat.customProgramCacheKey = () => `leaf-${whole}-${glow}`;
+  mat.customProgramCacheKey = () => `leaf-${whole}-${glow}-${deep}`;
 }
 // Light that has bounced (`lightbake.py`): how much of the sky a spot sees, and what the sunlit
 // surfaces round it throw back. It takes the place of the even fill along the routes and fades

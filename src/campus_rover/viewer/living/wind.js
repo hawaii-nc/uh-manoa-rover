@@ -166,10 +166,11 @@ const SKY_FRAGMENT = `
 uniform sampler2D uCloudMap; uniform vec2 uCloudShift; uniform float uCloudEdge;
 uniform vec3 uCloudSun; uniform vec3 uSunDir; uniform float uCloudShow;
 varying vec3 vRay;
-float cloudAt(vec2 q, float fine) {
-  vec2 uv = (q - uCloudShift) / ${CLOUD_TILE_M.toFixed(1)};
-  return texture2D(uCloudMap, uv).r + (texture2D(uCloudMap, uv * 7.0 + 0.37).r - 0.5) * 0.20 * fine
-    + (texture2D(uCloudMap, uv * 29.0 + 0.71).r - 0.5) * 0.09 * fine * fine;
+float cloudAt(vec2 q, float fine, float up) {
+  // The lumps on a cloud's side are not the ones at its foot: higher up another part of the field.
+  vec2 uv = (q - uCloudShift) / ${CLOUD_TILE_M.toFixed(1)}, on = up * vec2(0.31, 0.17);
+  return texture2D(uCloudMap, uv).r + (texture2D(uCloudMap, uv * 7.0 + 0.37 + on).r - 0.5) * 0.20 * fine
+    + (texture2D(uCloudMap, uv * 29.0 + 0.71 + on * 3.0).r - 0.5) * 0.09 * fine * fine;
 }
 void main() {
   vec3 d = normalize(vRay);
@@ -179,16 +180,16 @@ void main() {
   // stands between the spot and the sun.
   // Low in the sky two looks lie far apart along the ground: the small lumps between them, which
   // would come out as copies of one edge side by side, are left away there.
-  float left = 1.0, glow = 0.0, fine = smoothstep(0.03, 0.55, d.y);
+  float left = 1.0, glow = 0.0, fine = smoothstep(0.0, 0.40, d.y);
   float jump = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 toSun = normalize(uSunDir.xz + 1e-4);
   for (int i = 0; i < 20; i++) {
     float up = (float(i) + jump) / 20.0;
     vec2 q = cameraPosition.xz + d.xz * (${CLOUD_BASE_M.toFixed(1)} + up * ${CLOUD_TALL_M.toFixed(1)} - cameraPosition.y) / d.y;
-    float rise = uCloudEdge + 0.20 * up * up, n = cloudAt(q, fine);
-    float a = smoothstep(rise, rise + 0.16 - 0.08 * fine, n) * 0.26;
+    float rise = uCloudEdge + 0.04 * up + 0.24 * up * up, n = cloudAt(q, fine, up);
+    float a = smoothstep(rise, rise + 0.10 - 0.05 * fine, n) * 0.30;
     if (a <= 0.0) continue;
-    float shut = smoothstep(rise - 0.02, rise + 0.16, cloudAt(q + toSun * 110.0, fine));
+    float shut = smoothstep(rise - 0.02, rise + 0.16, cloudAt(q + toSun * 110.0, fine, up));
     glow += left * a * clamp(0.55 + 0.7 * up - 0.40 * shut * (1.0 - up), 0.0, 1.0);
     left *= 1.0 - a;
     if (left < 0.03) break;

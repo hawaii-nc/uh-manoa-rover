@@ -48,8 +48,8 @@ colors:
   any:aggregate: {hex: "#8C7D68", sources: *walked}   # washed pebbles, brown
   any:aggregate_dark: {hex: "#5F5851", sources: *walked}   # the strips across Legacy Path
   any:aggregate_tan: {hex: "#A48D6E", sources: *walked}    # golden, inside the Dole Street gate
-  any:aggregate_brown: {hex: "#8F7157", sources: *walked}  # Legacy Path, against the walk beside it
-  any:brick_brown: {hex: "#856A55", sources: *walked}
+  any:aggregate_brown: {hex: "#987557", sources: *walked}  # Legacy Path, against the walk beside it
+  any:brick_brown: {hex: "#957A5E", sources: *walked}
   any:asphalt: {hex: "#746F6A", sources: *walked}     # the narrow paths across the lawns
   any:floor_tile: {hex: "#A2907E", sources: *walked}
   any:green_brick: {hex: "#8E9591", sources: *walked}
