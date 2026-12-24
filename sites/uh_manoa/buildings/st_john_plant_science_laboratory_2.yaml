@@ -1,12 +1,15 @@
 id: st_john_plant_science_laboratory_2
 name: St. John Plant Science Laboratory 2
 tier: C
-wall: '#c8c4b8'
+wall: '#a6a594'        # grey-olive panels (1198B_01, sunlit)
+pier: '#c3b698'
 trim: '#a8a298'
 glass: '#2e3438'
 floors: 2
 roof: null
-windows: slit
+windows: ribbon
+# A high strip under the beam on the low wing (1198B_02), upright louvred glazing above on the block.
+window_m: {1: [2.7, 3.45], 2: [0.3, 2.6]}
 shading: none
 ground_floor: solid
 solid: true
@@ -14,6 +17,50 @@ corridors: enclosed
 confidence: medium
 notes: 'Tan and grey panels between deep piers, narrow vertical glazing. Corridors: enclosed (photo 1198B_01 shows
   circulation inside, with the glazing in the outside wall plane.)'
+# The deep beam round the low wings (1198B_02) and the raised block's grey roof band (1198B_01).
+fronts:
+- keep: true
+  line: [622938.2, 2355984.5, 622937.2, 2356013.5]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622925.5, 2355984.0, 622938.2, 2355984.5]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622924.3, 2356013.6, 622925.5, 2355984.0]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622899.5, 2356012.2, 622924.0, 2356013.0]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622920.5, 2356026.1, 622899.0, 2356024.9]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622899.0, 2356024.9, 622899.5, 2356012.2]
+  parts:
+  - {kind: panel, z: [3.5, 4.35], color: '#b2a78d', out_m: 0.5}
+- keep: true
+  line: [622934.0, 2356014.5, 622933.8, 2356025.5]
+  parts:
+  - {kind: panel, z: [7.0, 8.5], color: '#8e908a', out_m: 0.9, texture: ribs_wide}
+- keep: true
+  line: [622933.8, 2356025.5, 622923.8, 2356025.2]
+  parts:
+  - {kind: panel, z: [7.0, 8.5], color: '#8e908a', out_m: 0.9, texture: ribs_wide}
+- keep: true
+  line: [622924.3, 2356014.0, 622934.0, 2356014.5]
+  parts:
+  - {kind: panel, z: [7.0, 8.5], color: '#8e908a', out_m: 0.9, texture: ribs_wide}
+- keep: true
+  line: [622923.8, 2356025.2, 622924.3, 2356014.0]
+  parts:
+  - {kind: panel, z: [7.0, 8.5], color: '#8e908a', out_m: 0.9, texture: ribs_wide}
+guesses:
+- "the depth of the beam and roof band"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1198B_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1198B_02.jpg

@@ -1,7 +1,7 @@
 id: varsity_building_c_financial_management_office
 name: Varsity Building C - Financial Management Office
 tier: C
-wall: '#c6cfc8'
+wall: '#cbceba'
 trim: '#7d6552'
 glass: '#c8c4b0'
 floors: 1
@@ -16,6 +16,25 @@ notes: 'Pale green walls and orange doors opening directly onto a covered outsid
   1171C_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 0.9 m
   on posts, scaled in UH''s photos 1171C_01-04 off its doors, steps and railing; louvre panels under the glass;
   a leaning board under the high eave shades the back windows.'
+# the timber deck before the doors, on posts, with its wire-mesh rail (1171C_02-04); UH's survey draws the stair.
+# Its floor is the 0.9 m floor; the rail is about 1.05 m (off the doors)
+fronts:
+- keep: true
+  line: [622458.3, 2355103.2, 622482.9, 2355087.8]
+  parts:
+  - {kind: panel, s: [6.5, 28.5], z: [0.74, 0.9], color: '#8a6f5c', out_m: 1.9, deep_m: 1.95}
+  - {kind: panel, at: [6.5, 10.9, 15.3, 19.7, 24.1, 28.5], wide_m: 0.12, z: [-0.3, 0.74], color: '#8a6f5c',
+     out_m: 1.85, deep_m: 0.12}
+  - {kind: panel, at: [8.7, 10.9, 13.1, 15.3, 17.5, 19.7, 21.9, 24.1, 26.3, 28.5], wide_m: 0.1, z: [0.9, 1.97],
+     color: '#8a6f5c', out_m: 1.9, deep_m: 0.1}
+  - {kind: panel, s: [8.7, 28.5], z: [1.9, 1.98], color: '#8a6f5c', out_m: 1.92, deep_m: 0.14}
+  - {kind: panel, s: [8.7, 28.5], z: [1.02, 1.08], color: '#8a6f5c', out_m: 1.89, deep_m: 0.05}
+  - {kind: fins, s: [8.7, 28.5], z: [1.05, 1.9], color: '#b9bab4', out_m: 1.87, deep_m: 0.01, every_m: 0.15,
+     wide_m: 0.008}
+  - {kind: blades, s: [8.7, 28.5], z: [1.25, 1.7], color: '#b9bab4', out_m: 1.87, deep_m: 0.008, count: 3,
+     every_m: 25}
+guesses:
+- the deck's depth (1.9 m) and its post spacing
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1171C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1171C_02.jpg

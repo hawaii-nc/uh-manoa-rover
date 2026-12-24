@@ -21,3 +21,16 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/9621_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/9621.pdf
+# the deep white edge of the flat roof standing out over the walls (9621_02, _03), about 0.9 m
+cornice: {out_m: 0.5, deep_m: 0.9, drop_m: 0.0}
+# the beam over the entrance with the building's name (9621_04)
+fronts:
+- keep: true
+  line: [623551.6, 2356784.1, 623558.6, 2356774.4]
+  parts:
+  - {kind: panel, s: [1.0, 11.0], z: [3.25, 4.45], out_m: 0.15, deep_m: 0.4, color: '#e4e2da'}
+signs:
+- {text: "UNIVERSITY OF HAWAI'I", line: [623551.6, 2356784.1, 623558.6, 2356774.4], z: 4.1, high_m: 0.24,
+   color: '#8a7a55', out_m: 0.18, deep_m: 0.02}
+- {text: MANOA INNOVATION CENTER, line: [623551.6, 2356784.1, 623558.6, 2356774.4], z: 3.65, high_m: 0.3,
+   color: '#3f4246', out_m: 0.18, deep_m: 0.02}

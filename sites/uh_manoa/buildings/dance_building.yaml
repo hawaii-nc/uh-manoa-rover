@@ -1,11 +1,11 @@
 id: dance_building
 name: Dance Building
 tier: C
-wall: '#c8ccbe'
+wall: '#bdb4a0'
 trim: '#8a7466'
 glass: '#3a4044'
 floors: 1
-roof: null
+roof: '#57514a'
 windows: grid
 shading: lanai
 ground_floor: arcade
@@ -15,6 +15,27 @@ confidence: high
 notes: 'Raised, with a railed outside deck along the face and an outside stair. Corridors: open (photo 1251_01 shows
   a walkway outside the wall, open to the air, so the glazing sits behind it.) Raised about 1.0 m on posts behind
   slats, scaled in UH''s photos 1251_01-04 off its doors, steps and railing.'
+# the south gable end over the deck (1251_01, 1251_03): porch roof on posts at about 3 m, windows with
+# brown frames, a trim board over the porch, a small vent and the gable; heights against the 1.07 m rail
+fronts:
+- keep: true
+  line: [622841.9, 2356024.1, 622854.1, 2356024.5]
+  parts:
+  - {kind: glass, s: [2.0, 5.0], z: [1.75, 2.95], bay_m: 0.75, out_m: 0.06, color: '#3a4044', frame: '#5e4a40'}
+  - {kind: glass, s: [8.2, 10.0], z: [1.75, 2.95], bay_m: 0.9, out_m: 0.06, frame: '#5e4a40'}
+  - {kind: roof, z: [3.8, 3.5], out_m: 2.0, posts: 4, post_in_m: 0.3, top: '#57514a',
+     soffit: '#bdb4a0', frame: '#8a7466'}
+  - {kind: ledge, z: [4.1, 4.3], deep_m: 0.08, color: '#8a7466'}
+  - {kind: panel, s: [5.8, 6.4], z: [4.55, 4.95], color: '#3a3430', out_m: 0.06}
+  - {kind: pediment, s: [0, 12.2], z: [4.9, 6.4], deep_m: 0.3, color: '#bdb4a0', top: '#8a7466'}
+# the west side's run of windows (1251_01, left)
+- keep: true
+  line: [622841.0, 2356045.3, 622841.9, 2356024.1]
+  parts:
+  - {kind: glass, at: [4.0, 7.5, 11.0, 14.5, 18.0], wide_m: 1.9, z: [1.75, 2.95], bay_m: 0.95, out_m: 0.06,
+     frame: '#5e4a40'}
+guesses:
+- the spacing of the west side's windows, seen only at a slant in 1251_01
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1251_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1251_02.jpg

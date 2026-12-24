@@ -488,7 +488,8 @@ def _open_apron(massing: Massing, style: Style, open_faces, open_depth, open_reg
         apron = apron.difference(built)
         if apron.is_empty:
             return None, "the plan's rooms fill the ground behind the walls read open"
-    elif open_region is not None:
+    elif open_region is not None and not style.open_ground_depth_m:
+        # a depth read off a photograph says it all: UH may have surveyed the floor as slab
         apron = apron.intersection(open_region.buffer(0.3))
         if apron.is_empty:
             return None, "no surveyed walking surface behind the walls read open"

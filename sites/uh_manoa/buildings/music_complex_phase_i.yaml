@@ -2,8 +2,9 @@ id: music_complex_phase_i
 name: Music Complex Phase I
 tier: C
 floors: 1
-wall: '#cfccc4'
-trim: '#bbb8b0'
+wall: '#c9c4ae'
+wall_texture: ribs_wide
+trim: '#a89a80'
 glass: '#3a4248'
 roof: null
 windows: none
@@ -12,8 +13,15 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: Low white-grey concrete with slanted fins and a mural; blank walls. Floor plans show 1 floor.
+notes: >-
+  Low greige walls, ribbed panels on the high parts (1093_03, 1093_04), slanted tan frames over the roof and
+  brown steel canopies; the photos do not say which face each stands on, so canopies, frames and windows are
+  not drawn. Floor plans show 1 floor.
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1093_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1093_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1093_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1093_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1093_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1093.pdf

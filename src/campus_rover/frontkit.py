@@ -1,10 +1,11 @@
-"""Arches, corner stones, trellises, rails, steps and skylights for a sheet's `fronts`.
+"""Arches, corner stones, columns, trellises, rails, steps and skylights for a sheet's `fronts`.
 
-Six more kinds of part (see `fronts.py` for how a front is written), each read off a photograph:
+Seven more kinds of part (see `fronts.py` for how a front is written), each read off a photograph:
 
     - {kind: arch, at: [6.2], wide_m: 1.8, z: [0, 3.4], out_m: 0.3, deep_m: 0.25, bar_m: 0.3}
     - {kind: arch, ..., rise_m: 0.5, fill: doors}          # a flat arch; glass, doors, blind, open
     - {kind: quoins, s: [0, 0.9], z: [0, 9], every_m: 0.4, out_m: 0.06}
+    - {kind: column, at: [0.4, 8], wide_m: 0.7, z: [0, 3.2], out_m: 0.4, foot: [0.95, 0.5]}
     - {kind: trellis, z: [2.6, 2.8], out_m: 3.0, every_m: 0.6, posts: 4, post_in_m: 0.3}
     - {kind: rail, z: [0, 0.95], out_m: 1.5, every_m: 1.5, count: 2, bar_m: 0.12}
     - {kind: steps, s: [2, 6], z: [-0.6, 0], out_m: 3.0, deep_m: 1.8, count: 4}
@@ -12,6 +13,8 @@ Six more kinds of part (see `fronts.py` for how a front is written), each read o
 
 An arch is as wide as its opening; `bar_m` is the band round it, and what fills it lies `deep_m`
 behind its face. `quoins` are long and short by turns, flush at the end nearer the corner. A
+`column` is round, `wide_m` thick with its middle `out_m` off the line; `foot` is the square block
+under it, how wide and how high, in the `foot_color`. A
 `trellis` is beams `every_m` apart, open to the sky. A `rail` follows the ground, with `count`
 pipes, and upright bars `bar_m` apart where that is given. `steps` come down from a landing
 `deep_m` wide. A `skylight` is a ridge of glass on the roof: `out_m` is its outer edge, so it is
@@ -26,10 +29,10 @@ import numpy as np
 
 from . import glazing
 
-KINDS = {"arch", "quoins", "trellis", "rail", "steps", "skylight"}
-OPTIONS = {"rise_m", "fill"}
+KINDS = {"arch", "quoins", "column", "trellis", "rail", "steps", "skylight"}
+OPTIONS = {"rise_m", "fill", "foot", "foot_color"}
 FILLS = {"glass", "doors", "blind", "open"}
-NEEDS = {"arch": {"wide_m"}, "trellis": {"out_m"}, "rail": {"out_m"},
+NEEDS = {"arch": {"wide_m"}, "column": {"wide_m", "out_m"}, "trellis": {"out_m"}, "rail": {"out_m"},
          "steps": {"out_m", "count"}, "skylight": {"out_m", "deep_m"}}
 
 
@@ -44,7 +47,7 @@ def check(p: dict) -> str | None:
 
 def draw(w, p: dict, colors: dict, ground_z) -> int:
     s0, s1 = p.get("s", (0.0, w.length))
-    return {"arch": _arch, "quoins": _quoins, "trellis": _trellis, "rail": _rail,
+    return {"arch": _arch, "quoins": _quoins, "column": _column, "trellis": _trellis, "rail": _rail,
             "steps": _steps, "skylight": _skylight}[p["kind"]](w, p, colors, s0, s1, ground_z) or 0
 
 
@@ -58,6 +61,17 @@ def _ground(w, ground_z, s, out) -> float:
 def _stone(w, p, colors, **kw):
     return w.mesh("panel", p.get("color", colors["trim"]), roughness=0.85, texture="plaster",
                   tint=True, **kw)
+
+
+def _column(w, p, colors, s0, s1, ground_z) -> None:
+    (x, y, _), (z0, z1) = w.at((s0 + s1) / 2, 0, p["out_m"]), p["z"]
+    if p.get("foot"):
+        side, high = p["foot"]
+        block = _stone(w, {"color": p.get("foot_color", p.get("color", colors["trim"]))}, colors)
+        w.bar(block, (s0 + s1 - side) / 2, (s0 + s1 + side) / 2, z0, z0 + high,
+              p["out_m"] - side / 2, p["out_m"] + side / 2)
+        z0 += high
+    _stone(w, p, colors).cylinder((x, y, w.base + z0), (s1 - s0) / 2, z1 - z0, 20)
 
 
 def _arch(w, p, colors, s0, s1, ground_z) -> int:

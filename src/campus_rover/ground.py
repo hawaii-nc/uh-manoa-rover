@@ -541,7 +541,8 @@ def add_fences(scene: Scene, fences: list, rasters, bbox) -> int:
     between two rails; a gate is chain-link leaves, each in its own frame, and keeps its own
     class so the openings can be found."""
     x0, y0, x1, y1 = bbox
-    link = scene.material("fence_chainlink", (0.55, 0.57, 0.58), 0.6, 0.4, 0.35)
+    link = scene.material("fence_chainlink", (0.55, 0.57, 0.58), 0.6, 0.4, texture="chain_link",
+                          cutout=True)
     pipe = scene.material("fence_pipe", (0.42, 0.44, 0.45), 0.5, 0.5)
     metal = scene.material("fence_metal", (0.18, 0.2, 0.22), 0.6, 0.5)
     bars = scene.material("fence_bars", (0.18, 0.2, 0.22), 0.6, 0.4, texture="rail_bars",
@@ -572,9 +573,7 @@ def add_fences(scene: Scene, fences: list, rasters, bbox) -> int:
                     _slat(solid, a, b, 0.08, 0.125, 0.022)
                 foot = 0.1 if kind == "MetalFence" else 0.03
                 ends = (a[2] + foot, a[2] + h - 0.03, b[2] + foot, b[2] + h - 0.03)
-                sheet.sloped_wall(a[:2], b[:2], *ends)
-                if kind != "MetalFence":              # the cut-out shows from both sides
-                    sheet.sloped_wall(b[:2], a[:2], *ends[2:], *ends[:2])
+                sheet.sloped_wall(a[:2], b[:2], *ends)       # a cut-out shows from both sides
             n += 1
     return n
 

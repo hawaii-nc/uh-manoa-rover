@@ -33,6 +33,18 @@ def facing(scene, word, way):
     return total
 
 
+def test_a_column_is_round_and_stands_on_its_block():
+    part = dict(kind="column", at=[5.0], wide_m=0.8, z=[0, 3.0], out_m=0.5, foot=[1.0, 0.4],
+                foot_color="#998877")
+    v = corners(drawn(part)[0])
+    shaft, middle = v[v[:, 2] > 0.41], np.array([5.4, -0.5])
+    assert np.allclose(np.hypot(*(shaft[:, :2] - middle).T)[shaft[:, 2] < 2.9], 0.4)
+    foot = v[v[:, 2] < 0.39]
+    assert np.ptp(foot[:, 0]) == pytest.approx(1.0) and shaft[:, 2].max() == pytest.approx(3.0)
+    bare = {k: v for k, v in part.items() if k != "out_m"}
+    assert "out_m" in fronts.check({"line": SOUTH, "keep": True, "parts": [bare]})
+
+
 def test_an_arch_has_a_round_head_a_band_and_glass_behind_its_face():
     part = dict(kind="arch", at=[6.0], wide_m=2.0, z=[0, 3.5], out_m=0.3, deep_m=0.25, bar_m=0.3)
     scene, panes = drawn(part)

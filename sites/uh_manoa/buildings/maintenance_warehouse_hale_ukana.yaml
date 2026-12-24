@@ -1,19 +1,85 @@
 id: maintenance_warehouse_hale_ukana
 name: Maintenance Warehouse (Hale Ukana)
 tier: C
-wall: '#bdb4a0'
+wall: '#c2ad8e'
 trim: '#8a7458'
 glass: '#8a9aa2'
 floors: 2
 roof: null
-windows: slit
+windows: none   # drawn by `fronts`
 shading: none
 ground_floor: solid
 solid: true
 corridors: enclosed
 confidence: medium
 notes: 'Tan metal siding with roll-up doors and industrial sash. Corridors: enclosed (photo 1195_01 shows circulation
-  inside, with the glazing in the outside wall plane.)'
+  inside.)'
+fronts:
+# North-west face: the three roll-up doors and small doors are the plan's, stations from the north end;
+# windows, canopies, siding and louvres read off 1195_01 to 1195_04 against the lidar's 7.1 m.
+- keep: true
+  line: [623154.3, 2356266.3, 623113.9, 2356205.2]
+  parts:
+  - {kind: panel, s: [0, 73.3], z: [3.6, 6.3], color: '#c0a885', out_m: 0.32, texture: ribs_wide}
+  - {kind: panel, s: [7.4, 13.9], z: [0, 3.3], color: '#8f9899', out_m: 0.12, texture: ribbed}
+  - {kind: panel, s: [7.4, 13.9], z: [0.4, 0.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [0.8, 0.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [1.2, 1.23], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [1.6, 1.63], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [2.0, 2.03], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [2.4, 2.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [7.4, 13.9], z: [2.8, 2.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [0, 3.3], color: '#8f9899', out_m: 0.12, texture: ribbed}
+  - {kind: panel, s: [31.2, 37.3], z: [0.4, 0.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [0.8, 0.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [1.2, 1.23], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [1.6, 1.63], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [2.0, 2.03], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [2.4, 2.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [31.2, 37.3], z: [2.8, 2.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [0, 3.3], color: '#8f9899', out_m: 0.12, texture: ribbed}
+  - {kind: panel, s: [48.6, 55.1], z: [0.4, 0.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [0.8, 0.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [1.2, 1.23], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [1.6, 1.63], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [2.0, 2.03], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [2.4, 2.43], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [48.6, 55.1], z: [2.8, 2.83], color: '#757d7e', out_m: 0.14}
+  - {kind: panel, s: [14.1, 15.05], z: [0, 2.15], color: '#6e655c', out_m: 0.14}
+  - {kind: panel, s: [14.91, 14.97], z: [1.0, 1.15], color: '#c9c9c4', out_m: 0.17}
+  - {kind: panel, s: [30.0, 30.95], z: [0, 2.15], color: '#6e655c', out_m: 0.14}
+  - {kind: panel, s: [30.81, 30.87], z: [1.0, 1.15], color: '#c9c9c4', out_m: 0.17}
+  - {kind: panel, s: [47.4, 48.35], z: [0, 2.15], color: '#6e655c', out_m: 0.14}
+  - {kind: panel, s: [48.21, 48.27], z: [1.0, 1.15], color: '#c9c9c4', out_m: 0.17}
+  - {kind: panel, s: [65.0, 65.95], z: [0, 2.15], color: '#6e655c', out_m: 0.14}
+  - {kind: panel, s: [65.81, 65.87], z: [1.0, 1.15], color: '#c9c9c4', out_m: 0.17}
+  - {kind: panel, s: [72.0, 72.95], z: [0, 2.15], color: '#6e655c', out_m: 0.14}
+  - {kind: panel, s: [72.81, 72.87], z: [1.0, 1.15], color: '#c9c9c4', out_m: 0.17}
+  - {kind: glass, s: [1.6, 6.8], z: [1.05, 3.1], rows: 4, bay_m: 0.7, frame: '#8d897c', out_m: 0.1}
+  - {kind: panel, s: [1.6, 6.8], z: [0, 1.05], color: '#c0a885', out_m: 0.1, texture: ribs_wide}
+  - {kind: glass, s: [23.4, 29.6], z: [1.05, 3.1], rows: 4, bay_m: 0.7, frame: '#8d897c', out_m: 0.1}
+  - {kind: panel, s: [23.4, 29.6], z: [0, 1.05], color: '#c0a885', out_m: 0.1, texture: ribs_wide}
+  - {kind: glass, s: [40.4, 47.0], z: [1.05, 3.1], rows: 4, bay_m: 0.7, frame: '#8d897c', out_m: 0.1}
+  - {kind: panel, s: [40.4, 47.0], z: [0, 1.05], color: '#c0a885', out_m: 0.1, texture: ribs_wide}
+  - {kind: glass, s: [56.4, 64.6], z: [1.05, 3.1], rows: 4, bay_m: 0.7, frame: '#8d897c', out_m: 0.1}
+  - {kind: panel, s: [56.4, 64.6], z: [0, 1.05], color: '#c0a885', out_m: 0.1, texture: ribs_wide}
+  - {kind: panel, s: [1.2, 15.2], z: [3.45, 3.57], color: '#a87a5e', out_m: 1.3, deep_m: 1.2}
+  - {kind: panel, s: [1.2, 15.2], z: [3.37, 3.57], color: '#a87a5e', out_m: 1.32, deep_m: 0.08, texture: ribs_wide}
+  - {kind: panel, s: [23.0, 37.8], z: [3.45, 3.57], color: '#a87a5e', out_m: 1.3, deep_m: 1.2}
+  - {kind: panel, s: [23.0, 37.8], z: [3.37, 3.57], color: '#a87a5e', out_m: 1.32, deep_m: 0.08, texture: ribs_wide}
+  - {kind: panel, s: [40.0, 55.6], z: [3.45, 3.57], color: '#a87a5e', out_m: 1.3, deep_m: 1.2}
+  - {kind: panel, s: [40.0, 55.6], z: [3.37, 3.57], color: '#a87a5e', out_m: 1.32, deep_m: 0.08, texture: ribs_wide}
+  - {kind: panel, s: [23.0, 31.0], z: [2.95, 3.95], color: '#a87a5e', out_m: 1.34, deep_m: 0.06, texture: ribs_wide}
+  - {kind: panel, s: [19.0, 21.4], z: [4.4, 5.4], color: '#5c5248', out_m: 0.12}
+  - {kind: blades, s: [19.0, 21.4], z: [4.4, 5.4], count: 8, every_m: 2, out_m: 0.18, deep_m: 0.05, color: '#a8957c'}
+  - {kind: panel, s: [24.0, 26.4], z: [4.4, 5.4], color: '#5c5248', out_m: 0.12}
+  - {kind: blades, s: [24.0, 26.4], z: [4.4, 5.4], count: 8, every_m: 2, out_m: 0.18, deep_m: 0.05, color: '#a8957c'}
+  - {kind: panel, s: [58.0, 60.4], z: [4.4, 5.4], color: '#5c5248', out_m: 0.12}
+  - {kind: blades, s: [58.0, 60.4], z: [4.4, 5.4], count: 8, every_m: 2, out_m: 0.18, deep_m: 0.05, color: '#a8957c'}
+  - {kind: panel, s: [62.5, 64.9], z: [4.4, 5.4], color: '#5c5248', out_m: 0.12}
+  - {kind: blades, s: [62.5, 64.9], z: [4.4, 5.4], count: 8, every_m: 2, out_m: 0.18, deep_m: 0.05, color: '#a8957c'}
+guesses:
+- "window, louvre and canopy positions along the wall, to about 2 m"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1195_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1195_02.jpg

@@ -1,4 +1,4 @@
-id: varsity_building_f_center_for_disability_studies
+id: varsity_building_f_center_for_disability_services
 name: Varsity Building F - Center for Disability Studies
 tier: C
 wall: '#bdb8aa'
@@ -21,3 +21,15 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1171F_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1171F.pdf
+# the covered ramp along the front toward the car park: a ribbed tan fascia on slim brown posts (1171F_01, _03),
+# about 3.4 m to the top, read against the double glass doors at its west end (1171F_04), which are not drawn:
+# no mapped point says where they stand
+fronts:
+- keep: true
+  line: [622561.4, 2355036.72, 622586.47, 2355020.9]
+  parts:
+  - {kind: roof, s: [9.5, 28.6], z: [3.0, 2.95], out_m: 2.3, soffit: '#cfc8b6', top: '#8f877a', posts: 5,
+     post_in_m: 0.15, frame: '#5a4c40', color: '#b3a58e'}
+  - {kind: panel, s: [9.5, 28.6], z: [2.7, 3.45], out_m: 2.4, deep_m: 0.12, texture: ribbed, color: '#b3a58e'}
+guesses:
+- the covered walk's length along the wall (read off 1171F_01)

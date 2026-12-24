@@ -418,6 +418,15 @@ def test_style_validation_and_auto_style():
     with pytest.raises(ValueError, match="colour"):
         Style.from_dict({"id": "x", "wall": "beige"})
     assert slug("QUEEN LILI`UOKALANI CENTER") == "queen_liliuokalani_center"
+    assert slug("KŌKO`OLUA 2") == "kokoolua_2" and slug("HALE HĀLĀWAI") == "hale_halawai"
+
+
+def test_a_sheet_written_for_a_name_the_map_does_not_use_is_named():
+    from campus_rover.style import unmatched
+
+    sheets = dict.fromkeys(["malama_3_dive_safety", "music_hall_b", "low_wing", "cch_29", "mlama"])
+    assert unmatched(sheets, ["MĀLAMA 3 - DIVE SAFETY", "MUSIC HALL", None],
+                     ["low_wing"]) == ["mlama"]
     assert Style.from_dict({"id": "x", "roof": None}).roof is None
 
 
@@ -530,6 +539,10 @@ def test_the_opening_is_clipped_to_where_uh_surveyed_people_walking():
                              open_region=sbox(100, 100, 110, 110))
     assert "open_ground_m2" not in none
     assert "surveyed walking surface" in none["open_ground_refused"]
+    read = Style(id="t", floors=3, bay_m=4.0, open_ground_depth_m=4.0)     # off a photograph
+    said = generate_building(Scene(), "b", massing, read, open_faces=["s"], open_depth=4.0,
+                             open_region=sbox(100, 100, 110, 110))
+    assert said["open_ground_m2"] == wide["open_ground_m2"]
 
 
 def test_a_single_storey_building_is_not_opened():

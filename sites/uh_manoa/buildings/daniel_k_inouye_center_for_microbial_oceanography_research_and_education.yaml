@@ -1,0 +1,76 @@
+id: daniel_k_inouye_center_for_microbial_oceanography_research_and_education
+name: Daniel K. Inouye Center for Microbial Oceanography
+tier: C
+wall: '#c4a98a'
+trim: '#d8d4cc'
+glass: '#2e9a8e'
+floors: 3
+roof: null
+windows: curtain
+shading: none
+ground_floor: solid
+solid: true
+corridors: enclosed
+confidence: medium
+notes: 'Tan block base under a teal glazed curtain wall with white mullions. Corridors: enclosed (photo 1172B_01
+  shows circulation inside, with the glazing in the outside wall plane.)'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1172B_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1172B_04.jpg
+- UH Manoa campus map, Buildings layer (number, name)
+- https://manoa.hawaii.edu/planning/Public/PDF/1172B.pdf
+# the concave south front (1172B_01-03): bands of teal glass with thin sun shades over them, drawn in
+# chords along the plan's curve; heights are read off the photos against the 9.6 m top the plan gives.
+# At the west end a tan block wall carries the name, with a strip of dark glass over it (1172B_01)
+fronts:
+- keep: true
+  line: [622939.0, 2356127.5, 622949.4, 2356131.1]
+  parts:
+  - {kind: panel, z: [0, 3.1], out_m: 0.12, color: '#c4a98a'}
+  - {kind: glass, z: [3.1, 4.1], bay_m: 1.4, out_m: 0.16, color: '#24433f'}
+  - {kind: glass, z: [4.3, 9.6], rows: [1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [4.15, 4.27], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+- keep: true
+  line: [622949.8, 2356130.6, 622953.1, 2356129.2]
+  parts:
+  - {kind: glass, z: [3.6, 9.6], rows: [1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [4.15, 4.27], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+- keep: true
+  line: [622953.1, 2356129.2, 622957.9, 2356129.2]
+  parts:
+  - {kind: glass, z: [3.6, 9.6], rows: [1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [4.15, 4.27], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+- keep: true
+  line: [622957.9, 2356129.2, 622963.5, 2356132.3]
+  parts:
+  - {kind: glass, z: [3.6, 9.6], rows: [1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [4.15, 4.27], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+- keep: true
+  line: [622963.5, 2356132.5, 622971.4, 2356131.6]
+  parts:
+  - {kind: glass, z: [0.3, 9.6], rows: [1.3, 1.7, 1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [3.7, 3.82], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+- keep: true
+  line: [622971.4, 2356131.6, 622980.1, 2356129.2]
+  parts:
+  - {kind: glass, z: [0.3, 9.6], rows: [1.3, 1.7, 1.0, 1.7, 1.0, 1.7], bay_m: 1.4, out_m: 0.18, frame: '#d8d4cc'}
+  - {kind: ledge, z: [3.7, 3.82], deep_m: 0.6}
+  - {kind: ledge, z: [6.9, 7.02], deep_m: 0.6}
+  - {kind: ledge, z: [9.6, 9.72], deep_m: 1.3}
+signs:
+- {text: C-MORE HALE, line: [622939.0, 2356127.5, 622949.4, 2356131.1], z: 2.3, high_m: 0.42, color: '#4d4640',
+   out_m: 0.2, deep_m: 0.03}
+- {text: 'CENTER FOR MICROBIAL OCEANOGRAPHY: RESEARCH AND EDUCATION', line: [622939.0, 2356127.5, 622949.4,
+   2356131.1], z: 1.8, high_m: 0.13, color: '#4d4640', out_m: 0.2, deep_m: 0.02}

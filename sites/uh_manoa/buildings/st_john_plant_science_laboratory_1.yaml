@@ -2,7 +2,11 @@ id: st_john_plant_science_laboratory_1
 name: St. John Plant Science Laboratory 1
 tier: C
 wall: '#d8d0bc'
-trim: '#bdb4a0'
+trim: '#cfc6ac'
+spandrel: '#bcbdb8'        # grey panels between the cream piers (1198A_01, 1198A_03)
+# The deep grey roof band standing out over the piers (1198A_04), at the lidar's 27.1 m.
+belts:
+- [25.8, 27.6, 1.0, '#aeafab']
 glass: '#3a4044'
 floors: 7
 roof: null
@@ -14,6 +18,30 @@ corridors: enclosed
 confidence: medium
 notes: 'Cream concrete with punched windows over spandrels; glazed entry at the base. Corridors: enclosed (photo
   1198A_01 shows circulation inside, with the glazing in the outside wall plane.)'
+# The storey of upright fins under the roof band, on all four sides (1198A_03, 1198A_04).
+fronts:
+- keep: true
+  line: [622836.6, 2355987.4, 622893.4, 2355990.0]
+  parts:
+  - {kind: panel, z: [21.4, 25.8], color: '#67645c', out_m: 0.15}
+  - {kind: ribs, z: [21.4, 25.8], every_m: 0.9, wide_m: 0.22, out_m: 0.6, color: '#d3cdbd'}
+- keep: true
+  line: [622898.3, 2355993.4, 622897.7, 2356007.9]
+  parts:
+  - {kind: panel, z: [21.4, 25.8], color: '#67645c', out_m: 0.15}
+  - {kind: ribs, z: [21.4, 25.8], every_m: 0.9, wide_m: 0.22, out_m: 0.6, color: '#d3cdbd'}
+- keep: true
+  line: [622893.1, 2356012.1, 622835.6, 2356009.8]
+  parts:
+  - {kind: panel, z: [21.4, 25.8], color: '#67645c', out_m: 0.15}
+  - {kind: ribs, z: [21.4, 25.8], every_m: 0.9, wide_m: 0.22, out_m: 0.6, color: '#d3cdbd'}
+- keep: true
+  line: [622831.4, 2356005.1, 622832.0, 2355990.8]
+  parts:
+  - {kind: panel, z: [21.4, 25.8], color: '#67645c', out_m: 0.15}
+  - {kind: ribs, z: [21.4, 25.8], every_m: 0.9, wide_m: 0.22, out_m: 0.6, color: '#d3cdbd'}
+guesses:
+- "the fins' spacing and the depth of the roof band"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1198A_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1198A_02.jpg

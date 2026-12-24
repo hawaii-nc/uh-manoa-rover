@@ -2,12 +2,13 @@
 
 import numpy as np
 import pytest
+import yaml
 from shapely.geometry import Point, box
 
 from campus_rover.ground import add_fences, add_landcover, is_row
 from campus_rover.lidar import Rasters
 from campus_rover.meshkit import Scene
-from campus_rover.site import load_site
+from campus_rover.site import DEFAULT_SITES_DIR, load_site
 from campus_rover.style import load_styles
 
 BBOX = (0.0, 0.0, 40.0, 40.0)
@@ -57,6 +58,7 @@ def test_fences_stand_on_posts_and_a_gate_is_its_own_class():
     seen = {cls: {m for (_, c, m) in scene.parts if c == cls} for cls in ("fence", "gate")}
     assert seen == {"fence": {"fence_chainlink", "fence_pipe", "fence_metal", "fence_bars"},
                     "gate": {"fence_chainlink", "fence_pipe"}}
+    assert scene.materials["fence_chainlink"]["cutout"]         # wire, not a sheet of glass
     pipe = scene.parts[("props", "fence", "fence_pipe")].arrays()[0]
     assert len({round(x, 1) for x in pipe[:, 0]}) >= 5         # a post every three metres
     gate = scene.parts[("props", "gate", "fence_chainlink")].arrays()[0]
@@ -71,3 +73,27 @@ def test_the_theatre_at_uh_says_its_rows_and_its_two_gates():
     assert len(gates) == 2
     apart = Point(gates[0]["line"][:2]).distance(Point(gates[1]["line"][:2]))
     assert 40 < apart < 50
+
+
+def test_an_open_place_gets_its_gates_and_nobody_measures_a_roof_there(tmp_path, monkeypatch):
+    """The lidar finds open ground under a theatre, and used to drop its gates with the roof."""
+    import shutil
+
+    from campus_rover import world
+
+    root = tmp_path / "campus"
+    shutil.copytree(DEFAULT_SITES_DIR / "demo_campus", root)
+    (root / "buildings" / "library.yaml").write_text(yaml.safe_dump({
+        "id": "library", "solid": False, "sources": ["test"], "fronts": [
+            {"line": [270, 180, 274, 180], "parts": [
+                {"kind": "panel", "z": [2.3, 2.7], "color": "#54836a"}]}]}))
+    measured, real = [], world.box_massing
+    monkeypatch.setattr(world, "box_massing",
+                        lambda poly, *a, **k: measured.append(poly) or real(poly, *a, **k))
+    built = world.build_world(load_site(str(root)), lite=True)
+    library = box(260, 170, 340, 230)
+    assert built.report["open_areas"] == ["library"]
+    assert measured and not any(p.intersects(library) for p in measured)
+    drawn = [m.arrays()[0] for (group, _, _), m in built.scene.parts.items()
+             if group == "buildings/library"]
+    assert drawn and max(v[:, 0].max() - v[:, 0].min() for v in drawn) < 6

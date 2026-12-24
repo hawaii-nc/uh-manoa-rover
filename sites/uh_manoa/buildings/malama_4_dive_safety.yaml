@@ -6,14 +6,14 @@ trim: '#a8a49c'
 glass: '#3a4044'
 floors: 1
 roof: null
-windows: slit
+windows: none
 shading: none
 ground_floor: solid
 solid: true
 corridors: enclosed
 confidence: medium
 notes: 'A corrugated mobile trailer on its own chassis, not a framed building. Corridors: enclosed (photo 1202D_01
-  shows circulation inside, with the glazing in the outside wall plane.) Raised about 0.8 m on posts, scaled in
+  shows circulation inside.) Raised about 0.8 m on posts, scaled in
   UH''s photos 1202D_01-04 off its doors, steps and railing.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1202D_01.jpg
@@ -27,3 +27,18 @@ raised: posts
 railing: bars
 rail: '#a8927a'
 joints_m: 1.2
+# a window on the deck side beside the plan's doors, three windows on the other (UH's photos of the two trailers,
+# 1202D_01-03)
+fronts:
+- line: [622963.26, 2356335.68, 622972.89, 2356344.35]
+  parts:
+  - {kind: panel, z: [1.75, 2.9], at: [6.6], wide_m: 0.9, out_m: 0.07, color: '#c8c4ba'}
+  - {kind: panel, z: [1.82, 2.83], at: [6.6], wide_m: 0.76, out_m: 0.09, color: '#3a4044'}
+  - {kind: panel, z: [1.82, 2.83], at: [6.6], wide_m: 0.06, out_m: 0.11, color: '#c8c4ba'}
+- line: [622970.78, 2356346.69, 622961.15, 2356338.02]
+  parts:
+  - {kind: panel, z: [1.75, 2.9], at: [2.8, 6.4, 10.0], wide_m: 0.9, out_m: 0.07, color: '#c8c4ba'}
+  - {kind: panel, z: [1.82, 2.83], at: [2.8, 6.4, 10.0], wide_m: 0.76, out_m: 0.09, color: '#3a4044'}
+  - {kind: panel, z: [1.82, 2.83], at: [2.8, 6.4, 10.0], wide_m: 0.06, out_m: 0.11, color: '#c8c4ba'}
+guesses:
+- where along each long wall the windows stand (the photos give their order, not their places)

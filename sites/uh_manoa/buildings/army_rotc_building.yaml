@@ -2,10 +2,10 @@ id: army_rotc_building
 name: Army ROTC Building
 tier: C
 wall: '#ded8c6'
-trim: '#2e3a33'
+trim: '#57302c'
 glass: '#2a3038'
 floors: 1
-roof: null
+roof: '#4a4d55'
 windows: grid
 shading: lanai
 ground_floor: solid
@@ -15,6 +15,16 @@ confidence: medium
 notes: 'Single-storey painted CMU with a dark base band, under a deep covered walkway carried on round posts.
   Corridors: open (photo 1007_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
   it.)'
+# the black painted foot of the walls, about 0.65 m (1007_01, against its barred windows)
+base: {to_m: 0.65, color: '#1c1d22'}
+# the slim black posts at the outer edge of the covered walk on the south-west side (1007_01, 1007_02)
+fronts:
+- keep: true
+  line: [622752.8, 2354945.8, 622763.0, 2354933.3]
+  parts:
+  - {kind: panel, at: [0.4, 5.4, 10.5, 15.6], wide_m: 0.15, z: [-0.2, 3.1], color: '#1b1e26', out_m: -0.05}
+guesses:
+- the covered walk's post spacing (about 5 m)
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1007_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1007_02.jpg

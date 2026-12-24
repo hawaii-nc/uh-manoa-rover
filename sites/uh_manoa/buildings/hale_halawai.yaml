@@ -1,0 +1,42 @@
+id: hale_halawai
+name: Hale Hālāwai
+tier: B
+floors: 1
+wall: '#e4dcc0'
+trim: '#d0c8ac'
+glass: '#3c3a36'
+roof: '#6f6a72'
+windows: grid
+bay_m: 3.5
+window_ratio: 0.4
+shading: none
+ground_floor: arcade
+confidence: medium
+notes: 'Cream pavilion with a columned porch and grey hip roof. Corridors: open (photos 1253_01 and 1253_03
+  show a deep lanai under the hip roof running along the front and round the corner, open to the air between
+  square columns, with the doors and glazing set back behind it and steps and a rail up to it.)'
+# The cream wall of the west lanai, its wooden double doors and the name (1253_01). It is drawn flush behind the
+# columns, not set back (a limit of the generator); the bays are those of UH's surveyed seat walls.
+fronts:
+- keep: true
+  line: [622996.1, 2355577.6, 622996.7, 2355563.0]
+  parts:
+  - {kind: panel, s: [0.3, 14.3], z: [0, 3.0], color: '#e4dcc0', out_m: 0.06}
+  - {kind: panel, s: [4.5, 6.2], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
+  - {kind: glass, s: [4.7, 6.0], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
+  - {kind: panel, s: [8.0, 9.7], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
+  - {kind: glass, s: [8.2, 9.5], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
+  - {kind: panel, s: [11.5, 13.2], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
+  - {kind: glass, s: [11.7, 13.0], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
+signs:
+- {text: HALE HALAWAI, line: [622996.0, 2355577.4, 622996.1, 2355574.4], z: 2.1, high_m: 0.19,
+   color: '#2b2a26', out_m: 0.12, deep_m: 0.02}
+guesses:
+- the doors' places along the lanai wall
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1253_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1253_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1253_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1253_01.jpg
+- UH Mānoa campus map, Buildings layer (year built, description)
+corridors: open

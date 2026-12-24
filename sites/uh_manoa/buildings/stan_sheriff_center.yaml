@@ -1,8 +1,8 @@
 id: stan_sheriff_center
 name: Stan Sheriff Center
 tier: C
-wall: '#d4d0c2'
-trim: '#6e6a58'
+wall: '#b3a995'
+trim: '#d2d0ca'
 glass: '#2e3438'
 floors: 3
 roof: null
@@ -14,6 +14,9 @@ corridors: enclosed
 confidence: medium
 notes: 'Arena: banded cream and olive drum wall under a shallow dome. Corridors: enclosed (photo 1118_01 shows
   circulation inside, with the glazing in the outside wall plane.)'
+# the tan panelled drum with pale concrete bands: one over the glazed entrance floor (about 6.3-7.8 m, read
+# off 1118_02 against its doors) and one higher up
+belts: [[6.3, 7.8, 0.15], [13.0, 13.6, 0.1]]
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1118_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1118_02.jpg

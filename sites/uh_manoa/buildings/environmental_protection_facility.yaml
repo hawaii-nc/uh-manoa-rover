@@ -14,6 +14,47 @@ corridors: open
 confidence: medium
 notes: 'Single storey with a covered outside walk and ramp to the doors. Corridors: open (photo 1200_01 shows
   a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+fronts:
+# The deep ribbed-metal roof band on every side, the brown base, and the ramp's pipe rail (1200_01 to 04).
+- keep: true
+  line: [622989.9, 2356326.5, 622982.7, 2356334.2]
+  parts:
+  - {kind: panel, s: [-0.35, 10.89], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 10.94], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 10.54], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+- keep: true
+  line: [622982.7, 2356334.2, 622966.5, 2356319.0]
+  parts:
+  - {kind: panel, s: [-0.35, 22.56], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 22.61], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 22.21], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+- keep: true
+  line: [622966.5, 2356319.0, 622978.2, 2356306.6]
+  parts:
+  - {kind: panel, s: [-0.35, 17.4], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 17.45], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 17.05], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+- keep: true
+  line: [622978.2, 2356306.6, 622982.1, 2356310.2]
+  parts:
+  - {kind: panel, s: [-0.35, 5.66], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 5.71], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 5.31], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+- keep: true
+  line: [622982.1, 2356310.2, 622976.8, 2356315.8]
+  parts:
+  - {kind: panel, s: [-0.35, 8.06], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 8.11], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 7.71], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+- keep: true
+  line: [622979.8, 2356317.1, 622989.9, 2356326.5]
+  parts:
+  - {kind: panel, s: [-0.35, 14.15], z: [2.95, 4.35], color: '#8f8265', out_m: 0.4, texture: ribs_wide}
+  - {kind: panel, s: [-0.4, 14.2], z: [4.35, 4.5], color: '#a5977a', out_m: 0.48}
+  - {kind: panel, s: [0, 13.8], z: [0, 0.6], color: '#80584a', out_m: 0.08}
+  - {kind: rail, s: [1.0, 10.0], z: [0, 1.0], out_m: 1.9, every_m: 1.5, count: 2, bar_m: 0.06, color: '#d9dcdc'}
+guesses:
+- "the ramp rail's offset from the wall and the roof band's depth"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1200_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1200_02.jpg

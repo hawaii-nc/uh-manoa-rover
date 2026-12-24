@@ -23,6 +23,13 @@ fronts:
   - {kind: panel, z: [0, 5.4], at: [9.85, 17.0], wide_m: 0.55, color: '#8d8a81', out_m: 0.35}
   - {kind: panel, s: [21.4, 24.3], z: [0, 5.4], color: '#8d8a81', out_m: 0.35}
   - {kind: panel, z: [0, 3.8], at: [1.8, 22.7], wide_m: 0.14, color: '#5e3c2a', out_m: 0.45}
+# The white skylights standing on the roof, seen over the parapet in 1014_03.
+- keep: true
+  line: [622435.7, 2355901.9, 622436.7, 2355877.6]
+  parts:
+  - {kind: skylight, s: [4.2, 6.4], z: [5.3, 5.95], out_m: -1.5, deep_m: 1.4, color: '#dcded9', frame: '#d2d2cc'}
+  - {kind: skylight, s: [10.8, 13.4], z: [5.3, 5.95], out_m: -1.5, deep_m: 1.4, color: '#dcded9', frame: '#d2d2cc'}
+  - {kind: skylight, s: [15.2, 19.2], z: [5.3, 5.95], out_m: -1.5, deep_m: 1.4, color: '#dcded9', frame: '#d2d2cc'}
 # the beam stands up as a parapet on the other three sides too
 - keep: true
   line: [622436.7, 2355877.6, 622449.0, 2355877.8]
@@ -45,4 +52,5 @@ notes: >-
   Nameless low wing half sunk in the slope beside Saunders Hall: rough grey concrete end walls and
   square piers, dark tall glass with thin mullions (drawn by `fronts`), a deep beam standing up as a parapet round a
   white roof. Corridors: enclosed (photo 1014_03 shows glass between the piers and no walkway
-  outside it). The roof's skylights are not drawn; the other faces are plain concrete.
+  outside it). The skylights are placed along the west face as 1014_03 shows them; their depth back is a guess.
+  The other faces are plain concrete.

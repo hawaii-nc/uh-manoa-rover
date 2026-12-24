@@ -6,14 +6,44 @@ trim: '#d8d2c4'
 glass: '#8a9aa2'
 floors: 2
 roof: null
-windows: grid
+windows: none   # the photos and the plan show blank walls; `fronts` draws the sash
 shading: none
 ground_floor: solid
 solid: true
 corridors: enclosed
 confidence: medium
 notes: 'Tan block below, cream panels and industrial sash above, roll-up doors. Corridors: enclosed (photo 1195C_01
-  shows circulation inside, with the glazing in the outside wall plane.)'
+  shows circulation inside.)'
+fronts:
+# North-west face: blank block, then two brown piers round two gated openings, two doors and two bands of
+# sash; stations from the north-east end, sizes off 1195C_01 and 1195C_02 against the lidar's 7.3 m.
+- keep: true
+  line: [623114.2, 2356205.3, 623100.8, 2356185.0]
+  parts:
+  - {kind: panel, s: [15.8, 16.4], z: [0, 7.8], color: '#6f5a4a', out_m: 0.4}
+  - {kind: panel, s: [22.4, 23.0], z: [0, 7.8], color: '#6f5a4a', out_m: 0.4}
+  - {kind: panel, s: [16.4, 22.4], z: [3.9, 6.85], color: '#c3b193', out_m: 0.1}
+  - {kind: panel, s: [16.4, 22.4], z: [6.85, 7.3], color: '#4d3f36', out_m: 0.3}
+  - {kind: panel, s: [16.4, 22.4], z: [3.75, 3.9], color: '#d8d2c4', out_m: 0.6}
+  - {kind: glass, s: [16.5, 19.35], z: [4.1, 4.75], rows: 1, bay_m: 0.55, frame: '#8d897c', out_m: 0.1}
+  - {kind: glass, s: [16.5, 19.35], z: [5.6, 6.75], rows: 2, bay_m: 0.55, frame: '#8d897c', out_m: 0.1}
+  - {kind: glass, s: [19.55, 22.3], z: [4.1, 4.75], rows: 1, bay_m: 0.55, frame: '#8d897c', out_m: 0.1}
+  - {kind: glass, s: [19.55, 22.3], z: [5.6, 6.75], rows: 2, bay_m: 0.55, frame: '#8d897c', out_m: 0.1}
+  - {kind: panel, s: [16.5, 18.2], z: [0, 3.55], color: '#3d3b38', out_m: 0.12}
+  - {kind: panel, s: [16.5, 18.2], z: [2.6, 3.55], color: '#5a554e', out_m: 0.14, texture: ribbed}
+  - {kind: ribs, s: [16.5, 18.2], z: [0, 2.55], every_m: 0.17, wide_m: 0.04, out_m: 0.18, color: '#8b8a86'}
+  - {kind: panel, s: [20.7, 22.3], z: [0, 3.55], color: '#3d3b38', out_m: 0.12}
+  - {kind: panel, s: [20.7, 22.3], z: [2.6, 3.55], color: '#5a554e', out_m: 0.14, texture: ribbed}
+  - {kind: ribs, s: [20.7, 22.3], z: [0, 2.55], every_m: 0.17, wide_m: 0.04, out_m: 0.18, color: '#8b8a86'}
+  - {kind: panel, s: [18.35, 19.400000000000002], z: [0, 2.4], color: '#c9bfa8', out_m: 0.14}
+  - {kind: panel, s: [18.35, 19.400000000000002], z: [2.45, 3.55], color: '#c9bfa8', out_m: 0.14}
+  - {kind: panel, s: [19.5, 20.55], z: [0, 2.4], color: '#c9bfa8', out_m: 0.14}
+  - {kind: panel, s: [19.5, 20.55], z: [2.45, 3.55], color: '#c9bfa8', out_m: 0.14}
+  - {kind: panel, s: [19.4, 19.52], z: [0, 3.75], color: '#6f5a4a', out_m: 0.2}
+  - {kind: panel, s: [23.2, 23.32], z: [0, 6.9], color: '#d8d2c4', out_m: 0.3}
+  - {kind: panel, s: [13.0, 13.6], z: [4.6, 4.85], color: '#8a8d8c', out_m: 0.35}
+guesses:
+- "the bay and pier stations along the north-west face, to about 1 m"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1195C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1195C_02.jpg

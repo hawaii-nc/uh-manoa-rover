@@ -11,6 +11,7 @@ background (`background_style`).
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -381,9 +382,20 @@ class Style:
 
 
 def slug(name: str) -> str:
-    """'HOLMES HALL' -> 'holmes_hall'. Used as the style id and the scene group name."""
-    text = re.sub(r"[^a-z0-9]+", "_", name.casefold().replace("ʻ", "").replace("`", ""))
+    """'HOLMES HALL' -> 'holmes_hall', 'MĀLAMA 3' -> 'malama_3'. Used as the style id and the
+    scene group name. A long vowel is still that vowel: dropped, it left `m_lama_3`, and the
+    sheets of fifteen buildings with Hawaiian names were never used."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    text = re.sub(r"[^a-z0-9]+", "_", plain.casefold().replace("ʻ", "").replace("`", ""))
     return text.strip("_") or "building"
+
+
+def unmatched(styles, names, others=()) -> list[str]:
+    """The sheets no building will ever ask for: misspelt, or written for a name the map does
+    not use. `others` are the ids asked for without a name, by a footprint somebody looked at."""
+    known = {slug(n) for n in names if n} | set(others)
+    return sorted(k for k in styles if not k.startswith("cch_")
+                  and k not in known and re.sub(r"(_b)+$", "", k) not in known)
 
 
 def load_styles(folder: Path) -> dict[str, Style]:

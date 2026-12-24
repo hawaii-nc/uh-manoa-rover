@@ -1,11 +1,11 @@
 id: kamakakuokalani_center_for_hawaiian_studies
 name: Kamakakuokalani Center for Hawaiian Studies
 tier: C
-wall: '#6b6358'
-trim: '#a5763f'
+wall: '#c9bb9c'
+trim: '#efede6'
 glass: '#2e3a3e'
 floors: 2
-roof: null
+roof: '#b47c55'
 windows: ribbon
 shading: none
 ground_floor: solid
@@ -14,10 +14,24 @@ corridors: enclosed
 confidence: high
 notes: 'Lava rock walls and clerestory glazing under twin copper-clad pyramidal roofs. Corridors: enclosed (photo
   1131_01 shows circulation inside, with the glazing in the outside wall plane.)'
+# the copper pyramid roofs (1131_01, 1131_04, 1131_05): places and sizes from the lidar, which finds four of
+# them standing over the 6.1 m flat roof; their flat tops are not drawn
+hips: {pitch: 1.2, eave_m: 6.1, wings: [[623218.7, 2355284.5, 623225.1, 2355290.9, 9.0], [623225.7, 2355276.3,
+     623232.1, 2355282.7, 9.0], [623190.4, 2355264.1, 623198.8, 2355272.5, 12.0],
+     [623224.5, 2355249.7, 623232.9, 2355258.1, 12.0]]}
+# the deep white edge of the flat roofs (1131_01, _02, _05), about 0.45 m against the 6.1 m roof
+cornice: {out_m: 0.35, deep_m: 0.45, drop_m: 0.0}
+# lava rock on the ground floor's walls (1131_01-04); upper walls are cream plaster (1131_02)
+clad:
+- {levels: [1], box: [623170, 2355220, 623260, 2355330], color: '#766656', texture: rock_wall}
+guesses:
+- which ground-floor walls are lava rock and which plaster (the photos do not say where each was taken)
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1131_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1131_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1131_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1131_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1131_05.jpg
+- airborne lidar (flat roof 6.1 m, four pyramids to 13-15 m)
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1131.pdf

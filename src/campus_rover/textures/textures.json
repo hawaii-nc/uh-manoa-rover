@@ -112,6 +112,14 @@
   "tile_m": 1.0,
   "note": "Upright bars of a guard rail, 25 mm at 125 mm centres, as an alpha mask: white where a bar is. One quad a length of railing instead of eight bars a metre."
  },
+ "chain_link": {
+  "mode": "cutout",
+  "file": "chain_link.png",
+  "source": "drawn for this project",
+  "licence": "own work, CC0",
+  "tile_m": 0.23,
+  "note": "Chain-link fence, 4 mm wire in diamonds of 57 mm (the common two-inch mesh), as an alpha mask."
+ },
  "ribbed": {
   "mode": "detail",
   "tile_m": 1.0,

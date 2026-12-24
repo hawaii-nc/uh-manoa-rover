@@ -43,7 +43,7 @@ from .meshkit import Scene, stable_seed
 from .monuments import SURVEYED_HEADING, monument_for
 from .overture import ROAD_WIDTH_M
 from .physics import MODEL_COLLISION, collision_for, collision_stats
-from .style import Style, background_style, load_styles, slug, unverified_style
+from .style import Style, background_style, load_styles, slug, unmatched, unverified_style
 from .twin.into_world import add_to_scene as add_twin_to_scene
 from .twin.into_world import built as twin_built
 from .undercroft import find_undercrofts, raise_ground
@@ -675,6 +675,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
     covered = None
     planter_polys: list = []
     styles = load_styles(site.root / cfg.styles)
+    unused = unmatched(styles, [b.name for b in model.buildings],
+                       [v.get("sheet") or v.get("part_of") for v in reviewed_footprints(site.root)])
+    if unused:
+        progress(f"sheets no building asks for: {', '.join(unused)}")
     crofts: list = []
     roofs = rasters
     # UH surveys its own buildings' slabs in the land-cover layer (SURFACE_TYPE "Buildings").
@@ -841,6 +845,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
     no_building_here: list[dict] = []
 
     def add_building(poly, bid, name, default_height, props, campus: bool) -> None:
+        style = styles.get(bid)
+        if style is not None and not style.solid:
+            # courts, amphitheatres: the terrain already has them, but for gates and railings
+            open_areas.append(bid)
+            for f in style.fronts:
+                x, y = (f["line"][0] + f["line"][2]) / 2, (f["line"][1] + f["line"][3]) / 2
+                build_fronts(scene, f"buildings/{bid}", float(rasters.ground_z(x, y)), [f],
+                             {"glass": style.glass, "trim": style.trim, "wall": style.wall,
+                              "frame": style.frame or "#4a4a48"}, rasters.ground_z)
+            return
         roof_outlines[f"buildings/{bid}"] = poly
         c = poly.centroid
         said = dict(city_roofs.get(bid, {})) if campus else {}
@@ -892,17 +906,6 @@ def build_world(site, scenario=None, route_key: str | None = None,
         dist = near_route(poly)
         tier = "C" if dist is None else "A" if dist <= cfg.tier_a_m else \
             "B" if dist <= cfg.tier_b_m else "C"
-        style = styles.get(bid)
-        if style is not None and not style.solid:
-            # courts, amphitheatres: the terrain already has them, but for gates and railings
-            open_areas.append(bid)
-            for f in style.fronts:
-                x, y = (f["line"][0] + f["line"][2]) / 2, (f["line"][1] + f["line"][3]) / 2
-                build_fronts(scene, f"buildings/{bid}", float(rasters.ground_z(x, y)), [f],
-                             {"glass": style.glass, "trim": style.trim, "wall": style.wall,
-                              "frame": style.frame or "#4a4a48"}, rasters.ground_z)
-            return
-
         number = str(props.get("PROP_NUM") or "")
         plan, by_photo, ground_rooms = None, False, None
         if campus and cfg.use_twin and has_lidar and style is not None and style.corridors:
@@ -1559,6 +1562,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
                        "xy": [[round(x, 2), round(y, 2)] for x, y in xy]}
                    for k, xy in routes_xy.items()},
         "open_areas": open_areas,
+        "sheets_unmatched": unused,
         "checks": _checks(site, cfg, rasters, buildings_report, campus_polys, cch_heights),
         "sources": _sources(site, cfg, has_lidar, aerial, around),
         "street": street, "wear": worn,
@@ -1871,13 +1875,13 @@ VERTICAL_CLASSES = ("curb", "wall", "stairs")   # mostly upright faces: a top-do
 # Classes that keep their texture in a `lite` world even though `lite` means "drop them".
 # A trunk is one of the things the rover's camera is nearest to and has to recognise, and a
 # smooth grey one does not read as a tree; bark is a single shared image.
-LITE_TEXTURED = ("tree", "canopy", "rail")
+LITE_TEXTURED = ("tree", "canopy", "rail", "fence", "gate")
 # Walls and roofs as well, for a world the camera works in rather than one to share: at
 # close range flat colour does not read as plaster. It is not the default because a
 # textured face cannot share its vertices with its neighbours, which on the UH corridor
 # costs about 30 MB — most of what `lite` saves.
 # Garden walls and steps too: they stand at the edge of the path the rover drives.
-LITE_TEXTURED_WALLS = ("tree", "canopy", "rail", "building", "roof", "wall", "stairs")
+LITE_TEXTURED_WALLS = (*LITE_TEXTURED, "building", "roof", "wall", "stairs")
 
 
 def texture_info() -> dict:
