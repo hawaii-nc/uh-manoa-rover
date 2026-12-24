@@ -1,0 +1,23 @@
+id: hale_kahawai
+name: Hale Kahawai
+tier: C
+floors: 4
+wall: '#e6e4dd'
+trim: '#efeee8'
+glass: '#3a4048'
+roof: null
+windows: grid
+bay_m: 3.5
+window_ratio: 0.65
+shading: eyebrows
+ground_floor: solid
+confidence: medium
+notes: 'White four-storey hall: paired windows set in a projecting cast frame, plain white end walls, parts
+  of them pierced block. Corridors: enclosed (photo 05 shows windows in the outside wall on every
+  floor, no galleries).'
+sources:
+- https://manoa.hawaii.edu/housing/communities/halekahawailaulima/
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/05/kahawai.jpg
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/06/kahawai-sm2.jpg
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/06/kahawai_test.jpg
+corridors: enclosed

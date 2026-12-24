@@ -21,9 +21,10 @@ ledges:
 - [2.45, 2.47, 0.01]
 # Pale bands at floor levels, spaced a storey apart, scaled by the lidar height of the tower (1017_01, 1017_04).
 belts:
-- [5.45, 5.7, 0.06, '#d6d4ce']
-- [8.25, 8.5, 0.06, '#d6d4ce']
-- [11.05, 11.3, 0.06, '#d6d4ce']
+# About 0.5 m deep against the 3 m storey in 1017_02.
+- [5.25, 5.75, 0.08, '#d6d4ce']
+- [8.05, 8.55, 0.08, '#d6d4ce']
+- [10.85, 11.35, 0.08, '#d6d4ce']
 ground_floor: solid
 confidence: medium
 # The pale window boxes near the top of the tall block, between its corner towers: a deep sill, a strip of

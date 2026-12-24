@@ -14,6 +14,26 @@ corridors: enclosed
 confidence: medium
 notes: 'Exposed-aggregate piers over a recessed glazed ground floor; ribbon glazing above in the wall plane. Corridors:
   enclosed (photo 1210_01 shows circulation inside, with the glazing in the outside wall plane.)'
+# 1210_01 and the plan's piers: square piers along the west side carry the upper floors, with a
+# gallery front across them; the middle of the entrance pier carries the name. Heights off the doors.
+fronts:
+- line: [623026.9, 2356155.5, 623002.1, 2356119.1]
+  keep: true
+  parts:
+  - {kind: panel, z: [-0.8, 6.2], at: [3.4, 16.4, 23.0, 29.3, 35.8, 41.9], wide_m: 1.2, out_m: 0.05,
+      deep_m: 0.9, color: '#beb6a4'}
+  - {kind: panel, z: [-0.8, 3.3], s: [8.5, 10.9], out_m: 0.1, deep_m: 0.9, color: '#c6bfae'}
+  - {kind: panel, z: [3.3, 6.2], s: [9.1, 10.3], out_m: 0.05, deep_m: 0.9, color: '#beb6a4'}
+  - {kind: panel, z: [3.3, 4.4], s: [0.2, 43.8], out_m: 0.0, deep_m: 0.4, color: '#beb6a4'}
+signs:
+- {text: AGRICULTURAL, line: [623021.7, 2356147.86, 623021.1, 2356147.04], z: 2.95, high_m: 0.2,
+    color: '#7a6444', out_m: 0.13, deep_m: 0.02}
+- {text: SCIENCE, line: [623021.7, 2356147.86, 623021.1, 2356147.04], z: 2.65, high_m: 0.2,
+    color: '#7a6444', out_m: 0.13, deep_m: 0.02}
+- {text: BUILDING, line: [623021.7, 2356147.86, 623021.1, 2356147.04], z: 2.35, high_m: 0.2,
+    color: '#7a6444', out_m: 0.13, deep_m: 0.02}
+- {text: '1955', line: [623021.7, 2356147.86, 623021.1, 2356147.04], z: 1.95, high_m: 0.14,
+    color: '#7a6444', out_m: 0.13, deep_m: 0.02}
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1210_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1210_02.jpg

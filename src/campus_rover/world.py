@@ -26,6 +26,7 @@ from . import palms
 from .beds import Beds, tree_reach
 from .buildgen import generate_building
 from .curbs import Sides
+from .fronts import build as build_fronts
 from .furniture import (
     ahu,
     bike_repair_station,
@@ -731,7 +732,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
             paved, lambda x, y: rasters.height_above_ground(x, y),
             [building_polygon(b) for b in model.buildings])
         ground_report = add_landcover(scene, paved, rasters, bbox, colors=ground_colors,
-                                      crofts=crofts, tint_for=tint_for)
+                                      crofts=crofts, tint_for=tint_for,
+                                      tiers=[building_polygon(b) for b in model.buildings
+                                             if slug(b.name or "") in styles
+                                             and styles[slug(b.name or "")].tiers])
         if route_line is not None and ground_colors.get("grass"):
             from .meshkit import hex_to_linear
             from .turf import add_turf
@@ -890,7 +894,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
             "B" if dist <= cfg.tier_b_m else "C"
         style = styles.get(bid)
         if style is not None and not style.solid:
-            open_areas.append(bid)      # courts, amphitheatres: the terrain already has them
+            # courts, amphitheatres: the terrain already has them, but for gates and railings
+            open_areas.append(bid)
+            for f in style.fronts:
+                x, y = (f["line"][0] + f["line"][2]) / 2, (f["line"][1] + f["line"][3]) / 2
+                build_fronts(scene, f"buildings/{bid}", float(rasters.ground_z(x, y)), [f],
+                             {"glass": style.glass, "trim": style.trim, "wall": style.wall,
+                              "frame": style.frame or "#4a4a48"}, rasters.ground_z)
             return
 
         number = str(props.get("PROP_NUM") or "")
@@ -898,18 +908,10 @@ def build_world(site, scenario=None, route_key: str | None = None,
         if campus and cfg.use_twin and has_lidar and style is not None and style.corridors:
             # Read off UH's floor plan line by line: every wall, window, door and railing
             # where it is drawn (`campus-rover read-plans`).
-            from .twin.drawn import load as load_drawn
-
-            plan = load_drawn(twin_dir / number / "drawn.json")
-            if plan is not None and (style.windows == "framed" or style.lidar_shape):
-                from .drawnbuild import windows_missing
-
-                # Piers, bands and panes measured off photographs, and a plan that draws none
-                # of it: the sheet's own facade on the lidar's shape is the closer building.
-                by_photo = style.lidar_shape or windows_missing(plan, style)
-                if by_photo:             # its rooms still say what stands behind a covered walk
-                    ground_rooms = plan["floors"][1].solid if 1 in plan["floors"] else None
-                    plan = None
+            plan, by_photo = plan_of(twin_dir / number, style)
+            if by_photo:                 # its rooms still say what stands behind a covered walk
+                ground_rooms = plan["floors"][1].solid if 1 in plan["floors"] else None
+                plan = None
         if plan is not None:
             from shapely.geometry import Polygon as _Polygon
             from shapely.ops import unary_union
@@ -1463,7 +1465,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
             shapely.union_all([p.buffer(1.5) for p in roof_outlines.values()])
             if roof_outlines else None,
             footprints=footprints_beyond(model, styles, extra, within, wide.bounds,
-                                         list(roof_outlines.values())), planted=beyond)
+                                         list(roof_outlines.values()),
+                                         twin_dir if cfg.use_twin else None), planted=beyond)
         around.report["surveyed_trees"] = len(beyond)
 
     agents_scene, agent_counts = None, {}
@@ -1652,16 +1655,33 @@ def tint_crowns(scene: Scene, aerial, rasters: Rasters) -> int:
     return len(seen)
 
 
-def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn) -> list:
-    """`[(footprint, style)]` of the buildings outside `inner`: UH's own, in the look their
-    style sheet gives them, then the city's in the plain background look."""
+def plan_of(folder: Path, style: Style) -> tuple[dict | None, bool]:
+    """UH's plan of a building as it was read, and whether its sheet is the closer building:
+    piers, bands and panes measured off photographs, and a plan that draws none of it."""
+    from .drawnbuild import windows_missing
+    from .twin.drawn import load
+
+    plan = load(folder / "drawn.json")
+    by_photo = plan is not None and (style.lidar_shape or (
+        style.windows == "framed" and windows_missing(plan, style)))
+    return plan, by_photo
+
+
+def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn,
+                      plans: Path | None = None) -> list:
+    """`[(footprint, style, plan)]` of the buildings outside `inner`: UH's own, in the look their
+    style sheet gives them and from their plan where one in the folder `plans` was read, then the
+    city's in the plain background look."""
     from shapely import STRtree
     from shapely.geometry import box
 
     reach = box(*bounds).buffer(-6.0)
     out, placed = [], list(drawn)
-    mine = [(building_polygon(b), styles.get(slug(b.name or str(b.id)))) for b in model.buildings]
-    for poly, style in [*mine, *((p, None) for p, *_ in extra)]:
+    mine = [(building_polygon(b), styles.get(slug(b.name or str(b.id))),
+             str(b.props.get("PROP_NUM") or "")) for b in model.buildings]
+    # a building's plan draws it whole, whatever number of outlines UH maps it with
+    whole = {n for p, _, n in mine if n and inner.covers(p.centroid)}
+    for poly, style, number in [*mine, *((p, None, "") for p, *_ in extra)]:
         if poly.geom_type != "Polygon" or poly.area < 12 or not reach.covers(poly) \
                 or inner.covers(poly.centroid) or (style is not None and not style.solid):
             continue
@@ -1670,7 +1690,15 @@ def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn) -> list:
                for k in tree.query(poly)):
             continue
         placed.append(poly)
-        out.append((poly, style or background_style(f"beyond_{len(out)}", "", poly.area)))
+        plan, by_photo = None, False
+        if plans is not None and number and style is not None and style.corridors:
+            plan, by_photo = plan_of(plans / number, style)
+        if plan is not None and not by_photo:
+            if number in whole:
+                continue
+            whole.add(number)
+        out.append((poly, style or background_style(f"beyond_{len(out)}", "", poly.area),
+                    None if by_photo else plan))
     return out
 
 
@@ -1848,7 +1876,8 @@ LITE_TEXTURED = ("tree", "canopy", "rail")
 # close range flat colour does not read as plaster. It is not the default because a
 # textured face cannot share its vertices with its neighbours, which on the UH corridor
 # costs about 30 MB — most of what `lite` saves.
-LITE_TEXTURED_WALLS = ("tree", "canopy", "rail", "building", "roof")
+# Garden walls and steps too: they stand at the edge of the path the rover drives.
+LITE_TEXTURED_WALLS = ("tree", "canopy", "rail", "building", "roof", "wall", "stairs")
 
 
 def texture_info() -> dict:

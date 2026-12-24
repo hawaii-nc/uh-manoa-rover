@@ -100,6 +100,86 @@ fronts:
   - {kind: panel, z: [7.9, 8.5], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
   - {kind: glass, z: [8.5, 12.9], s: [0.75, 3.45], rows: 3, bay_m: 0.8}
   - {kind: panel, z: [12.9, 13.4], s: [0.75, 3.45], color: '#945b52', out_m: 0.12}
+# 1156_01, _02: pipe railings with close upright bars along both edges of UH's surveyed entrance ramp.
+- line: [622838.5, 2355385.2, 622828.0, 2355387.3]
+  keep: true
+  parts:
+  - {kind: rail, z: [0, 1.0], out_m: 0.02, every_m: 1.6, count: 1, bar_m: 0.14, color: '#9aa296'}
+- line: [622837.9, 2355382.5, 622829.1, 2355384.2]
+  keep: true
+  parts:
+  - {kind: rail, z: [0, 1.0], out_m: 0.02, every_m: 1.6, count: 1, bar_m: 0.14, color: '#9aa296'}
+# 1156_03, _04: the open exit stair on the end wall: a landing with a solid maroon parapet at each floor,
+# dark flights with a handrail between them.
+- line: [622813.6, 2355383.6, 622813.6, 2355374.6]
+  keep: true
+  parts:
+  - {kind: panel, s: [0.20, 1.80], z: [1.15, 1.30], out_m: 1.6, deep_m: 1.6, color: '#b4afa4'}
+  - {kind: panel, s: [0.20, 1.80], z: [1.30, 2.35], out_m: 1.65, deep_m: 0.1, color: '#945b52'}
+  - {kind: panel, s: [0.20, 0.30], z: [1.30, 2.35], out_m: 1.6, deep_m: 1.6, color: '#945b52'}
+  - {kind: panel, s: [0.20, 1.80], z: [4.15, 4.30], out_m: 1.6, deep_m: 1.6, color: '#b4afa4'}
+  - {kind: panel, s: [0.20, 1.80], z: [4.30, 5.35], out_m: 1.65, deep_m: 0.1, color: '#945b52'}
+  - {kind: panel, s: [0.20, 0.30], z: [4.30, 5.35], out_m: 1.6, deep_m: 1.6, color: '#945b52'}
+  - {kind: panel, s: [0.20, 1.80], z: [7.15, 7.30], out_m: 1.6, deep_m: 1.6, color: '#b4afa4'}
+  - {kind: panel, s: [0.20, 1.80], z: [7.30, 8.35], out_m: 1.65, deep_m: 0.1, color: '#945b52'}
+  - {kind: panel, s: [0.20, 0.30], z: [7.30, 8.35], out_m: 1.6, deep_m: 1.6, color: '#945b52'}
+  - {kind: panel, s: [4.42, 4.80], z: [-0.12, 0.16], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.80], z: [1.06, 1.14], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.47], z: [0.16, 1.06], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [0.04, 0.33], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [1.23, 1.30], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [0.21, 0.49], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [1.39, 1.47], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [0.37, 0.65], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [1.55, 1.63], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.35], z: [0.65, 1.55], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [0.53, 0.81], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [1.71, 1.79], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [0.70, 0.98], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [1.88, 1.96], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [0.86, 1.14], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [2.04, 2.12], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.22], z: [1.14, 2.04], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [1.02, 1.30], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [2.20, 2.28], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.80], z: [1.40, 1.68], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.80], z: [2.58, 2.66], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.47], z: [1.68, 2.58], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [1.77, 2.05], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [2.95, 3.03], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [2.14, 2.42], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [3.32, 3.40], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [2.52, 2.80], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [3.70, 3.78], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.35], z: [2.80, 3.70], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [2.89, 3.17], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [4.08, 4.15], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [3.27, 3.55], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [4.45, 4.53], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [3.64, 3.92], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [4.83, 4.90], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.22], z: [3.92, 4.83], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [4.02, 4.30], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [5.20, 5.28], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.80], z: [4.39, 4.67], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.80], z: [5.58, 5.65], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.42, 4.47], z: [4.67, 5.58], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [4.77, 5.05], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [4.05, 4.42], z: [5.95, 6.03], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [5.14, 5.42], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.67, 4.05], z: [6.33, 6.40], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [5.52, 5.80], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.67], z: [6.70, 6.78], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [3.30, 3.35], z: [5.80, 6.70], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [5.89, 6.17], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.92, 3.30], z: [7.08, 7.15], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [6.27, 6.55], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.55, 2.92], z: [7.45, 7.53], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [6.64, 6.92], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.55], z: [7.83, 7.90], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [2.17, 2.22], z: [6.92, 7.83], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [7.02, 7.30], out_m: 1.5, deep_m: 1.2, color: '#33312f'}
+  - {kind: panel, s: [1.80, 2.17], z: [8.20, 8.28], out_m: 1.5, deep_m: 0.06, color: '#33312f'}
 # The covered walk on the entrance side, free of the wall (1156_02): a thin brown metal roof on slim posts.
 # Line, 3.8 m width and 2.8 m height are the lidar's roof strip; UH's walkway runs under it. Posts read off 1156_02.
 - line: [622839.4, 2355385.4, 622813.4, 2355390.8]
@@ -108,6 +188,7 @@ fronts:
   - {kind: walk_roof, z: [2.66, 2.8], out_m: 3.8, every_m: 4.0, color: '#7c5f58', soffit: '#9a917c',
      frame: '#8f856f'}
 guesses:
+- The end stair's flight length, step count and handrail posts.
 - The covered walk's post size and 4 m spacing.
 - Canopy column, step count and step depth, door leaf width.
 notes: '1961 dormitory: cream with maroon accents and dark window bands and sunshades.'

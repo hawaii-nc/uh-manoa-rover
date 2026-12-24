@@ -32,3 +32,18 @@ hood_m: 1.0
 raised_m: 0.7
 rail: '#cbbda6'
 panel: {color: '#cdd0d0', share: 0.6}
+# The board railing along the walk (1046T_01, 1046T_02): three cream boards under a brown cap,
+# about 1 m over the deck; the sign by the door on the north end wall, two lines on a wooden plaque.
+fronts:
+- line: [622647.85, 2355575.8, 622647.15, 2355554.4]
+  keep: true
+  parts:
+  - {kind: panel, z: [0.2, 0.34], out_m: 0.04, deep_m: 0.05, color: '#cbbda6'}
+  - {kind: panel, z: [0.5, 0.64], out_m: 0.04, deep_m: 0.05, color: '#cbbda6'}
+  - {kind: panel, z: [0.8, 0.94], out_m: 0.04, deep_m: 0.05, color: '#cbbda6'}
+  - {kind: panel, z: [1.0, 1.08], out_m: 0.08, deep_m: 0.16, color: '#8a6f60'}
+signs:
+- {text: ENVIRONMENTAL, line: [622650.5, 2355575.7, 622649.5, 2355575.75], z: 2.42, high_m: 0.09,
+    color: '#2f2418', board: '#9a7a4e', board_m: [0.85, 0.34], out_m: 0.04, deep_m: 0.01}
+- {text: CENTER, line: [622650.5, 2355575.7, 622649.5, 2355575.75], z: 2.29, high_m: 0.09,
+    color: '#2f2418', out_m: 0.05, deep_m: 0.01}

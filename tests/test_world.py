@@ -249,6 +249,19 @@ def test_a_sloped_roof_without_a_plan_has_clean_sides_and_gables():
     assert walls[:, 2].max() < ridge + 0.05
 
 
+def test_a_step_between_two_sides_of_a_roof_is_walled():
+    m = box_massing(box(0, 0, 20, 10), 100.0, 4.0)
+    high, low = box(0, 0, 12, 10), box(12, 0, 20, 10)
+    m.pitched, m.eave = True, 4.0
+    m.slopes = [(high, (0.0, 0.1, 7.0)), (low, (0.0, 0.1, 4.0))]
+    scene = Scene()
+    generate_building(scene, "buildings/house", m, Style(id="house", windows="none"))
+    walls = np.vstack([v for k, p in scene.parts.items() if k[1] == "building" for v in p.verts])
+    step = walls[np.abs(walls[:, 0] - 12.0) < 0.01]
+    assert step[:, 2].max() == pytest.approx(108.0, abs=0.01)      # up to the high side
+    assert step[:, 2].min() < 104.0                                # down to the low one
+
+
 def test_a_tree_over_a_small_roof_is_not_drawn_as_roof():
     def shelter(x, y):
         inside = (x > 10) & (x < 20) & (y > 10) & (y < 18)
@@ -439,6 +452,16 @@ def test_an_opened_ground_floor_stands_on_columns_and_keeps_the_rest_walled():
     assert info["open_ground_columns"] >= 8                             # 30 m on a 4 m bay
     assert info["doors"] == 0, "an open wall is not a place to put a door"
 
+    trim = next(m for (g, cls, mat), m in scene.parts.items() if mat.startswith("trim"))
+    v = trim.arrays()[0]
+    foot = v[(np.abs(v[:, 1]) < 0.4) & (v[:, 2] < 3.9)]     # they stand on the ground, and
+    assert foot[:, 2].min() < 0.0 and v[:, 2].max() < 12.5  # reach the floor above
+    round_ones = Scene()
+    wide = Style(id="t", floors=3, walkway_under="open", bay_m=4.0, round_piers=True,
+                 open_ground_faces=["s"], open_ground_bay_m=10.0)
+    got = generate_building(round_ones, "b", massing, wide, open_faces=["s"], open_depth=4.0)
+    assert got["open_ground_columns"] < info["open_ground_columns"] / 2 + 2
+
     # the south wall no longer reaches the ground; the north one still does
     walls = next(m for (g, cls, mat), m in scene.parts.items()
                  if cls == "building" and mat.startswith("wall") and m.count)
@@ -545,7 +568,10 @@ def test_uh_style_sheets_are_valid_and_cite_sources():
     assert {"holmes_hall", "campus_center", "architecture_building"} <= set(styles)
     for style in styles.values():
         assert style.sources, f"{style.id} has no source"
-        assert style.sources[0].startswith("https://map.hawaii.edu/images/"), style.id
+        # UH's map has no photograph of its dormitories: those come from the page that has one
+        assert style.sources[0].startswith((
+            "https://map.hawaii.edu/images/", "https://manoa.hawaii.edu/housing/",
+            "https://sah-archipedia.org/")), style.id
 
 
 @pytest.mark.parametrize("windows,shading,ground", [

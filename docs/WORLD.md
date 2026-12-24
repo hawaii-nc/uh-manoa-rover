@@ -180,6 +180,9 @@ sources once (about a minute) and `build-world`, `build-explorer` and `build-isa
 - All of it has the class `background`: blocked, no collision, never a place for a route or a
   training frame. UH's own buildings out there keep the look of their style sheets; the city's
   take the plain background look, as every building over 120 m from a route may.
+- UH's own buildings out there are drawn from their plans and style sheets like those beside a
+  route (`footprints_beyond`), so a hall 300 m off has its real windows and galleries. All 88
+  cost about 175,000 triangles more than plain shapes. The city's houses keep the plain look.
 - A building the lidar calls a building and no footprint map lists is drawn from the lidar's own
   outline and counted (`surroundings.town.from_lidar_only` in `world.json`).
 - The two height references differ by a constant, measured where they overlap and recorded as
@@ -360,7 +363,10 @@ The halls round the Quad were built as plain boxes with evenly spaced floors. Th
 | `eave_m` on a building without a plan | with a sloped roof: how far its sides stand out over the walls (its planes are fitted to the lidar, `massing._sloped_sides`; the raw samples are the fallback) |
 | `lidar_shape: true` | the building takes its shape from the lidar though UH has a plan of it: a theatre's hall is as tall as three of its storeys, which a plan drawn storey by storey cannot say (Kennedy Theatre, whose 25 m stage tower was missing) |
 | `deep_m` on a `fronts` panel | it stands free of the wall, that far back from `out_m`: a beam, a column, the edge of a roof |
-| `texture` on a `fronts` panel | `plaster`, `ribbed`, `ribs_wide`, or `pierced` for a cast screen with holes (Hemenway Hall's doorways) |
+| `fronts` parts `arch`, `quoins`, `trellis`, `rail`, `steps`, `skylight` | a round or flat arched opening with its band; corner stones; open beams on posts; a rail that follows the ground; steps from a landing; a ridge of glass on a roof (`frontkit.py`) |
+| `texture` on a `fronts` panel | `plaster`, `ribbed`, `ribs_wide`, `rock_wall` for lava rock, or `pierced` for a cast screen with holes (Hemenway Hall's doorways) |
+| `tiers: true` with `solid: false` | the walking strips UH surveyed inside the outline are rows of seats: each is drawn level at the lidar's middle height along it, with a concrete lip and a stone riser. `fronts` on such a sheet draw what stands in an open place: Andrews Theatre's two gates with their footbridges, and the railing on its ring wall |
+| `open_ground_bay_m`, `round_piers` | the columns of an open ground floor stand this far apart, and are round (Burns Hall: one to every two window bays) |
 | `plans: {windows_like: {2: 1}}` in `sites/<site>/twin/<number>.yaml` | a storey whose sheet leaves out windows a photograph shows in line with another storey's; what is drawn there stays |
 
 **A column that looks like a window.** UH's plans draw a column set in a wall as a short break in it, which
@@ -795,7 +801,8 @@ planner refusing it is the planner being right. Letting all 8 of those edges thr
 - **Ramps.** Each of UH's 72 ramp polygons is a piece of path from its long axis, joined to the network, with the grade measured end to end on the lidar ground (a ramp is 1–3 m wide and the skeleton often misses it or runs beside it). Ramps at a street edge are `curb` ramps, the rest `access`. Centerlines that run along a flight of treads are labelled stairs.
 - **Goals.** A building is reached when the rover can pull up anywhere within 4 m of its walls. The old single "landmark node" for Campus Center sat in a pocket reachable only by stairs, which made Holmes → Campus Center look blocked by two steep stretches. With the building-wide goal it is a 348 m route with no blocked stretch (narrowest 1.5 m, steepest 7.7 %).
 - **Where it still stops.** The yellow route crosses a driveway mouth on Dole Street (8 m, at (622727, 2355443)): the survey has a gap in the curb on one side only, and the aerial photograph shows no paint. Someone has to look.
-- **Fences and gates** (UH fence layer): fences block the network and the traversability labels, gates stay open (conditional). Heights are assumptions (1.8 m chain-link, 1.2 m metal, 1.5 m gate). **Accessible parking** stalls (UH survey) get a blue square with a white centre.
+- **Lava-rock walls** wear their own colour, `#8B7D68`, read off two of UH's photographs against the concrete beside them, on a CC0 photograph of rounded rubble. They, the garden walls and the steps keep their texture on the page as well: smooth grey, they read as plaster at the edge of the path.
+- **Fences and gates** (UH fence layer): fences block the network and the traversability labels, gates stay open (conditional). Heights are assumptions (1.8 m chain-link and gate, 1.2 m metal), and so is the spacing of posts and bars: chain link hangs between posts under a top pipe, a metal fence is upright bars, a gate is framed leaves. **Accessible parking** stalls (UH survey) get a blue square with a white centre.
 - **The SVG map.** The uploaded SVG is a flattened print of Esri's topographic basemap (buildings, labels, bus stops, one polygon per park or path, no ramps or crosswalks). Parking lines, stairs, ramps, curbs, fences and street names come from UH's own layers at much higher detail, which is what the model uses.
 
 ### Plants, people, light and paving (from the route photos)

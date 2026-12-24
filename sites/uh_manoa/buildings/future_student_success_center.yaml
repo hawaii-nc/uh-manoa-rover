@@ -35,3 +35,16 @@ clad:
 - {levels: [1, 2], box: [622325, 2355595, 622358, 2355625.6], color: '#96594a'}
 - {levels: [1, 2], box: [622328, 2355651.4, 622360, 2355685], color: '#96594a'}
 - {levels: [4, 5], box: [622300, 2355595, 622400, 2355685], color: '#96594a'}
+# 1133_03 (from the lawn, the brick stair tower to the right): on the south side thin concrete slabs stand far
+# out over the windows on short beam ends; reach and thickness judged against the 4.8 m storeys.
+fronts:
+- line: [622310.3, 2355626.2, 622392.7, 2355624.2]
+  keep: true
+  parts:
+  - {kind: panel, z: [8.14, 8.34], out_m: 1.6, deep_m: 1.6, color: '#d9d2bf'}
+  - {kind: panel, z: [12.96, 13.16], out_m: 1.6, deep_m: 1.6, color: '#d9d2bf'}
+  - {kind: panel, z: [14.5, 14.75], out_m: 1.6, deep_m: 1.8, color: '#d9d2bf'}
+  - {kind: panel, z: [7.84, 8.14], wide_m: 0.2, out_m: 1.4, deep_m: 1.4, color: '#cbbd9f',
+     at: [2, 6, 10, 14, 18, 48, 52, 56, 60, 64, 68, 72, 76, 80]}
+  - {kind: panel, z: [12.66, 12.96], wide_m: 0.2, out_m: 1.4, deep_m: 1.4, color: '#cbbd9f',
+     at: [2, 6, 10, 14, 18, 48, 52, 56, 60, 64, 68, 72, 76, 80]}

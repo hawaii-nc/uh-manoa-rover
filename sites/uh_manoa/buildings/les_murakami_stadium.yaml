@@ -1,0 +1,20 @@
+id: les_murakami_stadium
+name: Les Murakami Stadium
+tier: B
+wall: '#cfc4ae'
+trim: '#b8b2a4'
+glass: '#3a4248'
+roof: '#2f4c40'
+windows: none
+ground_floor: arcade
+shading: none
+bay_m: 7.0
+confidence: medium
+notes: 'Ballpark stand: cream concrete base with wide arches, curved concrete brackets carrying the upper
+  seating, and a dark green metal roof. Seen from across the Ching field, which tells it by its
+  place and form. Corridors: open (photo 1254_02 shows the concourses under the stand open to the
+  air).'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1254_02.jpg
+- https://map.hawaii.edu/ (campus map, building 1115)
+corridors: open

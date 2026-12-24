@@ -26,3 +26,25 @@ door: '#2f4f55'
 eave_m: 1.2  # flat roof frame standing out, against the 2.1 m door
 pilasters: {least_m: 0.8, out_m: 0.35, from_m: 0, to_m: 7.6, color: '#a39484'}
 cornice: {out_m: 1.2, deep_m: 0.45, drop_m: 0.0}  # the taupe roof frame, against the 2.1 m door
+# Slatted sunshades under the roof frame on the north and south sides (1260_01, 1260_02). The entrance
+# faces west (1260_01, 1260_02 with UH's plan, whose lobby is there): a band of tall windows over a glass
+# canopy and glazed doors; heights against the 8 m roof edge, places against the 17.3 m front.
+fronts:
+- keep: true
+  line: [622447.5, 2355413.6, 622468.1, 2355413.0]
+  parts:
+  - {kind: trellis, z: [6.9, 7.1], out_m: 1.2, every_m: 0.35, color: '#6e6258'}
+- keep: true
+  line: [622468.6, 2355431.1, 622447.2, 2355430.9]
+  parts:
+  - {kind: trellis, z: [6.9, 7.1], out_m: 1.2, every_m: 0.35, color: '#6e6258'}
+- keep: true
+  line: [622447.2, 2355430.9, 622447.5, 2355413.6]
+  parts:
+  - {kind: glass, s: [5.6, 13.2], z: [4.0, 5.9], rows: 1, bay_m: 0.85, out_m: 0.08}
+  - {kind: panel, s: [5.6, 13.2], z: [5.95, 7.1], out_m: 0.1, color: '#c9bb9c', texture: ribs_wide}
+  - {kind: glass, s: [5.9, 13.0], z: [0, 2.95], rows: 2, bay_m: 1.2, out_m: 0.08}
+  - {kind: doors, s: [7.9, 10.0], z: [0, 2.45], bay_m: 1.0, out_m: 0.12}
+  - {kind: roof, s: [6.3, 15.0], z: [3.35, 3.05], out_m: 2.2, color: '#3b4a48'}
+guesses:
+- "spacing and depth of the sunshade slats, and the sides the photos do not show left bare"

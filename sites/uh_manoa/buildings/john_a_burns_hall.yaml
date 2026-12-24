@@ -6,16 +6,34 @@ wall: '#e6e2d6'
 trim: '#d3cfc2'
 glass: '#3d474c'
 roof: null
-windows: ribbon
-bay_m: 4.5
-window_ratio: 0.6
+windows: framed
+bay_m: 3.6
+window_ratio: 0.82
+window_band: [0.3, 0.82]
+pane_columns: 3
+frame: '#4a4e50'
 shading: none
-ground_floor: arcade
+ground_floor: solid
 confidence: medium
 notes: '1977 East-West Center: white walls on large round columns, open ground floor. Corridors: open
   (photo 1155_01 is taken standing in the ground-floor arcade: the upper floors overhead on large round
-  columns, the lawn and trees visible out the open side, an accessible ramp running along it).'
+  columns, the lawn and trees visible out the open side, an accessible ramp running along it).
+  Upper floors are windows set back in a grid of white piers and deep bands, three panes to a bay; the ground
+  floor stands back behind round columns, one every two bays. Walkway under: open (photos 1155_01 and 1155_04
+  show the west front standing on its columns over a paved walk).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1155_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1155_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1155_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1155_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 corridors: open
+walkway_under: open
+open_ground_faces: [w]
+open_ground_depth_m: 5.5    # to the stairs and ramp UH's survey draws behind the sign wall (1155_01)
+open_ground_bay_m: 7.2      # one column every two window bays (1155_04)
+round_piers: true
+signs:
+# 1155_01, 1155_04: dark letters on the wall at the back of the open ground floor, west side
+- {text: EAST-WEST CENTER, line: [622940.0, 2355490.6, 622940.2, 2355486.0], z: 1.9, high_m: 0.3,
+    color: '#2f3133', out_m: 0.06, deep_m: 0.03}

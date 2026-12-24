@@ -58,11 +58,11 @@ TREE_ASSETS = {
                   "max_tris": 9000, "note": "dense rounded canopy"},
     "tree_umbrella": {"id": "island_tree_01", "stands_for": "umbrella", "match": "shape",
                       "max_tris": 12000, "note": "wide umbrella canopy, monkeypod-like"},
-    "tree_narrow": {"id": "searsia_lucida", "stands_for": "narrow", "match": "shape",
-                    "max_tris": 6000, "note": "upright narrow crown"},
 }
-# Palms (coconut, feather, fan), plumeria and screwpine have no free scan: they keep the
-# species-shaped procedural models in vegetation.py. Do not substitute a temperate tree.
+# Palms (coconut, feather, fan), plumeria and screwpine have no free scan and keep the
+# species-shaped models in vegetation.py. So do paperbark, lemon eucalyptus and ironwood: the
+# shrub that stood for them, grown to a tree's height, was a bundle of bare grey twigs. Do not
+# substitute a temperate tree.
 for _n, _s in {**PLANT_ASSETS, **TREE_ASSETS}.items():
     ASSETS[_n] = {"source": "polyhaven", "cls": "tree", "alpha_leaves": True, **_s}
 # People: Microsoft Rocketbox avatars (MIT), posed and frozen by `people.py`. They are

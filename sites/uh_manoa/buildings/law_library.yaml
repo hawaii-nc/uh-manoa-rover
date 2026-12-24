@@ -4,7 +4,7 @@ tier: C
 floors: 1
 wall: '#b0aa9c'
 wear: 0.3  # slight darkening of concrete at the base (1143_02)
-trim: '#9c9688'
+trim: '#b6b0a2'  # the roof's fascia, lighter than the wall (1143_04)
 glass: '#3a4a50'
 roof: null
 windows: ribbon
@@ -18,8 +18,21 @@ fronts:
   line: [622728.9, 2355416.0, 622617.9, 2355425.4]
   parts:
   - {kind: fins, z: [0, 4.5], every_m: 6.0, wide_m: 0.45, out_m: 0.35, deep_m: 0.4, color: '#b0aa9c'}
-  - {kind: fins, z: [4.3, 5.0], every_m: 3.0, wide_m: 0.3, out_m: 1.6, deep_m: 1.65, color: '#b0aa9c'}
-  - {kind: ledge, z: [5.0, 5.75], deep_m: 1.9, color: '#b6b0a2'}
+- keep: true
+  line: [622632.1, 2355395.9, 622726.5, 2355387.9]
+  parts:
+  - {kind: fins, z: [0, 4.5], every_m: 6.0, wide_m: 0.45, out_m: 0.35, deep_m: 0.4, color: '#b0aa9c'}
+- keep: true
+  line: [622726.5, 2355387.9, 622728.9, 2355416.0]
+  parts:
+  - {kind: fins, z: [0, 4.5], every_m: 6.0, wide_m: 0.45, out_m: 0.35, deep_m: 0.4, color: '#b0aa9c'}
+- keep: true
+  line: [622617.9, 2355425.6, 622615.7, 2355404.2]
+  parts:
+  - {kind: fins, z: [0, 4.5], every_m: 6.0, wide_m: 0.45, out_m: 0.35, deep_m: 0.4, color: '#b0aa9c'}
+# The deep roof edge all round, its beam ends showing under it (1143_02, 1143_03, 1143_04): reach and
+# depth read against the 5.55 m roof height.
+cornice: {out_m: 1.6, deep_m: 0.75, drop_m: 0.0, bracket_m: 3.0}
 bay_m: 4.0
 window_ratio: 0.6
 shading: none
@@ -41,3 +54,5 @@ signs:
 # 1143_01.jpg: on the beam over the west entrance; height +-0.7 m
 - {text: SCHOOL OF LAW LIBRARY, line: [622621.69, 2355395.57, 622627.16, 2355395.09], z: 5.3, high_m: 0.25,
     color: '#4a463e', out_m: 0.02, deep_m: 0.015}
+guesses:
+- "spacing of the piers on the south, east and west walls, taken from the north side"

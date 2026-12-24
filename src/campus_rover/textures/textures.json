@@ -44,12 +44,12 @@
   "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint."
  },
  "rock_wall": {
-  "polyhaven_id": "rustic_stone_wall_02",
+  "polyhaven_id": "coral_stone_wall",
   "mode": "detail",
-  "source": "https://polyhaven.com/a/rustic_stone_wall_02",
+  "source": "https://polyhaven.com/a/coral_stone_wall",
   "licence": "CC0",
-  "tile_m": 2.5,
-  "note": "Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint."
+  "tile_m": 2.0,
+  "note": "Rounded rubble in darker joints, the shape of UH's lava-rock walls (photos 1088_01, 1124_01, 1212_05). Luminance of the Poly Haven diffuse map, normalised; colour comes from the material tint."
  },
  "soil": {
   "polyhaven_id": "forrest_ground_01",

@@ -1,0 +1,22 @@
+id: college_hill
+name: College Hill
+tier: C
+floors: 2
+wall: '#d9d6cc'
+trim: '#eeece4'
+glass: '#4a5258'
+roof: '#655f58'
+windows: grid
+bay_m: 3.0
+window_ratio: 0.4
+shading: none
+ground_floor: solid
+eave_m: 0.6
+confidence: medium
+notes: 'The 1902 Atherton house, the president''s residence: pale painted walls, white trim, a porch on
+  columns and a hipped grey-brown roof with a dormer. Corridors: enclosed (photo HI-01-OA120-001
+  shows a house with rooms behind the outside wall; its lanai is a porch).'
+sources:
+- https://sah-archipedia.org/node/11001
+- https://archipedia-images.s3.amazonaws.com/full/HI-01-OA120-001.jpg
+corridors: enclosed

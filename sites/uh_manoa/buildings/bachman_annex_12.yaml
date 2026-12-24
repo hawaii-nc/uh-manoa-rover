@@ -6,18 +6,23 @@ wall: '#d2cfc2'
 trim: '#bebbae'
 glass: '#4a5052'
 roof: null
-windows: none
+windows: ribbon
 bay_m: 3.2
-window_ratio: 0.3
+window_ratio: 0.5
 shading: none
 ground_floor: solid
-confidence: low
-notes: 'Cream wooden annex with a shed roof; the photographed side is blank. Floor plans show 1 floor. Corridors:
+confidence: medium
+notes: 'Cream wooden annex with a shed roof; the end walls are blank, the long sides have louvred windows. Floor
+  plans show 1 floor. Corridors:
   open (photo 1103D_01 shows a walkway outside the wall, open to the air, so the rooms sit behind it.) Raised about
   0.7 m on posts, scaled in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning
   board under the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1103D_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103D_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103D_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103D_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1103D_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1103D.pdf
 corridors: open

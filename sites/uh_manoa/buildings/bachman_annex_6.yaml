@@ -13,9 +13,34 @@ shading: none
 ground_floor: solid
 confidence: medium
 notes: 'Single-storey tan cottage under a brown hip roof. Floor plans show 1 floor. Corridors: open (photo 1024_01
-  shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  shows a walkway outside the wall, open to the air, so the glazing sits behind it.) Hip roof all round with a
+  small hip over the north entrance porch on two posts, and wall air conditioners (1024_01 to 1024_03). The porch,
+  posts and window places are as the UH plan draws them; eave height and pitch are read off 1024_02 by the door.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1024_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1024_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1024_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1024_03.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1024.pdf
 corridors: open
+# Main roof and the porch's own small hip (1024_01, 1024_02).
+hips:
+  wings:
+  - [622376.3, 2355565.55, 622395.0, 2355565.55, 9.5]
+  - [622385.35, 2355565.55, 622385.35, 2355572.4, 4.6]
+  pitch: 0.36
+  eave_m: 2.7
+fronts:
+# North wall, measured from its east end: the porch's posts, and two air conditioners by the windows (1024_02).
+- keep: true
+  line: [622394.4, 2355569.6, 622376.9, 2355569.7]
+  parts:
+  - {kind: panel, at: [7.15, 10.9], wide_m: 0.2, z: [-0.1, 2.65], out_m: 2.2, deep_m: 0.2, color: '#d9cfb2'}
+  - {kind: doors, s: [7.2, 8.1], z: [0, 2.1]}
+  - {kind: panel, at: [4.8, 15.3], wide_m: 0.7, z: [1.75, 2.15], out_m: 0.35, color: '#b9bab4'}
+# The east end's door, as the plan draws it.
+- keep: true
+  line: [622394.45, 2355561.4, 622394.45, 2355569.7]
+  parts:
+  - {kind: doors, s: [4.0, 4.9], z: [0, 2.1]}

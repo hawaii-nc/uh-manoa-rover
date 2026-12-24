@@ -301,9 +301,38 @@ def return_shade(features, rasters, spread: float = SHADE_SPREAD):
     return shade_for
 
 
+ROW_M = (0.3, 1.2)           # how wide a row of seats is, front to back
+ROW_LIP_M = 0.1              # the concrete edge over the stone riser: a guess, off 1212_03
+
+
+def is_row(part, tiers) -> bool:
+    """Is this walking strip one row of an amphitheatre's seats?"""
+    if not any(t.contains(part.representative_point()) for t in tiers):
+        return False
+    return ROW_M[0] < part.area / (part.length / 2) < ROW_M[1] and part.length > 12.0
+
+
+def add_row(scene: Scene, part, concrete: str, ground_z, stone: str | None) -> float:
+    """One row of seats: level at the lidar's middle height along it, a concrete lip and a
+    stone riser down to the row in front. Returns that height."""
+    edge = np.array(_densify(part.exterior.coords[:-1], 1.0))[:, :2]
+    z = float(np.nanmedian(ground_z(edge[:, 0], edge[:, 1])))
+    top = scene.mesh("ground", "stairs", concrete)
+    top.polygon_cap(part, z)
+    top.prism_walls(part, z - ROW_LIP_M, z)
+    rock = scene.mesh("ground", "stairs", scene.material(
+        "ground_rock_wall", hex_to_linear(stone) if stone else CLASSES["rock_wall"][1],
+        roughness=1.0, texture="rock_wall", tint=bool(stone)))
+    back = part.buffer(-0.04, join_style="mitre")
+    for g in getattr(back, "geoms", [back]):
+        if not g.is_empty:
+            rock.prism_walls(g, z - 0.75, z - ROW_LIP_M)
+    return z
+
+
 def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], rasters,
                   bbox, colors: dict[str, str] | None = None, tint_for=None,
-                  crofts=()) -> dict:
+                  crofts=(), tiers=()) -> dict:
     """Build the ground from land-cover polygons.
 
     features: [(shapely polygon in site meters, semantic class, paint colour or None)].
@@ -313,6 +342,7 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
     tint_for: `Aerial.ground_tint`'s answer, which says how each spot's colour differs from
     the rest of its class; without it the lidar's return strength says how bright it is.
     crofts: terraces under buildings (`undercroft.py`), drawn flat at their own level.
+    tiers: outlines whose walking strips are rows of seats (`Style.tiers`), each drawn level.
     Returns counts, including how many walls had a measurable height."""
     from functools import partial
 
@@ -362,6 +392,10 @@ def add_landcover(scene: Scene, features: list[tuple[object, str, str | None]], 
                 mat = scene.material(f"ground_{cls.replace(':', '_')}",
                                      hex_to_linear(measured) if measured else tint,
                                      roughness=1.0, texture=texture, tint=bool(measured))
+            if label == "walkway" and is_row(part, tiers):
+                add_row(scene, part, mat, rasters.ground_z, (colors or {}).get("rock_wall"))
+                counts["seat_row"] = counts.get("seat_row", 0) + 1
+                continue
             mesh = scene.mesh("ground", label, mat)
             if how == "flat":
                 shade = shade_for(cls)
@@ -484,35 +518,63 @@ def add_accessible_stalls(scene: Scene, points: list, rasters, bbox, lines=()) -
     return n
 
 
-# Fence and gate heights are assumptions (UH's layer gives type and line, not height).
-FENCE_HEIGHT_M = {"ChainLinkFence": 1.8, "MetalFence": 1.2, "Gate": 1.5}
+# Fence and gate heights are assumptions (UH's layer gives type and line, not height), and so
+# is the spacing of their posts and bars.
+FENCE_HEIGHT_M = {"ChainLinkFence": 1.8, "MetalFence": 1.2, "Gate": 1.8}
+FENCE_POST_M = {"ChainLinkFence": 3.0, "MetalFence": 2.4, "Gate": 1.6}
+
+
+def _slat(mesh, a, b, lo: float, hi: float, half: float) -> None:
+    """A square bar from `a` to `b`, (x, y, ground), between two heights over the ground."""
+    d = math.dist(a[:2], b[:2])
+    nx, ny = -(b[1] - a[1]) / d * half, (b[0] - a[0]) / d * half
+    pts = [(p[0] + s * nx, p[1] + s * ny, p[2] + z)
+           for p in (a, b) for s, z in ((1, lo), (1, hi), (-1, hi), (-1, lo))]
+    mesh.add(pts, [(0, 5, 4), (0, 1, 5), (1, 6, 5), (1, 2, 6), (2, 7, 6), (2, 3, 7),
+                   (3, 4, 7), (3, 0, 4)])
 
 
 def add_fences(scene: Scene, fences: list, rasters, bbox) -> int:
-    """Fences and gates standing on the ground. fences: [(coords, ESRI type)]. A chain-link
-    fence is drawn see-through, a gate in its own colour so the openings can be found."""
+    """Fences and gates standing on the ground. fences: [(coords, ESRI type)].
+
+    Chain link hangs see-through between posts and a top pipe; a metal fence is upright bars
+    between two rails; a gate is chain-link leaves, each in its own frame, and keeps its own
+    class so the openings can be found."""
     x0, y0, x1, y1 = bbox
-    mats = {
-        "ChainLinkFence": scene.material("fence_chainlink", (0.55, 0.57, 0.58), 0.6, 0.4, 0.35),
-        "MetalFence": scene.material("fence_metal", (0.18, 0.2, 0.22), 0.6, 0.5),
-        "Gate": scene.material("fence_gate", (0.15, 0.45, 0.28), 0.6, 0.3),
-    }
+    link = scene.material("fence_chainlink", (0.55, 0.57, 0.58), 0.6, 0.4, 0.35)
+    pipe = scene.material("fence_pipe", (0.42, 0.44, 0.45), 0.5, 0.5)
+    metal = scene.material("fence_metal", (0.18, 0.2, 0.22), 0.6, 0.5)
+    bars = scene.material("fence_bars", (0.18, 0.2, 0.22), 0.6, 0.4, texture="rail_bars",
+                          cutout=True)
     n = 0
     for coords, kind in fences:
-        if kind not in mats:
+        if kind not in FENCE_HEIGHT_M:
             continue
-        mesh = scene.mesh("props", "gate" if kind == "Gate" else "fence", mats[kind])
+        cls = "gate" if kind == "Gate" else "fence"
+        solid = scene.mesh("props", cls, metal if kind == "MetalFence" else pipe)
+        sheet = scene.mesh("props", cls, bars if kind == "MetalFence" else link)
         h = FENCE_HEIGHT_M[kind]
         for p, q in zip(coords, coords[1:], strict=False):
             if not (x0 < p[0] < x1 and y0 < p[1] < y1 and x0 < q[0] < x1 and y0 < q[1] < y1):
                 continue
-            if math.dist(p, q) < 0.05:
+            length = math.dist(p, q)
+            if length < 0.05:
                 continue
-            z0 = float(rasters.ground_z(p[0], p[1]))
-            z1 = float(rasters.ground_z(q[0], q[1]))
-            top_p, top_q = (p[0], p[1], z0 + h), (q[0], q[1], z1 + h)
-            mesh.quad((p[0], p[1], z0), (q[0], q[1], z1), top_q, top_p)
-            mesh.quad((p[0], p[1], z0), top_p, top_q, (q[0], q[1], z1))
+            m = max(1, round(length / FENCE_POST_M[kind]))
+            at = [(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m)
+                  for i in range(m + 1)]
+            at = [(x, y, float(rasters.ground_z(x, y))) for x, y in at]
+            for x, y, z in at:
+                solid.box((x, y, z - 0.1), (0.05, 0.05, h + 0.12))
+            for a, b in zip(at, at[1:], strict=False):
+                _slat(solid, a, b, h - 0.045, h, 0.022)
+                if kind != "ChainLinkFence":
+                    _slat(solid, a, b, 0.08, 0.125, 0.022)
+                foot = 0.1 if kind == "MetalFence" else 0.03
+                ends = (a[2] + foot, a[2] + h - 0.03, b[2] + foot, b[2] + h - 0.03)
+                sheet.sloped_wall(a[:2], b[:2], *ends)
+                if kind != "MetalFence":              # the cut-out shows from both sides
+                    sheet.sloped_wall(b[:2], a[:2], *ends[2:], *ends[:2])
             n += 1
     return n
 

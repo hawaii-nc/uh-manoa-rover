@@ -209,7 +209,7 @@ def test_the_town_stands_upright_on_its_footprints(tmp_path):
     scene = Scene(origin=(1000.0, 2000.0, 0.0))
     house, lawn = box(872, 1872, 888, 1888), box(1050, 2050, 1066, 2066)
     rasters.dsm_bldg[195:220, 195:220] = rasters.dtm[195:220, 195:220]
-    got = add_town(scene, [(p, background_style("x", "", p.area)) for p in (house, lawn)],
+    got = add_town(scene, [(p, background_style("x", "", p.area), None) for p in (house, lawn)],
                    rasters, around.rings["near"]["photo"])
     assert got["buildings"] == 1                        # nothing stands on the lawn
     assert {k[:2] for k in scene.parts} == {(GROUP, CLASS)}
@@ -218,6 +218,37 @@ def test_the_town_stands_upright_on_its_footprints(tmp_path):
     v, f = weld(np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 0, 0.001], [1, 1, 0], [0, 1, 0]]),
                 np.array([[0, 1, 2], [3, 4, 5]]))
     assert len(v) == 4 and len(f) == 2
+
+
+def test_a_far_building_uh_has_a_plan_of_is_drawn_from_it_once(tmp_path):
+    from types import SimpleNamespace
+
+    from test_trimwork import hall, style
+
+    from campus_rover.surroundings import add_town
+    from campus_rover.world import footprints_beyond
+
+    (tmp_path / "9").mkdir()
+    hall(tmp_path / "9")
+    outlines = [box(0, 0, 30, 12), box(40, 0, 46, 5), box(60, 0, 80, 20), box(-60, 0, -40, 9)]
+    model = SimpleNamespace(buildings=[
+        SimpleNamespace(name=name, id=k, props={"PROP_NUM": number},
+                        rings=[list(p.exterior.coords)])
+        for k, (name, number, p) in enumerate(zip("aabc", ("9", "9", "10", "11"), outlines,
+                                                  strict=True))])
+    styles = {k: style() for k in "abc"}
+    near = Point(-50, 5).buffer(15)
+    got = footprints_beyond(model, styles, [], near, (-500, -500, 500, 500), [], tmp_path)
+    assert [(p.area, plan is not None) for p, _, plan in got] == [(360, True), (400, False)]
+    scene = Scene()
+    ground = SimpleNamespace(ground_z=lambda x, y: np.zeros(np.shape(x)) if np.ndim(x) else 0.0)
+    around = saved(tmp_path)
+    assert add_town(scene, got[:1], ground, around.rings["near"]["photo"])["buildings"] == 1
+    assert {k[:2] for k in scene.parts} == {(GROUP, CLASS)}
+    assert any(k[2].startswith("glass") for k in scene.parts)
+    # inside the model already: its second outline out here is the same plan again
+    assert len(footprints_beyond(model, styles, [], box(-5, -5, 35, 20), (-500, -500, 500, 500),
+                                 [], tmp_path)) == 2
 
 
 def test_a_crown_takes_its_colour_from_the_photograph():

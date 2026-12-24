@@ -14,6 +14,13 @@ fronts:
   line: [622655.7, 2355608.5, 622655.2, 2355614.0]
   parts:
   - {kind: panel, s: [1.15, 1.25], z: [0, 3.0], color: '#cfc7aa', out_m: 0.12}
+# the arched recess right of the downpipe: 1125_03 shows only its left side (springing about 2.05 m,
+# still rising at 2.5 m, against the 3.1 m wall); its width is a marked guess
+- keep: true
+  line: [622655.7, 2355608.5, 622655.2, 2355614.0]
+  parts:
+  - {kind: arch, at: [2.05], wide_m: 1.4, z: [0, 2.75], out_m: 0.14, deep_m: 0.12, bar_m: 0.08,
+     fill: blind, top: '#8f866a', color: '#d8cca4'}
 # the thin white cap
 - keep: true
   line: [622628.6, 2355613.0, 622628.7, 2355607.5]
@@ -31,6 +38,8 @@ fronts:
   line: [622655.2, 2355614.0, 622628.6, 2355613.0]
   parts:
   - {kind: ledge, s: [-0.08, 26.7], z: [3.02, 3.14], deep_m: 0.08}
+guesses:
+- width (1.4 m) and crown of the arched recess, of which 1125_03 shows only the left side
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1125_03.jpg
 - City and County of Honolulu building footprints

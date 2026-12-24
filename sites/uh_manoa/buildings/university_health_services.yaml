@@ -18,6 +18,21 @@ window_ratio: 0.2
 shading: none
 ground_floor: solid
 confidence: medium
+# Screen block (1190_01, 1190_02, 1190_03): the wall beside the lobby on the east, about 2.8 m against
+# the 3.4 m eave, and the two screens on the south side. Places matched to the walls UH's plan draws.
+fronts:
+- keep: true
+  line: [622903.0, 2355622.0, 622902.6, 2355632.5]
+  parts:
+  - {kind: panel, z: [0.3, 2.85], out_m: 0.15, deep_m: 0.2, color: '#d3cdb0', texture: pierced}
+- keep: true
+  line: [622870.4, 2355606.2, 622877.8, 2355606.5]
+  parts:
+  - {kind: panel, z: [0.35, 3.1], out_m: 0.12, color: '#d3cdb0', texture: pierced}
+- keep: true
+  line: [622877.9, 2355603.2, 622885.5, 2355603.5]
+  parts:
+  - {kind: panel, z: [0.35, 2.9], out_m: 0.12, color: '#d3cdb0', texture: pierced}
 notes: '1963 single storey: cream panels, dark fascia, patterned screen-block wall. Floor plans show
   1 floor. Corridors: enclosed (photos 1190_01, 1190_02, 1190_03 show solid walls and concrete-block
   screens around a glazed entrance lobby.)'
@@ -29,9 +44,11 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1190_03.jpg
 corridors: enclosed
 signs:
-# 1190_01.jpg: east wall of the south-east wing; which wall is inferred
-- {text: UNIVERSITY, line: [622902.93, 2355626.15, 622902.79, 2355629.24], z: 2.5, high_m: 0.26,
-    color: '#1c2230', out_m: 0.07, deep_m: 0.015}
-# 1190_01.jpg: east wall of the south-east wing; which wall is inferred
-- {text: HEALTH SERVICES, line: [622902.93, 2355626.15, 622902.79, 2355629.24], z: 2.1, high_m: 0.26,
-    color: '#1c2230', out_m: 0.07, deep_m: 0.015}
+# 1190_01.jpg: on the long blank wall south of the screen; which wall is inferred
+- {text: UNIVERSITY, line: [622903.35, 2355615.5, 622903.2, 2355620.0], z: 2.5, high_m: 0.26,
+    color: '#1c2230', out_m: 0.12, deep_m: 0.015}
+# 1190_01.jpg: on the long blank wall south of the screen; which wall is inferred
+- {text: HEALTH SERVICES, line: [622903.35, 2355615.5, 622903.2, 2355620.0], z: 2.1, high_m: 0.26,
+    color: '#1c2230', out_m: 0.12, deep_m: 0.015}
+guesses:
+- "where along their walls the screen blocks stand is matched to UH's plan by eye"

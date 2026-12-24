@@ -50,6 +50,8 @@ class Style:
     shading: str = "none"
     ground_floor: str = "solid"
     solid: bool = True                 # False = an open area (courts, amphitheatre): not built
+    tiers: bool = False                # the walking strips surveyed inside its outline are rows
+                                       # of seats (photo): each level, one step over the last
     corridors: str | None = None       # "open" (galleries, balconies) or "enclosed", from a photo
                                        # or plan; None = unknown, so a floor plan is not used
     walkway_under: str | None = None   # "open" or "blocked": does UH's surveyed walking surface
@@ -63,6 +65,7 @@ class Style:
     # structural bay, which is itself an assumption named in `twin/config.py`.
     open_ground_faces: list[str] = field(default_factory=list)
     open_ground_depth_m: float | None = None
+    open_ground_bay_m: float | None = None      # between its columns, where not one to a bay
     # Details a photograph shows on one building and not on the next. Left out, not drawn.
     frame: str | None = None           # window bars and transoms; None = the glass has none
     pane_rows: list[float] = field(default_factory=list)   # `framed`: heights of the rows of
@@ -211,6 +214,9 @@ class Style:
         check(self.open_ground_depth_m is None
               or (faces and 1.0 <= float(self.open_ground_depth_m) <= 20.0),
               "open_ground_depth_m must be 1-20 m, and only with open_ground_faces")
+        check(self.open_ground_bay_m is None
+              or (faces and 1.0 <= float(self.open_ground_bay_m) <= 20.0),
+              "open_ground_bay_m must be 1-20 m, and only with open_ground_faces")
         check(self.floors is None or 1 <= self.floors <= 60, "floors must be 1-60")
         check(1.0 <= self.bay_m <= 12.0, "bay_m must be 1-12 m")
         check(0.1 <= self.window_ratio <= 0.95, "window_ratio must be 0.1-0.95")

@@ -12,9 +12,10 @@ window_ratio: 0.5
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 'Open-air amphitheatre: stone terraces around a lawn. Not a building; the lidar terrain already has its
-  shape.'
+notes: 'Open-air amphitheatre: rows of seats around a lawn, inside a ring wall of lava rock. Not a building:
+  the ground comes from the survey and the lidar, and only the rows, gates and railing are drawn here.'
 solid: false
+tiers: true     # rows of concrete seats over stone risers round the lawn (1212_01 to 1212_04)
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1212_07.jpg
 - https://map.hawaii.edu/images/MA/building_images/1212_06.jpg
@@ -24,3 +25,61 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1212_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1212_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+# The ring wall's two gates stand where UH's survey draws a short fence across a gap in it: a
+# pier of lava-rock blocks each side, 3.9 m high beside the 1.8 m gate, and a green steel
+# footbridge over (1212_05 is the south-west one, 1212_06 the south-east).
+fronts:
+- line: [622500.1, 2355481.1, 622501.7, 2355479.2]
+  parts:
+  - {kind: panel, at: [-0.4, 2.85], wide_m: 0.9, z: [-0.3, 3.9], out_m: 0.45, deep_m: 0.9, texture: rock_wall,
+      color: '#5b5248'}
+  - {kind: panel, z: [2.35, 2.7], out_m: 0.4, deep_m: 0.95, color: '#54836a'}
+  - {kind: rail, z: [2.7, 3.8], out_m: 0.36, count: 4, every_m: 1.2, color: '#54836a'}
+  - {kind: rail, z: [2.7, 3.8], out_m: -0.5, count: 4, every_m: 1.2, color: '#54836a'}
+- line: [622544.0, 2355478.0, 622545.7, 2355479.7]
+  parts:
+  - {kind: panel, at: [-0.4, 2.85], wide_m: 0.9, z: [-0.3, 3.9], out_m: 0.45, deep_m: 0.9, texture: rock_wall,
+      color: '#5b5248'}
+  - {kind: panel, z: [2.35, 2.7], out_m: 0.4, deep_m: 0.95, color: '#54836a'}
+  - {kind: rail, z: [2.7, 3.8], out_m: 0.36, count: 4, every_m: 1.2, color: '#54836a'}
+  - {kind: rail, z: [2.7, 3.8], out_m: -0.5, count: 4, every_m: 1.2, color: '#54836a'}
+# A pale metal railing of upright bars runs along the top of the ring wall (1212_05, 1212_06): on
+# the wall as UH surveyed it, 1.15 m over the ground there by the lidar. Bar spacing: a guess.
+- line: [622502.6, 2355478.7, 622508.8, 2355474.2]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622508.8, 2355474.2, 622512.1, 2355472.5]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622512.1, 2355472.5, 622515.6, 2355471.4]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622515.6, 2355471.4, 622519.3, 2355470.6]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622519.3, 2355470.6, 622523.9, 2355470.3]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622523.9, 2355470.3, 622527.6, 2355470.6]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622527.6, 2355470.6, 622533.1, 2355472.0]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622533.1, 2355472.0, 622537.4, 2355473.9]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622537.4, 2355473.9, 622541.6, 2355476.4]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622541.6, 2355476.4, 622543.2, 2355477.5]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622546.0, 2355480.3, 622549.0, 2355484.3]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622549.0, 2355484.3, 622551.4, 2355488.9]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622551.4, 2355488.9, 622552.9, 2355492.8]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622552.9, 2355492.8, 622553.8, 2355497.0]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622553.8, 2355497.0, 622554.5, 2355509.7]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622493.2, 2355511.5, 622492.9, 2355499.1]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622492.9, 2355499.1, 622493.4, 2355494.9]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622493.4, 2355494.9, 622495.7, 2355488.1]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]
+- line: [622495.7, 2355488.1, 622499.4, 2355482.3]
+  parts: [{kind: rail, z: [1.15, 2.25], out_m: 0.0, count: 1, bar_m: 0.15, every_m: 2.4, color: '#8d8e7e'}]

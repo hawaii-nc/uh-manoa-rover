@@ -45,3 +45,12 @@ fronts:
   - {kind: panel, at: [3.7, 12.2, 14.4], wide_m: 0.59, z: [2.23, 2.52], out_m: 0.34, color: '#6c6e6b'}
   - {kind: panel, at: [0.15, 8.0, 10.5], wide_m: 0.1, z: [0.0, 2.9], out_m: 0.24, color: '#4a3a33'}
 # end of wall equipment
+# 1046_01: the group of four green windows left of the name board.
+- line: [622610.5, 2355471.6, 622621.9, 2355471.3]
+  keep: true
+  parts:
+  - {kind: glass, z: [1.0, 2.9], s: [0.4, 3.6], rows: 2, bay_m: 0.8, out_m: 0.2}
+signs:
+# 1046_01: a small white board right of the windows at the south end of the west wing, up the steps.
+- {text: KRAUSS HALL, line: [622614.2, 2355471.5, 622615.2, 2355471.47], z: 2.2, high_m: 0.1,
+    color: '#3a3a36', board: '#e8e6dc', board_m: [0.9, 0.26], out_m: 0.25, deep_m: 0.01}

@@ -43,6 +43,15 @@ fronts:
   - {kind: panel, z: [2.72, 2.84], at: [5.5, 9.17], wide_m: 1.45, out_m: 0.16, color: '#7b8073'}
   - {kind: doors, z: [0.1, 2.3], at: [1.83], wide_m: 1.45, rows: 1, bay_m: 0.72}
   - {kind: glass, z: [2.3, 3.5], at: [1.83], wide_m: 1.45, rows: 2, bay_m: 0.36}
+# 1031C_03: a metal handrail each side of the steps to the door in the first bay of the end wall.
+- line: [622567.25, 2355707.4, 622567.25, 2355709.4]
+  keep: true
+  parts:
+  - {kind: rail, z: [0.0, 0.95], out_m: 0.02, every_m: 1.0, count: 1, color: '#8c918c'}
+- line: [622565.7, 2355707.32, 622565.7, 2355709.32]
+  keep: true
+  parts:
+  - {kind: rail, z: [0.0, 0.95], out_m: 0.02, every_m: 1.0, count: 1, color: '#8c918c'}
 guesses:
 - the number of bays on the end with the steps, taken to be as on the other end
 confidence: high

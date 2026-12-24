@@ -20,6 +20,11 @@ colors:
     sources:
       - https://map.hawaii.edu/images/MA/building_images/1047_05.jpg
       - https://map.hawaii.edu/images/MA/building_images/1047_04.jpg
+  rock_wall:
+    hex: "#8B7D68"                  # lava rock in the sun, against the concrete beside it
+    sources:
+      - https://map.hawaii.edu/images/MA/building_images/1088_01.jpg
+      - https://map.hawaii.edu/images/MA/building_images/1212_05.jpg
   walkway:brick:
     hex: "#B09E84"                  # sunlit tan pavers, beside the building's pale frame
     sources:

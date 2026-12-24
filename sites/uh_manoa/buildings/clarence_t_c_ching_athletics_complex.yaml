@@ -1,0 +1,23 @@
+id: clarence_t_c_ching_athletics_complex
+name: Clarence T.C. Ching Athletics Complex
+tier: B
+floors: 2
+wall: '#cbbda4'
+trim: '#8d775a'
+glass: '#2c3634'
+roof: null
+windows: grid
+bay_m: 2.4
+window_ratio: 0.5
+shading: none
+ground_floor: solid
+confidence: medium
+notes: 'Tan stucco stand with brown-olive uprights and dark green windows at ground, an open concourse above
+  behind a solid parapet, seating stepping down to the track. Corridors: open (photo 1254_03 shows
+  the upper concourse open to the air behind square columns).'
+sources:
+- https://map.hawaii.edu/images/MA/building_images/1254_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1254_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1254_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1254_04.jpg
+corridors: open

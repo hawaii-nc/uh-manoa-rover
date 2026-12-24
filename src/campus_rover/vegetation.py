@@ -700,7 +700,7 @@ def trunk_shape(archetype: str, height: float, radius: float, trunk_r: float, rn
         tubes.append((pts, [trunk_r * (1.4 - 0.4 * k / 3) for k in range(4)]))
         return tubes, pts[-1]
     split = {"umbrella": 0.42, "dome": 0.4, "spreading": 0.45, "plumeria": 0.3,
-             "narrow": 0.5}[archetype]
+             "narrow": 0.35}[archetype]
     top = height * split
     pts = [np.array([0, 0, top * k / 3]) for k in range(4)]
     tubes.append((pts, [trunk_r * (1.2 - 0.3 * k / 3) for k in range(4)]))
@@ -777,7 +777,9 @@ def place_tree(scene, cache: dict, x, y, z, height, radius, trunk_d, species, fa
     height = max(height, 2.0)
     tubes, top = trunk_shape(arch, height, radius, trunk_r, rng)
     tint = BARK.get(arch, BARK["default"])
-    bark = scene.material(f"bark_{arch}", tint, texture="bark")
+    # Paperbark and lemon eucalyptus are known by their pale trunks, which the stock bark's own
+    # brown would cover.
+    bark = scene.material(f"bark_{arch}", tint, texture="bark", tint=arch == "narrow")
     mesh = scene.mesh("trees", "tree", bark)
     for k, (pts, radii) in enumerate(tubes):
         if lod and k:

@@ -622,21 +622,27 @@ def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style,
     for where the sheet draws the real `piers`.
 
     `posts` carries the ones already standing: a wall cut into runs shares its ends, and
-    two coincident boxes are a z-fighting seam in every renderer that sees them.
+    two coincident boxes are a z-fighting seam in every renderer that sees them. A corner
+    the lidar rounds into short pieces gets one, not one for each.
     """
     from shapely.geometry import Point
 
-    size = min(max(style.bay_m * 0.12, 0.25), 0.6)
-    n = max(int(round(length / max(style.bay_m, 1.0))), 1)
+    bay = style.open_ground_bay_m or style.bay_m
+    size = min(max(bay * 0.12, 0.25), 0.6)
+    n = max(int(round(length / max(bay, 1.0))), 1)
     for k in range(n + 1):
         t = k / n
         x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
         key = (round(x, 2), round(y, 2))
-        if key in posts or any(f.distance(Point(x, y)) < style.bay_m / 2 for f in piers):
+        if any(math.dist(key, k) < 0.3 * bay for k in posts) \
+                or any(f.distance(Point(x, y)) < bay / 2 for f in piers):
             continue
         posts.add(key)
-        mesh.box((x, y, base + fh / 2 - FOUNDATION_M / 2),
-                 (size, size, fh + FOUNDATION_M))
+        foot = (x, y, base - FOUNDATION_M)
+        if style.round_piers:
+            mesh.cylinder(foot, 0.6 * size, fh + FOUNDATION_M, segments=16, cap=False)
+        else:
+            mesh.box(foot, (size, size, fh + FOUNDATION_M))
 
 
 EAVE_THICK_M = 0.35     # the edge of a flat overhanging roof: an assumption, no photo sizes it
@@ -1074,6 +1080,25 @@ def _sloped_roof(massing: Massing, style: Style, roof, trim, walls, outlines) ->
                         (p[0] + q[0]) / 2 + nx * 0.06, (p[1] + q[1]) / 2 + ny * 0.06)):
                     z0, z1 = up(*p), up(*q)
                     trim.quad((*p, z0 - 0.2), (*q, z1 - 0.2), (*q, z1), (*p, z0))
+        # where the next side lies lower, the wall between the two
+        for other, (oa, ob, oc) in massing.slopes:
+            if other is part or other.distance(part) > 0.1:
+                continue
+            near = other.buffer(0.12, join_style="mitre")
+            for ring in polygon_rings(part):
+                for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+                    beside = LineString((p, q)).intersection(near)
+                    for s in getattr(beside, "geoms", [beside]):
+                        if s.geom_type != "LineString" or s.length < 0.3:
+                            continue
+                        u, v = s.coords[0], s.coords[-1]
+                        if math.dist(p, u) > math.dist(p, v):
+                            u, v = v, u
+                        lo = [base + oa * x + ob * y + oc for x, y in (u, v)]
+                        hi = [up(*u), up(*v)]
+                        if max(hi[0] - lo[0], hi[1] - lo[1]) > 0.15:
+                            walls.sloped_wall(u, v, min(lo[0], hi[0]) - 0.05, hi[0],
+                                              min(lo[1], hi[1]) - 0.05, hi[1])
         # a gable, or the strip between the storey's top and the slope over it
         for outline in outlines:
             for ring in polygon_rings(outline):

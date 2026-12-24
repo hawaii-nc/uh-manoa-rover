@@ -1,0 +1,23 @@
+id: hale_wainani_f_tower
+name: Hale Wainani F Tower
+tier: C
+floors: 14
+wall: '#c4aa90'
+trim: '#b39a80'
+glass: '#363c44'
+roof: null
+windows: grid
+bay_m: 3.2
+window_ratio: 0.6
+shading: none
+ground_floor: solid
+confidence: medium
+notes: 'Tan tower with upright slabs that hold narrow windows and wide flats of paired windows. F and I are
+  the two high-rises of Wainani, alike in footprint and lidar height; the photo does not say which
+  of them it is. Floors are counted on it. Corridors: enclosed (photo hw_test shows only windows in
+  the outside wall, no galleries).'
+sources:
+- https://manoa.hawaii.edu/housing/communities/halewainani/
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/06/hw_test.jpg
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/05/wainani.jpg
+corridors: enclosed

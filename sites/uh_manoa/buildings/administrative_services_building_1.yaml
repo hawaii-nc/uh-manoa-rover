@@ -2,24 +2,59 @@ id: administrative_services_building_1
 name: Administrative Services Building 1
 tier: B
 floors: 1
-wall: '#a89f8c'
+wall: '#cfc5b3'
 wear: 0.1  # clean cream block and lava rock, little marking (1124_01, 1124_03)
 trim: '#4a3f35'
 glass: '#2f3538'
 roof: null
-windows: ribbon
+windows: none
 bay_m: 3.5
 window_ratio: 0.6
 shading: none
-ground_floor: arcade
+ground_floor: solid
 confidence: low
 notes: '1952. Low building, dark roof edge, lava-rock wall. Floor plans show 1 floor. Corridors: open
   (photos 1124_01, 1124_03, 1124_04 show a covered open-air walkway on stone piers runs along the room
   fronts.)'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1124_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1124_02.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1124.pdf
 - https://map.hawaii.edu/images/MA/building_images/1124_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1124_04.jpg
 corridors: open
+# The lava-rock block by the entrance court (1124_01) and the stone end of the east wall (1124_02).
+clad:
+- levels: [1]
+  box: [622461.0, 2355595.5, 622467.0, 2355602.0]
+  color: '#776b61'
+  texture: rock_wall
+- levels: [1]
+  box: [622488.0, 2355583.5, 622496.0, 2355594.0]
+  faces: [e]
+  color: '#776b61'
+  texture: rock_wall
+# The high strips of glass, about 0.7 m, under the eaves (1124_02 by its 2.1 m doors).
+fronts:
+- keep: true
+  line: [622492.3, 2355592.0, 622493.7, 2355609.5]
+  parts:
+  - {kind: glass, s: [0.5, 17.0], z: [2.35, 3.05], bay_m: 1.2}
+- keep: true
+  line: [622469.6, 2355582.8, 622480.5, 2355584.55]
+  parts:
+  - {kind: glass, s: [0.4, 10.8], z: [2.2, 3.0], bay_m: 1.2}
+- keep: true
+  line: [622480.5, 2355584.55, 622491.5, 2355584.55]
+  parts:
+  - {kind: glass, s: [0.3, 10.6], z: [2.2, 3.0], bay_m: 1.2}
+- keep: true
+  line: [622451.95, 2355620.1, 622453.45, 2355600.8]
+  parts:
+  - {kind: glass, s: [2.5, 17.0], z: [2.2, 2.9], bay_m: 1.2}
+# Timber beam of the west walk, over the pair of surveyed piers (1124_04).
+- keep: true
+  line: [622445.3, 2355618.9, 622453.2, 2355618.9]
+  parts:
+  - {kind: panel, z: [2.95, 3.25], out_m: 0.12, deep_m: 0.24, color: '#5e4b3b'}

@@ -28,3 +28,6 @@ frame: '#3f6a66'  # teal window frames
 door: '#3f6a66'
 eave_m: 1.0  # deep eaves, against the 2.1 m door
 base: {to_m: 1.1, color: '#cdcbc2'}  # boarded foot, to about half a door
+# The brown-grey course on top of the boarded foot (1046C_02, 1046C_03).
+belts:
+- [1.08, 1.2, 0.05, '#8d7f6a']

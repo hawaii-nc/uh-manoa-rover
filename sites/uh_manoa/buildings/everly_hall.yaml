@@ -2,10 +2,10 @@ id: everly_hall
 name: Everly Hall
 tier: C
 floors: 2
-wall: '#c2beb4'
-trim: '#aeaaa0'
+wall: '#d0cdc3'
+trim: '#bcb8ad'
 glass: '#30383c'
-roof: null
+roof: '#6e5048'
 windows: slit
 bay_m: 2.0
 window_ratio: 0.35
@@ -14,7 +14,13 @@ ground_floor: solid
 confidence: medium
 notes: 1966. Grey concrete, two floors of tall narrow windows between vertical fins. Floor plans show
   2 floors.
+  Off-white walls, a darker painted foot and a brown tile hip roof (1081_01 to 1081_04).
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1081_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1081_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1081_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1081_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1081_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1081.pdf
+base: {to_m: 0.8, color: '#8f877c'}

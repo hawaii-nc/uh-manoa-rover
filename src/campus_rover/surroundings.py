@@ -302,23 +302,30 @@ def add_town(scene, footprints, lidar, photo: Photo,
              roof_tris: int = 100_000) -> dict:
     """The buildings past the model's edge, each on its surveyed footprint at its lidar height.
 
-    `footprints` is `[(polygon, style)]`. A height grid cannot stand a wall upright: at two
-    metres a square every house comes out as a lump. The walls here are the outline's, the roof
-    wears the aerial photograph, and the look between them is the building's own style sheet or,
-    where nobody has read one, the plain background look."""
+    `footprints` is `[(polygon, style, plan)]`: a building UH has a plan of is drawn from it, as
+    it would be beside a route, and for the others `plan` is None. A height grid cannot stand a
+    wall upright: at two metres a square every house comes out as a lump. The walls here are the
+    outline's, the roof wears the aerial photograph, and the look between them is the building's
+    own style sheet or, where nobody has read one, the plain background look."""
     from .buildgen import generate_building
+    from .drawnbuild import build_drawn
     from .massing import building_massing
     from .meshkit import Scene
 
     town, drawn = Scene(origin=scene.origin), []
-    for poly, style in footprints:
+    for poly, style, plan in footprints:
+        if plan is not None:
+            build_drawn(town, GROUP, plan, style, lidar.ground_z)
+            drawn.append(poly)
+            continue
         poly = poly.simplify(0.25)
         if poly.geom_type != "Polygon" or poly.area < 12:
             continue
         massing = building_massing(poly, lidar, default_height=6.0)
         if not massing.blocks:                  # open ground under this footprint
             continue
-        generate_building(town, GROUP, massing, style)
+        generate_building(town, GROUP, massing, style, ground_z=lidar.ground_z,
+                          open_faces=style.open_ground_faces, open_depth=style.open_ground_depth_m)
         drawn.append(poly)
     count = 0
     for (_, cls, material), mesh in town.parts.items():
@@ -372,13 +379,13 @@ def add_surroundings(scene, around: Surroundings, inner, rasters, lidar=None, ae
         # saw it (a roof 30 m up leans a few metres).
         close = near["photo"] if aerial is None else aerial.roof_photo(
             lidar.bounds, lidar.ground_z, (), CLOSE_PX)
-        known = [p.buffer(2.0) for p, _ in footprints] + ([modelled] if modelled else [])
+        known = [p.buffer(2.0) for p, *_ in footprints] + ([modelled] if modelled else [])
         unlisted = [p for p in unlisted_buildings(lidar, shapely.union_all(known)
                                                   if known else None)
                     if not hole.intersects(p.centroid) and reach.covers(p)]
-        town = add_town(scene, [*footprints, *(
-            (p, background_style(f"unlisted_{i}", "", p.area)) for i, p in enumerate(unlisted))],
-            lidar, close)
+        plain = [(p, background_style(f"unlisted_{i}", "", p.area), None)
+                 for i, p in enumerate(unlisted)]
+        town = add_town(scene, [*footprints, *plain], lidar, close)
         report["town"] = {**town, "from_lidar_only": len(unlisted)}
         if aerial is not None:
             taken = [hole, box(*lidar.bounds).exterior.buffer(4.0),

@@ -2,10 +2,10 @@ id: university_high_school_3_classroom_building
 name: University High School 3 - Classroom Building
 tier: C
 floors: 2
-wall: '#e3d39a'
-trim: '#cfbf86'
+wall: '#d6cdb6'
+trim: '#c2b9a2'
 glass: '#3a4248'
-roof: '#7a5a48'
+roof: '#6b5044'
 windows: grid
 bay_m: 3.2
 window_ratio: 0.3
@@ -13,9 +13,19 @@ shading: none
 ground_floor: solid
 confidence: medium
 notes: '1957. Yellow-cream two-storey classroom block under a brown roof. Floor plans show 2 floors. Corridors:
-  open (photo 1151_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)'
+  open (photo 1151_01 shows a walkway outside the wall, open to the air, so the glazing sits behind it.)
+  Beige walls over a brown painted foot, galleries with solid parapets and round columns (1151_02, 1151_04).'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1151_01_thumb.jpg
+- https://map.hawaii.edu/images/MA/building_images/1151_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1151_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1151_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1151_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1151_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1151.pdf
 corridors: open
+base: {to_m: 1.1, color: '#8b7566'}
+railing: solid
+rail: '#d6cdb6'
+round_piers: true

@@ -190,6 +190,16 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
+# The strip of glass block over the ground-floor windows of the south side (1162_02): the top third of
+# the window opening. Which bays have it is read off the plan's windows.
+- line: [622759.4, 2355501.32, 622802.4, 2355503.02]
+  keep: true
+  parts:
+  - {kind: glass, s: [7.8, 11.4], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+  - {kind: glass, s: [14.1, 17.7], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+  - {kind: glass, s: [25.1, 27.9], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+  - {kind: glass, s: [30.5, 33.1], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+  - {kind: glass, s: [35.6, 38.1], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
 notes: >-
   1995. Cream piers and bands with teal glass set back between them, four panes to a bay over a
   dark blind row, white rainwater pipes down every other pier, and a sloped screen of sun panels
@@ -215,5 +225,6 @@ walkway_under: open  # the covered walk along the west side, walked end to end (
 open_ground_faces: [w]
 open_ground_depth_m: 8.8  # to the back of the door recesses, on UH's plan
 guesses:
+- "the glass block is put on the south side (1162_02 does not prove which side it shows) over five bays"
 - "west walk: heights of the sill and seats, and sizes of the ceiling frames and lamps, are read by eye off the two photographs"
 - "west walk: every second ceiling frame holds a lattice; the photographs show both kinds, not the full order"

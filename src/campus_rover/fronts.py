@@ -29,7 +29,8 @@ the ground post by post.
       - {kind: brace, z: [1, 3.8], out_m: 0.1, deep_m: 0.2, bar_m: 0.25, count: 2}
       - {kind: walk_roof, z: [2.6, 2.75], out_m: 3.8, every_m: 3.5}
 
-The sills, seats, ceiling frames and lamps of a covered walk are in `arcade.py`.
+The sills, seats, ceiling frames and lamps of a covered walk are in `arcade.py`; arches, corner
+stones, trellises, rails, steps and skylights in `frontkit.py`.
 
 A front with `keep: true` is added to the wall, which keeps the windows the generator gives it.
 
@@ -46,15 +47,15 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from . import arcade, glazing
+from . import arcade, frontkit, glazing
 from .meshkit import wall_normal
 
 KINDS = {"glass", "doors", "box", "panel", "ledge", "fins", "blades", "ribs", "roof", "awning",
-         "pediment", "brace", "walk_roof"} | arcade.KINDS
+         "pediment", "brace", "walk_roof"} | arcade.KINDS | frontkit.KINDS
 OPTIONS = {"kind", "s", "z", "rows", "bay_m", "out_m", "deep_m", "every_m", "wide_m", "color",
            "frame", "soffit", "top", "posts", "post_in_m", "count", "at", "hip", "texture",
-           "bar_m", "nose"}
-TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced"}
+           "bar_m", "nose"} | frontkit.OPTIONS
+TEXTURES = {"plaster", "ribbed", "ribs_wide", "pierced", "rock_wall"}
 THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
@@ -75,6 +76,8 @@ def check(front: dict) -> str | None:
             return f"a {p['kind']} needs its wide_m"
         if p["kind"] == "pier" and "deep_m" not in p:
             return "a pier needs its deep_m"
+        if p["kind"] in frontkit.KINDS and frontkit.check(p):
+            return frontkit.check(p)
     return None
 
 
@@ -176,8 +179,9 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
             made += grid(side, p, colors, 0.0, side.length, lo, hi, 0.0)
         return made
     if kind == "panel":
-        w.bar(w.mesh("panel", trim, roughness=0.85, texture=p.get("texture", "plaster"),
-                     tint=True),
+        look = p.get("texture", "plaster")
+        w.bar(w.mesh("panel" if look == "plaster" else f"panel_{look}", trim, roughness=0.85,
+                     texture=look, tint=True),
               s0, s1, z0, z1, out - p["deep_m"] if "deep_m" in p else -0.05, out)
     elif kind == "ledge":
         w.bar(w.mesh("ledge", trim, roughness=0.9, texture="plaster", tint=True),
@@ -214,6 +218,8 @@ def _part(w: _Wall, p: dict, colors: dict, ground_z) -> int:
         _walk_roof(w, p, colors, s0, s1, ground_z)
     elif kind in arcade.KINDS:
         arcade.draw(w, p, colors)
+    elif kind in frontkit.KINDS:
+        return frontkit.draw(w, p, colors, ground_z)
     return 0
 
 

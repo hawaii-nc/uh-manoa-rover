@@ -1,0 +1,25 @@
+id: hale_wainani_g_tower
+name: Hale Wainani G
+tier: C
+floors: 3
+wall: '#c9b698'
+trim: '#6a5044'
+glass: '#22272a'
+roof: '#7d5a45'
+door: '#3f2a22'
+windows: grid
+bay_m: 3.2
+window_ratio: 0.55
+shading: lanai
+ground_floor: solid
+railing: bars
+rail: '#4a3a32'
+confidence: medium
+notes: 'Low wing of Wainani, its name on a board on the wall: cream walls, open galleries with solid
+  parapets and brown bar railings, dark doors, a brown pitched roof with deep eaves. Corridors: open
+  (photo wainani.jpg shows galleries with railings along the upper floors, doors behind them).'
+sources:
+- https://manoa.hawaii.edu/housing/communities/halewainani/
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/05/wainani.jpg
+- https://manoa.hawaii.edu/housing/wp-content/uploads/2021/06/hw_test.jpg
+corridors: open
