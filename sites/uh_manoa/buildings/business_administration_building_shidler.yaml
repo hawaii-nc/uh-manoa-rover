@@ -28,7 +28,7 @@ belts:
 ground_floor: solid
 confidence: medium
 # The pale window boxes near the top of the tall block, between its corner towers: a deep sill, a strip of
-# windows and a lintel. West face 1017_04; east face 1017_01 (read as the other end, which the plan mirrors).
+# windows and a lintel. One end 1017_04, the other 1017_01; which photograph is which end is a guess.
 # Heights read off 1017_04 against the lidar's 19.6 m tower: 0.70 to 0.87 of it.
 fronts:
 - line: [622323.0, 2355916.2, 622323.5, 2355906.0]
@@ -53,3 +53,147 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1017.pdf
 corridors: enclosed
+without_plan:
+  # 1017_01 to 1017_04: no windows scattered over the block walls; the towers are blank but for one tall
+  # dark slot, the low wings have a dark strip at each upper floor under the pale bands (1017_02).
+  # Which face has which is read off the footprint and the lidar heights: a guess.
+  windows: none
+  fronts:
+  - line: [622358.5, 2355974.5, 622352.4, 2355974.2]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.50, 3.60], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622353.7, 2355969.1, 622343.0, 2355968.6]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.84, 5.94], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622344.0, 2355963.9, 622344.4, 2355955.2]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [3.84, 4.94], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622343.7, 2355951.6, 622344.0, 2355944.8]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.86, 3.96], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622353.7, 2355943.0, 622359.8, 2355943.3]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.49, 3.59], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622360.8, 2355948.5, 622369.4, 2355948.8]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [3.74, 4.84], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622372.3, 2355944.9, 622382.0, 2355945.2]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.3], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.3], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622387.7, 2355947.0, 622393.6, 2355941.6]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 7.6], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 7.6], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622390.6, 2355927.2, 622381.1, 2355926.8]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.1], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.1], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622374.8, 2355926.5, 622365.3, 2355926.1]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.1], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.1], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622362.1, 2355920.7, 622354.9, 2355920.4]   # roof 6.9 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 6.8], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622345.2, 2355916.9, 622339.1, 2355916.7]   # roof 19.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.50, 3.60], z: [3.6, 12.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622337.7, 2355911.3, 622329.5, 2355911.1]   # roof 6.9 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 7.9], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622329.5, 2355911.1, 622325.1, 2355915.6]   # roof 6.9 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 5.9], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622325.7, 2355915.6, 622325.3, 2355925.3]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.4], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.4], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622310.7, 2355924.7, 622311.1, 2355915.0]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.4], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.4], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622306.1, 2355914.9, 622306.3, 2355908.7]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 5.8], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 5.8], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622311.3, 2355909.1, 622311.7, 2355899.3]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.4], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.4], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622326.4, 2355899.9, 622326.1, 2355906.0]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 5.7], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 5.7], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622330.3, 2355893.8, 622340.0, 2355894.2]   # roof 19.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.29, 5.39], z: [3.6, 12.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622340.3, 2355889.3, 622346.4, 2355889.5]   # roof 19.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.51, 3.61], z: [3.6, 12.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622346.3, 2355894.5, 622355.9, 2355894.9]   # roof 19.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.29, 5.39], z: [3.6, 12.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622358.4, 2355902.0, 622367.9, 2355902.4]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.1], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.1], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622374.3, 2355902.7, 622383.8, 2355903.1]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.1], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.1], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622396.3, 2355904.4, 622396.8, 2355894.7]   # roof 16.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.30, 5.40], z: [3.6, 14.9], out_m: 0.05, bay_m: 1.1, rows: 4}
+  - line: [622411.7, 2355895.5, 622411.2, 2355905.2]   # roof 16.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.30, 5.40], z: [3.6, 14.9], out_m: 0.05, bay_m: 1.1, rows: 4}
+  - line: [622416.1, 2355905.5, 622415.8, 2355911.6]   # roof 16.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.52, 3.62], z: [3.6, 14.9], out_m: 0.05, bay_m: 1.1, rows: 4}
+  - line: [622410.9, 2355911.4, 622410.5, 2355921.1]   # roof 16.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.30, 5.40], z: [3.6, 14.9], out_m: 0.05, bay_m: 1.1, rows: 4}
+  - line: [622381.5, 2355959.8, 622371.8, 2355959.4]   # roof 10.4 m
+    keep: true
+    parts:
+    - {kind: glass, s: [0.4, 9.3], z: [4.06, 5.26], out_m: 0.05, bay_m: 1.3, rows: 1}
+    - {kind: glass, s: [0.4, 9.3], z: [7.32, 8.52], out_m: 0.05, bay_m: 1.3, rows: 1}
+  - line: [622368.0, 2355958.1, 622367.7, 2355965.0]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [2.89, 3.99], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+  - line: [622368.3, 2355969.7, 622357.6, 2355969.3]   # roof 13.5 m
+    keep: true
+    parts:
+    - {kind: glass, s: [4.84, 5.94], z: [3.6, 11.9], out_m: 0.05, bay_m: 1.1, rows: 3}
+guesses:
+- without the plan, which faces carry the tall slot and which the window strips

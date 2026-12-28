@@ -416,7 +416,7 @@ function draw(camera) {
 
 const _shadowAt = new THREE.Vector3(NaN, NaN, NaN);
 function fitShadows(target) {
-  const half = state.mode === 'fly' ? SHADOW_FAR_M : SHADOW_NEAR_M;
+  const half = state.mode === 'fly' ? SHADOW_FAR_M : state.mode === 'tour' ? Math.max(SHADOW_NEAR_M, Math.min(SHADOW_FAR_M, 25 * Math.ceil((camera.position.y - (groundAt(camera.position.x, camera.position.z)?.y ?? 0)) / 6))) : SHADOW_NEAR_M;
   const texel = (2 * half) / sun.shadow.mapSize.x;
   const x = Math.round(target.x / texel) * texel, z = Math.round(target.z / texel) * texel;
   if (_shadowAt.x === x && _shadowAt.z === z && sun.shadow.camera.right === half) return;
@@ -1326,6 +1326,7 @@ function setMode(mode) {
   orbit.enabled = mode === 'fly';
   routeGroup.children.forEach((o) => { if (o.userData.flyOnly) o.visible = mode === 'fly'; });   // a painted strip hides the ground from 0.7 m
   $('pad').style.display = mode !== 'fly' && matchMedia('(pointer: coarse)').matches ? 'flex' : 'none';
+  if (mode === 'tour') return;            // `visitor.js` holds the camera
   if (mode === 'fly') {
     if (was !== 'fly') {
       const f = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
@@ -1406,6 +1407,7 @@ addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') && e.key !== 'Escape') return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (visitor && !['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) return;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) {
     if (state.mode !== 'fly' || k.startsWith('arrow') === false) { keys.add(k); state.playing = false; }
     if (state.mode !== 'fly' && k.startsWith('arrow')) e.preventDefault();
@@ -1433,7 +1435,7 @@ canvas.addEventListener('pointerdown', (e) => { canvas.focus({ preventScroll: tr
 canvas.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
-  if (state.mode !== 'fly' && !state.playing) look(dx, dy);
+  if (state.mode !== 'fly' && state.mode !== 'tour' && !state.playing) look(dx, dy);
 });
 canvas.addEventListener('pointerup', (e) => { if (drag && drag.moved < 5) pick(e); drag = null; });
 canvas.addEventListener('dblclick', (e) => {
@@ -1444,6 +1446,7 @@ const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function setRay(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
 function castGround(e) { setRay(e); const h = ray.intersectObjects(groundMeshes, false)[0]; return h ? h.point : null; }
 function pick(e) {
+  if (visitor) { visitor.pick(e); return; }
   setRay(e);
   if (checkGroup.visible) {
     const sp = ray.intersectObjects([...sprites.values()], false)[0];
@@ -1662,7 +1665,7 @@ function mapView() {
 }
 const m2 = (x, z) => { const [X, Y] = toSite(x, z); return [mview.ox + (X - mview.x0) * mview.s, mview.oy + (mview.y1 - Y) * mview.s]; };
 function drawMini() {
-  if (!D || !mview) return;
+  if (!D || !mview || visitor) return;
   mg.fillStyle = '#eef2ee'; mg.fillRect(0, 0, mini.width, mini.height);
   mg.fillStyle = '#c9ced2';
   for (const b of D.buildings) { mg.beginPath(); b.ring.forEach(([x, z], i) => { const [px, py] = m2(x, z); i ? mg.lineTo(px, py) : mg.moveTo(px, py); }); mg.closePath(); mg.fill(); }
@@ -1691,7 +1694,7 @@ mini.addEventListener('click', (e) => {
 });
 
 // ---------------------------------------------------------------- route playback
-let play = null;
+let play = null, visitor = null;     // `visitor`: the page for people who only look round (`visitor.js`)
 function startPlay() {
   const r = D.routes[$('route').value]; if (!r) return;
   const pts = []; const marks = [];
@@ -1788,7 +1791,8 @@ function frame(now) {
   const ms = now - last, dt = Math.min(0.1, ms / 1000), real = Math.min(0.25, ms / 1000); last = now;
   if (!opened) { requestAnimationFrame(frame); return; }
   if (D) {
-    if (state.playing && play) playStep(dt); else if (state.mode !== 'fly') walk(dt);
+    if (state.mode === 'tour') visitor.step(real);
+    else if (state.playing && play) playStep(dt); else if (state.mode !== 'fly') walk(dt);
     else orbit.update();
     if (now - miniAt > 120) { drawMini(); miniAt = now; }
     if (now - hudAt > 120) { hud(); fitRoutes(); hudAt = now; }
@@ -1811,6 +1815,7 @@ function still(t) {
   mirrorWorld(true); autoExpose(1); draw(camera);
 }
 function hud() {
+  if (visitor) { visitor.hud(); return; }
   let t;
   if (state.mode === 'fly') {
     const [x, y] = toSite(orbit.target.x, orbit.target.z);
@@ -1937,6 +1942,9 @@ async function main() {
   try {
     D = await (await fetch('data.json')).json();
   } catch (e) { $('loaderr').textContent = 'Could not load data.json: ' + e; return; }
+  // The words and the picture first: they are what a visitor sees while the campus loads.
+  const page = D.visitor ? await import('./visitor.js') : null;
+  const told = page?.boot(D.visitor, $);
   readSlopeRule();
   // Before any mesh is prepared: every slope material is built with these uniforms in it.
   await loadGrade();
@@ -1945,13 +1953,13 @@ async function main() {
   const wanted = q.has('files') ? q.get('files').split(',') : ['ground', 'structures', 'objects', 'agents', 'surroundings'];
   const files = wanted.map((k) => D.files[k]).filter(Boolean);
   const prog = files.map(() => 0);
-  const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; };
+  const upd = () => { const v = prog.reduce((a, b) => a + b, 0) / files.length; $('loadbar').value = v * 100; $('loadmsg').textContent = `Loading the campus… ${(v * 100).toFixed(0)} %`; told?.(v * 0.94, `Loading the campus, ${(v * 94).toFixed(0)}%`); };
   try {
     const roots = await Promise.all(files.map((f, i) => loadFile(f, (p) => { prog[i] = p; upd(); }).then((r) => { prog[i] = 1; upd(); return r; })));
     roots.forEach((r, i) => {
       if (files[i] === D.files.agents) { agentsRoot = r; prepare(r); scene.add(r); } else { prepare(r); world.add(r); }
     });
-  } catch (e) { $('loaderr').textContent = 'Could not load the 3D files: ' + e; console.error(e); return; }
+  } catch (e) { $('loaderr').textContent = 'Could not load the 3D files: ' + e; told?.(0, 'The campus could not be loaded. Reload the page to try again.'); console.error(e); return; }
   $('loadmsg').textContent = 'Indexing the ground…';
   await new Promise((r) => setTimeout(r, 20));
   indexGround();
@@ -1960,7 +1968,7 @@ async function main() {
   if (q.get('overcast') === '1') { overcast = true; setTime(+$('hour').value); }
   if (q.get('wet') === '1') { wet = true; $('wet').setAttribute('aria-pressed', true); applyWet(); }
   $('route').innerHTML = Object.entries(D.routes).map(([k, r]) => `<option value="${k}">${esc(r.label)}</option>`).join('');
-  $('loadmsg').textContent = 'People, cars, birds and wind…';
+  $('loadmsg').textContent = 'People, cars, birds and wind…'; told?.(0.97, 'Letting the people in');
   await startLiving();
   renderTally(); renderList(); renderBuildings(); legend();
   if (!sun.castShadow || !shadowsOn) { $('l-shadow').setAttribute('aria-pressed', shadowsOn); sun.castShadow = shadowsOn; }
@@ -1978,7 +1986,12 @@ async function main() {
   if (q.has('check')) select(q.get('check'), true);
   if (q.has('building')) openBuilding(q.get('building'), true);
   if (q.has('tab')) setTab(q.get('tab'));
-  window.__explorer = { state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still, lod };
+  if (page) {
+    for (const id of ['l-route', 'l-checks']) $(id).setAttribute('aria-pressed', 'false'); applyLayers();
+    visitor = page.start({ THREE, D, $, state, camera, orbit, canvas, setMode, stand, groundAt, buildingAt, setTime, keys, look, setRay, ray, meshes,
+      playRoute: (k) => { $('route').value = k; startPlay(); } });
+  }
+  window.__explorer = { visitor, state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still, lod };
   window.__dataset = makeDatasetApi();
 
   window.__ready = true;

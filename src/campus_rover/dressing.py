@@ -13,6 +13,9 @@ place of the ones that describe the plan's walls, and `fronts` that are added to
       fronts:
       - line: [E, N, E, N]
         parts: [...]
+
+A front whose places were read off a floor plan (columns, doors) says `from_plan: true`; it stays
+out of a build without the plans, and `without_plan` holds what the photographs give instead.
 """
 
 from __future__ import annotations
@@ -32,9 +35,10 @@ LEAST_SHARE = 0.12          # nor has one a small part of the building, which is
 def plain(style):
     """The sheet as a build without floor plans uses it."""
     more = dict(style.without_plan or {})
-    if not more:
+    own = [f for f in style.fronts if not f.get("from_plan")]
+    if not more and len(own) == len(style.fronts):
         return style
-    front = [*style.fronts, *more.pop("fronts", [])]
+    front = [*own, *more.pop("fronts", [])]
     return replace(style, **more, fronts=front, without_plan=None)
 
 

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import networkx as nx
 
-from . import lightbake, living
+from . import lightbake, living, visitor
 from .curbs import CURB_MIN_M
 from .ground import CURB_HEIGHT_M
 from .planner import RoutePlanner, landmark_goals, route_legs
@@ -320,7 +320,8 @@ def bake_grade(world: World, out_path: Path, res: float = 0.5, grid: dict | None
 def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
                    max_file_mb: float = 20, hosted: bool = False,
                    assets: Path | None = None, texture_px: int = 1024,
-                   wall_texture: bool = True, grade_grid: dict | None = None) -> dict:
+                   wall_texture: bool = True, grade_grid: dict | None = None,
+                   public: bool = False) -> dict:
     """Write the explorer bundle for a built (ideally `lite`) world. Returns the files.
     A file over `max_file_mb` (the page host's limit is 20 MiB) is an error. `hosted` stores
     the 3D files as base64 text chunks, for hosts that cannot serve binary files.
@@ -331,7 +332,11 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     on. They are shrunk to `texture_px`, because this bundle is downloaded before anyone
     can look at it. `wall_texture` keeps plaster and roof tiles on the buildings, which is
     what the camera sees when the rover passes one, at about 30 MB on the UH corridor: turn
-    it off for a page you want to publish."""
+    it off for a page you want to publish. `public` writes the page for visitors (`visitor.py`)."""
+    words = visitor.load(site) if public else None
+    if public and world.report.get("plans") is not False:
+        raise ValueError("a page to share is built without UH's floor plans: "
+                         "build_world(plans=False)")
     out_dir.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     for name, keep in split_files().items():
@@ -384,6 +389,9 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
         files.update(moving)
         data["opening"] = opening_view(data)
     data["sizes_mb"] = {n: round(s / 1e6, 1) for n, s in sizes.items()}
+    if public:
+        data = visitor.page_data(data, words)
+        files.pop("grade.png").unlink()
     if hosted:
         for key, name in list(data["files"].items()):
             if name:
@@ -399,9 +407,10 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
         # The grade image is the one standalone binary in the bundle, and a host that cannot
         # serve the GLBs cannot serve it either. It is small enough to carry inline.
         import base64
-        data["grade"]["file"] = ("data:image/png;base64,"
-                                 + base64.b64encode(files.pop("grade.png").read_bytes())
-                                 .decode())
+        if not public:
+            data["grade"]["file"] = ("data:image/png;base64,"
+                                     + base64.b64encode(files.pop("grade.png").read_bytes())
+                                     .decode())
     files["data.json"] = out_dir / "data.json"
     files["data.json"].write_text(json.dumps(data, separators=(",", ":")))
 
@@ -411,6 +420,8 @@ def build_explorer(site, world: World, out_dir: Path, progress=lambda msg: None,
     shutil.copytree(viewer / "vendor", out_dir / "vendor", dirs_exist_ok=True)
     shutil.copytree(viewer / "living", out_dir / "living", dirs_exist_ok=True)
     files["index.html"] = out_dir / "index.html"
+    if public:
+        visitor.dress_page(site, words, out_dir)
     return files
 
 

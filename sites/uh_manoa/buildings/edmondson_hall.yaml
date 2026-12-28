@@ -35,3 +35,213 @@ clad:
   color: '#b4a283'
 pilasters: {least_m: 0.35, out_m: 0.3, from_m: 0.0, to_m: 17.0, color: '#8d7658'}
 blades: {every_m: 0.7, color: '#b4b9bc', shut: 0.0, gone: 0.0}
+guesses:
+- without_plan: gallery bay divisions, parapet height and the steps' size
+without_plan:
+  floors: 4
+  roof_form: levels
+  windows: none
+  shading: none
+  wall: '#c5c7c3'
+  fronts:
+    # 1164_02 to 1164_04: tan walls, brown piers running up, window strips behind upright sun
+    # blades over a glazed ground floor
+  - line: [622724.27, 2355890.04, 622724.47, 2355885.27]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622724.48, 2355885.02, 622724.68, 2355880.25]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622724.69, 2355880.0, 622724.9, 2355875.23]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622724.91, 2355874.97, 622725.11, 2355870.2]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622725.12, 2355869.95, 622725.32, 2355865.18]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622725.33, 2355864.92, 622725.53, 2355860.15]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622725.54, 2355859.9, 622725.74, 2355855.13]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622725.75, 2355854.88, 622725.96, 2355850.11]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622737.95, 2355850.33, 622738.16, 2355845.39]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.85], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.85], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.85], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.85], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.65], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622747.58, 2355845.99, 622747.38, 2355850.76]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622747.37, 2355851.01, 622747.17, 2355855.78]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622747.16, 2355856.03, 622746.96, 2355860.8]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622746.95, 2355861.06, 622746.74, 2355865.83]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622746.73, 2355866.08, 622746.53, 2355870.85]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622746.52, 2355871.11, 622746.32, 2355875.87]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622746.31, 2355876.13, 622746.11, 2355880.9]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622746.1, 2355881.15, 622745.9, 2355885.92]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+  - line: [622745.89, 2355886.18, 622745.69, 2355890.95]
+    parts:
+    - {kind: panel, z: [0, 16.7], out_m: 0.02, color: '#b4a283'}
+    - {kind: glass, s: [0.5, 4.67], z: [0.9, 3.3], bay_m: 1.6, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [5.20, 7.10], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [9.30, 11.20], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: glass, s: [0.5, 4.67], z: [13.40, 15.30], rows: 1, bay_m: 2.2, out_m: 0.05}
+    - {kind: fins, s: [0.7, 4.47], z: [4.2, 16.2], every_m: 0.7, wide_m: 0.06, out_m: 0.5, deep_m: 0.35, color: '#b4b9bc'}
+    - {kind: panel, s: [0, 0.4], z: [-0.6, 16.7], out_m: 0.4, color: '#8d7658'}
+    - {kind: panel, z: [16.45, 16.75], out_m: 0.12, color: '#6e5a48'}
+    # 1164_01: the south end has open galleries behind pale solid parapets either side of a
+    # blank shaft, with a planted balcony over the entrance and its steps
+  - line: [622725.5, 2355849.8, 622738.0, 2355850.3]
+    parts:
+    - {kind: loggia, s: [0.4, 7.6], z: [4.1, 7.3], rows: 3, every_m: 4.1, deep_m: 2.4, bay_m: 3.5, color: '#b9bbb6', soffit: '#d8d8d2'}
+    - {kind: panel, s: [0.4, 7.6], z: [3.70, 5.45], out_m: 0.12, color: '#c5c7c3'}
+    - {kind: panel, s: [0.4, 7.6], z: [7.80, 9.55], out_m: 0.12, color: '#c5c7c3'}
+    - {kind: panel, s: [0.4, 7.6], z: [11.90, 13.65], out_m: 0.12, color: '#c5c7c3'}
+    - {kind: loggia, s: [1.0, 7.4], z: [0, 3.5], deep_m: 3.0, color: '#4f4e49'}
+    - {kind: panel, s: [3.5, 3.85], z: [0, 3.5], out_m: 0.0, deep_m: 0.35, color: '#d0d1cc'}
+    - {kind: panel, s: [0.0, 8.8], z: [3.5, 4.9], out_m: 2.0, color: '#c5c7c3'}
+    - {kind: rail, s: [0.0, 8.8], z: [4.9, 5.9], out_m: 1.9, every_m: 1.6, count: 2, color: '#8a8d8c'}
+    - {kind: steps, s: [2.0, 6.5], z: [-0.6, 0.6], out_m: 2.6, deep_m: 2.4, count: 6, color: '#b9b8b2'}
+  - line: [622738.2, 2355845.4, 622747.4, 2355845.8]
+    parts:
+    - {kind: loggia, s: [2.2, 8.9], z: [4.1, 7.3], rows: 3, every_m: 4.1, deep_m: 2.4, bay_m: 3.5, color: '#b9bbb6', soffit: '#d8d8d2'}
+    - {kind: panel, s: [2.2, 8.9], z: [3.70, 5.45], out_m: 0.12, color: '#c5c7c3'}
+    - {kind: panel, s: [2.2, 8.9], z: [7.80, 9.55], out_m: 0.12, color: '#c5c7c3'}
+    - {kind: panel, s: [2.2, 8.9], z: [11.90, 13.65], out_m: 0.12, color: '#c5c7c3'}

@@ -84,3 +84,150 @@ signs:
 # 147_148, 1158_01: large dark bronze capitals, widely spaced, on the white band over the doors
 - {text: KELLER, line: [622812.34, 2355791.04, 622808.05, 2355790.86], z: 2.75, high_m: 0.36,
     spaced: 0.5, color: '#4a3a2c', out_m: 0.03, deep_m: 0.05}
+without_plan:
+  fronts:
+  - line: [622861.50, 2355795.20, 622813.00, 2355793.00]
+    keep: true
+    parts:
+    # 1158_01, 1158_04: white piers to each 6 m bay (the footprint's jogs) and white upright sun blades.
+    - {kind: panel, at: [0.15, 6.07, 12.14, 18.21, 24.27, 30.34, 36.41, 42.48, 48.40], wide_m: 0.3, z: [0, 14.4], out_m: 0.3, color: '#e2e0d8'}
+    - {kind: panel, s: [0.20, 2.30], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [2.80, 4.90], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 1.60], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [2.70, 5.50], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 1.60], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [3.30, 5.40], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.27, 7.67], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [8.77, 10.87], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.27, 8.37], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [9.47, 11.94], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.27, 8.37], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [9.47, 10.87], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [12.34, 15.14], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [16.24, 17.64], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [12.34, 14.44], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [15.54, 16.94], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [12.34, 15.14], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [16.24, 17.64], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.41, 21.21], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [21.71, 24.07], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.41, 21.21], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [21.71, 24.07], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.41, 20.51], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [22.21, 24.07], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [24.47, 25.87], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [26.97, 29.77], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [24.47, 26.57], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [27.07, 29.87], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [24.47, 26.57], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [27.67, 29.07], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [30.54, 32.64], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [33.14, 34.54], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [30.54, 31.94], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [33.64, 36.21], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [30.54, 31.94], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [33.64, 35.74], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [36.61, 38.71], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [39.81, 41.21], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [36.61, 38.71], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [39.81, 41.21], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [36.61, 38.01], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [38.51, 41.31], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [42.68, 44.08], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [45.78, 47.18], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [42.68, 45.48], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [45.98, 48.35], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [42.68, 44.08], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [45.18, 46.58], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [47.08, 48.35], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+  - line: [622844.20, 2355777.40, 622866.40, 2355778.20]
+    keep: true
+    parts:
+    # 1158_04: the south side east of the step has the same piers and blades.
+    - {kind: panel, at: [0.15, 5.90, 11.90, 17.90, 22.06], wide_m: 0.3, z: [0, 14.4], out_m: 0.3, color: '#e2e0d8'}
+    - {kind: panel, s: [0.20, 1.60], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [3.30, 4.70], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 3.00], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [3.50, 4.90], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 1.60], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [2.70, 4.80], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.10, 8.20], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [9.90, 11.30], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.10, 7.50], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [9.20, 10.60], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.10, 8.20], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [9.90, 11.70], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [12.10, 14.20], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [14.70, 16.80], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [12.10, 14.20], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [14.70, 16.10], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [16.60, 17.70], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [12.10, 13.50], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [14.00, 15.40], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.10, 20.20], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [20.70, 22.01], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [18.10, 20.90], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [18.10, 19.50], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [21.20, 22.01], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+  - line: [622813.90, 2355773.50, 622844.30, 2355774.90]
+    keep: true
+    parts:
+    # 1158_05: long rows of blades with no piers between, over a ribbed tan ground storey.
+    - {kind: panel, s: [0.20, 2.30], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [4.00, 6.80], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [8.50, 10.60], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [11.70, 14.50], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [16.20, 17.60], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.70, 20.10], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [21.20, 22.60], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [23.70, 25.80], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [26.90, 29.00], z: [4.18, 5.78], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 1.60], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [2.10, 4.90], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [5.40, 7.50], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [8.60, 11.40], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [11.90, 14.00], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [14.50, 17.30], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [18.40, 19.80], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [21.50, 22.90], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [24.60, 26.00], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [27.10, 28.50], z: [7.66, 9.26], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [0.20, 3.00], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [3.50, 6.30], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [6.80, 8.90], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [10.00, 12.80], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [13.30, 14.70], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [15.80, 17.20], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [17.70, 19.80], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [20.90, 23.00], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#dcdcd8', texture: ribbed}
+    - {kind: panel, s: [24.70, 26.80], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, s: [28.50, 30.23], z: [11.14, 12.74], out_m: 0.2, deep_m: 0.08, color: '#c9cac6', texture: ribbed}
+    - {kind: panel, z: [0, 3.3], out_m: 0.1, color: '#a8977a', texture: ribbed}
+  - line: [622866.40, 2355778.10, 622865.80, 2355791.10]
+    parts:
+    # owner's walk photograph 155_154: blank tan panels edged in white, one narrow column of louvres.
+    - {kind: panel, at: [0.15, 12.86], wide_m: 0.3, z: [0, 14.5], out_m: 0.2, color: '#e2e0d8'}
+    - {kind: panel, z: [14.15, 14.45], out_m: 0.22, color: '#e2e0d8'}
+    - {kind: panel, at: [1.60, 3.10, 7.70, 9.20, 10.70], wide_m: 0.05, z: [0, 14.2], out_m: 0.07, color: '#a89c78'}
+    - {kind: panel, z: [3.48, 3.54], out_m: 0.07, color: '#a89c78'}
+    - {kind: blades, s: [4.6, 6.0], z: [4.28, 6.08], count: 9, every_m: 1.4, out_m: 0.14, color: '#4a4a44'}
+    - {kind: panel, z: [6.96, 7.02], out_m: 0.07, color: '#a89c78'}
+    - {kind: blades, s: [4.6, 6.0], z: [7.76, 9.56], count: 9, every_m: 1.4, out_m: 0.14, color: '#4a4a44'}
+    - {kind: panel, z: [10.44, 10.50], out_m: 0.07, color: '#a89c78'}
+    - {kind: blades, s: [4.6, 6.0], z: [11.24, 13.04], count: 9, every_m: 1.4, out_m: 0.14, color: '#4a4a44'}
+    - {kind: doors, s: [4.6, 6.0], z: [0, 2.3], bay_m: 0.7, frame: '#4a3a2c'}
+  - line: [622812.40, 2355790.95, 622808.00, 2355790.70]
+    keep: true
+    parts:
+    # owner's walk photograph 147_148: the dark passage behind the open doors.
+    - {kind: panel, s: [0.0, 4.4], z: [0, 2.3], out_m: 0.02, color: '#2a2621'}
+  - line: [622810.6, 2355772.9, 622813.9, 2355773.0]
+    keep: true
+    parts:
+    # owner's walk photograph 148_147: the open south doorway, its two leaves and the boarding over.
+    - {kind: panel, s: [0.0, 3.0], z: [2.3, 3.2], out_m: 0.12, color: '#b4955f', texture: ribbed}
+    - {kind: panel, s: [0.0, 2.2], z: [0, 2.3], out_m: 0.1, color: '#2a2621'}
+    - {kind: glass, s: [0.0, 0.55], z: [0.05, 2.25], out_m: 0.14, bay_m: 0.6, frame: '#d9d9d4'}
+    - {kind: glass, s: [1.65, 2.2], z: [0.05, 2.25], out_m: 0.14, bay_m: 0.6, frame: '#d9d9d4'}
+guesses:
+- 'without plans: which stretches of the sun blades are shut'

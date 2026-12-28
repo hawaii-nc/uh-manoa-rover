@@ -43,5 +43,75 @@ cast:
   window: [0.05, 2.0]
   beam: {z: [-1.4, 0.0], top: [-1.55, 1.1]}
 guesses:
+- without_plan: recess depths, pylon size and taper, the west faces taken to match the others
 - the north side, which no photograph shows, is taken to have the same beams as the others
 walkway_under: open
+without_plan:
+  windows: grid
+  blank_faces: [n]
+  ground_floor: solid
+  fronts:
+    # 1014_03: seven strips of glass set back between deep beams and slim upright fins,
+    # tapered concrete pylons at the corners (1014_01, 1014_04); the ground storey is open
+  - line: [622468.9, 2355861.3, 622486.5, 2355845.7]
+    parts:
+    - {kind: loggia, s: [0.3, 23.22], z: [4.2, 6.1], rows: 6, every_m: 3.3, deep_m: 0.7, color: '#333a3e', soffit: '#6e6b64'}
+    - {kind: loggia, s: [0.3, 23.22], z: [0, 2.8], deep_m: 3.0, color: '#4b4a45', soffit: '#6e6b64'}
+    - {kind: panel, z: [2.80, 4.20], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [6.10, 7.50], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [9.40, 10.80], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [12.70, 14.10], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [16.00, 17.40], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [19.30, 20.70], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [22.60, 25.0], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [2.8, 25.0], at: [3.36, 6.72, 10.08, 13.44, 16.8, 20.16], wide_m: 0.3, out_m: 0.55, deep_m: 0.6, color: '#b4b1a8'}
+    - {kind: panel, s: [0.0, 1.7], z: [-0.6, 26.200000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+    - {kind: panel, s: [21.82, 23.52], z: [-0.6, 26.200000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+  - line: [622486.7, 2355846.6, 622504.8, 2355866.3]
+    parts:
+    - {kind: loggia, s: [0.3, 26.45], z: [4.2, 6.1], rows: 5, every_m: 3.3, deep_m: 0.7, color: '#333a3e', soffit: '#6e6b64'}
+    - {kind: loggia, s: [0.3, 26.45], z: [0, 2.8], deep_m: 3.0, color: '#4b4a45', soffit: '#6e6b64'}
+    - {kind: panel, z: [2.80, 4.20], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [6.10, 7.50], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [9.40, 10.80], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [12.70, 14.10], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [16.00, 17.40], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [19.30, 21.5], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [2.8, 21.5], at: [3.82, 7.64, 11.47, 15.29, 19.11, 22.93], wide_m: 0.3, out_m: 0.55, deep_m: 0.6, color: '#b4b1a8'}
+    - {kind: panel, s: [0.0, 1.7], z: [-0.6, 22.700000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+    - {kind: panel, s: [25.05, 26.75], z: [-0.6, 22.700000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+  - line: [622506.1, 2355869.8, 622505.2, 2355889.8]
+    parts:
+    - {kind: loggia, s: [0.3, 19.72], z: [4.2, 6.1], rows: 5, every_m: 3.3, deep_m: 0.7, color: '#333a3e', soffit: '#6e6b64'}
+    - {kind: loggia, s: [0.3, 19.72], z: [0, 2.8], deep_m: 3.0, color: '#4b4a45', soffit: '#6e6b64'}
+    - {kind: panel, z: [2.80, 4.20], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [6.10, 7.50], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [9.40, 10.80], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [12.70, 14.10], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [16.00, 17.40], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [19.30, 21.5], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [2.8, 21.5], at: [3.34, 6.67, 10.01, 13.35, 16.68], wide_m: 0.3, out_m: 0.55, deep_m: 0.6, color: '#b4b1a8'}
+    - {kind: panel, s: [0.0, 1.7], z: [-0.6, 22.700000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+    - {kind: panel, s: [18.32, 20.02], z: [-0.6, 22.700000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+  - line: [622464.6, 2355877.9, 622464.5, 2355861.1]
+    parts:
+    - {kind: loggia, s: [0.3, 16.5], z: [4.2, 6.1], rows: 6, every_m: 3.3, deep_m: 0.7, color: '#333a3e', soffit: '#6e6b64'}
+    - {kind: loggia, s: [0.3, 16.5], z: [0, 2.8], deep_m: 3.0, color: '#4b4a45', soffit: '#6e6b64'}
+    - {kind: panel, z: [2.80, 4.20], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [6.10, 7.50], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [9.40, 10.80], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [12.70, 14.10], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [16.00, 17.40], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [19.30, 20.70], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [22.60, 25.0], out_m: 0.45, color: '#b4b1a8'}
+    - {kind: panel, z: [2.8, 25.0], at: [3.36, 6.72, 10.08, 13.44], wide_m: 0.3, out_m: 0.55, deep_m: 0.6, color: '#b4b1a8'}
+    - {kind: panel, s: [0.0, 1.7], z: [-0.6, 26.200000000000003], out_m: 1.6, deep_m: 1.8, head_m: [1.4, 0.55], color: '#b4b1a8'}
+    # 1014_02: the core to the road is bare shafts with a narrow louvred slot between them
+  - line: [622497.5, 2355900.2, 622484.4, 2355899.6]
+    parts:
+    - {kind: panel, s: [5.66, 7.46], z: [2.6, 25.0], out_m: 0.04, color: '#4a4a46'}
+    - {kind: blades, s: [5.66, 7.46], z: [2.8, 24.8], out_m: 0.16, every_m: 1.8, count: 45, color: '#77756e'}
+  - line: [622483.9, 2355902.5, 622470.7, 2355901.9]
+    parts:
+    - {kind: panel, s: [5.71, 7.51], z: [2.6, 25.0], out_m: 0.04, color: '#4a4a46'}
+    - {kind: blades, s: [5.71, 7.51], z: [2.8, 24.8], out_m: 0.16, every_m: 1.8, count: 45, color: '#77756e'}

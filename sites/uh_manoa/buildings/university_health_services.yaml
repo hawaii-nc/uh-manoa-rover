@@ -21,9 +21,10 @@ shading: none
 ground_floor: solid
 confidence: medium
 # Screen block (1190_01, 1190_02, 1190_03): the wall beside the lobby on the east, about 2.8 m against
-# the 3.4 m eave, and the two screens on the south side. Places matched to the walls UH's plan draws.
+# the 3.4 m eave, and the two screens on the south side, each on a wall of UH's mapped footprint.
 fronts:
-- keep: true
+- from_plan: true
+  keep: true
   line: [622903.0, 2355622.0, 622902.6, 2355632.5]
   parts:
   - {kind: panel, z: [0.3, 2.85], out_m: 0.15, deep_m: 0.2, color: '#d3cdb0', texture: pierced}
@@ -79,5 +80,13 @@ signs:
 # 1190_01.jpg: on the long blank wall south of the screen; which wall is inferred
 - {text: HEALTH SERVICES, line: [622903.35, 2355615.5, 622903.2, 2355620.0], z: 2.1, high_m: 0.26,
     color: '#1c2230', out_m: 0.12, deep_m: 0.015}
+without_plan:
+  fronts:
+  # 1190_01: the screen takes the north end of the footprint's 22.2 m east wall, past the
+  # lettered blank stretch; where it starts is read by eye
+  - line: [622903.6, 2355608.3, 622902.7, 2355630.5]
+    keep: true
+    parts:
+    - {kind: panel, s: [13.7, 22.2], z: [0.3, 2.85], out_m: 0.15, deep_m: 0.2, color: '#d3cdb0', texture: pierced}
 guesses:
-- "where along their walls the screen blocks stand is matched to UH's plan by eye"
+- "where along their walls the screen blocks stand is matched to the footprint's walls by eye"

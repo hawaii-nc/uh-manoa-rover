@@ -1546,7 +1546,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     share = {name: round(float((surface == code).mean()), 3)
              for code, name in SURFACE_NAMES.items()}
     report = {
-        **scene.meta, "origin": [float(v) for v in scene.origin],
+        **scene.meta, "origin": [float(v) for v in scene.origin], "plans": plans,
         "size_m": [round(x1 - x0), round(y1 - y0)],
         "elevation_m": [round(float(np.nanmin(rasters.dtm)), 1),
                         round(float(np.nanmax(rasters.dtm)), 1)],

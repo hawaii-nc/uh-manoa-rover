@@ -83,3 +83,22 @@ signs:
 # 1107_05: the plaque on the north face of the north-west box
 - {text: BACHMAN HALL, line: [622375.6, 2355529.75, 622373.0, 2355529.75], z: 2.5, high_m: 0.16,
     color: '#3d3526', board: '#c9bd93', board_m: [2.2, 0.6], out_m: 0.05, deep_m: 0.02}
+without_plan:
+  # 1107_02, 1107_03, 1107_05: plain cream walls to the ground with casement windows in groups,
+  # on both floors
+  ground_floor: solid
+  windows: grid
+  window_ratio: 0.6
+  window_m: {1: [1.0, 2.7], 2: [0.9, 2.5]}
+  fronts:
+  # 1107_01, 1107_04: the portico is open: tall slim columns (above) with the sky and court behind
+  - line: [622378.1, 2355513.2, 622378.5, 2355491.0]
+    parts:
+    - {kind: loggia, s: [0.3, 21.9], z: [0, 7.4], deep_m: 5.4, color: '#d9d1b4', soffit: '#cbc7bc'}
+  - line: [622381.0, 2355491.1, 622381.0, 2355478.8]
+    parts:
+    - {kind: loggia, s: [0.2, 12.0], z: [0, 7.4], deep_m: 3.2, color: '#d9d1b4', soffit: '#cbc7bc'}
+  - line: [622384.5, 2355480.0, 622406.1, 2355480.5]
+    parts:
+    - {kind: loggia, s: [0.2, 21.3], z: [0, 7.4], deep_m: 12.5, color: '#d9d1b4', soffit: '#cbc7bc'}
+    - {kind: panel, at: [0.3, 5.5, 10.8, 16.1, 21.3], wide_m: 0.3, z: [-0.6, 7.4], out_m: 0.0, deep_m: 0.3, color: '#dcd9d2'}

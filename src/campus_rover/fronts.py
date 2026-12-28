@@ -40,6 +40,7 @@ A `loggia` is a balcony that lies inside the building: the wall is cut open over
       - {kind: loggia, s: [0.8, 7.5], z: [7.85, 10.3], deep_m: 3, color: '#7c8075'}
       - {kind: loggia, z: [4.4, 7.3], rows: 3, every_m: 3.9, bay_m: 3.2, rail_m: 1.0, bars: true}
 
+With `deep_m: 0` there is no room: one looks through, onto a terrace or a walk behind the wall.
 `rows` are as many floors of it, `every_m` apart. `bay_m` puts a dark window or a door (one in
 three, which is a guess) in each bay of the back wall, `rail_m` a parapet in the opening, or with
 `bars` a steel railing.
@@ -73,7 +74,7 @@ THICK_M = 0.35               # the edge of a roof carried out over a terrace
 
 
 def check(front: dict) -> str | None:
-    if set(front) - {"keep"} != {"line", "parts"} or len(front["line"]) != 4:
+    if set(front) - {"keep", "from_plan"} != {"line", "parts"} or len(front["line"]) != 4:
         return "a front needs line [E, N, E, N] and parts"
     for p in front["parts"]:
         if p.get("kind") not in KINDS or not set(p) <= OPTIONS or len(p.get("z", ())) != 2:
@@ -128,13 +129,15 @@ def _floors(part: dict) -> list[tuple[float, float]]:
     return [(z0 + i * up, z1 + i * up) for i in range(part.get("rows", 1) if up else 1)]
 
 
-def holes(fronts, p, q) -> list[tuple[float, float, float, float]]:
+def holes(fronts, p, q, through: bool = False) -> list[tuple[float, float, float, float]]:
     """Where a loggia opens this wall of the building: (from, to) along p-q, (from, to) in height
-    over the ground floor. A short jog of the wall inside the opening goes whole."""
+    over the ground floor. A short jog of the wall inside the opening goes whole. `through`: only
+    the openings with no room behind them, which go through whatever stands there."""
     out, long = [], math.dist(p, q)
     mid = Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
     for f in fronts:
-        parts = [part for part in f["parts"] if part["kind"] == "loggia"]
+        parts = [part for part in f["parts"] if part["kind"] == "loggia"
+                 and not (through and part.get("deep_m", 3.0))]
         if not parts:
             continue
         a, b = f["line"][:2], f["line"][2:]
@@ -373,6 +376,8 @@ def _walk_roof(w: _Wall, p: dict, colors: dict, s0, s1, ground_z) -> None:
 def _loggia(w: _Wall, p: dict, colors: dict, s0, s1, z0, z1) -> int:
     """The room behind a hole in the wall, seen from outside. Returns its windows."""
     d, made = p.get("deep_m", 3.0), 0
+    if not d:
+        return 0
     back = w.mesh("loggia", p.get("color", colors["trim"]), roughness=0.9, texture="plaster",
                   tint=True)
     over = w.mesh("soffit", p.get("soffit", colors["trim"]), roughness=0.8)

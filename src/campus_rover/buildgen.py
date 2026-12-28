@@ -395,6 +395,11 @@ class _Under:
                         for p, q, faces in _runs_facing(f.region, a, b):
                             if not faces or math.dist(p, q) < 0.1:
                                 continue
+                            gaps = fronts.holes(style.fronts, p, q, through=True)
+                            if gaps:        # the inner face of a parapet, open over it
+                                fronts.Cut(walls, p, q, self.base, gaps).wall(
+                                    p, q, f.z - 0.4, head)
+                                continue
                             if self.inside:
                                 nx, ny = wall_normal(p, q)
                                 at = Point((p[0] + q[0]) / 2 + nx, (p[1] + q[1]) / 2 + ny)

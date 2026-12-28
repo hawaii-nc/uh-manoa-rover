@@ -117,6 +117,10 @@ signs:
 # 1183_01: dark letters on the balcony's front, on its north half
 - {text: JOHN F. KENNEDY THEATRE, line: [622937.17, 2355732.9, 622936.87, 2355740.1], z: 4.4, high_m: 0.33,
     color: '#4b3f3d', out_m: 0.01, deep_m: 0.02}
+without_plan:
+  # 1183_01: the lobby wall stands behind the portico. UH's mapped footprint jogs at x 622930 at
+  # both ends of it, 7.5 m behind the east face.
+  porch: {face: e, depth_m: 7.5, soffit: '#dcd8cc'}
 guesses:
 - where along the wall the lobby doors stand, and the two doors on the balcony
 - how far apart the balustrade's posts and the ribs of the ceilings stand

@@ -54,3 +54,145 @@ signs:
 # 1046_01: a small white board right of the windows at the south end of the west wing, up the steps.
 - {text: KRAUSS HALL, line: [622614.2, 2355471.5, 622615.2, 2355471.47], z: 2.2, high_m: 0.1,
     color: '#3a3a36', board: '#e8e6dc', board_m: [0.9, 0.26], out_m: 0.25, deep_m: 0.01}
+guesses:
+- 'without_plan: the width and count of the window runs and where the breezeway stands on the east side are by eye.'
+without_plan:
+  # 1046_01 to 1046_03, walk 67_66: long runs of green-framed sash windows under a dark brown eave, the
+  # breezeway's dark gates on the east side; brown roof. Sill and head against the 3.45 m eave.
+  roof: '#6a5a4c'
+  window_m: {1: [1.05, 2.9]}
+  fronts:
+  - line: [622665.2, 2355500.8, 622613.9, 2355502.3]
+    parts:
+    - {kind: glass, s: [0.4, 3.39], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.47], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [3.79, 6.79], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.71, 6.87], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.19, 10.18], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.11, 10.26], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [10.58, 13.58], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [10.5, 13.66], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [13.98, 16.97], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [13.9, 17.05], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [17.37, 20.37], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [17.29, 20.45], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [20.77, 23.76], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [20.69, 23.84], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [24.16, 27.16], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [24.08, 27.24], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [27.56, 30.55], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [27.48, 30.63], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [30.95, 33.95], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [30.87, 34.03], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [34.35, 37.34], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [34.27, 37.42], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [37.74, 40.74], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [37.66, 40.82], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [41.14, 44.13], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [41.06, 44.21], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [44.53, 47.53], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [44.45, 47.61], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [47.93, 50.92], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [47.85, 51.0], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  - line: [622613.9, 2355502.3, 622613.4, 2355482.8]
+    parts:
+    - {kind: glass, s: [0.4, 3.82], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.9], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [4.22, 7.64], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [4.14, 7.72], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [8.04, 11.46], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.96, 11.54], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [11.86, 15.29], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [11.78, 15.37], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [15.69, 19.11], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [15.61, 19.19], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  - line: [622610.8, 2355482.9, 622610.5, 2355471.6]
+    parts:
+    - {kind: glass, s: [0.4, 3.63], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.71], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [4.03, 7.27], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.95, 7.35], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.67, 10.9], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.59, 10.98], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  - line: [622621.9, 2355471.3, 622622.5, 2355493.2]
+    parts:
+    - {kind: glass, s: [0.4, 3.58], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.66], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [3.98, 7.17], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.9, 7.25], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.57, 10.75], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.49, 10.83], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [11.15, 14.34], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [11.07, 14.42], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [14.74, 17.92], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [14.66, 18.0], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [18.32, 21.51], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [18.24, 21.59], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  - line: [622622.5, 2355493.2, 622656.1, 2355492.2]
+    parts:
+    - {kind: glass, s: [0.4, 3.69], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.77], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [4.09, 7.38], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [4.01, 7.46], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.78, 11.07], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.7, 11.15], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [11.47, 14.76], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [11.39, 14.84], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [15.16, 18.45], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [15.08, 18.53], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [18.85, 22.14], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [18.77, 22.22], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [22.54, 25.83], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [22.46, 25.91], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [26.23, 29.52], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [26.15, 29.6], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [29.92, 33.21], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [29.84, 33.29], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  - line: [622656.1, 2355492.2, 622655.5, 2355470.3]
+    parts:
+    - {kind: glass, s: [0.4, 3.58], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.66], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [3.98, 7.17], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.9, 7.25], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.57, 10.75], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.49, 10.83], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [11.15, 14.34], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [11.07, 14.42], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [14.74, 17.92], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [14.66, 18.0], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [18.32, 21.51], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [18.24, 21.59], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  # 1046_02: the east side, with the way through to the court, and the south end of that wing
+  - line: [622664.4, 2355470.1, 622665.2, 2355500.8]
+    parts:
+    - {kind: glass, s: [0.4, 3.37], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [0.32, 3.45], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [3.77, 6.74], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.69, 6.82], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [7.14, 10.1], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [7.06, 10.18], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [17.24, 20.21], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [17.16, 20.29], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [20.61, 23.57], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [20.53, 23.65], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [23.97, 26.94], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [23.89, 27.02], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: glass, s: [27.34, 30.31], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [27.26, 30.39], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+    - {kind: doors, s: [12.5, 14.3], z: [0, 2.6], bay_m: 0.9, out_m: 0.1, frame: '#4a3a33', color: '#2e2a26'}
+  - line: [622655.5, 2355470.3, 622664.4, 2355470.1]
+    parts:
+    - {kind: glass, s: [3.4, 8.4], z: [1.05, 2.9], rows: [0.62, 0.38], bay_m: 0.72, out_m: 0.1}
+    - {kind: ledge, s: [3.32, 8.48], z: [0.95, 1.05], deep_m: 0.16, color: '#9aa096'}
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}
+  # 1046_01: the south end of the west wing: its four windows are the sheet's own front
+  - line: [622610.5, 2355471.6, 622621.9, 2355471.3]
+    parts:
+    - {kind: ledge, z: [3.12, 3.38], deep_m: 0.45, color: '#4a3a33'}

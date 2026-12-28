@@ -33,3 +33,74 @@ hood_m: 1.0
 raised_m: 1.3
 rail: '#6b5344'
 panel: {color: '#c9c4b8', share: 0.6}
+without_plan:
+  # 1125_01..03: a raised wooden annex on posts, its roof carried out over both long sides.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622656.80, 2355602.00, 622635.30, 2355601.10]
+    parts:
+    # 1125_02, walk photograph 57_58: dark under the floor, square posts.
+    - {kind: loggia, s: [0.00, 21.52], z: [0, 1.15], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.48, 4.85, 7.21, 9.58, 11.94, 14.31, 16.67, 19.03, 21.40], wide_m: 0.24, z: [-0.2, 1.3], out_m: 0.02, deep_m: 0.24, color: '#6b5344'}
+    - {kind: panel, z: [1.15, 1.35], out_m: 0.07, color: '#5f4a38'}
+    - {kind: panel, z: [4.55, 5.07], out_m: 0.75, color: '#5f4a38'}
+    # 57_58, 58_188, 1125_03: louvred siding, high windows behind a board leaning out from the eave.
+    - {kind: panel, z: [1.35, 3.1], out_m: 0.04, color: '#a8957a', texture: ribbed}
+    - {kind: glass, s: [0.50, 2.50], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [2.70, 3.40], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: glass, s: [4.09, 6.09], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [6.29, 6.99], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: glass, s: [7.67, 9.67], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [9.87, 10.57], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: glass, s: [11.26, 13.26], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [13.46, 14.16], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: glass, s: [14.85, 16.85], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [17.05, 17.75], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: glass, s: [18.43, 20.43], z: [3.15, 4.15], out_m: 0.05, bay_m: 0.5, rows: 1}
+    - {kind: blades, s: [20.63, 21.33], z: [1.5, 2.9], count: 8, every_m: 0.7, out_m: 0.14, color: '#776650'}
+    - {kind: roof, z: [4.4, 3.45], out_m: 0.95, top: '#9b7b55', soffit: '#6b5344', color: '#6b5344'}
+  - line: [622635.60, 2355595.00, 622657.10, 2355595.90]
+    parts:
+    # 1125_02, walk photograph 57_58: dark under the floor, square posts.
+    - {kind: loggia, s: [0.00, 21.52], z: [0, 1.15], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.48, 4.85, 7.21, 9.58, 11.94, 14.31, 16.67, 19.03, 21.40], wide_m: 0.24, z: [-0.2, 1.3], out_m: 0.02, deep_m: 0.24, color: '#6b5344'}
+    - {kind: panel, z: [1.15, 1.35], out_m: 0.07, color: '#5f4a38'}
+    - {kind: panel, z: [4.55, 5.07], out_m: 0.75, color: '#5f4a38'}
+    # 1125_01: doors and louvred windows off a railed deck along the south side.
+    - {kind: doors, s: [0.25, 1.20], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [1.55, 3.25], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: doors, s: [3.84, 4.79], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [5.14, 6.84], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: doors, s: [7.42, 8.37], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [8.72, 10.42], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: doors, s: [11.01, 11.96], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [12.31, 14.01], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: doors, s: [14.60, 15.55], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [15.90, 17.60], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: doors, s: [18.18, 19.13], z: [1.35, 3.45], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#8a7a66'}
+    - {kind: glass, s: [19.48, 21.18], z: [2.35, 3.85], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#c9c4b8'}
+    - {kind: panel, z: [1.15, 1.35], out_m: 1.45, color: '#6b5344'}
+    - {kind: panel, at: [0.10, 1.88, 3.65, 5.43, 7.21, 8.98, 10.76, 12.54, 14.31, 16.09, 17.87, 19.64, 21.42], wide_m: 0.14, z: [-0.2, 2.45], out_m: 1.45, deep_m: 0.14, color: '#6b5344'}
+    - {kind: panel, z: [1.75, 1.83], out_m: 1.47, deep_m: 0.08, color: '#6b5344'}
+    - {kind: panel, z: [2.05, 2.13], out_m: 1.47, deep_m: 0.08, color: '#6b5344'}
+    - {kind: panel, z: [2.37, 2.45], out_m: 1.47, deep_m: 0.08, color: '#6b5344'}
+  - line: [622657.10, 2355595.90, 622656.80, 2355602.00]
+    parts:
+    # 1125_02, walk photograph 57_58: dark under the floor, square posts.
+    - {kind: loggia, s: [1.00, 5.11], z: [0, 1.15], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.08, 4.03, 5.99], wide_m: 0.24, z: [-0.2, 1.3], out_m: 0.02, deep_m: 0.24, color: '#6b5344'}
+    - {kind: panel, z: [1.15, 1.35], out_m: 0.07, color: '#5f4a38'}
+    - {kind: panel, z: [4.55, 5.07], out_m: 0.75, color: '#5f4a38'}
+    - {kind: panel, z: [1.35, 4.55], out_m: 0.04, color: '#a39786', texture: ribbed}
+  - line: [622635.30, 2355601.10, 622635.60, 2355595.00]
+    parts:
+    # 1125_02, walk photograph 57_58: dark under the floor, square posts.
+    - {kind: loggia, s: [1.00, 5.11], z: [0, 1.15], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.08, 4.03, 5.99], wide_m: 0.24, z: [-0.2, 1.3], out_m: 0.02, deep_m: 0.24, color: '#6b5344'}
+    - {kind: panel, z: [1.15, 1.35], out_m: 0.07, color: '#5f4a38'}
+    - {kind: panel, z: [4.55, 5.07], out_m: 0.75, color: '#5f4a38'}
+    - {kind: panel, z: [1.35, 4.55], out_m: 0.04, color: '#a39786', texture: ribbed}
+guesses:
+- 'without plans: the number of doors and windows on the deck and the spacing of the posts'

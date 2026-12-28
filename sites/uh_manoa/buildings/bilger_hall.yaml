@@ -29,31 +29,37 @@ fronts:
   - {kind: panel, z: [-0.8, 5.4], s: [0.0, 0.15], out_m: 0.98, color: '#ccc5bb'}
   - {kind: panel, z: [-0.8, 5.4], s: [8.55, 8.7], out_m: 0.98, color: '#ccc5bb'}
   - {kind: panel, z: [5.25, 5.4], s: [0.0, 8.7], out_m: 0.98, color: '#ccc5bb'}
-- line: [622737.64, 2355747.12, 622739.81, 2355746.26]
+- from_plan: true
+  line: [622737.64, 2355747.12, 622739.81, 2355746.26]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.33], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622739.81, 2355746.26, 622739.90, 2355744.14]
+- from_plan: true
+  line: [622739.81, 2355746.26, 622739.90, 2355744.14]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.12], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
-- line: [622739.90, 2355744.14, 622738.52, 2355744.08]
+- from_plan: true
+  line: [622739.90, 2355744.14, 622738.52, 2355744.08]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622738.52, 2355744.08, 622739.20, 2355728.61]
+- from_plan: true
+  line: [622738.52, 2355744.08, 622739.20, 2355728.61]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.44], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [4.32, 7.75], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [8.76, 11.36], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [13.24, 15.48], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622739.20, 2355728.61, 622740.94, 2355728.47]
+- from_plan: true
+  line: [622739.20, 2355728.61, 622740.94, 2355728.47]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.81], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [0.81, 1.75], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
-- line: [622737.22, 2355713.13, 622736.68, 2355725.44]
+- from_plan: true
+  line: [622737.22, 2355713.13, 622736.68, 2355725.44]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.33], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
@@ -65,143 +71,176 @@ fronts:
   - {kind: panel, s: [10.33, 10.72], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [10.72, 11.73], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [11.73, 12.32], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622736.28, 2355725.75, 622731.00, 2355725.52]
+- from_plan: true
+  line: [622736.28, 2355725.75, 622731.00, 2355725.52]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 4.55], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.00, 2355725.52, 622730.88, 2355728.40]
+- from_plan: true
+  line: [622731.00, 2355725.52, 622730.88, 2355728.40]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.37], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [1.24, 2.88], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.25, 2355728.56, 622732.00, 2355728.33]
+- from_plan: true
+  line: [622731.25, 2355728.56, 622732.00, 2355728.33]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.78], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622732.00, 2355728.33, 622732.07, 2355726.77]
+- from_plan: true
+  line: [622732.00, 2355728.33, 622732.07, 2355726.77]
   keep: true
   parts:
   - {kind: panel, s: [0.99, 1.56], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622732.07, 2355726.77, 622735.70, 2355726.92]
+- from_plan: true
+  line: [622732.07, 2355726.77, 622735.70, 2355726.92]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.45], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [1.45, 3.63], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
-- line: [622735.99, 2355727.14, 622736.59, 2355727.17]
+- from_plan: true
+  line: [622735.99, 2355727.14, 622736.59, 2355727.17]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.50], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
-- line: [622736.59, 2355727.17, 622735.93, 2355742.19]
+- from_plan: true
+  line: [622736.59, 2355727.17, 622735.93, 2355742.19]
   keep: true
   parts:
   - {kind: panel, s: [0.05, 1.53], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [1.53, 15.03], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.53, 2355742.47, 622735.45, 2355744.19]
+- from_plan: true
+  line: [622735.53, 2355742.47, 622735.45, 2355744.19]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.34], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [0.34, 1.72], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.10, 2355744.17, 622734.75, 2355745.14]
+- from_plan: true
+  line: [622735.10, 2355744.17, 622734.75, 2355745.14]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.15], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [0.87, 1.03], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622734.75, 2355745.14, 622735.02, 2355746.44]
+- from_plan: true
+  line: [622734.75, 2355745.14, 622735.02, 2355746.44]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.47], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.02, 2355746.44, 622735.76, 2355746.47]
+- from_plan: true
+  line: [622735.02, 2355746.44, 622735.76, 2355746.47]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.74], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.76, 2355746.47, 622735.55, 2355751.17]
+- from_plan: true
+  line: [622735.76, 2355746.47, 622735.55, 2355751.17]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.76], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [2.76, 3.56], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [3.56, 4.70], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.55, 2355751.17, 622734.73, 2355751.34]
+- from_plan: true
+  line: [622735.55, 2355751.17, 622734.73, 2355751.34]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.84], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622734.73, 2355751.34, 622734.39, 2355751.86]
+- from_plan: true
+  line: [622734.73, 2355751.34, 622734.39, 2355751.86]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.62], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.52, 2355751.98, 622735.47, 2355753.05]
+- from_plan: true
+  line: [622735.52, 2355751.98, 622735.47, 2355753.05]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.07], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.32, 2355753.15, 622735.40, 2355754.78]
+- from_plan: true
+  line: [622735.32, 2355753.15, 622735.40, 2355754.78]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.63], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.19, 2355754.87, 622735.14, 2355756.11]
+- from_plan: true
+  line: [622735.19, 2355754.87, 622735.14, 2355756.11]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.24], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622734.88, 2355756.10, 622734.85, 2355756.89]
+- from_plan: true
+  line: [622734.88, 2355756.10, 622734.85, 2355756.89]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.79], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.30, 2355756.91, 622735.14, 2355760.66]
+- from_plan: true
+  line: [622735.30, 2355756.91, 622735.14, 2355760.66]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 3.75], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622735.14, 2355760.66, 622734.07, 2355760.62]
+- from_plan: true
+  line: [622735.14, 2355760.66, 622734.07, 2355760.62]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.39], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [0.39, 1.07], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
-- line: [622732.71, 2355759.83, 622732.77, 2355758.45]
+- from_plan: true
+  line: [622732.71, 2355759.83, 622732.77, 2355758.45]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622732.77, 2355758.45, 622731.37, 2355758.39]
+- from_plan: true
+  line: [622732.77, 2355758.45, 622731.37, 2355758.39]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.40], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.37, 2355758.39, 622731.13, 2355763.97]
+- from_plan: true
+  line: [622731.37, 2355758.39, 622731.13, 2355763.97]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 5.59], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.13, 2355763.97, 622729.70, 2355763.91]
+- from_plan: true
+  line: [622731.13, 2355763.97, 622729.70, 2355763.91]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.43], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622729.70, 2355763.91, 622730.40, 2355765.26]
+- from_plan: true
+  line: [622729.70, 2355763.91, 622730.40, 2355765.26]
   keep: true
   parts:
   - {kind: panel, s: [1.00, 1.52], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622730.40, 2355765.26, 622720.33, 2355764.82]
+- from_plan: true
+  line: [622730.40, 2355765.26, 622720.33, 2355764.82]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 10.08], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622720.22, 2355764.59, 622718.54, 2355763.47]
+- from_plan: true
+  line: [622720.22, 2355764.59, 622718.54, 2355763.47]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.02], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622718.54, 2355763.47, 622718.49, 2355764.72]
+- from_plan: true
+  line: [622718.54, 2355763.47, 622718.49, 2355764.72]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.25], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622718.49, 2355764.72, 622715.32, 2355764.58]
+- from_plan: true
+  line: [622718.49, 2355764.72, 622715.32, 2355764.58]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 3.17], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622715.32, 2355764.58, 622715.41, 2355762.50]
+- from_plan: true
+  line: [622715.32, 2355764.58, 622715.41, 2355762.50]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.08], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622715.41, 2355762.50, 622711.37, 2355762.32]
+- from_plan: true
+  line: [622715.41, 2355762.50, 622711.37, 2355762.32]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 4.04], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622736.79, 2355776.40, 622737.01, 2355774.83]
+- from_plan: true
+  line: [622736.79, 2355776.40, 622737.01, 2355774.83]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.58], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622737.17, 2355774.73, 622737.59, 2355765.05]
+- from_plan: true
+  line: [622737.17, 2355774.73, 622737.59, 2355765.05]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.32], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
@@ -211,11 +250,13 @@ fronts:
   - {kind: panel, s: [4.13, 4.57], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [4.57, 6.25], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [6.25, 9.69], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622713.00, 2355767.44, 622712.30, 2355767.05]
+- from_plan: true
+  line: [622713.00, 2355767.44, 622712.30, 2355767.05]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.80], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622712.30, 2355767.05, 622731.66, 2355767.89]
+- from_plan: true
+  line: [622712.30, 2355767.05, 622731.66, 2355767.89]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 0.72], z: [-0.05, 0.95], out_m: 0.025, color: '#a4967e'}
@@ -224,119 +265,145 @@ fronts:
   - {kind: panel, s: [8.43, 11.92], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [12.85, 13.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [14.34, 19.38], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.66, 2355767.89, 622731.37, 2355774.48]
+- from_plan: true
+  line: [622731.66, 2355767.89, 622731.37, 2355774.48]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 2.84], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
   - {kind: panel, s: [3.67, 6.59], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622731.63, 2355774.59, 622731.56, 2355776.17]
+- from_plan: true
+  line: [622731.63, 2355774.59, 622731.56, 2355776.17]
   keep: true
   parts:
   - {kind: panel, s: [0.00, 1.57], z: [-0.05, 1.2], out_m: 0.025, color: '#a4967e'}
-- line: [622742.95, 2355762.45, 622743.95, 2355762.45]
+- from_plan: true
+  line: [622742.95, 2355762.45, 622743.95, 2355762.45]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622762.87, 2355763.32, 622763.87, 2355763.32]
+- from_plan: true
+  line: [622762.87, 2355763.32, 622763.87, 2355763.32]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622748.08, 2355762.67, 622749.08, 2355762.67]
+- from_plan: true
+  line: [622748.08, 2355762.67, 622749.08, 2355762.67]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622753.22, 2355762.90, 622754.22, 2355762.90]
+- from_plan: true
+  line: [622753.22, 2355762.90, 622754.22, 2355762.90]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622758.04, 2355763.11, 622759.04, 2355763.11]
+- from_plan: true
+  line: [622758.04, 2355763.11, 622759.04, 2355763.11]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622737.81, 2355762.23, 622738.81, 2355762.23]
+- from_plan: true
+  line: [622737.81, 2355762.23, 622738.81, 2355762.23]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622737.85, 2355751.51, 622738.85, 2355751.51]
+- from_plan: true
+  line: [622737.85, 2355751.51, 622738.85, 2355751.51]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622738.07, 2355746.58, 622739.07, 2355746.58]
+- from_plan: true
+  line: [622738.07, 2355746.58, 622739.07, 2355746.58]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622739.40, 2355715.40, 622740.40, 2355715.40]
+- from_plan: true
+  line: [622739.40, 2355715.40, 622740.40, 2355715.40]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622748.82, 2355747.48, 622749.82, 2355747.48]
+- from_plan: true
+  line: [622748.82, 2355747.48, 622749.82, 2355747.48]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622739.17, 2355720.58, 622740.17, 2355720.58]
+- from_plan: true
+  line: [622739.17, 2355720.58, 622740.17, 2355720.58]
   keep: true
   parts:
   - {kind: column, at: [0.5], wide_m: 0.46, z: [-0.3, 1.2], out_m: 0, color: '#a4967e'}
   - {kind: column, at: [0.5], wide_m: 0.44, z: [1.2, 4.5], out_m: 0, color: '#d8d2bf'}
-- line: [622732.91, 2355775.32, 622732.96, 2355767.92]
+- from_plan: true
+  line: [622732.91, 2355775.32, 622732.96, 2355767.92]
   keep: true
   parts:
   - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
-- line: [622735.91, 2355775.32, 622735.96, 2355767.92]
+- from_plan: true
+  line: [622735.91, 2355775.32, 622735.96, 2355767.92]
   keep: true
   parts:
   - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
-- line: [622732.91, 2355775.32, 622735.91, 2355775.32]
+- from_plan: true
+  line: [622732.91, 2355775.32, 622735.91, 2355775.32]
   keep: true
   parts:
   - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
-- line: [622732.91, 2355771.62, 622735.91, 2355771.62]
+- from_plan: true
+  line: [622732.91, 2355771.62, 622735.91, 2355771.62]
   keep: true
   parts:
   - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
-- line: [622732.91, 2355767.92, 622735.91, 2355767.92]
+- from_plan: true
+  line: [622732.91, 2355767.92, 622735.91, 2355767.92]
   keep: true
   parts:
   - {kind: panel, z: [3.7, 3.95], out_m: 0.15, deep_m: 0.3, color: '#cfcabd'}
-- line: [622716.11, 2355766.12, 622717.31, 2355766.12]
+- from_plan: true
+  line: [622716.11, 2355766.12, 622717.31, 2355766.12]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622721.11, 2355766.12, 622722.31, 2355766.12]
+- from_plan: true
+  line: [622721.11, 2355766.12, 622722.31, 2355766.12]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622726.11, 2355766.12, 622727.31, 2355766.12]
+- from_plan: true
+  line: [622726.11, 2355766.12, 622727.31, 2355766.12]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622737.11, 2355758.12, 622737.11, 2355756.92]
+- from_plan: true
+  line: [622737.11, 2355758.12, 622737.11, 2355756.92]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622737.11, 2355750.12, 622737.11, 2355748.92]
+- from_plan: true
+  line: [622737.11, 2355750.12, 622737.11, 2355748.92]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622737.11, 2355739.12, 622737.11, 2355737.92]
+- from_plan: true
+  line: [622737.11, 2355739.12, 622737.11, 2355737.92]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622737.11, 2355733.12, 622737.11, 2355731.92]
+- from_plan: true
+  line: [622737.11, 2355733.12, 622737.11, 2355731.92]
   keep: true
   parts:
   - {kind: panel, z: [4.0, 4.12], out_m: 0.1, deep_m: 0.2, color: '#f2f1ea'}
-- line: [622737.01, 2355772.62, 622737.11, 2355769.62]
+- from_plan: true
+  line: [622737.01, 2355772.62, 622737.11, 2355769.62]
   keep: true
   parts:
   - {kind: seat, z: [0, 0.48], out_m: 0.5, deep_m: 0.48, color: '#b9b2a6'}
@@ -350,13 +417,15 @@ fronts:
   - {kind: rail, z: [0, 0.95], out_m: 0, every_m: 1.8, count: 2, color: '#24242a'}
 # 136_137: the tall painting that fills the end of the passage, orange, cream and pale green
 # (colours only). About 2.5 by 3.5 m, read at 22 m, and fitted to the end wall the plan draws.
-- line: [622715.1, 2355764.6, 622715.1, 2355766.8]
+- from_plan: true
+  line: [622715.1, 2355764.6, 622715.1, 2355766.8]
   keep: true
   parts:
   - {kind: mural, s: [0.0, 2.2], z: [0.9, 4.0], cells: 90,
       colors: ['#c8813f', '#e8dab2', '#a9bd8e', '#a85a3a', '#e3c58a', '#e8dab2', '#c8813f']}
 tables: umbrella      # green sun umbrellas over the court's tables (139_140)
 guesses:
+- without_plan: window bay widths, gallery depths, post spacing and the passage's depth
 - the brown dado is painted to 1.2 m on the passage walls, columns 0.44 m thick
 - where the passage lamps and the lobby's ceiling frame hang along their lengths
 - the lettering cut into the portal (CHEMISTRY, BILGER HALL) is left out
@@ -396,3 +465,68 @@ signs:
 - {text: CHEMISTRY, font_style: serif, spaced: 0.85, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3,
     high_m: 0.34,
     color: '#a29a8a', out_m: 0.02, deep_m: 0.015}
+without_plan:
+  # 1126_01: wide steel windows, narrow cream piers between them
+  pane_rows: [0.33, 0.34, 0.33]
+  fronts:
+    # 1126_04, 139_140, 140_139: galleries behind solid parapets on round posts, two floors over
+    # a covered walk, on the court's west and north sides; its south side is windows
+  - line: [622738.0, 2355761.9, 622773.5, 2355763.4]
+    parts:
+    - {kind: loggia, s: [0.25, 35.28], z: [4.64, 8.45], rows: 2, every_m: 4.64, deep_m: 2.4, bay_m: 3.5, rail_m: 1.1, color: '#d8d2bf', soffit: '#e4e0d4'}
+    - {kind: loggia, s: [0.25, 35.28], z: [0, 3.7], deep_m: 3.0, bay_m: 3.5, color: '#d8d2bf', soffit: '#e4e0d4', top: '#a8998a'}
+    - {kind: column, at: [0.3, 5.29, 10.28, 15.27, 20.26, 25.25, 30.24, 35.23], wide_m: 0.42, z: [-0.3, 13.6], out_m: -0.15, color: '#d8d2bf'}
+    - {kind: panel, z: [-0.05, 1.15], at: [0.3, 5.29, 10.28, 15.27, 20.26, 25.25, 30.24, 35.23], wide_m: 0.46, out_m: 0.09, deep_m: 0.46, color: '#a4967e'}
+  - line: [622738.7, 2355746.8, 622738.0, 2355761.9]
+    parts:
+    - {kind: loggia, s: [0.25, 14.87], z: [4.64, 8.45], rows: 2, every_m: 4.64, deep_m: 2.4, bay_m: 3.5, rail_m: 1.1, color: '#d8d2bf', soffit: '#e4e0d4'}
+    - {kind: loggia, s: [0.25, 14.87], z: [0, 3.7], deep_m: 4.5, bay_m: 3.5, color: '#d8d2bf', soffit: '#e4e0d4', top: '#a8998a'}
+    - {kind: column, at: [0.3, 5.14, 9.98, 14.82], wide_m: 0.42, z: [-0.3, 13.6], out_m: -0.15, color: '#d8d2bf'}
+    - {kind: panel, z: [-0.05, 1.15], at: [0.3, 5.14, 9.98, 14.82], wide_m: 0.46, out_m: 0.09, deep_m: 0.46, color: '#a4967e'}
+    # 1126_01, 1126_02: steel windows of six panes high between narrow piers, a ledge over each
+    # row, and the passage behind the portal
+  - line: [622752.8, 2355776.8, 622712.7, 2355775.1]
+    parts:
+    - {kind: glass, s: [0.3, 4.72], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [5.32, 9.73], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [10.33, 14.0], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [25.39, 29.8], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [30.4, 34.82], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [35.42, 39.84], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [3.85, 4.03], deep_m: 0.55, color: '#d3cbb8'}
+    - {kind: glass, s: [0.3, 4.72], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [5.32, 9.73], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [10.33, 14.75], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [15.35, 19.77], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [20.37, 24.79], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [25.39, 29.8], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [30.4, 34.82], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [35.42, 39.84], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [8.49, 8.67], deep_m: 0.55, color: '#d3cbb8'}
+    - {kind: glass, s: [0.3, 4.72], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [5.32, 9.73], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [10.33, 14.75], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [15.35, 19.77], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [20.37, 24.79], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [25.39, 29.8], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [30.4, 34.82], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [35.42, 39.84], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [13.13, 13.31], deep_m: 0.55, color: '#d3cbb8'}
+    - {kind: loggia, s: [15.7, 21.5], z: [0, 3.6], deep_m: 12.0, color: '#cfc6ae', soffit: '#d9d3c0', top: '#b09a8a'}
+  - line: [622771.6, 2355779.4, 622752.9, 2355778.6]
+    parts:
+    - {kind: glass, s: [0.3, 4.38], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [4.98, 9.06], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [9.66, 13.74], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [14.34, 18.42], z: [0.95, 3.85], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [3.85, 4.03], deep_m: 0.55, color: '#d3cbb8'}
+    - {kind: glass, s: [0.3, 4.38], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [4.98, 9.06], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [9.66, 13.74], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [14.34, 18.42], z: [5.59, 8.49], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [8.49, 8.67], deep_m: 0.55, color: '#d3cbb8'}
+    - {kind: glass, s: [0.3, 4.38], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [4.98, 9.06], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [9.66, 13.74], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: glass, s: [14.34, 18.42], z: [10.23, 13.13], rows: 2, bay_m: 2.3, out_m: 0.04}
+    - {kind: ledge, z: [13.13, 13.31], deep_m: 0.55, color: '#d3cbb8'}

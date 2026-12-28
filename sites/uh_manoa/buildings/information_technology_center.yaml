@@ -89,3 +89,122 @@ sources:
 - airborne lidar (roof, parapet, screen and canopy)
 - owner's walk photographs (158_142, 159_158, 142_158)
 corridors: enclosed
+without_plan:
+  # 1140_01, 1140_03: plain pale panels for three floors; a long window on each of the four floors
+  # above, on the north, east and south, behind the white screen (rails, uprights every 2.8 m, seven
+  # blades). The west side is plain.
+  windows: none
+  ground_floor: solid
+  fronts:
+  - line: [622754.1, 2355677.5, 622779.1, 2355678.5]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    # 1140_01: a roller door and two service doors at the west end
+    - {kind: panel, s: [1.3, 2.4], z: [0, 2.3], out_m: 0.06, color: '#7e745d'}
+    - {kind: panel, s: [2.9, 7.4], z: [0, 3.4], out_m: 0.06, color: '#7e745d'}
+    - {kind: panel, s: [8.2, 9.3], z: [0, 2.3], out_m: 0.06, color: '#7e745d'}
+  - line: [622782.0, 2355717.5, 622752.6, 2355716.3]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+  - line: [622779.1, 2355678.5, 622781.0, 2355687.5]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
+    - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+  - line: [622781.0, 2355687.5, 622782.1, 2355696.6]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
+    - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+  - line: [622782.1, 2355696.6, 622782.4, 2355706.7]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
+    - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+  - line: [622782.4, 2355706.7, 622782.0, 2355717.5]
+    keep: true
+    parts:
+    - {kind: glass, z: [8.60, 10.95], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [8.71, 11.02], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [7.44, 7.70], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [12.65, 15.00], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [12.76, 15.07], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [11.49, 11.75], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [16.70, 19.05], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [16.81, 19.12], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [15.54, 15.80], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: glass, z: [20.75, 23.10], out_m: 0.05, bay_m: 2.8}
+    - {kind: blades, z: [20.86, 23.17], count: 7, every_m: 2.8, out_m: 1.3, color: '#e9e7dd'}
+    - {kind: panel, z: [19.59, 19.85], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
+    # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
+    - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}

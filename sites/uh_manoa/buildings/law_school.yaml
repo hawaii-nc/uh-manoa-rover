@@ -44,3 +44,33 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1142.pdf
 corridors: open
+without_plan:
+  # 1142_02, 1142_03: two tall levels (3.9 m) under a deep flat roof, dark glass between square
+  # piers that run the whole height
+  floors: 2
+  window_ratio: 0.85
+  window_m: {1: [0.7, 3.2], 2: [0.3, 2.3]}
+  cornice: {out_m: 1.7, deep_m: 0.7, drop_m: 0.0}
+  fronts:
+  - keep: true
+    line: [622505.8, 2355400.6, 622549.3, 2355399.4]
+    parts:
+    - {kind: fins, z: [0, 7.8], every_m: 6.9, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+  - keep: true
+    line: [622485.8, 2355403.2, 622501.8, 2355402.7]
+    parts:
+    - {kind: fins, z: [0, 7.8], every_m: 7.8, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+  - keep: true
+    line: [622553.4, 2355402.5, 622569.5, 2355402.1]
+    parts:
+    - {kind: fins, z: [0, 7.8], every_m: 7.9, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+  - keep: true
+    line: [622486.4, 2355431.0, 622485.6, 2355403.4]
+    parts:
+    - {kind: fins, z: [0, 7.8], every_m: 7.0, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+  - keep: true
+    line: [622569.7, 2355402.3, 622570.4, 2355427.4]
+    parts:
+    - {kind: fins, z: [0, 7.8], every_m: 8.3, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+guesses:
+- without the plan, the pier spacing on the south, west and east sides

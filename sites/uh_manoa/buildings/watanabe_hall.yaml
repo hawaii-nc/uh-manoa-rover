@@ -37,13 +37,15 @@ parapet_m: 0.9
 fronts:
 # 24_28, 28_24, 25_24, 26_24: tan columns along the open side of the north walkway, about 5.9 m
 # apart as the plan's columns are, each flaring to its top. From the east end going west.
-- line: [622827.6, 2355641.25, 622799.0, 2355640.2]
+- from_plan: true
+  line: [622827.6, 2355641.25, 622799.0, 2355640.2]
   keep: true
   parts:
   - {kind: panel, at: [1.8, 7.0, 10.6, 16.5, 22.4, 28.3], wide_m: 0.5, z: [0, 3.4], out_m: 0.0,
      deep_m: 0.4, head_m: [1.0, 0.45], color: '#c29a70'}
 # 23_24: a brown roll-up door on the west side of the through passage, near its south end.
-- line: [622825.9, 2355615.8, 622825.05, 2355637.7]
+- from_plan: true
+  line: [622825.9, 2355615.8, 622825.05, 2355637.7]
   keep: true
   parts:
   - {kind: panel, s: [1.5, 5.0], z: [0, 2.9], out_m: 0.06, color: '#7d5c40', texture: ribbed}
@@ -74,3 +76,67 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1160.pdf
 corridors: open
+without_plan:
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622852.70, 2355642.70, 622798.80, 2355640.50]
+    parts:
+    # 24_28, 25_24, 26_24, 28_24: the ground floor along the north side is an open walk about
+    # 4 m deep with beige doors; 23_24: a way through to the south side.
+    - {kind: loggia, s: [12.60, 53.70], z: [0, 3.36], deep_m: 4.0, color: '#d6c8ab', soffit: '#c4b79d', top: '#8b7660'}
+    - {kind: panel, at: [14.00, 17.90, 21.80, 25.70, 29.60, 33.50, 37.40, 41.30, 45.20, 49.10], wide_m: 1.0, z: [0, 2.3], out_m: -3.95, deep_m: 0.04, color: '#b8aa94'}
+    - {kind: panel, at: [11.90, 17.90, 23.80], wide_m: 0.5, z: [0, 3.4], out_m: 0.0, deep_m: 0.45, head_m: [1.15, 0.25], color: '#c29a70'}
+    # 1160_01, 1160_04: upright strips of two windows with pale sheets between the floors,
+    # one to a 6 m bay (the spacing of the brown piers in 1160_04), cream sheets between.
+    - {kind: panel, at: [3.26, 9.19, 15.12, 21.05, 26.97, 32.90, 38.83, 44.75, 50.68], wide_m: 2.7, z: [4.9, 14.4], out_m: 0.04, color: '#aab6bf'}
+    - {kind: panel, at: [2.64, 3.88, 8.57, 9.81, 14.50, 15.74, 20.43, 21.67, 26.35, 27.59, 32.28, 33.52, 38.21, 39.45, 44.13, 45.37, 50.06, 51.30], wide_m: 1.0, z: [5.30, 7.00], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.64, 3.88, 8.57, 9.81, 14.50, 15.74, 20.43, 21.67, 26.35, 27.59, 32.28, 33.52, 38.21, 39.45, 44.13, 45.37, 50.06, 51.30], wide_m: 1.0, z: [9.23, 10.93], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.64, 3.88, 8.57, 9.81, 14.50, 15.74, 20.43, 21.67, 26.35, 27.59, 32.28, 33.52, 38.21, 39.45, 44.13, 45.37, 50.06, 51.30], wide_m: 1.0, z: [13.16, 14.35], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [1.91, 3.26, 4.61, 7.84, 9.19, 10.54, 13.77, 15.12, 16.47, 19.70, 21.05, 22.40, 25.62, 26.97, 28.32, 31.55, 32.90, 34.25, 37.48, 38.83, 40.18, 43.40, 44.75, 46.10, 49.33, 50.68, 52.03], wide_m: 0.2, z: [4.9, 14.4], out_m: 0.14, color: '#b5b4a2'}
+  - line: [622799.80, 2355614.30, 622847.30, 2355616.30]
+    parts:
+    # 1160_03, 1160_04: a blank cream ground floor with tapered brown piers flush on it, one grey door.
+    - {kind: panel, at: [0.40, 6.24, 12.09, 17.93, 29.61, 35.46, 41.30, 47.14], wide_m: 0.5, z: [0, 3.4], out_m: 0.12, deep_m: 0.45, head_m: [1.15, 0.37], color: '#c29a70'}
+    # 23_24: the way through from the south; its far end meets the walk's back wall.
+    - {kind: loggia, s: [21.3, 25.3], z: [0, 3.36], deep_m: 21.4, color: '#cdbd9c', soffit: '#b9ac93', top: '#8b7660'}
+    - {kind: panel, s: [22.2, 24.4], z: [0, 2.6], out_m: -21.34, deep_m: 0.04, color: '#dfe6ea'}
+    - {kind: panel, s: [8.0, 9.1], z: [0, 2.2], out_m: 0.05, color: '#b9bab6'}
+    # 1160_01, 1160_04: upright strips of two windows with pale sheets between the floors,
+    # one to a 6 m bay (the spacing of the brown piers in 1160_04), cream sheets between.
+    - {kind: panel, at: [3.23, 9.10, 14.97, 20.84, 26.70, 32.57, 38.44, 44.31], wide_m: 2.7, z: [4.9, 14.4], out_m: 0.04, color: '#aab6bf'}
+    - {kind: panel, at: [2.61, 3.85, 8.48, 9.72, 14.35, 15.59, 20.22, 21.46, 26.08, 27.32, 31.95, 33.19, 37.82, 39.06, 43.69, 44.93], wide_m: 1.0, z: [5.30, 7.00], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.61, 3.85, 8.48, 9.72, 14.35, 15.59, 20.22, 21.46, 26.08, 27.32, 31.95, 33.19, 37.82, 39.06, 43.69, 44.93], wide_m: 1.0, z: [9.23, 10.93], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.61, 3.85, 8.48, 9.72, 14.35, 15.59, 20.22, 21.46, 26.08, 27.32, 31.95, 33.19, 37.82, 39.06, 43.69, 44.93], wide_m: 1.0, z: [13.16, 14.35], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [1.88, 3.23, 4.58, 7.75, 9.10, 10.45, 13.62, 14.97, 16.32, 19.49, 20.84, 22.19, 25.35, 26.70, 28.05, 31.22, 32.57, 33.92, 37.09, 38.44, 39.79, 42.96, 44.31, 45.66], wide_m: 0.2, z: [4.9, 14.4], out_m: 0.14, color: '#b5b4a2'}
+  - line: [622854.10, 2355610.50, 622852.70, 2355642.70]
+    parts:
+    # 1160_01, 1160_04: upright strips of two windows with pale sheets between the floors,
+    # one to a 6 m bay (the spacing of the brown piers in 1160_04), cream sheets between.
+    - {kind: panel, at: [3.46, 9.79, 16.12, 22.44, 28.77], wide_m: 2.7, z: [4.9, 14.4], out_m: 0.04, color: '#aab6bf'}
+    - {kind: panel, at: [2.84, 4.08, 9.17, 10.41, 15.50, 16.74, 21.82, 23.06, 28.15, 29.39], wide_m: 1.0, z: [5.30, 7.00], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.84, 4.08, 9.17, 10.41, 15.50, 16.74, 21.82, 23.06, 28.15, 29.39], wide_m: 1.0, z: [9.23, 10.93], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.84, 4.08, 9.17, 10.41, 15.50, 16.74, 21.82, 23.06, 28.15, 29.39], wide_m: 1.0, z: [13.16, 14.35], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [2.11, 3.46, 4.81, 8.44, 9.79, 11.14, 14.77, 16.12, 17.47, 21.09, 22.44, 23.79, 27.42, 28.77, 30.12], wide_m: 0.2, z: [4.9, 14.4], out_m: 0.14, color: '#b5b4a2'}
+    - {kind: panel, at: [0.40, 6.69, 12.97, 19.26, 25.54, 31.83], wide_m: 0.5, z: [0, 3.4], out_m: 0.12, deep_m: 0.45, head_m: [1.15, 0.37], color: '#c29a70'}
+  - line: [622798.80, 2355640.50, 622799.80, 2355614.30]
+    parts:
+    # 1160_01: two floors of open balconies with pale panel rails; the walk's west end below them.
+    - {kind: loggia, s: [6.0, 25.42], z: [8.21, 10.86], deep_m: 1.8, bay_m: 3.0, color: '#cdbd9c'}
+    - {kind: panel, s: [6.0, 25.42], z: [8.16, 9.26], out_m: 0.15, deep_m: 0.1, color: '#aebccb'}
+    - {kind: panel, at: [6.00, 12.30, 18.80, 25.42], wide_m: 0.35, z: [8.16, 10.86], out_m: 0.08, color: '#cbbfb0'}
+    - {kind: loggia, s: [6.0, 25.42], z: [12.14, 14.79], deep_m: 1.8, bay_m: 3.0, color: '#cdbd9c'}
+    - {kind: panel, s: [6.0, 25.42], z: [12.09, 13.19], out_m: 0.15, deep_m: 0.1, color: '#aebccb'}
+    - {kind: panel, at: [6.00, 12.30, 18.80, 25.42], wide_m: 0.35, z: [12.09, 14.79], out_m: 0.08, color: '#cbbfb0'}
+    - {kind: panel, s: [0.4, 3.9], z: [0, 3.2], out_m: 0.03, color: '#3a332a'}
+    - {kind: panel, at: [0.35, 4.30], wide_m: 0.5, z: [0, 3.4], out_m: 0.15, deep_m: 0.45, head_m: [1.15, 0.40], color: '#c29a70'}
+    # 1160_01, 1160_04: upright strips of two windows with pale sheets between the floors,
+    # one to a 6 m bay (the spacing of the brown piers in 1160_04), cream sheets between.
+    - {kind: panel, at: [2.60], wide_m: 2.7, z: [4.9, 14.4], out_m: 0.04, color: '#aab6bf'}
+    - {kind: panel, at: [1.98, 3.22], wide_m: 1.0, z: [5.30, 7.00], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [1.98, 3.22], wide_m: 1.0, z: [9.23, 10.93], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [1.98, 3.22], wide_m: 1.0, z: [13.16, 14.35], out_m: 0.07, color: '#2a3134'}
+    - {kind: panel, at: [1.25, 2.60, 3.95], wide_m: 0.2, z: [4.9, 14.4], out_m: 0.14, color: '#b5b4a2'}
+guesses:
+- 'without plans: the doors along the walk, and how far along the west side the balconies run'

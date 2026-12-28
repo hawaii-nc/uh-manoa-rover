@@ -54,6 +54,7 @@ belts:
 guesses:
 - the angled block panels of the first and second floor are drawn smooth, not split-faced
 - the shape and place of each black metal piece on the west wall, and of the patches on the boards
+- without the plan, that the deep openings of photo 1049_03 are on the north front
 walkway_under: open
 # The X brace of photo 1049_06, under the north side of the south-west wing, in the notch of the west
 # front. Two things agree: the sheet's NW isometric (1049.pdf page 1) draws it under that side, between
@@ -81,51 +82,90 @@ fronts:
 # Beige beams under the first slab, from column to column of the walks and across to the wall
 # (walk photographs 118_119, 131_121, 132_118, 122_121). Lines join the columns of UH's plan;
 # about 0.4 m deep under the 0.4 m slab and 0.4 m wide, read against the 3.58 m storey.
-- line: [622637.10, 2355719.50, 622663.42, 2355720.52]
+- from_plan: true
+  line: [622637.10, 2355719.50, 622663.42, 2355720.52]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622645.93, 2355720.50, 622646.03, 2355717.80]
+- from_plan: true
+  line: [622645.93, 2355720.50, 622646.03, 2355717.80]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622654.68, 2355720.50, 622654.78, 2355717.80]
+- from_plan: true
+  line: [622654.68, 2355720.50, 622654.78, 2355717.80]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622663.35, 2355720.50, 622663.45, 2355717.80]
+- from_plan: true
+  line: [622663.35, 2355720.50, 622663.45, 2355717.80]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622618.39, 2355751.02, 622644.63, 2355752.05]
+- from_plan: true
+  line: [622618.39, 2355751.02, 622644.63, 2355752.05]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622644.63, 2355752.05, 622661.88, 2355758.73]
+- from_plan: true
+  line: [622644.63, 2355752.05, 622661.88, 2355758.73]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622628.56, 2355716.39, 622630.57, 2355733.98]
+- from_plan: true
+  line: [622628.56, 2355716.39, 622630.57, 2355733.98]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622630.57, 2355733.98, 622627.14, 2355751.36]
+- from_plan: true
+  line: [622630.57, 2355733.98, 622627.14, 2355751.36]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622669.19, 2355726.74, 622668.44, 2355744.23]
+- from_plan: true
+  line: [622669.19, 2355726.74, 622668.44, 2355744.23]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622669.19, 2355726.74, 622671.30, 2355726.84]
+- from_plan: true
+  line: [622669.19, 2355726.74, 622671.30, 2355726.84]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622668.79, 2355735.48, 622671.30, 2355735.58]
+- from_plan: true
+  line: [622668.79, 2355735.48, 622671.30, 2355735.58]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
-- line: [622668.44, 2355744.23, 622671.30, 2355744.33]
+- from_plan: true
+  line: [622668.44, 2355744.23, 622671.30, 2355744.33]
   keep: true
   parts:
   - {kind: panel, z: [2.75, 3.2], out_m: 0.2, deep_m: 0.4, color: '#c3ae8d'}
+without_plan:
+  fronts:
+  # 1049_02: west front south of the baobab notch: two open galleries with parapets on beige beams,
+  # over an open ground floor on piers
+  - line: [622617.7, 2355733.9, 622618.4, 2355715.7]
+    parts:
+    - {kind: loggia, z: [3.65, 6.2], deep_m: 2.2, bay_m: 3.6, rail_m: 1.0, color: '#8f8a82'}
+    - {kind: loggia, z: [7.25, 9.6], deep_m: 2.2, bay_m: 3.6, rail_m: 1.0, color: '#8f8a82'}
+    - {kind: doors, z: [0, 2.6], bay_m: 1.1}
+    - {kind: panel, at: [0.3, 6.1, 12.0, 17.8], wide_m: 0.55, z: [0, 10.75], out_m: 0.15, color: '#bfa98a'}
+  # 1049_02: the south-west end: upright slabs of grey split block with narrow gaps between
+  - line: [622619.0, 2355706.8, 622611.5, 2355698.6]
+    parts:
+    - {kind: glass, z: [3.8, 9.4], out_m: 0.04, rows: 2, bay_m: 1.0}
+    - {kind: panel, at: [0.8, 3.2, 5.6, 8.0, 10.3], wide_m: 1.6, z: [3.65, 9.6], out_m: 0.45, color: '#aaa398', texture: split_block}
+  - line: [622611.5, 2355698.6, 622611.8, 2355689.2]
+    parts:
+    - {kind: glass, z: [3.8, 9.4], out_m: 0.04, rows: 2, bay_m: 1.0}
+    - {kind: panel, at: [0.9, 3.3, 5.9, 8.4], wide_m: 1.7, z: [3.65, 9.6], out_m: 0.45, color: '#aaa398', texture: split_block}
+  # 1049_03: a long front with two rows of deep openings with dark glass between piers; which side the
+  # photograph shows is a guess
+  - line: [622678.5, 2355771.2, 622616.3, 2355768.7]
+    parts:
+    - {kind: loggia, z: [3.65, 6.2], deep_m: 1.6, bay_m: 2.0, rail_m: 1.0, color: '#6f6b64'}
+    - {kind: loggia, z: [7.25, 9.4], deep_m: 1.6, bay_m: 2.0, rail_m: 0.8, color: '#6f6b64'}
+    - {kind: glass, z: [0.9, 2.6], bay_m: 1.5, out_m: 0.05}
+    - {kind: panel, at: [0.3, 8.0, 16.0, 23.9, 31.8, 39.7, 47.6, 55.4, 61.9], wide_m: 0.6, z: [0, 10.75], out_m: 0.25, color: '#bfa98a'}

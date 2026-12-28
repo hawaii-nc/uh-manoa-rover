@@ -27,8 +27,9 @@ eave_m: 1.2  # flat roof frame standing out, against the 2.1 m door
 pilasters: {least_m: 0.8, out_m: 0.35, from_m: 0, to_m: 7.6, color: '#a39484'}
 cornice: {out_m: 1.2, deep_m: 0.45, drop_m: 0.0}  # the taupe roof frame, against the 2.1 m door
 # Slatted sunshades under the roof frame on the north and south sides (1260_01, 1260_02). The entrance
-# faces west (1260_01, 1260_02 with UH's plan, whose lobby is there): a band of tall windows over a glass
-# canopy and glazed doors; heights against the 8 m roof edge, places against the 17.3 m front.
+# faces west: the long sides have three bays, as the footprint's north and south walls, and the
+# footprint's low wing takes up the east end. A band of tall windows over a glass canopy and glazed
+# doors; heights against the 8 m roof edge, places against the footprint's 17.3 m front.
 fronts:
 - keep: true
   line: [622447.5, 2355413.6, 622468.1, 2355413.0]

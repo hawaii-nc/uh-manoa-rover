@@ -23,7 +23,8 @@ confidence: high
 # a quarter of the 2.9 m window. Floors 3.97 m apart and the window places are the plans'. Ground-floor
 # pillars are the plans' own.
 fronts:
-- line: [622759.4, 2355501.32, 622802.4, 2355503.02]
+- from_plan: true
+  line: [622759.4, 2355501.32, 622802.4, 2355503.02]
   keep: true
   parts:
   - {kind: panel, z: [4.52, 5.27], out_m: 0.0, wide_m: 5.2, color: '#586270',
@@ -40,7 +41,8 @@ fronts:
      at: [4.0, 10.1, 16.2, 26.7, 32.8, 38.9]}
   - {kind: panel, z: [28.31, 29.06], out_m: 0.0, wide_m: 5.2, color: '#586270',
      at: [4.0, 10.1, 16.2, 26.7, 32.8, 38.9]}
-- line: [622802.98, 2355503.79, 622800.68, 2355558.89]
+- from_plan: true
+  line: [622802.98, 2355503.79, 622800.68, 2355558.89]
   keep: true
   parts:
   - {kind: panel, z: [4.52, 5.27], out_m: 0.0, wide_m: 5.2, color: '#586270',
@@ -57,7 +59,8 @@ fronts:
      at: [3.2, 9.32, 15.44, 21.56, 27.68, 33.8, 39.92, 46.04, 52.16]}
   - {kind: panel, z: [28.31, 29.06], out_m: 0.0, wide_m: 5.2, color: '#586270',
      at: [3.2, 9.32, 15.44, 21.56, 27.68, 33.8, 39.92, 46.04, 52.16]}
-- line: [622800.1, 2355559.48, 622757.1, 2355557.78]
+- from_plan: true
+  line: [622800.1, 2355559.48, 622757.1, 2355557.78]
   keep: true
   parts:
   - {kind: panel, z: [4.52, 5.27], out_m: 0.0, wide_m: 5.2, color: '#586270',
@@ -74,7 +77,8 @@ fronts:
      at: [4.1, 10.2, 16.3, 25.5, 32.9, 39.0]}
   - {kind: panel, z: [28.31, 29.06], out_m: 0.0, wide_m: 5.2, color: '#586270',
      at: [4.1, 10.2, 16.3, 25.5, 32.9, 39.0]}
-- line: [622756.42, 2355557.1, 622758.62, 2355502.0]
+- from_plan: true
+  line: [622756.42, 2355557.1, 622758.62, 2355502.0]
   keep: true
   parts:
   - {kind: panel, z: [4.52, 5.27], out_m: 0.0, wide_m: 5.2, color: '#586270',
@@ -95,7 +99,8 @@ fronts:
 # glass in two rows with a pale band between, a half-round sill on a stepped plinth, rounded seats
 # between the piers, framed ceilings. The walls are the plan's; the piers' shape and the seats' places
 # and sizes are UH's survey (land cover: the islands in the walk, and the low walls between them).
-- line: [622761.08, 2355557.29, 622763.28, 2355502.19]
+- from_plan: true
+  line: [622761.08, 2355557.29, 622763.28, 2355502.19]
   keep: true
   parts:
   - {kind: roll, s: [0.0, 7.9], z: [0, 0.56], out_m: 0.45, color: '#CBBDAA'}
@@ -142,7 +147,8 @@ fronts:
   - {kind: coffer, s: [43.34, 48.35], z: [3.7, 3.94], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA', every_m: 0.3, soffit: '#78492C'}
   - {kind: coffer, s: [49.45, 54.45], z: [3.7, 3.94], out_m: 3.3, deep_m: 2.7, color: '#CBBDAA'}
   - {kind: lamp, at: [6.14, 12.23, 18.33, 24.42, 30.52, 36.61, 42.71, 48.80], z: [2.45, 2.8], out_m: 5.06, wide_m: 0.35}
-- line: [622761.39, 2355549.36, 622763.33, 2355549.44]
+- from_plan: true
+  line: [622761.39, 2355549.36, 622763.33, 2355549.44]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -150,7 +156,8 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
-- line: [622762.79, 2355546.7, 622761.49, 2355546.64]
+- from_plan: true
+  line: [622762.79, 2355546.7, 622761.49, 2355546.64]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -158,7 +165,8 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
-- line: [622762.73, 2355533.07, 622764.98, 2355533.16]
+- from_plan: true
+  line: [622762.73, 2355533.07, 622764.98, 2355533.16]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -166,7 +174,8 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
-- line: [622764.05, 2355524.0, 622762.42, 2355523.93]
+- from_plan: true
+  line: [622764.05, 2355524.0, 622762.42, 2355523.93]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -174,7 +183,8 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
-- line: [622762.87, 2355512.79, 622764.79, 2355512.87]
+- from_plan: true
+  line: [622762.87, 2355512.79, 622764.79, 2355512.87]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -182,7 +192,8 @@ fronts:
   - {kind: panel, z: [2.6, 2.92], out_m: 0.12, color: '#76A096'}
   - {kind: glass, z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: 0.06}
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
-- line: [622764.25, 2355510.11, 622762.98, 2355510.05]
+- from_plan: true
+  line: [622764.25, 2355510.11, 622762.98, 2355510.05]
   keep: true
   parts:
   - {kind: panel, z: [0, 0.56], out_m: 0.06, color: '#CBBDAA'}
@@ -192,7 +203,8 @@ fronts:
   - {kind: panel, z: [3.78, 3.94], out_m: 0.1, color: '#76A096'}
 # The strip of glass block over the ground-floor windows of the south side (1162_02): the top third of
 # the window opening. Which bays have it is read off the plan's windows.
-- line: [622759.4, 2355501.32, 622802.4, 2355503.02]
+- from_plan: true
+  line: [622759.4, 2355501.32, 622802.4, 2355503.02]
   keep: true
   parts:
   - {kind: glass, s: [7.8, 11.4], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
@@ -202,7 +214,8 @@ fronts:
   - {kind: glass, s: [35.6, 38.1], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
 # The half-round sill at the foot of the windows and the globe lamps on the piers, along the north
 # and east sides (9_17, 182_18, 185_186).
-- line: [622802.43, 2355503.77, 622800.13, 2355558.87]
+- from_plan: true
+  line: [622802.43, 2355503.77, 622800.13, 2355558.87]
   keep: true
   parts:
   - {kind: roll, s: [0.90, 5.50], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
@@ -215,7 +228,8 @@ fronts:
   - {kind: roll, s: [43.74, 48.34], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
   - {kind: roll, s: [49.86, 54.46], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
   - {kind: lamp, at: [6.26, 18.5, 30.74, 42.98], z: [2.45, 2.85], out_m: 0.9, wide_m: 0.45}
-- line: [622800.12, 2355558.93, 622757.12, 2355557.23]
+- from_plan: true
+  line: [622800.12, 2355558.93, 622757.12, 2355557.23]
   keep: true
   parts:
   - {kind: roll, s: [1.80, 6.40], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
@@ -253,3 +267,118 @@ guesses:
 - "the glass block is put on the south side (1162_02 does not prove which side it shows) over five bays"
 - "west walk: heights of the sill and seats, and sizes of the ceiling frames and lamps, are read by eye off the two photographs"
 - "west walk: every second ceiling frame holds a lattice; the photographs show both kinds, not the full order"
+without_plan:
+  # nine bays counted along the long side (1162_03) over the footprint's 56.6 m and seven on the
+  # short (1162_01) over 44.4 m
+  bay_m: 6.3
+  # 14_9, 199_10: the walk's depth, judged by eye against the 3.94 m storey
+  open_ground_depth_m: 4.5
+  fronts:
+  # owner's walk photograph 201_200: the south entrance, teal double doors under a tall light, a
+  # solid blue panel over them and a pale one with small square openings above that.
+  - line: [622759.4, 2355501.32, 622802.4, 2355503.02]
+    keep: true
+    parts:
+    - {kind: panel, s: [19.1, 23.9], z: [0, 3.7], out_m: 0.08, color: '#CBBDAA'}
+    - {kind: glass, s: [19.4, 23.6], z: [0.1, 2.6], rows: 1, bay_m: 1.05, out_m: 0.12, frame: '#4f8791'}
+    - {kind: doors, s: [20.55, 22.45], z: [0.05, 2.6], bay_m: 0.95, out_m: 0.18, frame: '#4f8791'}
+    - {kind: glass, s: [19.4, 23.6], z: [2.65, 3.6], rows: 1, bay_m: 1.05, out_m: 0.12, frame: '#4f8791'}
+    - {kind: panel, s: [19.0, 24.0], z: [5.2, 7.45], out_m: 0.14, color: '#5f93b4'}
+    - {kind: panel, s: [19.0, 24.0], z: [8.5, 11.4], out_m: 0.14, color: '#86acc4'}
+    - {kind: panel, at: [20.3, 21.5, 22.7], wide_m: 0.6, z: [8.95, 9.55], out_m: 0.16, color: '#2c3f4c'}
+    - {kind: panel, at: [20.3, 21.5, 22.7], wide_m: 0.6, z: [9.75, 10.35], out_m: 0.16, color: '#2c3f4c'}
+    - {kind: panel, at: [20.3, 21.5, 22.7], wide_m: 0.6, z: [10.55, 11.15], out_m: 0.16, color: '#2c3f4c'}
+  # 1162_02: a strip of glass block over the ground-floor windows, one to a bay but for the door's
+  # (201_200). Which side 1162_02 shows is not proven: a guess.
+  - line: [622758.6, 2355501.4, 622803.0, 2355503.2]
+    keep: true
+    parts:
+    - {kind: glass, s: [1.37, 4.97], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+    - {kind: glass, s: [7.71, 11.31], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+    - {kind: glass, s: [14.06, 17.66], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+    - {kind: glass, s: [26.74, 30.34], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+    - {kind: glass, s: [33.09, 36.69], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+    - {kind: glass, s: [39.43, 43.03], z: [2.45, 3.3], out_m: 0.05, rows: 4, bay_m: 0.2, color: '#9ca58e'}
+  # 1162_02, 1162_03: the half-round sill in each bay and a globe lamp on each pier, nine bays
+  # counted on the long side (1162_03) over the footprint's 56.6 m, seven (1162_01) over 44.4 m.
+  - line: [622803.0, 2355503.2, 622800.7, 2355559.7]
+    keep: true
+    parts:
+    - {kind: roll, s: [0.84, 5.44], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [7.13, 11.73], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [13.42, 18.02], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [19.71, 24.31], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [26.00, 30.60], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [32.29, 36.89], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [38.58, 43.18], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [44.87, 49.47], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [51.16, 55.76], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: lamp, at: [6.29, 12.58, 18.87, 25.16, 31.44, 37.73, 44.02, 50.31], z: [2.45, 2.85], out_m: 0.6, wide_m: 0.45}
+  - line: [622800.7, 2355559.7, 622756.3, 2355557.9]
+    keep: true
+    parts:
+    - {kind: roll, s: [0.87, 5.47], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [7.21, 11.81], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [13.56, 18.16], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [19.90, 24.50], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [26.24, 30.84], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: roll, s: [32.59, 37.19], z: [0, 0.56], out_m: 0.65, color: '#CBBDAA'}
+    - {kind: lamp, at: [6.34, 12.69, 19.03, 25.37, 31.71, 38.06], z: [2.45, 2.85], out_m: 0.6, wide_m: 0.45}
+  # 14_9, 199_10: the covered walk on the west side runs out through both ends under the corner
+  # bay, about 3.5 m wide between pier and glass; rounded seats between the piers (UH's survey
+  # draws the low walls) and lamps on the piers' walk faces.
+  - line: [622756.3, 2355557.9, 622758.6, 2355501.4]
+    keep: true
+    parts:
+    # 14_9, 9_8: the walk's inner wall is teal glass in two rows with a pale green band, over a sill
+    - {kind: glass, s: [0.54, 5.74], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [0.54, 5.74], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [0.54, 5.74], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [0.54, 5.74], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [6.83, 12.03], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [6.83, 12.03], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [6.83, 12.03], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [6.83, 12.03], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [13.12, 18.32], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [13.12, 18.32], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [13.12, 18.32], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [13.12, 18.32], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [19.41, 24.61], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [19.41, 24.61], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [19.41, 24.61], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [19.41, 24.61], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [25.70, 30.90], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [25.70, 30.90], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [25.70, 30.90], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [25.70, 30.90], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [31.99, 37.19], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [31.99, 37.19], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [31.99, 37.19], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [31.99, 37.19], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [38.28, 43.48], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [38.28, 43.48], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [38.28, 43.48], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [38.28, 43.48], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [44.57, 49.77], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [44.57, 49.77], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [44.57, 49.77], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [44.57, 49.77], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: glass, s: [50.86, 56.06], z: [0.56, 2.6], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [50.86, 56.06], z: [2.6, 2.92], out_m: -4.41, deep_m: 0.06, color: '#76A096'}
+    - {kind: glass, s: [50.86, 56.06], z: [2.92, 3.78], rows: 1, bay_m: 0.9, out_m: -4.45}
+    - {kind: panel, s: [50.86, 56.06], z: [0, 0.56], out_m: -4.15, deep_m: 0.35, color: '#CBBDAA'}
+    - {kind: seat, s: [1.09, 5.85], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: seat, s: [13.72, 18.04], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: seat, s: [19.82, 24.13], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: seat, s: [32.01, 36.32], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: seat, s: [38.10, 42.42], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: seat, s: [50.29, 55.05], z: [0, 0.45], out_m: -0.45, deep_m: 0.89, color: '#CBBDAA'}
+    - {kind: lamp, at: [6.29, 12.58, 18.87, 25.16, 31.44, 37.73, 44.02, 50.31], z: [2.45, 2.8], out_m: 0.4, wide_m: 0.35}
+  - line: [622758.6, 2355501.4, 622803.0, 2355503.2]
+    keep: true
+    parts:
+    - {kind: loggia, s: [1.0, 4.6], z: [0, 3.7], deep_m: 0}
+  - line: [622800.7, 2355559.7, 622756.3, 2355557.9]
+    keep: true
+    parts:
+    - {kind: loggia, s: [39.8, 43.4], z: [0, 3.7], deep_m: 0}

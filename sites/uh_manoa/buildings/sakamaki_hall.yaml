@@ -55,7 +55,8 @@ signs:
    font_style: serif, color: '#2b2822', board: '#ddd3b6', frame: '#6a5536', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
 fronts:
 # brown glazed tile on the middle of the core's east face, with its joints (3_1, 4_1)
-- keep: true
+- from_plan: true
+  keep: true
   line: [622704.83, 2355528.0, 622704.33, 2355541.6]
   parts:
   - {kind: panel, s: [3.5, 10.0], z: [0.0, 3.9], out_m: 0.05, color: '#66533a'}
@@ -65,25 +66,29 @@ fronts:
   - {kind: panel, z: [0.0, 3.9], at: [4.6, 5.7, 6.8, 7.9, 9.0], wide_m: 0.03, out_m: 0.06,
      color: '#2f271d'}
 # deep beams under the cream ceiling: across at each column, and along the edge (4_12)
-- keep: true
+- from_plan: true
+  keep: true
   line: [622689.1, 2355540.1, 622687.8, 2355573.6]
   parts:
   - {kind: panel, z: [3.55, 3.92], at: [6.0, 13.0, 20.5, 27.8], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
      color: '#877d6b'}
   - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622706.9, 2355574.3, 622708.2, 2355540.9]
   parts:
   - {kind: panel, z: [3.55, 3.92], at: [5.7, 13.0, 20.2, 27.7], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
      color: '#877d6b'}
   - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622708.8, 2355527.1, 622710.0, 2355495.2]
   parts:
   - {kind: panel, z: [3.55, 3.92], at: [4.5, 11.8, 19.0, 26.5], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
      color: '#877d6b'}
   - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622690.9, 2355494.5, 622689.6, 2355527.8]
   parts:
   - {kind: panel, z: [3.55, 3.92], at: [5.6, 13.1, 20.3, 27.6], wide_m: 0.4, out_m: 2.4, deep_m: 2.4,
@@ -91,6 +96,7 @@ fronts:
   - {kind: panel, z: [3.5, 3.92], out_m: 2.55, deep_m: 0.3, color: '#877d6b'}
 confidence: high
 guesses:
+- without_plan: gallery depths, column places and the back walls of the galleries
 - tile joint spacing on the core, and where along its face the two lift doors stand
 notes: >-
   1977. Beige precast wings round two open courts. Between columns 24 ft (7.4 m) apart on UH's
@@ -116,3 +122,156 @@ sources:
 - airborne lidar (roof heights)
 - owner's walk photographs (1_3, 3_1, 4_1, 4_12, 11_4, 11_82, 12_13, 13_12, 82_203, 2_1, 81_82)
 corridors: open
+without_plan:
+  # the column jogs in UH's mapped footprint along both long sides repeat every 7.35 m
+  bay_m: 7.35
+  # 1047_01: four precast panels across the 6.3 m middle shaft of the end
+  panel_m: 1.55
+  # 1047_01, 1047_02, 1047_05: the ground floor and three floors over it under the 17 m roof
+  floors: 4
+  blank_faces: [n, s]
+  fronts:
+    # 12_4, 13_11: open galleries with bar railings on three floors round both courts, over a
+    # covered walk
+  - line: [622705.7, 2355500.9, 622694.8, 2355500.5]
+    parts:
+    - {kind: loggia, s: [0.2, 10.71], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 10.71], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 10.61], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622694.2, 2355500.8, 622693.2, 2355524.0]
+    parts:
+    - {kind: loggia, s: [0.2, 23.02], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 23.02], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 7.84, 15.38, 22.92], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622693.6, 2355524.6, 622704.8, 2355525.1]
+    parts:
+    - {kind: loggia, s: [0.2, 11.01], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 11.01], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 5.61, 10.91], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622705.3, 2355524.8, 622706.3, 2355501.6]
+    parts:
+    - {kind: loggia, s: [0.2, 23.02], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 23.02], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 7.84, 15.38, 22.92], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622692.1, 2355567.7, 622703.1, 2355568.1]
+    parts:
+    - {kind: loggia, s: [0.2, 10.81], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 10.81], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 5.5, 10.71], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622703.6, 2355567.8, 622704.6, 2355544.6]
+    parts:
+    - {kind: loggia, s: [0.2, 23.02], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 23.02], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 7.84, 15.38, 22.92], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622704.3, 2355544.1, 622693.1, 2355543.5]
+    parts:
+    - {kind: loggia, s: [0.2, 11.02], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 11.02], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 5.61, 10.92], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622692.5, 2355543.9, 622691.6, 2355567.1]
+    parts:
+    - {kind: loggia, s: [0.2, 23.02], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 2.2, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#b7a98c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 23.02], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 7.84, 15.38, 22.92], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+    # 1047_01, 193_191: the end galleries either side of the middle shaft stand open
+  - line: [622691.5, 2355497.2, 622697.8, 2355497.4]
+    parts:
+    - {kind: loggia, s: [0.2, 6.1], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 3.0, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#4a453c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 6.1], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 6.0], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622702.9, 2355497.6, 622709.2, 2355497.9]
+    parts:
+    - {kind: loggia, s: [0.2, 6.11], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 3.0, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#4a453c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 6.11], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 6.01], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622695.0, 2355571.0, 622688.7, 2355570.8]
+    parts:
+    - {kind: loggia, s: [0.2, 6.1], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 3.0, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#4a453c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 6.1], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 6.0], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+  - line: [622706.3, 2355571.5, 622700.0, 2355571.2]
+    parts:
+    - {kind: loggia, s: [0.2, 6.11], z: [4.3, 7.3], rows: 3, every_m: 4.3, deep_m: 3.0, bay_m: 3.7, rail_m: 1.0, bars: true, frame: '#4a4038', color: '#4a453c', soffit: '#8d8473'}
+    - {kind: panel, z: [3.55, 4.35], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [7.85, 8.65], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [12.15, 12.95], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: panel, z: [16.2, 17.3], out_m: 0.3, color: '#d6d3cb'}
+    - {kind: loggia, s: [0.2, 6.11], z: [0, 3.55], deep_m: 2.9, bay_m: 3.7, color: '#b09a76', soffit: '#d9d3c2', top: '#a88566'}
+    - {kind: panel, z: [0, 16.2], at: [0.3, 6.01], wide_m: 0.5, out_m: 0.12, deep_m: 0.5, color: '#b29c78'}
+    # 1047_05, 2_1, 81_82: the walk-throughs, pale panels and a pair of louvres on each floor
+  - line: [622682.3, 2355538.2, 622682.7, 2355529.1]
+    parts:
+    - {kind: loggia, s: [0.5, 8.6], z: [0, 3.5], deep_m: 3.6, color: '#6a4c3a', soffit: '#d9d0b6', top: '#a87a62'}
+    - {kind: doors, s: [3.5, 5.6], z: [0, 2.7], bay_m: 1.05, out_m: -3.54, color: '#4a3a30'}
+    - {kind: panel, z: [3.5, 17.2], out_m: 0.03, color: '#d3d2cd'}
+    - {kind: panel, s: [0, 0.5], z: [0, 3.5], out_m: 0.12, color: '#b29c78'}
+    - {kind: panel, s: [8.6, 9.1], z: [0, 3.5], out_m: 0.12, color: '#b29c78'}
+    - {kind: ledge, z: [3.95, 4.45], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [5.10, 7.60], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [5.10, 7.60], out_m: 0.07, color: '#55534f'}
+    - {kind: ledge, z: [8.25, 8.75], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [9.40, 11.90], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [9.40, 11.90], out_m: 0.07, color: '#55534f'}
+    - {kind: ledge, z: [12.55, 13.05], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [13.70, 16.20], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [13.70, 16.20], out_m: 0.07, color: '#55534f'}
+  - line: [622715.5, 2355530.4, 622715.2, 2355539.5]
+    parts:
+    - {kind: loggia, s: [0.5, 8.6], z: [0, 3.5], deep_m: 3.6, color: '#6a4c3a', soffit: '#d9d0b6', top: '#a87a62'}
+    - {kind: doors, s: [3.5, 5.6], z: [0, 2.7], bay_m: 1.05, out_m: -3.54, color: '#4a3a30'}
+    - {kind: panel, z: [3.5, 17.2], out_m: 0.03, color: '#d3d2cd'}
+    - {kind: panel, s: [0, 0.5], z: [0, 3.5], out_m: 0.12, color: '#b29c78'}
+    - {kind: panel, s: [8.6, 9.1], z: [0, 3.5], out_m: 0.12, color: '#b29c78'}
+    - {kind: ledge, z: [3.95, 4.45], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [5.10, 7.60], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [5.10, 7.60], out_m: 0.07, color: '#55534f'}
+    - {kind: ledge, z: [8.25, 8.75], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [9.40, 11.90], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [9.40, 11.90], out_m: 0.07, color: '#55534f'}
+    - {kind: ledge, z: [12.55, 13.05], deep_m: 0.25, color: '#cfcabd'}
+    - {kind: panel, s: [1.0, 2.3], z: [13.70, 16.20], out_m: 0.07, color: '#55534f'}
+    - {kind: panel, s: [6.8, 8.1], z: [13.70, 16.20], out_m: 0.07, color: '#55534f'}

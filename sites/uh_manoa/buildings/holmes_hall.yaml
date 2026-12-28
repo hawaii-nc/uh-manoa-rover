@@ -26,3 +26,147 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1163.pdf
 corridors: open
+without_plan:
+  # 1163_02..04: every side is open galleries behind solid parapets; nothing is a flat windowed wall.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622867.6, 2355493.8, 622739.3, 2355488.2]
+    parts:
+    # 199_201, 201_199: the ground floor is a walk about 4 m deep behind square columns.
+    - {kind: loggia, s: [0.30, 128.10], z: [0, 3.62], deep_m: 4.2, color: '#c9c0a6', top: '#8d7a66'}
+    # 178_202, 179_178: its back wall is ribbed cream sheet, greyer below, with a blue-grey foot.
+    - {kind: panel, s: [0.30, 128.10], z: [0, 3.55], out_m: -4.14, deep_m: 0.04, color: '#d3cbb0', texture: ribbed}
+    - {kind: panel, s: [0.30, 128.10], z: [0, 2.3], out_m: -4.12, deep_m: 0.02, color: '#b4b2a6', texture: ribbed}
+    - {kind: panel, s: [0.30, 128.10], z: [0, 0.22], out_m: -4.1, deep_m: 0.02, color: '#52798a'}
+    - {kind: panel, s: [11.17, 13.07], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [38.69, 40.59], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [66.20, 68.10], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [93.71, 95.61], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [121.23, 123.13], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    # 1163_02..04: four floors of galleries, a solid parapet on each.
+    - {kind: loggia, s: [0.30, 128.10], z: [4.07, 7.62], rows: 4, every_m: 4.07, deep_m: 2.3, bay_m: 6.0, rail_m: 1.05, color: '#bdb59d'}
+    - {kind: panel, z: [3.62, 4.09], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [7.69, 8.16], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [11.76, 12.23], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [15.83, 16.30], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [19.90, 20.33], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [5.21, 5.27], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [6.92, 7.07], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [9.28, 9.34], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [10.99, 11.14], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [13.35, 13.41], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [15.06, 15.21], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [17.42, 17.48], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [19.13, 19.28], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04, 199_201: square columns from the ground to the roof, one to a 9 m bay.
+    - {kind: panel, at: [0.35, 9.17, 18.34, 27.51, 36.69, 45.86, 55.03, 64.20, 73.37, 82.54, 91.71, 100.89, 110.06, 119.23, 128.05], wide_m: 0.65, z: [-0.2, 20.33], out_m: 0.16, deep_m: 0.7, color: '#e6e2d5'}
+    # 199_201: a deep beam crosses the walk at every column.
+    - {kind: panel, at: [9.17, 18.35, 27.52, 36.69, 45.87, 55.04, 64.21, 73.38, 82.56, 91.73, 100.90, 110.08, 119.25], wide_m: 0.45, z: [3.2, 3.62], out_m: 0.0, deep_m: 4.15, color: '#d8d1bc'}
+  - line: [622741.0, 2355450.9, 622869.3, 2355456.5]
+    parts:
+    # 199_201, 201_199: the ground floor is a walk about 4 m deep behind square columns.
+    - {kind: loggia, s: [0.30, 128.10], z: [0, 3.62], deep_m: 4.2, color: '#c9c0a6', top: '#8d7a66'}
+    # 178_202, 179_178: its back wall is ribbed cream sheet, greyer below, with a blue-grey foot.
+    - {kind: panel, s: [0.30, 128.10], z: [0, 3.55], out_m: -4.14, deep_m: 0.04, color: '#d3cbb0', texture: ribbed}
+    - {kind: panel, s: [0.30, 128.10], z: [0, 2.3], out_m: -4.12, deep_m: 0.02, color: '#b4b2a6', texture: ribbed}
+    - {kind: panel, s: [0.30, 128.10], z: [0, 0.22], out_m: -4.1, deep_m: 0.02, color: '#52798a'}
+    - {kind: panel, s: [11.17, 13.07], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [38.69, 40.59], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [66.20, 68.10], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [93.71, 95.61], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    - {kind: panel, s: [121.23, 123.13], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    # 1163_02..04: four floors of galleries, a solid parapet on each.
+    - {kind: loggia, s: [0.30, 128.10], z: [4.07, 7.62], rows: 4, every_m: 4.07, deep_m: 2.3, bay_m: 6.0, rail_m: 1.05, color: '#bdb59d'}
+    - {kind: panel, z: [3.62, 4.09], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [7.69, 8.16], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [11.76, 12.23], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [15.83, 16.30], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [19.90, 20.33], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [5.21, 5.27], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [6.92, 7.07], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [9.28, 9.34], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [10.99, 11.14], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [13.35, 13.41], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [15.06, 15.21], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [0.30, 128.10], z: [17.42, 17.48], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.59, 13.76, 22.93, 32.10, 41.27, 50.44, 59.61, 68.79, 77.96, 87.13, 96.30, 105.47, 114.64, 123.81], wide_m: 7.87, z: [19.13, 19.28], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04, 199_201: square columns from the ground to the roof, one to a 9 m bay.
+    - {kind: panel, at: [0.35, 9.17, 18.34, 27.51, 36.69, 45.86, 55.03, 64.20, 73.37, 82.54, 91.71, 100.89, 110.06, 119.23, 128.05], wide_m: 0.65, z: [-0.2, 20.33], out_m: 0.16, deep_m: 0.7, color: '#e6e2d5'}
+    # 199_201: a deep beam crosses the walk at every column.
+    - {kind: panel, at: [9.17, 18.35, 27.52, 36.69, 45.87, 55.04, 64.21, 73.38, 82.56, 91.73, 100.90, 110.08, 119.25], wide_m: 0.45, z: [3.2, 3.62], out_m: 0.0, deep_m: 4.15, color: '#d8d1bc'}
+  - line: [622739.3, 2355488.2, 622741.0, 2355450.9]
+    parts:
+    # 199_201, 201_199: the ground floor is a walk about 4 m deep behind square columns.
+    - {kind: loggia, s: [4.30, 33.00], z: [0, 3.62], deep_m: 4.2, color: '#c9c0a6', top: '#8d7a66'}
+    # 178_202, 179_178: its back wall is ribbed cream sheet, greyer below, with a blue-grey foot.
+    - {kind: panel, s: [4.30, 33.00], z: [0, 3.55], out_m: -4.14, deep_m: 0.04, color: '#d3cbb0', texture: ribbed}
+    - {kind: panel, s: [4.30, 33.00], z: [0, 2.3], out_m: -4.12, deep_m: 0.02, color: '#b4b2a6', texture: ribbed}
+    - {kind: panel, s: [4.30, 33.00], z: [0, 0.22], out_m: -4.1, deep_m: 0.02, color: '#52798a'}
+    - {kind: panel, s: [11.32, 13.22], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    # 1163_02..04: four floors of galleries, a solid parapet on each.
+    - {kind: loggia, s: [2.30, 35.00], z: [4.07, 7.62], rows: 4, every_m: 4.07, deep_m: 2.3, bay_m: 6.0, rail_m: 1.05, color: '#bdb59d'}
+    - {kind: panel, z: [3.62, 4.09], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [7.69, 8.16], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [11.76, 12.23], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [15.83, 16.30], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [19.90, 20.33], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [5.21, 5.27], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [6.92, 7.07], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [9.28, 9.34], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [10.99, 11.14], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [13.35, 13.41], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [15.06, 15.21], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [17.42, 17.48], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [19.13, 19.28], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04, 199_201: square columns from the ground to the roof, one to a 9 m bay.
+    - {kind: panel, at: [0.35, 9.32, 18.65, 27.97, 36.95], wide_m: 0.65, z: [-0.2, 20.33], out_m: 0.16, deep_m: 0.7, color: '#e6e2d5'}
+    # 199_201: a deep beam crosses the walk at every column.
+    - {kind: panel, at: [9.33, 18.67, 28.00], wide_m: 0.45, z: [3.2, 3.62], out_m: 0.0, deep_m: 4.15, color: '#d8d1bc'}
+  - line: [622869.3, 2355456.5, 622867.6, 2355493.8]
+    parts:
+    # 199_201, 201_199: the ground floor is a walk about 4 m deep behind square columns.
+    - {kind: loggia, s: [4.30, 33.00], z: [0, 3.62], deep_m: 4.2, color: '#c9c0a6', top: '#8d7a66'}
+    # 178_202, 179_178: its back wall is ribbed cream sheet, greyer below, with a blue-grey foot.
+    - {kind: panel, s: [4.30, 33.00], z: [0, 3.55], out_m: -4.14, deep_m: 0.04, color: '#d3cbb0', texture: ribbed}
+    - {kind: panel, s: [4.30, 33.00], z: [0, 2.3], out_m: -4.12, deep_m: 0.02, color: '#b4b2a6', texture: ribbed}
+    - {kind: panel, s: [4.30, 33.00], z: [0, 0.22], out_m: -4.1, deep_m: 0.02, color: '#52798a'}
+    - {kind: panel, s: [11.32, 13.22], z: [0, 2.35], out_m: -4.08, deep_m: 0.03, color: '#70757a'}
+    # 1163_02..04: four floors of galleries, a solid parapet on each.
+    - {kind: loggia, s: [2.30, 35.00], z: [4.07, 7.62], rows: 4, every_m: 4.07, deep_m: 2.3, bay_m: 6.0, rail_m: 1.05, color: '#bdb59d'}
+    - {kind: panel, z: [3.62, 4.09], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [7.69, 8.16], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [11.76, 12.23], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [15.83, 16.30], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    - {kind: panel, z: [19.90, 20.33], out_m: 0.1, deep_m: 0.3, color: '#ebe7dc'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [5.21, 5.27], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [6.92, 7.07], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [9.28, 9.34], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [10.99, 11.14], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [13.35, 13.41], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [15.06, 15.21], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04: a dark rail on each parapet, and a flat sun hood broken at every column.
+    - {kind: panel, s: [2.30, 35.00], z: [17.42, 17.48], out_m: -0.04, deep_m: 0.05, color: '#5d4844'}
+    - {kind: panel, at: [4.66, 13.99, 23.31, 32.64], wide_m: 6.72, z: [19.13, 19.28], out_m: 0.75, deep_m: 0.7, color: '#e4e0d4'}
+    # 1163_04, 199_201: square columns from the ground to the roof, one to a 9 m bay.
+    - {kind: panel, at: [0.35, 9.32, 18.65, 27.97, 36.95], wide_m: 0.65, z: [-0.2, 20.33], out_m: 0.16, deep_m: 0.7, color: '#e6e2d5'}
+    # 199_201: a deep beam crosses the walk at every column.
+    - {kind: panel, at: [9.33, 18.67, 28.00], wide_m: 0.45, z: [3.2, 3.62], out_m: 0.0, deep_m: 4.15, color: '#d8d1bc'}
+guesses:
+- 'without plans: the gallery depth (2.3 m), the doors and windows on the back walls and the ground-floor doors'

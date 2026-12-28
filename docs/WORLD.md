@@ -265,6 +265,10 @@ mapped outline now has its wall exactly on it (`massing.on_outline`): 14,844 wal
 campus became 12,986, and the floor area grew 0.7 %. Walls between two roof levels stay where the
 lidar measured them.
 
+### An open hall inside (`innercourt.py`)
+
+Campus Center's middle is a hall open to the air at the level of its terrace, up the green steps. `undercroft.court` in its sheet names the hall's edge; what lies within comes from UH's survey (the walking surface, the solid rooms, the stair wells and columns), its height from the lidar, and its look from the owner's walk photographs and UH's own pictures: the coffered ceiling set on the building's grid of beams, round lamps, striped flags, balconies and dark windows on the rooms' fronts, tables where UH maps them. The number of flags and lamps and what stands behind the glass are marked guesses. A `loggia` in `fronts` is the same thing in small: an opening in a wall with a room behind it, or with `deep_m: 0` no room, so that one looks through onto the terrace.
+
 ## Buildings built from their floor plans
 
 A dozen of UH's sheets draw every outside wall as one unbroken line, on buildings whose
@@ -999,6 +1003,13 @@ colour is still the one read off the building's photograph.
 
 The explorer is for finding what is wrong, so it lists the model's own doubts rather than hiding them. Floor-plan layouts are part of the six plan-built buildings' geometry: publish the page only to people UH's plan terms allow.
 
+### The page to share (`visitor.py`, `campus-rover build-explorer --public`)
+
+UH asks that its floor plans, and what is derived from them, are not passed on, so the page above is not one to post. `--public` builds another world: `build_world(plans=False)` never opens a plan or anything read off one. Walls stand on UH's mapped footprint, roofs come from the lidar, and looks from photographs. Each sheet's `without_plan` says what the photographs give in place of the plan's walls (open galleries as `loggia` parts, columns, porticos, window rhythm counted in a photograph over the surveyed wall), and a front marked `from_plan: true` is left out (`dressing.py`). What is lost is what only a plan shows: rooms seen through a doorway, and a few passages through buildings.
+
+The page has a title over a picture while it loads, a tour, a list of places and buildings, a map, the time of day, and a round pad to walk with a thumb. The checking tools, notes, sources of each sheet and the network's verdicts are not in its `data.json`. Its words are `sites/<site>/visitor.yaml`; each place's line stands on pages listed under its `sources`, and `stand` / `look` / `eye` say where the camera is.
+
+
 ## Scenarios
 
 A scenario is a small file in `sites/<site>/scenarios/`:
@@ -1106,3 +1117,7 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 **Isaac Sim** gets all of it: worn walls and ground as up to twelve tones a part, and each plant's own colour as up to eight versions of its model per instancer.
 
 **POST's covered walk** is drawn from its parts (`arcade.py`: sill, piers, seats, ceiling frames, lamps). Two photographs in "Manoa Maps", a presentation by students who walked the paths between Holmes Hall and the Warrior Recreation Center, look along it from both ends. The shape of the piers and the places and sizes of the seats are UH's survey, which draws the seats as low walls; the seats read off the photographs fell on the same bays. Heights are by eye. The photographs also show people walking through, so the network now runs inside. The upper floors keep the framed facade on the lidar's shape; the ground floor behind the walk is the plan's (`buildgen._rooms_behind`), with its door recesses. Before, the page had this walk filled in solid. A building on its lidar shape whose ground floor is open, and which has no plan, now gets a wall behind the opening too (`_behind_apron`); without one it was hollow.
+
+## Signs, pictures and small things (2026-12-28)
+
+**Signs** may carry a drawn likeness of a logo (`emblem`), serif letters, spacing and a frame (`signs.py`). **Murals, stained glass and picture panels** are the artwork's main colours as patches, never its design, which is somebody's work (`wallart.py`: kinds `mural`, `stained`). **Street things** read off the owner's 491 walk photographs, such as newspaper boxes, trailers, parasols, a marquee, planters and lamp banners, are `walkkit.py`'s shapes, placed by `sites/uh_manoa/street.yaml` to about 2 m.

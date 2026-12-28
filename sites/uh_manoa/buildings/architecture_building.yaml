@@ -149,27 +149,33 @@ fronts:
   - {kind: panel, s: [36.52, 39.36], z: [7.68, 7.71], out_m: 0.205, color: '#bfb293'}
 # Pilasters round the curved south wall (1016_03), about 6 m apart; centre and radius off UH's plan outline,
 # the places along it read by eye.
-- keep: true
+- from_plan: true
+  keep: true
   line: [622311.3, 2355761.8, 622311.6, 2355761.1]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622315.1, 2355757.1, 622315.7, 2355756.6]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622320.5, 2355754.4, 622321.3, 2355754.2]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622326.6, 2355754.3, 622327.3, 2355754.4]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622332.1, 2355756.7, 622332.7, 2355757.2]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
-- keep: true
+- from_plan: true
+  keep: true
   line: [622336.1, 2355761.3, 622336.5, 2355762.0]
   parts:
   - {kind: panel, z: [2.1, 10.6], out_m: 0.3, deep_m: 0.4, color: '#eef0e2'}
@@ -179,3 +185,29 @@ signs:
     high_m: 0.12, color: '#8a8270', out_m: 0.19, deep_m: 0.015}
 guesses:
 - "places of the pilasters along the curved south wall, read by eye off 1016_03"
+without_plan:
+  # 1016_02, 1016_04: a wide teal window of three lights in every bay of both upper floors
+  windows: framed
+  window_ratio: 0.55
+  pane_columns: 3
+  pane_rows: [0.3, 0.7]
+  fronts:
+  # 1016_02, 1016_04: pale pilasters between the bays, over the tan base; places are the jogs of the footprint
+  - keep: true
+    line: [622300.9, 2355814.6, 622302.5, 2355776.7]
+    parts:
+    - {kind: panel, at: [0.35, 3.5, 7.35, 11.25, 15.15, 19.05, 22.9, 26.75, 30.65, 34.5, 37.5], wide_m: 0.7,
+        z: [2.1, 10.3], out_m: 0.3, color: '#e6e8d8'}
+  - keep: true
+    line: [622342.5, 2355824.9, 622303.8, 2355823.0]
+    parts:
+    - {kind: panel, at: [0.35, 7.3, 11.9, 16.5, 21.1, 25.7, 30.3, 34.8, 38.4], wide_m: 0.7,
+        z: [2.1, 10.3], out_m: 0.3, color: '#e6e8d8'}
+  # 1016_01: the middle of the east front: a broad flight up to a wide glazed door over the base
+  - keep: true
+    line: [622347.9, 2355777.8, 622346.2, 2355817.5]
+    parts:
+    - {kind: doors, s: [18.2, 22.9], z: [2.1, 4.7], out_m: 0.3, bay_m: 0.95}
+    - {kind: steps, s: [17.6, 23.5], z: [-0.6, 2.1], out_m: 5.2, deep_m: 1.0, count: 12}
+    - {kind: cheek, s: [17.3, 17.6], z: [0.4, 2.6], out_m: 2.4, deep_m: 2.2}
+    - {kind: cheek, s: [23.5, 23.8], z: [0.4, 2.6], out_m: 2.4, deep_m: 2.2}

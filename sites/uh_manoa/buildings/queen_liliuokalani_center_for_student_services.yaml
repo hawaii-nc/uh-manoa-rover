@@ -42,8 +42,114 @@ belts:
 - [17.75, 18.5, 0.12]
 guesses:
 - how far apart the posts of the terrace rails stand
+- without the plan, how deep the front terraces are and where their doors stand
 signs:
 # 1020_01.jpg: band over the south doors; height rough
 - {text: QUEEN LILIUOKALANI CENTER FOR STUDENT SERVICES, line: [622560.5, 2355844.49, 622565.7,
       2355844.69], z: 5.3, high_m: 0.13, color: '#d8cfb8', board: '#3d3630', board_m: [5.4, 0.4],
     out_m: 0.05, deep_m: 0.012}
+without_plan:
+  # 1020_03, 1020_04: three rows of tall panes, four lights a bay, between the cast bands
+  windows: framed
+  window_ratio: 0.82
+  pane_columns: 4
+  fronts:
+  # 1020_01, 1020_02: the front: a terrace at each upper floor behind a low wall with white pipes
+  # over it, glass doors behind; the floors above step back, each edged the same way
+  - line: [622533.2, 2355849.4, 622538.9, 2355844.2]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622539.6, 2355844.0, 622548.5, 2355844.4]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622549.1, 2355844.4, 622558.1, 2355844.8]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622558.7, 2355844.8, 622567.7, 2355845.2]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622568.3, 2355845.2, 622577.3, 2355845.6]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622577.9, 2355845.6, 622586.9, 2355846.0]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622587.5, 2355846.3, 622592.8, 2355852.1]
+    parts:
+    - {kind: doors, z: [0, 3.0], bay_m: 1.1}
+    - {kind: loggia, z: [4.6, 8.1], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [5.55, 5.65], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: loggia, z: [9.0, 12.5], deep_m: 1.8, bay_m: 2.2, rail_m: 0.7, color: '#8d8478'}
+    - {kind: panel, z: [9.95, 10.05], out_m: 0.0, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.3], wide_m: 0.55, z: [0, 13.3], out_m: 0.2, color: '#cdbfa8'}
+  - line: [622532.6, 2355849.4, 622538.9, 2355844.2]
+    keep: true
+    parts:
+    - {kind: panel, z: [13.4, 13.95], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [14.35, 14.43], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.8, 5.4, 8.1], wide_m: 0.08, z: [13.95, 14.40], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  - line: [622539.0, 2355843.6, 622587.5, 2355845.7]
+    keep: true
+    parts:
+    - {kind: panel, z: [13.4, 13.95], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [14.35, 14.43], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.5, 4.9, 7.4, 9.8, 12.2, 14.6, 17.0, 19.4, 21.9, 24.3, 26.7, 29.1, 31.5, 33.9, 36.4, 38.8, 41.2, 43.6, 46.0, 48.4], wide_m: 0.08, z: [13.95, 14.40], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  - line: [622587.5, 2355845.7, 622592.8, 2355852.1]
+    keep: true
+    parts:
+    - {kind: panel, z: [13.4, 13.95], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [14.35, 14.43], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.8, 5.5, 8.2], wide_m: 0.08, z: [13.95, 14.40], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  - line: [622532.7, 2355850.8, 622538.5, 2355846.5]
+    keep: true
+    parts:
+    - {kind: panel, z: [17.3, 17.85], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [18.25, 18.33], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.4, 4.8, 7.1], wide_m: 0.08, z: [17.85, 18.30], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  - line: [622538.5, 2355846.5, 622587.1, 2355848.5]
+    keep: true
+    parts:
+    - {kind: panel, z: [17.3, 17.85], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [18.25, 18.33], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.5, 4.9, 7.4, 9.8, 12.2, 14.6, 17.1, 19.5, 21.9, 24.3, 26.7, 29.2, 31.6, 34.0, 36.4, 38.9, 41.3, 43.7, 46.1, 48.5], wide_m: 0.08, z: [17.85, 18.30], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  - line: [622589.1, 2355850.0, 622591.6, 2355853.5]
+    keep: true
+    parts:
+    - {kind: panel, z: [17.3, 17.85], out_m: 0.1, deep_m: 0.2, color: '#d2bfa3'}
+    - {kind: panel, z: [18.25, 18.33], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+    - {kind: panel, at: [0.1, 2.2, 4.2], wide_m: 0.08, z: [17.85, 18.30], out_m: 0.08, deep_m: 0.08, color: '#e4e1d9'}
+  # 1020_01: the flat canopy over the south doors
+  - line: [622558.7, 2355844.8, 622567.7, 2355845.2]
+    keep: true
+    parts:
+    - {kind: roof, z: [3.9, 4.3], out_m: 2.4, posts: 2, post_in_m: 0.3}

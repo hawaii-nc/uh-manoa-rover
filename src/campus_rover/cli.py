@@ -1274,7 +1274,7 @@ def cmd_build_explorer(args) -> int:
         scenario.people_scale *= args.people_scale
     world = build_world(site, scenario, args.route, progress=lambda m: print(f"  {m}..."),
                         lite=True, focus_m=None if args.campus else args.focus,
-                        campus=args.campus, alive=True)
+                        campus=args.campus, alive=True, plans=not args.public)
     # The planner's own slope plane, so the page's grade and the planner's cannot differ.
     # Rebuilding it here would use only the buildings the world drew, not every footprint.
     npz = site.root / "cache" / "traversability.npz"
@@ -1286,7 +1286,7 @@ def cmd_build_explorer(args) -> int:
                            grade_grid=grade_grid,
                            max_file_mb=args.max_file_mb or (64 if args.hosted else 20),
                            hosted=args.hosted, assets=assets, texture_px=args.texture_px,
-                           wall_texture=not args.plain_walls)
+                           wall_texture=not args.plain_walls, public=args.public)
     total = 0.0
     for name, path in files.items():
         size = path.stat().st_size / 1e6
@@ -1514,6 +1514,9 @@ def build_parser() -> argparse.ArgumentParser:
     expl.add_argument("--plain-walls", action="store_true",
                       help="flat colour on the buildings instead of plaster and roof tiles: "
                            "about 30 MB smaller on the UH corridor, for a page to publish")
+    expl.add_argument("--public", action="store_true",
+                      help="the page to share: built without UH's floor plans, with a tour and "
+                           "places in place of the checking tools (sites/<site>/visitor.yaml)")
     expl.add_argument("--texture-px", type=int, default=1024,
                       help="shrink the photographed materials and leaf cards to this many "
                            "pixels on the longest side (default 1024)")

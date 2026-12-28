@@ -1,0 +1,199 @@
+# The words of the page to share (`campus-rover build-explorer --public`; see visitor.py). Every
+# fact stands on a page that was opened and is listed under `sources`. `stand` and `look` are read
+# off the model.
+title: UH Mānoa in 3D
+intro: Walk through the University of Hawaiʻi at Mānoa in your browser. Buildings, trees and paths stand where they were surveyed.
+note: An independent student project made from open data and photographs. Not an official University of Hawaiʻi website.
+rover: A camera-only campus rover is being trained on this map. These are the routes it has to learn.
+about:
+- This is a digital copy of the UH Mānoa campus, built to teach a small rover to find its way with cameras alone. The rover practises here before it drives on the real paths.
+- Buildings stand on their mapped outlines at the height an aircraft laser measured. Trees, lamps, benches and signs come from the campus map, and colours and details from photographs taken on foot.
+- Small details that no photograph shows are guesses. The people are computer models; nobody real is shown.
+credits:
+- Campus map layers, University of Hawaiʻi at Mānoa.
+- Laser heights, NOAA and USGS. Aerial photograph, USDA NAIP. Ground beyond the campus, USGS 3D Elevation Program.
+- Walkways and roads beyond the campus map, © OpenStreetMap contributors (ODbL), via Overture Maps.
+- Building footprints and roof survey, City and County of Honolulu. Crosswalks, Hawaiʻi Department of Transportation.
+- People, Microsoft Rocketbox (MIT licence). Plants and surface textures, Poly Haven and ambientCG (CC0).
+- Drawn with three.js.
+search: A 3D map of the UH Mānoa campus in Honolulu to explore in the browser. Take a guided tour, walk or fly between buildings, ride along with a campus rover, open the map and change the time of day.
+poster: visitor_poster.jpg
+names:
+  HAWAI`I HALL: Hawaiʻi Hall
+  HAWAI`I INSTITUTE OF GEOPHYSICS: Hawaiʻi Institute of Geophysics
+  PACIFIC OCEAN SCIENCE AND TECHNOLOGY: Pacific Ocean Science and Technology (POST)
+  PSB PHYSICAL SCIENCE BUILDING: Physical Science Building
+  BUILDING 37 - iLab: Building 37, iLab
+  KRAUSS ANNEX 7 - CTAHR: Krauss Annex 7
+  KUYKENDALL ANNEX - CTAHR: Kuykendall Annex
+  BUSINESS ADMINISTRATION BUILDING - SHIDLER: Shidler College of Business
+  WALTER DODS, JR. RISE CENTER: Walter Dods, Jr. RISE Center
+  KRAUSS HALL PRI BUILDING 3 - PHYSICS ANITA LAB: Krauss Hall, ANITA Lab
+  KRAUSS HALL PRI BUILDING 1: Krauss Hall Building 1
+  KRAUSS HALL PRI BUILDING 2: Krauss Hall Building 2
+  KRAUSS ANNEX 19 - ENVIRONMENTAL CENTER: Environmental Center
+  BACHMAN ANNEX 2 - COMMUNICATIONS: Bachman Annex 2
+  VARSITY ANNEX 1 - NA KOA FOOTBALL BOOSTERS ORGANIZATION: Varsity Annex 1
+  KLUM ANNEX 2 - ATHLETIC LETTERWINNERS CLUB: Klum Annex 2
+  BUS SHELTER - WIST / EVERLY: Bus Shelter
+  LOWER CAMPUS PARKING STRUCTURE - PHASE II: Lower Campus Parking Structure, Phase II
+  LOWER CAMPUS PARKING STRUCTURE - PHASE I: Lower Campus Parking Structure, Phase I
+  FUTURE STUDENT SUCCESS CENTER: Student Success Center (planned)
+places:
+- id: campus_center
+  name: Campus Center
+  building: campus_center
+  line: Opened in 1973 as an expansion of Hemenway Hall. Its courtyard mural was among the first campus art to represent Indigenous culture and identity.
+  stand: [622528, 2355645]
+  look: [622500, 2355664, 4.5]
+  eye: 2.4
+  sources:
+  - https://manoa.hawaii.edu/studentlife/campus-center-2/
+- id: warrior_recreation_center
+  name: Warrior Recreation Center
+  building: warrior_recreation_center
+  line: Completed in 2014, it has an indoor track and courts, faces a large monkeypod tree and carries solar panels on a LEED Gold building.
+  stand: [622586, 2355683]
+  look: [622545, 2355700, 5]
+  eye: 3.5
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/warrior-recreation-center/
+- id: hawaii_hall_quadrangle
+  name: Hawaiʻi Hall and the Quadrangle
+  building: hawaii_hall
+  line: Built in 1912 to a design by Clinton Ripley, Hawaiʻi Hall was the first building of the university and once held classrooms, offices and the library.
+  stand: [622545, 2355806]
+  look: [622500, 2355808, 5.5]
+  eye: 3
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/campus-buildings/
+  - https://en.wikipedia.org/wiki/University_of_Hawaii_at_Manoa
+- id: varney_circle
+  name: Varney Circle
+  building: null
+  line: Designed by faculty and students together and named for Ada Susan Varney, who taught here. It is on the Hawaiʻi Register of Historic Places.
+  stand: [622598, 2355806]
+  look: [622560, 2355809, 1]
+  eye: 4.5
+  sources:
+  - https://www.hawaii.edu/news/2020/06/17/reimagine-historic-varney-circle/
+- id: hamilton_library
+  name: Hamilton Library
+  building: hamilton_library
+  line: A pair of stone lion-dog guardians, brought from Japan in 1924 for a Honolulu shrine, stands at the main entrance.
+  stand: [622745, 2355830]
+  look: [622803, 2355869, 8]
+  eye: 7
+  sources:
+  - https://manoa.hawaii.edu/library/about/organization/artwork
+- id: keller_hall
+  name: Keller Hall
+  building: keller_hall
+  line: Look for the four-story stained glass windows by Murray Turnbull, a UH art professor, made as the hall went up in the late 1950s.
+  stand: [622811, 2355801.5]
+  look: [622809.6, 2355791, 5.5]
+  eye: 1.7
+  sources:
+  - https://en.wikipedia.org/wiki/Murray_Turnbull
+  - https://manoa.hawaii.edu/library/research/collections/archives/university-archives/photograph-collections/miyamoto-photograph-collection/chronological-listing-part-2-1950s/
+- id: holmes_hall
+  name: Holmes Hall
+  building: holmes_hall
+  line: Home of engineering since 1972. On the Dole Street lawn, Alexander Liberman's red steel sculpture Gateway of Hope echoes the color of the poinciana blossoms.
+  stand: [622715, 2355440]
+  look: [622790, 2355475, 11]
+  eye: 7
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/holmes-hall/
+- id: post
+  name: POST Building
+  building: pacific_ocean_science_and_technology
+  line: Pacific Ocean Science and Technology houses the Earth Sciences department, whose researchers study subjects such as volcanoes and earthquakes.
+  stand: [622732, 2355511]
+  look: [622780, 2355532, 13]
+  eye: 4
+  sources:
+  - https://manoa.hawaii.edu/campusmap/buildings/
+  - https://manoa.hawaii.edu/catalog-2020-21/schools-colleges/soest/earth-sciences/
+- id: hig
+  name: Hawaiʻi Institute of Geophysics
+  building: hawaii_institute_of_geophysics
+  line: In 1995 the National Weather Service forecast office and the Central Pacific Hurricane Center moved from the airport into part of this building.
+  stand: [622712, 2355600]
+  look: [622745, 2355618, 7]
+  eye: 4
+  sources:
+  - https://manoa.hawaii.edu/news/article.php?aId=1139
+- id: bilger_hall
+  name: Bilger Hall
+  building: bilger_hall
+  line: Rooms here open to courtyards. Artists Juliette May Fraser and Sueko Kimura painted frescoes in the building in 1953.
+  stand: [622722, 2355790]
+  look: [622746, 2355762, 6]
+  eye: 4
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/bilger-hall/
+  - https://manoa.hawaii.edu/library/research/collections/archives/university-archives/photograph-collections/miyamoto-photograph-collection/chronological-listing-part-2-1950s/
+- id: sakamaki_hall
+  name: Sakamaki Hall
+  building: sakamaki_hall
+  line: Robert Matsushita's tropical modernist design of 1977 has courtyards planted around large clumps of weaver's bamboo.
+  stand: [622662, 2355500]
+  look: [622698, 2355535, 9]
+  eye: 6
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/2026/05/29/sakamaki-hall/
+- id: art_building
+  name: Art Building
+  building: art_building
+  line: A cutout in the west side of this 1975 building, designed by Francis Oda with the art faculty, makes room for a baobab tree planted in 1943.
+  stand: [622600, 2355773]
+  look: [622645, 2355738, 4]
+  eye: 4
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/campus-buildings/art-building/
+- id: andrews_amphitheatre
+  name: Andrews Amphitheatre
+  building: andrews_outdoor_theatre
+  line: Designed by Ralph Fishbourne and completed in 1935 on a former garbage dump, this outdoor theater has seats of stone gathered around campus.
+  stand: [622578, 2355500]
+  look: [622524, 2355490, -4]
+  eye: 24
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/andrews-amphitheatre/
+- id: kennedy_theatre
+  name: Kennedy Theatre
+  building: kennedy_theatre
+  line: I. M. Pei designed this 1962 theater. Renamed days after President Kennedy's assassination, it was the first public building named in his memory.
+  stand: [622921, 2355787]
+  look: [622902, 2355754, 6.5]
+  eye: 3
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/kennedy-theater/
+- id: queen_liliuokalani_center
+  name: Queen Liliʻuokalani Center for Student Services
+  building: queen_liliuokalani_center_for_student_services
+  line: Named for the last monarch of the Kingdom of Hawaiʻi, who also composed the song Aloha ʻOe.
+  stand: [622618, 2355856]
+  look: [622570, 2355869, 8]
+  eye: 6
+  sources:
+  - https://www.hawaii.edu/news/2022/08/30/manoa-honor-queen-liliuokalani/
+- id: shidler_college
+  name: Shidler College of Business
+  building: business_administration_building_shidler
+  line: Business studies began here as the College of Business Administration in 1949. The college took the Shidler name in 2006.
+  stand: [622432, 2355912]
+  look: [622385, 2355932, 7]
+  eye: 8
+  sources:
+  - https://en.wikipedia.org/wiki/University_of_Hawaii_at_Manoa
+- id: mccarthy_mall
+  name: McCarthy Mall
+  building: null
+  line: Built in 1962, this pedestrian mall is known for its row of monkeypod trees, whose wide canopies shade people walking and studying below.
+  stand: [622648, 2355792]
+  look: [622740, 2355787, 3]
+  eye: 2.2
+  sources:
+  - https://manoa.hawaii.edu/campus-environments/transformation-campus-projects/mccarthy-mall/

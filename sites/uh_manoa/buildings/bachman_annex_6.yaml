@@ -33,14 +33,27 @@ hips:
   eave_m: 2.7
 fronts:
 # North wall, measured from its east end: the porch's posts, and two air conditioners by the windows (1024_02).
-- keep: true
+- from_plan: true
+  keep: true
   line: [622394.4, 2355569.6, 622376.9, 2355569.7]
   parts:
   - {kind: panel, at: [7.15, 10.9], wide_m: 0.2, z: [-0.1, 2.65], out_m: 2.2, deep_m: 0.2, color: '#d9cfb2'}
   - {kind: doors, s: [7.2, 8.1], z: [0, 2.1]}
   - {kind: panel, at: [4.8, 15.3], wide_m: 0.7, z: [1.75, 2.15], out_m: 0.35, color: '#b9bab4'}
 # The east end's door, as the plan draws it.
-- keep: true
+- from_plan: true
+  keep: true
   line: [622394.45, 2355561.4, 622394.45, 2355569.7]
   parts:
   - {kind: doors, s: [4.0, 4.9], z: [0, 2.1]}
+without_plan:
+  fronts:
+  # 1024_02: the porch's two posts at the corners of its small hip (`hips`, 4.6 m wide), the door
+  # just behind the east post and an air conditioner either side. No door is photographed on the
+  # east end, so none is drawn there.
+  - keep: true
+    line: [622394.4, 2355569.1, 622377.1, 2355569.7]
+    parts:
+    - {kind: panel, at: [7.15, 10.95], wide_m: 0.2, z: [-0.1, 2.65], out_m: 2.2, deep_m: 0.2, color: '#d9cfb2'}
+    - {kind: doors, s: [7.3, 8.2], z: [0, 2.1]}
+    - {kind: panel, at: [5.2, 12.4], wide_m: 0.7, z: [1.75, 2.15], out_m: 0.35, color: '#b9bab4'}

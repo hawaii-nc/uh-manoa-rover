@@ -56,3 +56,34 @@ signs:
     color: '#4a463e', out_m: 0.02, deep_m: 0.015}
 guesses:
 - "spacing of the piers on the south, east and west walls, taken from the north side"
+without_plan:
+  # 1143_02, 1143_03, 1143_04: under the deep roof a long run of dark glass in a brown frame, above
+  # the planted bank; 1143_01: the west entrance is glazed from the floor up
+  windows: none
+  fronts:
+  - line: [622728.0, 2355415.9, 622626.0, 2355424.6]
+    keep: true
+    parts:
+    - {kind: glass, s: [1.2, 101.2], z: [2.0, 4.1], out_m: 0.05, bay_m: 1.5, frame: '#3a332c', color: '#2b3336'}
+  - line: [622633.0, 2355396.1, 622725.6, 2355388.1]
+    keep: true
+    parts:
+    - {kind: glass, s: [1.2, 91.7], z: [2.0, 4.1], out_m: 0.05, bay_m: 1.5, frame: '#3a332c', color: '#2b3336'}
+  - line: [622726.4, 2355388.8, 622728.6, 2355415.2]
+    keep: true
+    parts:
+    - {kind: glass, s: [1.2, 25.3], z: [2.0, 4.1], out_m: 0.05, bay_m: 1.5, frame: '#3a332c', color: '#2b3336'}
+  - line: [622617.6, 2355424.7, 622616.0, 2355405.1]
+    keep: true
+    parts:
+    - {kind: glass, s: [1.2, 18.5], z: [2.0, 4.1], out_m: 0.05, bay_m: 1.5, frame: '#3a332c', color: '#2b3336'}
+  - line: [622616.6, 2355404.3, 622624.2, 2355403.7]
+    keep: true
+    parts:
+    - {kind: doors, s: [0.8, 6.8], z: [0, 2.6], out_m: 0.05, bay_m: 1.0, frame: '#3a332c', color: '#2b3336'}
+    - {kind: glass, s: [0.8, 6.8], z: [2.7, 4.3], out_m: 0.05, bay_m: 1.0, frame: '#3a332c', color: '#2b3336'}
+  - line: [622626.1, 2355403.6, 622632.6, 2355397.7]
+    keep: true
+    parts:
+    - {kind: doors, s: [0.8, 6.8], z: [0, 2.6], out_m: 0.05, bay_m: 1.0, frame: '#3a332c', color: '#2b3336'}
+    - {kind: glass, s: [0.8, 6.8], z: [2.7, 4.3], out_m: 0.05, bay_m: 1.0, frame: '#3a332c', color: '#2b3336'}
