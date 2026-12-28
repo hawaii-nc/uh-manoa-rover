@@ -38,6 +38,103 @@ KEEP_M = 0.35            # shoulder room to the edge of a path
 OFF_STAIRS = ("cyclist", "skateboarder", "wheelchair_user", "cart")
 RIDDEN = ("cyclist", "skateboarder", "cart")
 GAP_S = (3.0, 14.0)      # between two people through the same door
+CHEST_M = 1.1            # a wall is what stands in the way at this height over the ground
+TRIES = 6                # ways to go that are looked at before one is cut off at a wall
+SHORT_M = 8.0            # a walk cut shorter than this is none
+SEALED_M = 60.0          # paths no longer than this in all, with walls all round, are a room
+
+
+class Walls:
+    """The walls as they are drawn, cut at chest height: what nobody walks through.
+
+    UH's survey has walks under and through buildings. Where the model has a closed wall instead
+    (no photograph shows the passage, or only a floor plan does and the page is to be shared) the
+    network still runs on, and the crowd would go in at one wall and out at the other."""
+
+    CELL_M = 0.25
+
+    def __init__(self, cuts) -> None:
+        import shapely
+
+        self.cuts = np.asarray(cuts, float).reshape(-1, 2, 2)
+        self.tree = shapely.STRtree(shapely.linestrings(self.cuts))
+        long = np.hypot(*(self.cuts[:, 1] - self.cuts[:, 0]).T)
+        self.cells: set = set()
+        for n in np.unique(np.ceil(long / 0.2).astype(int)):
+            some = self.cuts[np.ceil(long / 0.2).astype(int) == n]
+            for t in np.linspace(0, 1, n + 1):
+                at = np.floor((some[:, 0] + (some[:, 1] - some[:, 0]) * t) / self.CELL_M)
+                self.cells.update(map(tuple, at.astype(int)))
+
+    @classmethod
+    def of(cls, scene, ground_z, classes=("building", "window", "door")) -> Walls:
+        cuts = [np.zeros((0, 2, 2))]
+        for (_, kind, _), mesh in scene.parts.items():
+            if kind in classes and mesh.verts:
+                v, f = mesh.arrays()
+                cuts.append(cut_at(v, f, ground_z, CHEST_M))
+        return cls(np.concatenate(cuts))
+
+    def near(self, x, y) -> bool:
+        """Is a wall within a quarter to half a metre?"""
+        c, r = math.floor(x / self.CELL_M), math.floor(y / self.CELL_M)
+        return any((c + i, r + j) in self.cells for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+    def crossed(self, line) -> np.ndarray:
+        """Which pieces of a line go through a wall."""
+        import shapely
+
+        line = np.asarray(line, float)[:, :2]
+        out = np.zeros(len(line) - 1, bool)
+        out[self.tree.query(shapely.linestrings(np.stack([line[:-1], line[1:]], axis=1)),
+                            predicate="intersects")[0]] = True
+        return out
+
+    def shut(self, a, b, width) -> np.ndarray:
+        """Of the paths from `a[i]` to `b[i]`, `width[i]` wide: is there no way along between the
+        walls, for somebody's shoulders? A column on a path does not shut it, a wall does."""
+        import shapely
+        from scipy.ndimage import label
+
+        a, b = np.asarray(a, float).reshape(-1, 2), np.asarray(b, float).reshape(-1, 2)
+        out = np.zeros(len(a), bool)
+        step = self.CELL_M
+        for i in np.unique(self.tree.query(shapely.linestrings(np.stack([a, b], axis=1)),
+                                           predicate="intersects")[0]):
+            long = math.dist(a[i], b[i])
+            along = (b[i] - a[i]) / max(long, 1e-9)
+            left = np.array([-along[1], along[0]])
+            k = max(round(max(width[i] / 2 - KEEP_M, 0.25) / step), 1)
+            free = np.array([[not self.near(*(a[i] + along * s + left * o * step))
+                              for o in range(-k, k + 1)]
+                             for s in np.linspace(0, long, max(math.ceil(long / step), 1) + 1)])
+            rooms, _ = label(free)
+            out[i] = not (set(rooms[0]) & set(rooms[-1]) - {0})
+        return out
+
+
+def cut_at(verts, faces, ground_z, height: float) -> np.ndarray:
+    """Where upright triangles pass `height` over the ground: segments `(n, 2, 2)`."""
+    v, f = np.asarray(verts, float), np.asarray(faces, int)
+    if not len(f):
+        return np.zeros((0, 2, 2))
+    t = v[f]
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    f = f[np.abs(n[:, 2]) < 0.5 * np.linalg.norm(n, axis=1)]
+    up = np.nan_to_num(v[:, 2] - np.asarray(ground_z(v[:, 0], v[:, 1]), float), nan=-1.0) - height
+    over = up[f] > 0
+    f, over = f[over.any(1) & ~over.all(1)], over[over.any(1) & ~over.all(1)]
+    if not len(f):
+        return np.zeros((0, 2, 2))
+    # the corner that is alone on its side of the cut
+    lone = np.where(over.sum(1) == 1, over.argmax(1), (~over).argmax(1))
+    row = np.arange(len(f))
+    p, ends = f[row, lone], []
+    for k in (1, 2):
+        q = f[row, (lone + k) % 3]
+        s = (up[p] / (up[p] - up[q]))[:, None]
+        ends.append(v[p, :2] + (v[q, :2] - v[p, :2]) * s)
+    return np.stack(ends, axis=1)
 
 
 class Walks:
@@ -46,11 +143,16 @@ class Walks:
     `doors`: mapped entrances `(x, y)`. `inside(x, y)`: is this ground drawn? A path that leaves
     it is an end too, where people come from and go to the rest of the campus. `clear(x, y)`:
     may one stand here (no wall, tree or column)? Used for how far off the middle people walk.
-    `indoors(x, y)`: is this a hall inside a building? Nobody rides or drives through it."""
+    `indoors(x, y)`: is this a hall inside a building? Nobody rides or drives through it.
+    `walls`: the walls as drawn (`Walls`); a path that a wall stands right across is not there."""
 
-    def __init__(self, graph, doors, inside, ground_z, clear=None, indoors=None) -> None:
+    def __init__(self, graph, doors, inside, ground_z, clear=None, indoors=None,
+                 walls=None) -> None:
         self.xy, self.ground_z = graph.xy, lambda x, y: float(ground_z(x, y))
-        self.clear = clear or (lambda x, y: True)
+        self.walls = walls
+        free = clear or (lambda x, y: True)
+        self.clear = free if walls is None else (
+            lambda x, y: free(x, y) and not walls.near(x, y))
         self.g = nx.Graph()
         for u, v, d in graph.g.edges(data=True):
             if d.get("closed") or (d.get("kind") == "crosswalk"
@@ -59,6 +161,20 @@ class Walks:
             if inside(*graph.xy(u)) and inside(*graph.xy(v)):
                 self.g.add_edge(u, v, m=max(math.dist(graph.xy(u), graph.xy(v)), 0.01),
                                 kind=d.get("kind"), width=d.get("width") or 2.0)
+        self.sealed: set = set()                # edges nobody is seen on, both ways round
+        if walls is not None and self.g.number_of_edges():
+            edges = list(self.g.edges(data=True))
+            shut = walls.shut([self.xy(u) for u, _, _ in edges], [self.xy(v) for _, v, _ in edges],
+                              [d["width"] for _, _, d in edges])
+            gone = [(u, v) for (u, v, _), s in zip(edges, shut, strict=True) if s]
+            self.g.remove_edges_from(gone)
+            for part in list(nx.connected_components(self.g)):
+                room = self.g.subgraph(part)
+                if any(n in part for e in gone for n in e) \
+                        and sum(d["m"] for _, _, d in room.edges(data=True)) < SEALED_M:
+                    gone += list(room.edges)
+                    self.g.remove_nodes_from(part)
+            self.sealed = {e for u, v in gone for e in ((u, v), (v, u))}
         self.level = self.g.edge_subgraph(
             [(u, v) for u, v, d in self.g.edges(data=True) if d["kind"] != "stairs"])
         self.outdoors = self.level if indoors is None else self.level.edge_subgraph(
@@ -100,6 +216,35 @@ class Walks:
         g = self.outdoors if who in RIDDEN else self.level if who in OFF_STAIRS else self.g
         if not g.has_edge(u, v):
             return None
+        for _ in range(TRIES):
+            way, spot = self._way(g, u, v, t, side, rng)
+            cross = self._through(way)
+            if not len(cross):
+                break
+        else:                          # as far as the walls either way, and no further
+            seen = nearest_along(way, cum := lengths(way), spot)
+            k = int(np.clip(np.searchsorted(cum, seen) - 1, 0, len(way) - 2))
+            lo = max([int(c) + 1 for c in cross if c < k], default=0)
+            way = way[lo:min([int(c) for c in cross if c >= k], default=len(way) - 1) + 1]
+            if len(way) < 2 or lengths(way)[-1] < SHORT_M:
+                return None
+        pts = np.array(thin([(*p, self.ground_z(*p)) for p in way]))
+        # where along the finished walk they are: the nearest point to where the scenario had them
+        here = nearest_along(pts, lengths(pts), spot)
+        mean, spread = PACE[who]
+        return {"pts": pts, "at": round(here, 2), "gap": round(float(rng.uniform(*GAP_S)), 1),
+                "speed": round(float(max(rng.normal(mean, spread), SLOWEST)), 2)}
+
+    def _through(self, way) -> np.ndarray:
+        """Which pieces of a walk go through a wall, but for the last steps, through a door."""
+        if self.walls is None:
+            return np.zeros(0, int)
+        cum = lengths(way)
+        inner = (cum[:-1] > 1.5) & (cum[1:] < cum[-1] - 1.5)
+        return np.flatnonzero(self.walls.crossed(way) & inner)
+
+    def _way(self, g, u, v, t: float, side: float, rng) -> tuple:
+        """The line of a walk through `u` and `v`, and where on it the walker is now."""
         back, on = self._onward(u, v, rng, g), self._onward(v, u, rng, g)
         nodes = back[::-1] + on
         line = [self.xy(n) for n in nodes]
@@ -113,16 +258,9 @@ class Walks:
             half.append(0.6)
         a, b = self.xy(u), self.xy(v)
         spot = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-        flat = beside(line, half, side, self.clear)
-        pts = np.array(thin([(*p, self.ground_z(*p)) for p in flat]))
-        cum = lengths(pts)
-        # where along the finished walk they are: the nearest point to where the scenario had them
         lead = math.atan2(b[1] - a[1], b[0] - a[0]) + math.pi / 2
-        spot = (spot[0] + side * math.cos(lead), spot[1] + side * math.sin(lead))
-        here = nearest_along(pts, cum, spot)
-        mean, spread = PACE[who]
-        return {"pts": pts, "at": round(here, 2), "gap": round(float(rng.uniform(*GAP_S)), 1),
-                "speed": round(float(max(rng.normal(mean, spread), SLOWEST)), 2)}
+        return beside(line, half, side, self.clear), (spot[0] + side * math.cos(lead),
+                                                      spot[1] + side * math.sin(lead))
 
 
 def round_people(clear, standing, room_m: float = 0.55):

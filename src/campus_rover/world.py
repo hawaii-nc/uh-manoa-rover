@@ -1505,7 +1505,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     agents_scene, agent_counts = None, {}
     if scenario is not None and graph is not None:
         progress("people, bikes and vehicles")
-        from . import living, wildlife
+        from . import living, motion, wildlife
         from .agents import populate
 
         agents_scene = Scene(origin=scene.origin, meta={**scene.meta, "scenario": scenario.name,
@@ -1527,8 +1527,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
                                 route=route_line, within=focus, pavement=pavement,
-                                alive=life, stall_lines=stall_lines,
-                                indoors=halls)
+                                alive=life, stall_lines=stall_lines, indoors=halls,
+                                walls=motion.Walls.of(scene, rasters.ground_z) if life else None)
         if life:
             ground_of = {}
             for geom, cls, _ in features or []:

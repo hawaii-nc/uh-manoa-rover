@@ -542,7 +542,7 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
              route=None, within=None, pavement=None, alive=None, stall_lines=None,
-             indoors=None) -> dict:
+             indoors=None, walls=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
@@ -552,7 +552,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     centrelines the cars follow come from another map, which runs some of them over a walkway.
     `stall_lines` are the painted lines between stalls (`parking.py`).
     `indoors` is the floor of the open halls inside buildings, a polygon: people walk there, but
-    nobody rides or drives.
+    nobody rides or drives. `walls` (`motion.Walls`) is what is drawn shut: no walk goes through it,
+    and whoever the scenario has behind it is left out (`behind_walls` in the counts).
     `alive` = `{"rigs": [names of people with a skeleton], "clear": free ground or None}`: people
     then go to `scene.motion` with what they do and the walk they are on, instead of being drawn
     in one pose. It is the same crowd either way, person for person. Driven cars go there too;
@@ -862,8 +863,11 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
         still = [m["xyz"][:2] for m in scene.motion]
         walks = Walks(graph, [e.xy for e in model.entrances] if model else [], inside, z_at,
                       round_people(alive.get("clear"), still),
-                      in_hall if indoors is not None else None)
+                      in_hall if indoors is not None else None, walls)
         for who, act, x, y, face, start in setting_out:
+            if start[:2] in walks.sealed:       # behind or in a wall that is drawn shut
+                counts["behind_walls"] = counts.get("behind_walls", 0) + 1
+                continue
             way = walks.walk(*start, who, dice)
             live(who, act if way else "stand", x, y, z_at(x, y), face, **(way or {}))
         scene.motion += site_traffic(site, road_segments or [], z_at, pavement, bbox, within,

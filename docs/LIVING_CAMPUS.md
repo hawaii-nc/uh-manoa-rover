@@ -18,7 +18,10 @@ is the plan to change that, and the record of what is done. Work from the first 
 - [x] **3. Where they go.** `motion.py`: every walker the crowd model puts on a path gets a whole
   walk, from one building's door to another's along the surveyed network, so that at time 0 the
   crowd is exactly the scenario's and it stays that dense. Cyclists, skaters, wheelchair users
-  and carts the same, never on stairs.
+  and carts the same, never on stairs. Nobody rides through a hall inside a building
+  (`indoors`), and no walk goes through a wall that is drawn (`Walls`: every wall cut at chest
+  height). UH's survey has passages through buildings that no photograph shows, so those walls are
+  shut in the model; whoever the scenario has behind one is left out and counted (`behind_walls`).
 - [x] **4. People in the page.** `living/crowd.js`: feet that do not slide, knots of people who
   talk, sitters who look round, people who make room for the rover. The page opens on foot where
   the most is going on (`explorer.opening_view` counts it along the routes), not from the air.

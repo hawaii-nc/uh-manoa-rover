@@ -112,3 +112,61 @@ def test_the_living_crowd_is_the_frozen_one():
     for m in moving.motion:
         if m["act"] == "walk":
             assert math.dist(motion.where(m, 0.0)[:2], m["xyz"][:2]) < 2.5
+
+
+def drawn(*boxes):
+    """A scene of upright boxes `(x0, y0, x1, y1)`, 4 m high on ground that rises 5 cm a metre."""
+    from campus_rover.meshkit import Scene
+    scene = Scene()
+    scene.material("wall", (0.8, 0.8, 0.8))
+    verts, faces = [], []
+    for x0, y0, x1, y1 in boxes:
+        ring = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1], strict=True):
+            n = len(verts)
+            verts += [(ax, ay, 0.05 * ax - 1), (bx, by, 0.05 * bx - 1),
+                      (bx, by, 0.05 * bx + 4), (ax, ay, 0.05 * ax + 4)]
+            faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+    scene.mesh("buildings/a", "building", "wall").add(verts, faces)
+    return motion.Walls.of(scene, lambda x, y: 0.05 * np.asarray(x))
+
+
+def test_no_walk_goes_through_a_wall_that_is_drawn():
+    level = (lambda x, y: True, lambda x, y: 0.05 * x)
+    shut = drawn((150, -20, 151, 20))
+    assert len(shut.cuts) == 8 and shut.near(150, 0) and not shut.near(140, 0)
+    w = motion.Walks(ladder(), [(0.0, 6.0), (240.0, 6.0)], *level, walls=shut)
+    rng = np.random.default_rng(5)
+    far = [np.array(w.walk("n1", "n2", 0.5, 0.0, "walking", rng)["pts"])[:, 0].max()
+           for _ in range(10)]
+    assert max(far) < 150
+    assert ("n3", "n4") in w.sealed and w.walk("n3", "n4", 0.5, 0.0, "walking", rng) is None
+    # a column in the middle of the path is walked round, not a wall
+    post = drawn((139.8, -0.2, 140.2, 0.2))
+    w = motion.Walks(ladder(), [(0.0, 6.0), (240.0, 6.0)], *level, walls=post)
+    ways = [np.array(w.walk("n3", "n4", 0.1, 0.0, "walking", rng)["pts"]) for _ in range(10)]
+    assert not w.sealed and all(np.ptp(p[:, 0]) > 200 for p in ways)
+    assert min(math.dist(q, (140, 0)) for p in ways
+               for a, b in zip(p, p[1:], strict=False)
+               for q in np.linspace(a[:2], b[:2], 30)) > 0.3
+
+
+def test_a_room_with_walls_all_round_has_nobody_in_it():
+    room = drawn((75, -20, 125, 20))            # n2 and n3 stand in it, 40 m of path between them
+    w = motion.Walks(ladder(), [(0.0, 6.0), (240.0, 6.0)], lambda x, y: True,
+                     lambda x, y: 0.0, walls=room)
+    assert {("n1", "n2"), ("n2", "n3"), ("n3", "n4")} <= w.sealed
+    assert ("n4", "n5") not in w.sealed and w.walk("n4", "n5", 0.5, 0.0, "walking",
+                                                   np.random.default_rng(6))
+
+
+def test_a_wall_half_across_a_path_is_gone_round_or_shuts_it():
+    level = (lambda x, y: True, lambda x, y: 0.05 * x)
+    wing = drawn((140, -20, 140.3, 0.3))          # past the middle; a metre is left on one side
+    assert not wing.shut([(120, 0)], [(160, 0)], [3.0])[0]
+    assert wing.shut([(120, 0)], [(160, 0)], [1.0])[0]         # a narrower path has no room
+    w = motion.Walks(ladder(), [(0.0, 6.0), (240.0, 6.0)], *level, walls=wing)
+    rng = np.random.default_rng(7)
+    for _ in range(10):
+        pts = np.array(w.walk("n1", "n2", 0.5, -1.0, "walking", rng)["pts"])
+        assert not wing.crossed(pts).any()
