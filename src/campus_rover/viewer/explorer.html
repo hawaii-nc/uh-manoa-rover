@@ -611,9 +611,11 @@ function setTime(hour) {
   sun.color.g *= Math.exp(-0.03 * past); sun.color.b *= Math.exp(-0.085 * past);
   // Under cloud the sky becomes the light source and the sun stops casting; in clear air
   // the fill stays low so a shadow is still a hole.
-  hemi.intensity = (overcast ? HEMI_OVERCAST : HEMI_CLEAR) * (0.35 + 0.65 * Math.min(1, Math.sin(e) * 2));
-  skyColor.setHSL(0.58, 0.45, 0.55 + 0.25 * Math.min(1, Math.sin(e) * 2));
-  edgeFog.color.copy(skyColor); haze.color.copy(skyColor);
+  const day = Math.min(1, Math.sin(e) * 2), dim = 0.35 + 0.65 * day;
+  hemi.intensity = (overcast ? HEMI_OVERCAST : HEMI_CLEAR) * dim;
+  skyColor.setHSL(0.58, 0.45, 0.55 + 0.25 * day);
+  // The haze is lit by the same sun: left at its daytime blue, the ridges looked snowed in at sunset.
+  for (const fog of [edgeFog, haze]) fog.color.copy(skyColor).lerp(sun.color, 0.6 * (1 - day)).multiplyScalar(dim);
   const key = Math.round(hour * 100);                        // one sky environment per time, drawn once
   if (!envCache.has(key)) {
     const probe = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(6000);

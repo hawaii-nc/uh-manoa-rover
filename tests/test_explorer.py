@@ -855,3 +855,33 @@ def test_a_low_sun_loses_blue_before_green_and_a_high_one_keeps_its_colour(tmp_p
     assert noon == [1, 1]                                   # over 30 degrees nothing changes
     assert low[0] > low[1] and dusk[0] > dusk[1]            # blue goes first
     assert dusk[0] < low[0] < 1 and 0.1 < dusk[1] < low[1]  # more so lower down, never to nothing
+
+
+def test_the_haze_goes_down_with_the_sun(tmp_path):
+    """The line that colours the haze, run on its own: blue by day, warm and dark at dusk."""
+    import shutil
+    import subprocess
+
+    import campus_rover
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node to run the page's haze")
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    day = page[page.index("  const day = Math.min(1, Math.sin(e)"):]
+    fog = page[page.index("  for (const fog of [edgeFog, haze])"):]
+    lines = day[:day.index("\n")] + "\n" + fog[:fog.index("\n")]
+    (tmp_path / "haze.js").write_text("""
+class C { constructor(...v) { this.v = v; }
+  copy(o) { this.v = [...o.v]; return this; }
+  lerp(o, k) { this.v = this.v.map((x, i) => x + (o.v[i] - x) * k); return this; }
+  multiplyScalar(k) { this.v = this.v.map((x) => x * k); return this; } }
+console.log(JSON.stringify([0.06, 1.2].map((e) => {
+  const skyColor = new C(0.5, 0.65, 0.8), sun = { color: new C(1, 0.7, 0.3) };
+  const edgeFog = { color: new C(0, 0, 0) }, haze = { color: new C(0, 0, 0) };
+""" + lines + """
+  return [haze.color.v, edgeFog.color.v]; })))""")
+    out = subprocess.run([node, str(tmp_path / "haze.js")], check=True, capture_output=True)
+    (dusk, edge), (noon, _) = json.loads(out.stdout)
+    assert noon == pytest.approx([0.5, 0.65, 0.8])          # a high sun leaves the sky's own colour
+    assert dusk[0] > dusk[2] and sum(dusk) < 0.6 * sum(noon) and dusk == edge
