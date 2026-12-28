@@ -26,7 +26,8 @@ is the plan to change that, and the record of what is done. Work from the first 
   their lane, slow at crossings, wheels that turn; TheBus and the Rainbow Shuttle call at UH's
   mapped stops. Speeds, one-way streets and right of way are assumptions: no layer has them.
 - [x] **6. Wind.** `living/wind.js`: crowns, fronds, grass and flags in the trade wind; clouds
-  that drift and shade the ground. Direction and mean speed are the airport's (ENE, 4.6 m/s);
+  that drift and shade the ground, their lumps cut out of the same field in slices 80 m apart and
+  lit by the sun. Direction and mean speed are the airport's (ENE, 4.6 m/s);
   how far a branch moves is an assumption.
 - [x] **7. Animals.** `wildlife.py` + `living/animals.js`: mynas, doves, bulbuls, cardinals, plovers
   in their months, egrets, white terns overhead, chickens and a few cats. Species from published counts;

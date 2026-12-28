@@ -166,38 +166,45 @@ const SKY_FRAGMENT = `
 uniform sampler2D uCloudMap; uniform vec2 uCloudShift; uniform float uCloudEdge;
 uniform vec3 uCloudSun; uniform vec3 uSunDir; uniform float uCloudShow;
 varying vec3 vRay;
-float cloudAt(vec2 q, float fine, float up) {
-  // The lumps on a cloud's side are not the ones at its foot: higher up another part of the field.
-  vec2 uv = (q - uCloudShift) / ${CLOUD_TILE_M.toFixed(1)}, on = up * vec2(0.31, 0.17);
-  return texture2D(uCloudMap, uv).r + (texture2D(uCloudMap, uv * 7.0 + 0.37 + on).r - 0.5) * 0.20 * fine
-    + (texture2D(uCloudMap, uv * 29.0 + 0.71 + on * 3.0).r - 0.5) * 0.09 * fine * fine;
+const float BASE = ${CLOUD_BASE_M.toFixed(1)}, TALL = ${CLOUD_TALL_M.toFixed(1)}, TILE = ${CLOUD_TILE_M.toFixed(1)};
+float level;             // of the texture: said here, since the jitter below spoils the card's own choice
+// How deep inside a cloud a spot is (below 0: outside). The field says where clouds stand and how
+// high they go; lumps, cut out of the same field in slices 80 m apart, make their sides round.
+float depth(vec3 p, float far) {
+  float h = (p.y - BASE) / TALL;
+  vec2 uv = (p.xz - uCloudShift) / TILE;
+  float d = textureLod(uCloudMap, uv, level - 4.0).r - uCloudEdge - 0.045 - 0.05 * h - 0.26 * h * h;
+  if (d < -LUMP * 0.3) return d;
+  float y = (p.y - BASE) / 80.0, i = floor(y);
+  vec2 a = vec2(0.37, 0.61);
+  float n = mix(textureLod(uCloudMap, uv * 5.0 + i * a, level - 1.7).r,
+                textureLod(uCloudMap, uv * 5.0 + (i + 1.0) * a, level - 1.7).r, smoothstep(0.0, 1.0, y - i));
+  if (far < 1.0) n += (1.0 - far) * 0.35 * (textureLod(uCloudMap, uv * 23.0 + vec2(y * 0.21, y * 0.13), level + 0.5).r - 0.5);
+  return d + LUMP * (n - 0.5) * smoothstep(-0.05, 0.2, h);          // a flat foot
 }
 void main() {
   vec3 d = normalize(vRay);
-  if (uCloudShow < 0.5 || d.y <= 0.02 || cameraPosition.y >= ${CLOUD_BASE_M.toFixed(1)}) discard;
-  // Twenty looks up through the layer, front to back. A cloud's foot is flat; the higher, the less
-  // of the field is cloud, which rounds its head; what is left of the light has come through what
-  // stands between the spot and the sun.
-  // Low in the sky two looks lie far apart along the ground: the small lumps between them, which
-  // would come out as copies of one edge side by side, are left away there.
-  float left = 1.0, glow = 0.0, fine = smoothstep(0.0, 0.40, d.y);
+  if (uCloudShow < 0.5 || d.y <= 0.02 || cameraPosition.y >= BASE) discard;
+  float t0 = (BASE - cameraPosition.y) / d.y, ds = min(TALL / d.y, 3200.0) / STEPS;
+  level = log2(t0 * 0.0014 / d.y);                                   // a pixel's own size up there
+  float far = smoothstep(2500.0, 6000.0, t0);
   float jump = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec2 toSun = normalize(uSunDir.xz + 1e-4);
-  for (int i = 0; i < 20; i++) {
-    float up = (float(i) + jump) / 20.0;
-    vec2 q = cameraPosition.xz + d.xz * (${CLOUD_BASE_M.toFixed(1)} + up * ${CLOUD_TALL_M.toFixed(1)} - cameraPosition.y) / d.y;
-    float rise = uCloudEdge + 0.04 * up + 0.24 * up * up, n = cloudAt(q, fine, up);
-    float a = smoothstep(rise, rise + 0.10 - 0.05 * fine, n) * 0.30;
-    if (a <= 0.0) continue;
-    float shut = smoothstep(rise - 0.02, rise + 0.16, cloudAt(q + toSun * 110.0, fine, up));
-    glow += left * a * clamp(0.55 + 0.7 * up - 0.40 * shut * (1.0 - up), 0.0, 1.0);
+  float left = 1.0, glow = 0.0;
+  for (float i = 0.0; i < STEPS; i++) {
+    vec3 p = cameraPosition + d * (t0 + (i + jump) * ds);
+    float in0 = depth(p, far);
+    if (in0 <= 0.0) continue;
+    float a = 1.0 - exp(-THICK * min(in0, 0.08) * ds), h = (p.y - BASE) / TALL;
+    // What stands between the spot and the sun, and the sky's own light, which comes from above.
+    float sun = exp(-7.0 * max(depth(p + uSunDir * 60.0, 1.0), 0.0) - 9.0 * max(depth(p + uSunDir * 190.0, 1.0), 0.0));
+    glow += left * a * clamp(0.16 + 0.34 * h + 0.62 * sun, 0.0, 1.0);
     left *= 1.0 - a;
     if (left < 0.03) break;
   }
   float a = 1.0 - left;
   if (a <= 0.01) discard;
-  vec3 sun = uCloudSun, colour = mix(vec3(0.50, 0.53, 0.57), vec3(1.7, 1.68, 1.62), glow / a) * sun;
-  colour += sun * 0.6 * pow(max(dot(d, uSunDir), 0.0), 12.0) * left;
+  vec3 colour = mix(vec3(0.5, 0.55, 0.62), vec3(3.4, 3.36, 3.28), glow / a) * uCloudSun;
+  colour += uCloudSun * 0.6 * pow(max(dot(d, uSunDir), 0.0), 12.0) * left;
   // Thin towards the horizon, where the far field would repeat and shimmer.
   gl_FragColor = vec4(colour, a * smoothstep(0.02, 0.16, d.y));
   #include <tonemapping_fragment>
@@ -244,7 +251,7 @@ export async function start(ctx) {
   tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
   tri.setAttribute('corner', new THREE.BufferAttribute(new Float32Array([-1, -1, 3, -1, -1, 3]), 2));
   const sheet = new THREE.Mesh(tri, new THREE.ShaderMaterial({ uniforms: clouds, vertexShader: SKY_VERTEX,
-    fragmentShader: SKY_FRAGMENT, transparent: true, depthWrite: false }));
+    fragmentShader: SKY_FRAGMENT, defines: { STEPS: matchMedia('(pointer: coarse)').matches ? '28.0' : '48.0', LUMP: '0.5', THICK: '0.22' }, transparent: true, depthWrite: false }));
   sheet.name = 'wind_clouds'; sheet.frustumCulled = false; sheet.renderOrder = -10;
   group.add(sheet);
 

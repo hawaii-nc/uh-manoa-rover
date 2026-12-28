@@ -3,10 +3,10 @@
 # off the model.
 title: UH Mānoa in 3D
 intro: Walk through the University of Hawaiʻi at Mānoa in your browser. Buildings, trees and paths stand where they were surveyed.
-note: An independent student project made from open data and photographs. Not an official University of Hawaiʻi website.
-rover: A camera-only campus rover is being trained on this map. These are the routes it has to learn.
+note: An independent project made from open data and photographs. Not an official University of Hawaiʻi website. The first visit downloads about 65 MB, so Wi-Fi is best.
+rover: This map is made to train a campus rover that finds its way with cameras alone. These are the routes it has to learn.
 about:
-- This is a digital copy of the UH Mānoa campus, built to teach a small rover to find its way with cameras alone. The rover practises here before it drives on the real paths.
+- This is a digital copy of the UH Mānoa campus, built so that a small rover can learn to find its way with cameras alone, and practise here before it drives on the real paths.
 - Buildings stand on their mapped outlines at the height an aircraft laser measured. Trees, lamps, benches and signs come from the campus map, and colours and details from photographs taken on foot.
 - Small details that no photograph shows are guesses. The people are computer models; nobody real is shown.
 credits:
