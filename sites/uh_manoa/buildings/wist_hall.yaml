@@ -26,3 +26,78 @@ sources:
 corridors: enclosed
 base: {to_m: 1.1, color: '#b08068'}
 belts: [[4.0, 4.15, 0.08]]
+guesses:
+- the spacing of the window groups, and which walls carry the side doors of 1039_03 and 1039_04, are read by eye
+- window frame colour, sills and lamp heights
+without_plan:
+  # The lidar's planes run on past the inner corner of the L and leave a wall standing on the roof, so the
+  # two wings are given: ridges, widths and eaves read off the lidar over UH's footprint (`dsm_bldg`).
+  hips:
+    wings:
+    - [622181.8, 2355643.8, 622239.9, 2355642.2, 19.4]            # the long bar
+    - [622193.0, 2355642.0, 622192.9, 2355671.7, 16.0, 7.15]      # the north wing, its eaves lower
+    pitch: 0.46
+    eave_m: 8.1
+  # 1039_01 to 1039_04: white plaster under a tile hip roof, a string course between the floors
+  windows: none
+  belts:
+  - [4.55, 4.75, 0.1, '#d8d5c8']
+  signs:
+  - {line: [622239.4, 2355640.2, 622239.4, 2355644.2], z: 2.85, high_m: 0.28, text: WIST HALL, color: '#3a3430', out_m: 0.2}
+  fronts:
+  # 1039_02, 1039_04: tall narrow windows in threes on both floors, a string course between, a brick-red foot
+  - line: [622182.3, 2355634.9, 622237.0, 2355633.3]
+    parts:
+    - {kind: glass, at: [1.79, 2.94, 4.09, 6.67, 7.82, 8.97, 16.44, 17.59, 18.74, 21.32, 22.47, 23.62, 26.20, 27.35, 28.50, 31.08, 32.23, 33.38, 35.96, 37.11, 38.26, 40.85, 42.00, 43.15, 45.73, 46.88, 48.03, 50.61, 51.76, 52.91], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: glass, at: [1.79, 2.94, 4.09, 6.67, 7.82, 8.97, 11.55, 12.70, 13.85, 16.44, 17.59, 18.74, 21.32, 22.47, 23.62, 26.20, 27.35, 28.50, 31.08, 32.23, 33.38, 35.96, 37.11, 38.26, 40.85, 42.00, 43.15, 45.73, 46.88, 48.03, 50.61, 51.76, 52.91], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [2.94, 7.82, 17.59, 22.47, 27.35, 32.23, 37.11, 42.00, 46.88, 51.76], wide_m: 3.5, z: [1.48, 1.60], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: panel, at: [2.94, 7.82, 12.70, 17.59, 22.47, 27.35, 32.23, 37.11, 42.00, 46.88, 51.76], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: doors, s: [12.25, 13.75], z: [0.7, 3.0], out_m: 0.06, bay_m: 0.75, frame: '#453c36'}
+    - {kind: arch, at: [13.0], wide_m: 1.6, z: [0.7, 4.0], out_m: 0.12, deep_m: 0.1, bar_m: 0.2, fill: blind}
+    - {kind: panel, at: [11.55, 14.45], wide_m: 0.35, z: [2.7, 3.05], out_m: 0.4, color: '#c98a3c'}
+  - line: [622237.5, 2355651.2, 622199.8, 2355652.2]
+    parts:
+    - {kind: glass, at: [1.97, 3.12, 4.27, 7.22, 8.37, 9.52, 12.46, 13.61, 14.76, 17.71, 18.86, 20.01, 22.95, 24.10, 25.25, 28.19, 29.34, 30.49, 33.44, 34.59, 35.74], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: glass, at: [1.97, 3.12, 4.27, 7.22, 8.37, 9.52, 12.46, 13.61, 14.76, 17.71, 18.86, 20.01, 22.95, 24.10, 25.25, 28.19, 29.34, 30.49, 33.44, 34.59, 35.74], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [3.12, 8.37, 13.61, 18.86, 24.10, 29.34, 34.59], wide_m: 3.5, z: [1.48, 1.60], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: panel, at: [3.12, 8.37, 13.61, 18.86, 24.10, 29.34, 34.59], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+  - line: [622182.8, 2355652.7, 622182.3, 2355634.9]
+    parts:
+    - {kind: glass, at: [2.15, 3.30, 4.45, 7.76, 8.91, 10.06, 13.37, 14.52, 15.67], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: glass, at: [2.15, 3.30, 4.45, 7.76, 8.91, 10.06, 13.37, 14.52, 15.67], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [3.30, 8.91, 14.52], wide_m: 3.5, z: [1.48, 1.60], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: panel, at: [3.30, 8.91, 14.52], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+  - line: [622194.6, 2355671.0, 622187.3, 2355671.2]
+    parts:
+    - {kind: glass, at: [2.49, 3.64, 4.79], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: glass, at: [2.49, 3.64, 4.79], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [3.64], wide_m: 3.5, z: [1.48, 1.60], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: panel, at: [3.64], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+  # 1039_02: the wing's courtyard end, three small windows above a door
+  - line: [622199.8, 2355652.2, 622200.3, 2355670.8]
+    parts:
+    - {kind: glass, at: [2.29, 3.44, 4.59, 8.17, 9.32, 10.47, 14.05, 15.20, 16.35], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: glass, at: [2.29, 3.44, 4.59, 8.17, 9.32, 10.47, 14.05, 15.20, 16.35], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [3.44, 9.32, 15.20], wide_m: 3.5, z: [1.48, 1.60], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: panel, at: [3.44, 9.32, 15.20], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+  # 1039_03: a side with two doors between orange globe lamps
+  - line: [622185.9, 2355671.2, 622185.4, 2355652.6]
+    parts:
+    - {kind: glass, at: [2.29, 3.44, 4.59, 8.17, 9.32, 10.47, 14.05, 15.20, 16.35], wide_m: 0.9, z: [5.1, 7.4], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+    - {kind: panel, at: [3.44, 9.32, 15.20], wide_m: 3.5, z: [4.98, 5.10], out_m: 0.12, color: '#d8d5c8'}
+    - {kind: doors, s: [2.74, 4.14], z: [1.5, 3.9], out_m: 0.05, bay_m: 0.7, frame: '#453c36'}
+    - {kind: doors, s: [8.62, 10.02], z: [1.5, 3.9], out_m: 0.05, bay_m: 0.7, frame: '#453c36'}
+    - {kind: panel, at: [2.19, 4.69, 8.07, 10.57], wide_m: 0.4, z: [3.3, 3.7], out_m: 0.42, color: '#c98a3c'}
+    - {kind: glass, at: [14.05, 15.20, 16.35], wide_m: 0.9, z: [1.6, 4.0], out_m: 0.04, bay_m: 0.45, rows: [1, 2.2], frame: '#453c36'}
+  # 1039_01: the east front: two doors under a filled arch with the name over them, four openings between piers above
+  - line: [622239.3, 2355638.1, 622239.4, 2355646.3]
+    parts:
+    - {kind: doors, s: [2.75, 3.95], z: [0.3, 2.75], out_m: 0.05, bay_m: 1.2, frame: '#453c36'}
+    - {kind: doors, s: [4.25, 5.45], z: [0.3, 2.75], out_m: 0.05, bay_m: 1.2, frame: '#453c36'}
+    - {kind: arch, at: [4.1], wide_m: 2.9, z: [0.3, 4.55], out_m: 0.12, deep_m: 0.1, bar_m: 0.22, fill: open}
+    - {kind: panel, s: [2.6499999999999995, 5.55], z: [2.8, 3.15], out_m: 0.1, color: '#d8d5c8'}
+    - {kind: panel, at: [3.55, 4.10, 4.65], wide_m: 0.12, z: [3.2, 4.2], out_m: 0.1, color: '#d8d5c8'}
+    - {kind: panel, at: [1.8999999999999995, 6.3], wide_m: 0.4, z: [3.3, 3.7], out_m: 0.42, color: '#e8e4d4'}
+    - {kind: glass, at: [1.85, 3.35, 4.85, 6.35], wide_m: 0.85, z: [5.3, 7.3], out_m: 0.03, bay_m: 0.85, rows: 2, frame: '#453c36'}
+    - {kind: panel, at: [1.10, 2.60, 4.10, 5.60, 7.10], wide_m: 0.4, z: [5.2, 7.5], out_m: 0.14, color: '#d8d5c8'}
+    - {kind: panel, at: [0.35, 7.85], wide_m: 0.1, z: [0.3, 7.9], out_m: 0.16, color: '#6a645c'}

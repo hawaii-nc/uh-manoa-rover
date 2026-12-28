@@ -2,17 +2,162 @@ id: lincoln_hall
 name: Lincoln Hall
 tier: C
 floors: 4
-wall: '#e0d6a8'
-trim: '#ccc294'
+wall: '#d9d2bd'
+trim: '#d9d2bd'
 glass: '#30383c'
 roof: null
-windows: ribbon
+windows: none
 bay_m: 3.5
 window_ratio: 0.7
-shading: eyebrows
+shading: none
 ground_floor: solid
 confidence: medium
-notes: '1962 East-West Center: cream bands alternating with dark window bands.'
+notes: '1962 East-West Center: cream bands alternating with dark window bands. Walls drawn from 1179_01 to _05 (wall
+  colour read from them): cast frame, two-pane windows, gridded blank end walls, west entrance with steps.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1179_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+- https://map.hawaii.edu/images/MA/building_images/1179_01.jpg
+- https://map.hawaii.edu/images/MA/building_images/1179_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1179_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1179_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1179_05.jpg
+guesses:
+- the floor heights (2.75 m from the lidar height and four rows in the photos)
+- the number of bays on each face
+- the size of the cast squares and the entrance door's place along the west face
+fronts:
+  # 1179_01 (west entrance), _02 to _05: a cast frame of deep upright fins and sills, two panes a bay;
+  # blank walls with a grid of cast squares at the ends of both long sides.
+  - line: [622972.4, 2355875.7, 622973.2, 2355854.7]
+    parts:
+    - {kind: glass, s: [0.20, 10.51], z: [1.85, 4.3], out_m: 0.05, bay_m: 1.15, rows: 1, frame: '#c9c9c2'}
+    - {kind: glass, s: [13.94, 20.82], z: [1.85, 4.3], out_m: 0.05, bay_m: 1.15, rows: 1, frame: '#c9c9c2'}
+    - {kind: doors, s: [11.06, 13.39], z: [1.85, 3.9], out_m: 0.05, bay_m: 1.1, frame: '#5a3a22'}
+    - {kind: panel, s: [11.06, 13.39], z: [3.9, 4.35], out_m: 0.08, deep_m: 0.08, color: '#5a3a22'}
+    - {kind: steps, s: [7.51, 16.94], z: [1.2, 1.8], out_m: 4.0, deep_m: 2.0, count: 4, color: '#8f8a80'}
+    - {kind: glass, s: [0.20, 20.82], z: [5.45, 6.95], out_m: 0.05, bay_m: 1.72, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 20.82], z: [8.2, 9.7], out_m: 0.05, bay_m: 1.72, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 20.82], z: [10.95, 12.45], out_m: 0.05, bay_m: 1.72, rows: 1, frame: '#d8d8d2'}
+    - {kind: panel, s: [0.00, 21.02], z: [4.43, 4.69], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 20.82], z: [5.17, 5.45], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 21.02], z: [7.18, 7.44], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 20.82], z: [7.92, 8.2], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 21.02], z: [9.93, 10.19], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 20.82], z: [10.67, 10.95], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 21.02], z: [12.5, 13.3], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 21.02], z: [0.0, 1.8], out_m: 0.06, color: '#b4ad99'}
+    - {kind: panel, at: [0.20, 3.64, 7.07, 10.51, 13.94, 17.38, 20.82], wide_m: 0.34, z: [1.8, 12.6], out_m: 0.55, deep_m: 0.55, color: '#d9d2bd'}
+  - line: [623023.2, 2355857.4, 623022.4, 2355877.0]
+    parts:
+    - {kind: glass, s: [0.20, 19.42], z: [2.6, 4.2], out_m: 0.05, bay_m: 1.6, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 19.42], z: [5.45, 6.95], out_m: 0.05, bay_m: 1.6, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 19.42], z: [8.2, 9.7], out_m: 0.05, bay_m: 1.6, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 19.42], z: [10.95, 12.45], out_m: 0.05, bay_m: 1.6, rows: 1, frame: '#d8d8d2'}
+    - {kind: panel, s: [0.00, 19.62], z: [4.43, 4.69], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 19.42], z: [5.17, 5.45], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 19.62], z: [7.18, 7.44], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 19.42], z: [7.92, 8.2], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 19.62], z: [9.93, 10.19], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 19.42], z: [10.67, 10.95], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 19.62], z: [12.5, 13.3], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 19.62], z: [0.0, 1.8], out_m: 0.06, color: '#b4ad99'}
+    - {kind: panel, at: [0.20, 3.40, 6.61, 9.81, 13.01, 16.21, 19.42], wide_m: 0.34, z: [1.8, 12.6], out_m: 0.55, deep_m: 0.55, color: '#d9d2bd'}
+  - line: [622982.0, 2355854.8, 623014.5, 2355856.1]
+    parts:
+    - {kind: glass, s: [0.20, 32.33], z: [2.6, 4.2], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.33], z: [5.45, 6.95], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.33], z: [8.2, 9.7], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.33], z: [10.95, 12.45], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: panel, s: [0.00, 32.53], z: [4.43, 4.69], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.33], z: [5.17, 5.45], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.53], z: [7.18, 7.44], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.33], z: [7.92, 8.2], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.53], z: [9.93, 10.19], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.33], z: [10.67, 10.95], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.53], z: [12.5, 13.3], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.53], z: [0.0, 1.8], out_m: 0.06, color: '#b4ad99'}
+    - {kind: panel, at: [0.20, 2.88, 5.55, 8.23, 10.91, 13.59, 16.26, 18.94, 21.62, 24.29, 26.97, 29.65, 32.33], wide_m: 0.34, z: [1.8, 12.6], out_m: 0.55, deep_m: 0.55, color: '#d9d2bd'}
+  - line: [623013.7, 2355877.6, 622981.1, 2355876.2]
+    parts:
+    - {kind: glass, s: [0.20, 32.43], z: [2.6, 4.2], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.43], z: [5.45, 6.95], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.43], z: [8.2, 9.7], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: glass, s: [0.20, 32.43], z: [10.95, 12.45], out_m: 0.05, bay_m: 1.34, rows: 1, frame: '#d8d8d2'}
+    - {kind: panel, s: [0.00, 32.63], z: [4.43, 4.69], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.43], z: [5.17, 5.45], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.63], z: [7.18, 7.44], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.43], z: [7.92, 8.2], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.63], z: [9.93, 10.19], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.20, 32.43], z: [10.67, 10.95], out_m: 0.42, deep_m: 0.42, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.63], z: [12.5, 13.3], out_m: 0.5, deep_m: 0.5, color: '#d9d2bd'}
+    - {kind: panel, s: [0.00, 32.63], z: [0.0, 1.8], out_m: 0.06, color: '#b4ad99'}
+    - {kind: panel, at: [0.20, 2.89, 5.57, 8.26, 10.94, 13.63, 16.32, 19.00, 21.69, 24.37, 27.06, 29.74, 32.43], wide_m: 0.34, z: [1.8, 12.6], out_m: 0.55, deep_m: 0.55, color: '#d9d2bd'}
+  - line: [622973.2, 2355854.5, 622980.6, 2355854.8]
+    parts:
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [2.2, 2.65], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [2.92, 3.37], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [3.64, 4.09], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [4.36, 4.81], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [5.08, 5.53], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [5.8, 6.25], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [6.52, 6.97], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [7.24, 7.69], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [7.96, 8.41], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [8.68, 9.13], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [9.4, 9.85], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [10.12, 10.57], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [10.84, 11.29], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.17, 1.90, 2.62, 3.34, 4.06, 4.79, 5.51, 6.23, 6.96], wide_m: 0.45, z: [11.56, 12.01], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, s: [0.00, 7.41], z: [12.5, 13.3], out_m: 0.08, deep_m: 0.08, color: '#d9d2bd'}
+  - line: [623015.9, 2355856.2, 623023.2, 2355856.5]
+    parts:
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.2, 2.65], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.92, 3.37], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [3.64, 4.09], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [4.36, 4.81], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.08, 5.53], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.8, 6.25], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [6.52, 6.97], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.24, 7.69], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.96, 8.41], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [8.68, 9.13], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [9.4, 9.85], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.12, 10.57], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.84, 11.29], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [11.56, 12.01], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, s: [0.00, 7.31], z: [12.5, 13.3], out_m: 0.08, deep_m: 0.08, color: '#d9d2bd'}
+  - line: [623022.3, 2355877.9, 623015.0, 2355877.6]
+    parts:
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.2, 2.65], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.92, 3.37], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [3.64, 4.09], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [4.36, 4.81], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.08, 5.53], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.8, 6.25], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [6.52, 6.97], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.24, 7.69], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.96, 8.41], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [8.68, 9.13], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [9.4, 9.85], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.12, 10.57], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.84, 11.29], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [11.56, 12.01], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, s: [0.00, 7.31], z: [12.5, 13.3], out_m: 0.08, deep_m: 0.08, color: '#d9d2bd'}
+  - line: [622979.7, 2355876.2, 622972.4, 2355875.9]
+    parts:
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.2, 2.65], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [2.92, 3.37], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [3.64, 4.09], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [4.36, 4.81], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.08, 5.53], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [5.8, 6.25], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [6.52, 6.97], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.24, 7.69], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [7.96, 8.41], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [8.68, 9.13], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [9.4, 9.85], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.12, 10.57], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [10.84, 11.29], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, at: [0.45, 1.16, 1.87, 2.59, 3.30, 4.01, 4.72, 5.43, 6.14, 6.86], wide_m: 0.45, z: [11.56, 12.01], out_m: 0.035, color: '#c6bfaa'}
+    - {kind: panel, s: [0.00, 7.31], z: [12.5, 13.3], out_m: 0.08, deep_m: 0.08, color: '#d9d2bd'}

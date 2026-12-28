@@ -7,6 +7,7 @@
 const FPS = 15;                    // of the poses kept; the shader fills in between
 const NEAR_M = 26, GROUND_M = 45, SEEN_M = 320;
 const CLIPS = { stroll: 1.05, a: 1.55 };  // slower than this strolls, faster than that hurries
+const ROUND_M = 14, SPARE_RAD = 0.12;   // nearer than that somebody out of the picture still casts a shadow into it
 const WALKERS_M = 80;               // of the eye: the people that cars know about
 const STOP_M = 2.4;                // from the rover, where somebody walking makes room for it
 const ASIDE_M = 0.95;              // the gap they leave it
@@ -281,6 +282,7 @@ export async function start(ctx) {
   // Everyone on foot near the eye, as x, z pairs: the cars look here before they drive on.
   const near = new Float32Array(folk.length * 2); let nearN = 0;
   ctx.walkers = () => near.subarray(0, nearN);
+  const gaze = new THREE.Vector3();
   const steps = []; ctx.steppers = () => steps;          // walkers close by and where in the stride: sound.js
 
   function update(t, dt, eye) {
@@ -288,6 +290,12 @@ export async function start(ctx) {
     nearN = 0;
     steps.length = 0;
     const rover = ctx.rover(), about = !ctx.crowd || ctx.crowd.on, close = NEAR_M * (ctx.detail ? ctx.detail() : 1);
+    // The nearest corner of the picture, as the cosine of its angle; a still draws everybody.
+    const lens = ctx.lens ? ctx.lens() : null; let edge = -2;
+    if (lens) {
+      const up = Math.tan(lens.fov * Math.PI / 360);
+      lens.getWorldDirection(gaze); edge = Math.cos(Math.min(Math.PI, Math.atan(up * Math.hypot(1, lens.aspect)) + SPARE_RAD));
+    }
     for (const p of folk) {
       p.out = false;
       if (!about && p.act !== 'drive') continue;         // the crowd is switched off; the cars keep their drivers
@@ -320,6 +328,7 @@ export async function start(ctx) {
       if (p.act === 'walk' && p.stride && far < 12) steps.push({ id: p.id, x: P.x, y: P.y, z: P.z, cycle: phase - (p.frames.strike || 0) });
       if (p.act === 'sit') P.y += (p.seat || 0.44) - p.rig.sit * p.size;
       else if (p.act === 'drive') { P.x -= Math.sin(yaw) * 0.25; P.z -= Math.cos(yaw) * 0.25; P.y += 0.75 - p.rig.sit * p.size; }     // at the wheel, on the left
+      if (far > ROUND_M && (P.x - eye.x) * gaze.x + (P.y - eye.y) * gaze.y + (P.z - eye.z) * gaze.z < edge * far) continue;     // behind one's back
       const set = byRig.get(p.rig.name + (far > close)), k = set.n++, c = p.frames;
       M.compose(P, Q.setFromAxisAngle(UP, yaw + (turnBy[p.act] || 0)), S.setScalar(p.size)); set.mesh.setMatrixAt(k, M);
       const f = (phase - Math.floor(phase)) * c.n, f0 = Math.floor(f) % c.n;

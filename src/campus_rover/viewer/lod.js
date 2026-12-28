@@ -524,9 +524,10 @@ export function makeLod(THREE, renderer) {
 // screen's, the shadow map's side, how often an edge is smoothed, soft shading or none, how many of
 // the 16 slices of shadow are drawn a frame, whether shadows are drawn anew while nothing but the
 // leaves move, and how far off a shape is still drawn in full (`detail` times the distance).
-// All of it assumed, and moved by how long frames take.
+// All of it assumed, and moved by how long frames take. (Three shadow maps are kept: at 3072 that is
+// 230 MB of the card, at 4096 it was 400.)
 export const LEVELS = [
-  { ratio: 2, shadow: 4096, samples: 4, ao: true, slices: 4, restless: true, detail: 1 },
+  { ratio: 2, shadow: 3072, samples: 4, ao: true, slices: 4, restless: true, detail: 1 },
   { ratio: 1.5, shadow: 2048, samples: 4, ao: true, slices: 3, restless: true, detail: 1 },
   { ratio: 1.15, shadow: 2048, samples: 4, ao: true, slices: 2, restless: false, detail: 0.85 },
   { ratio: 1, shadow: 2048, samples: 4, ao: false, slices: 2, restless: false, detail: 0.7 },

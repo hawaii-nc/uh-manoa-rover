@@ -15,7 +15,7 @@ from dataclasses import replace
 import numpy as np
 from shapely.geometry import LineString, Point
 
-from . import arcade, dressing, fronts, glazing, innercourt, signs
+from . import arcade, dressing, fronts, glazing, hips, innercourt, signs
 from .massing import Massing
 from .meshkit import Scene, hex_to_linear, polygon_rings, stable_seed, wall_normal
 from .style import BEARINGS, Style
@@ -119,6 +119,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         massing = _without_canopy(massing, style)
     if style.top_m:
         massing = _under_top(massing, style.top_m)
+    if style.hips:
+        massing = hips.on_massing(massing, style.hips)
     if style.roof_lights:
         massing = fronts.flatten(massing, style.roof_lights)
     floors, fh = floor_height(massing, style)
@@ -141,6 +143,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         "roof": roof}) if style.generic else None
     reach: dict = {}
     porch = _porch(scene, group, massing, style, roof, trim, base)
+    sloped = hips.sloped(massing) if style.hips else None    # a flat wing beside it has a roof too
     for block in massing.blocks:
         top = base + block.height
         flat = not massing.pitched
@@ -149,7 +152,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         if id(block) in porch:
             outline = porch[id(block)]
             cap_z = top                                  # `_porch` drew the roof already
-        elif massing.slopes:
+        elif massing.slopes and (sloped is None or block.polygon.intersection(sloped).area
+                                 > 0.5 * block.polygon.area):
             cap_z = top                                  # `_sloped_roof` covers it
         elif id(block) in eaves:
             _roof_slab(roof, trim, block.polygon, top)

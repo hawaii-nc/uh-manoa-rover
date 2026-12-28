@@ -1,5 +1,6 @@
+import numpy as np
 import pytest
-from shapely.geometry import Point
+from shapely.geometry import Point, box
 from shapely.ops import unary_union
 
 from campus_rover.hips import hip_roofs, outline, with_hips
@@ -68,3 +69,41 @@ def test_hips_replace_the_lidar_roof_under_the_wings_only():
     assert Style(id="k", hips=spec).hips == spec
     with pytest.raises(ValueError):
         Style.from_dict(dict(id="k", hips=dict(wings=[[0, 0, 1, 1]], pitch=0.5, eave_m=2.5)))
+
+
+def test_a_building_from_the_lidar_alone_takes_its_sheets_hips():
+    from campus_rover.hips import on_massing
+    from campus_rover.massing import Block, Massing
+
+    wing = [10.0, 5.0, 30.0, 5.0, 10.0]                    # a hipped wing beside a flat one
+    hips = {"wings": [wing], "pitch": 0.5, "eave_m": 3.0}
+    roof = np.zeros((40, 100))
+    for r in range(40):
+        for c in range(100):
+            x, y = (c + 0.5) * 0.5, (r + 0.5) * 0.5
+            if 11 < x < 29 and 1 < y < 9:                  # the lidar counts from lower ground
+                roof[r, c] = 3.0 + 0.8 + 0.5 * min(y, 10 - y, x - 10, 30 - x)
+            elif 30 < x < 45 and 1 < y < 9:
+                roof[r, c] = 3.5
+    got = on_massing(Massing(base_z=0.0, height=6.0, roof=roof, blocks=[
+        Block(box(11, 1, 45, 9), 3.8)]), hips)
+    assert got.pitched and abs(got.eave - 3.8) < 0.1       # its eave, over the lowest ground
+    ridge = max(a * x + b * y + c for p, (a, b, c) in got.slopes for x, y in p.exterior.coords)
+    assert abs(ridge - (3.8 + 2.5)) < 0.1
+    flat = [b for b in got.blocks if b.polygon.centroid.x > 30]
+    assert len(flat) == 1 and flat[0].height == 3.8
+    assert on_massing(got, None) is got
+
+
+def test_a_wing_may_have_eaves_of_its_own():
+    pieces = hip_roofs([BAR, [*UP, 2.0]], 3.0, 0.5)
+    assert height(pieces, 14, -3.9) == pytest.approx(3.05)       # the bar keeps the common one
+    assert height(pieces, 0.1, 10) == pytest.approx(2.05)
+
+
+def test_a_cut_leaves_no_edge_that_runs_out_and_back():
+    wings = [[622181.8, 2355643.8, 622239.9, 2355642.2, 19.4],
+             [622193.0, 2355642.0, 622192.9, 2355671.7, 16.0, 7.15]]          # as at Wist Hall
+    for s in hip_roofs(wings, 8.1, 0.46):
+        opened = s["poly"].buffer(-0.005, join_style="mitre").buffer(0.005, join_style="mitre")
+        assert opened.length == pytest.approx(s["poly"].length, abs=0.05)

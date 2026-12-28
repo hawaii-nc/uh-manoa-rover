@@ -25,3 +25,69 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1093_04.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1093.pdf
+guesses:
+- which faces carry the canopies, frames, doors and the name board is read by eye
+- post and frame spacing, window widths, the relief's shapes
+without_plan:
+  # 1093_01 to 1093_04: low greige walls, brown canopies, tan frames standing over the roof
+  signs:
+  - {line: [622311.59, 2355373.75, 622311.50, 2355370.56], z: 2.65, high_m: 0.4, text: MUSIC, color: '#4a4640', out_m: 0.05}
+  fronts:
+  # 1093_02: a brown steel canopy on slim posts along the front, dark window strips and doors under it
+  - line: [622354.2, 2355382.3, 622354.6, 2355395.0]
+    parts:
+    - {kind: glass, at: [2.21, 8.51], wide_m: 2.0, z: [1.45, 2.55], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 12.61], z: [3.0, 3.2], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.20, 6.31, 9.41, 12.51], wide_m: 0.12, z: [0.15, 3.0], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+    - {kind: panel, at: [0.30, 6.31, 12.31], wide_m: 0.4, z: [0.25, 6.4], out_m: 2.7, deep_m: 0.55, color: '#c3b79c'}
+    - {kind: panel, at: [0.30, 6.31, 12.31], wide_m: 0.3, z: [6.00, 6.4], out_m: 2.7, deep_m: 3.0, color: '#c3b79c'}
+    - {kind: panel, s: [0, 12.61], z: [6.00, 6.4], out_m: 2.7, deep_m: 0.3, color: '#c3b79c'}
+  - line: [622354.6, 2355395.0, 622344.4, 2355395.2]
+    parts:
+    - {kind: glass, at: [1.78, 6.86], wide_m: 2.0, z: [1.40, 2.50], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 10.17], z: [2.95, 3.15], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.42, 6.74, 10.07], wide_m: 0.12, z: [0.1, 2.95], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+    - {kind: panel, at: [0.30, 5.08, 9.87], wide_m: 0.4, z: [0.2, 6.4], out_m: 2.7, deep_m: 0.55, color: '#c3b79c'}
+    - {kind: panel, at: [0.30, 5.08, 9.87], wide_m: 0.3, z: [6.00, 6.4], out_m: 2.7, deep_m: 3.0, color: '#c3b79c'}
+    - {kind: panel, s: [0, 10.17], z: [6.00, 6.4], out_m: 2.7, deep_m: 0.3, color: '#c3b79c'}
+  - line: [622342.0, 2355395.3, 622327.3, 2355395.7]
+    parts:
+    - {kind: glass, at: [1.71, 6.61, 11.50], wide_m: 2.0, z: [1.25, 2.35], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 14.68], z: [2.8, 3.0], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.72, 7.34, 10.96, 14.58], wide_m: 0.12, z: [-0.05, 2.8], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+    - {kind: panel, at: [0.30, 7.34, 14.38], wide_m: 0.4, z: [0.05, 6.4], out_m: 2.7, deep_m: 0.55, color: '#c3b79c'}
+    - {kind: panel, at: [0.30, 7.34, 14.38], wide_m: 0.3, z: [6.00, 6.4], out_m: 2.7, deep_m: 3.0, color: '#c3b79c'}
+    - {kind: panel, s: [0, 14.68], z: [6.00, 6.4], out_m: 2.7, deep_m: 0.3, color: '#c3b79c'}
+    - {kind: doors, s: [9.98, 10.98], z: [0.05, 2.35], out_m: 0.05, bay_m: 1.0, frame: '#57403a'}
+  - line: [622319.7, 2355395.9, 622315.1, 2355395.5]
+    parts:
+    - {kind: glass, at: [1.61], wide_m: 2.0, z: [1.40, 2.50], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 4.61], z: [2.95, 3.15], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 4.51], wide_m: 0.12, z: [0.1, 2.95], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+    - {kind: panel, at: [0.30, 4.31], wide_m: 0.4, z: [0.2, 6.4], out_m: 2.7, deep_m: 0.55, color: '#c3b79c'}
+    - {kind: panel, at: [0.30, 4.31], wide_m: 0.3, z: [6.00, 6.4], out_m: 2.7, deep_m: 3.0, color: '#c3b79c'}
+    - {kind: panel, s: [0, 4.61], z: [6.00, 6.4], out_m: 2.7, deep_m: 0.3, color: '#c3b79c'}
+  - line: [622327.0, 2355383.1, 622341.6, 2355382.7]
+    parts:
+    - {kind: glass, at: [1.71, 6.61, 11.50], wide_m: 2.0, z: [1.40, 2.50], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 14.68], z: [2.95, 3.15], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.72, 7.34, 10.96, 14.58], wide_m: 0.12, z: [0.1, 2.95], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+    - {kind: doors, s: [9.98, 10.98], z: [0.2, 2.5], out_m: 0.05, bay_m: 1.0, frame: '#57403a'}
+  - line: [622314.6, 2355396.0, 622314.4, 2355389.7]
+    parts:
+    - {kind: glass, at: [2.21], wide_m: 2.0, z: [1.36, 2.46], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 6.30], z: [2.91, 3.11], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.15, 6.20], wide_m: 0.12, z: [0.06, 2.91], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+  - line: [622314.4, 2355389.7, 622315.0, 2355383.7]
+    parts:
+    - {kind: glass, at: [2.11], wide_m: 2.0, z: [1.35, 2.45], out_m: 0.04, bay_m: 0.66, rows: 1, frame: '#57403a'}
+    - {kind: panel, s: [0.00, 6.04], z: [2.9, 3.1], out_m: 2.0, color: '#57403a'}
+    - {kind: panel, at: [0.10, 3.02, 5.94], wide_m: 0.12, z: [0.05, 2.9], out_m: 1.9, deep_m: 0.12, color: '#57403a'}
+  # 1093_01: the board with the name and its red and turquoise relief, in front of the entrance
+  - line: [622314.0, 2355374.7, 622313.8, 2355368.3]
+    parts:
+    - {kind: panel, s: [0.30, 4.90], z: [0.4, 3.0], out_m: 2.4, deep_m: 0.3, color: '#c3b79c'}
+    - {kind: panel, s: [0.40, 4.80], z: [0.45, 2.3], out_m: 2.43, deep_m: 0.05, color: '#8a4038'}
+    - {kind: brace, s: [0.60, 1.70], z: [0.65, 2.10], out_m: 2.47, deep_m: 0.04, bar_m: 0.28, color: '#2fa89e'}
+    - {kind: brace, s: [2.00, 3.10], z: [0.65, 2.10], out_m: 2.47, deep_m: 0.04, bar_m: 0.28, color: '#2fa89e'}
+    - {kind: brace, s: [3.40, 4.50], z: [0.65, 2.10], out_m: 2.47, deep_m: 0.04, bar_m: 0.28, color: '#2fa89e'}

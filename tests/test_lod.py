@@ -134,3 +134,11 @@ def test_visitors_can_take_the_crowd_away_and_ask_for_a_smoother_picture():
     assert "picture.use(k)" in words
     for part in ("lod.js", "merge.js", "frame.js"):                    # and the parts are shipped
         assert f'"{part}"' in (VIEWER.parent / "explorer.py").read_text()
+
+
+def test_people_out_of_the_picture_are_not_drawn_but_a_still_has_everybody():
+    page = (VIEWER / "explorer.html").read_text()
+    crowd = (VIEWER / "living" / "crowd.js").read_text()
+    assert "lens: () => (exact || steady ? null : camera)" in page
+    out, skip, draw = (crowd.index(s) for s in ("p.out = true", "far > ROUND_M", "set.n++"))
+    assert out < skip < draw                # cars and sounds still know about them

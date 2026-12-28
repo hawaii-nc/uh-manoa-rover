@@ -290,10 +290,10 @@ class Style:
             {"wings", "pitch", "eave_m"} <= set(self.hips)
             <= {"wings", "pitch", "eave_m", "gablet_m"}
             and bool(self.hips["wings"])
-            and all(len(w) == 5 and w[4] > 0 and w[:2] != w[2:4] for w in self.hips["wings"])
+            and all(len(w) in (5, 6) and w[4] > 0 and w[:2] != w[2:4] for w in self.hips["wings"])
             and 0 < self.hips["pitch"] <= 2 and self.hips["eave_m"] > 1.5
             and self.hips.get("gablet_m", 0.0) >= 0),
-              "hips needs wings of [E0, N0, E1, N1, width], a pitch, eave_m and maybe gablet_m")
+              "hips needs wings of [E0, N0, E1, N1, width(, eave)], pitch, eave_m, maybe gablet_m")
         check(self.base is None or ({"to_m", "color"} == set(self.base)
                                     and bool(_HEX.match(str(self.base["color"])))),
               "base needs to_m and a color")

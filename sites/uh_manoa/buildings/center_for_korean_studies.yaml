@@ -16,7 +16,7 @@ notes: '1980 building in Korean palace style: green lattice walls, red columns a
   Floor plans show 3 floors. Corridors: enclosed (photo 1076_01 shows circulation inside, with the glazing in
   the outside wall plane.)'
 # the painted walls, side by side (1076_01-04): a stone-coloured plinth, tall teal lattice screens, a
-# transom, a painted bracket band under the eaves, and red round columns (drawn square) at each bay.
+# transom, a painted bracket band under the eaves, and red round columns at each bay.
 # Heights read off 1076_01/02 against the plan's 4.2 m floor; bays from 1076_04 (nine a long side)
 fronts:
 - line: [623008.2, 2355925.7, 623007.1, 2355958.6]   # east
@@ -28,9 +28,9 @@ fronts:
   - {kind: panel, z: [5.5, 6.0], color: '#7e3526', out_m: 0.3}
   - {kind: panel, z: [6.0, 7.1], color: '#2f7066', out_m: 0.2}
   - {kind: panel, z: [7.1, 7.4], color: '#7e3526', out_m: 0.35}
-  - {kind: panel, z: [7.4, 10.0], color: '#34574a', out_m: 0.25}
-  - {kind: panel, at: [0.25, 3.85, 7.45, 11.06, 14.66, 18.26, 21.86, 25.46, 29.07, 32.67], wide_m: 0.45,
-     z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.55}
+  - {kind: panel, z: [7.4, 9.5], color: '#34574a', out_m: 0.25}
+  - {kind: column, at: [0.25, 3.85, 7.45, 11.06, 14.66, 18.26, 21.86, 25.46, 29.07, 32.67], wide_m: 0.45,
+     z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.36}
   - {kind: panel, at: [0.25, 3.85, 7.45, 11.06, 14.66, 18.26, 21.86, 25.46, 29.07, 32.67], wide_m: 0.9,
      z: [7.4, 8.4], color: '#47765c', out_m: 0.7}
   - {kind: panel, at: [0.25, 3.85, 7.45, 11.06, 14.66, 18.26, 21.86, 25.46, 29.07, 32.67], wide_m: 1.5,
@@ -46,8 +46,8 @@ fronts:
   - {kind: panel, z: [5.5, 6.0], color: '#7e3526', out_m: 0.3}
   - {kind: panel, z: [6.0, 7.1], color: '#2f7066', out_m: 0.2}
   - {kind: panel, z: [7.1, 7.4], color: '#7e3526', out_m: 0.35}
-  - {kind: panel, z: [7.4, 10.0], color: '#34574a', out_m: 0.25}
-  - {kind: panel, at: [0.25, 3.73, 7.21, 10.68, 14.16], wide_m: 0.45, z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.55}
+  - {kind: panel, z: [7.4, 9.5], color: '#34574a', out_m: 0.25}
+  - {kind: column, at: [0.25, 3.73, 7.21, 10.68, 14.16], wide_m: 0.45, z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.36}
   - {kind: panel, at: [0.25, 3.73, 7.21, 10.68, 14.16], wide_m: 0.9, z: [7.4, 8.4], color: '#47765c', out_m: 0.7}
   - {kind: panel, at: [0.25, 3.73, 7.21, 10.68, 14.16], wide_m: 1.5, z: [8.4, 9.2], color: '#3f6b66', out_m: 0.95}
   - {kind: panel, at: [1.99, 5.47, 8.95, 12.42], wide_m: 0.7, z: [7.4, 8.8], color: '#47765c', out_m: 0.6}
@@ -60,9 +60,9 @@ fronts:
   - {kind: panel, z: [5.5, 6.0], color: '#7e3526', out_m: 0.3}
   - {kind: panel, z: [6.0, 7.1], color: '#2f7066', out_m: 0.2}
   - {kind: panel, z: [7.1, 7.4], color: '#7e3526', out_m: 0.35}
-  - {kind: panel, z: [7.4, 10.0], color: '#34574a', out_m: 0.25}
-  - {kind: panel, at: [0.25, 3.83, 7.41, 10.99, 14.57, 18.15, 21.73, 25.31, 28.89, 32.47], wide_m: 0.45,
-     z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.55}
+  - {kind: panel, z: [7.4, 9.5], color: '#34574a', out_m: 0.25}
+  - {kind: column, at: [0.25, 3.83, 7.41, 10.99, 14.57, 18.15, 21.73, 25.31, 28.89, 32.47], wide_m: 0.45,
+     z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.36}
   - {kind: panel, at: [0.25, 3.83, 7.41, 10.99, 14.57, 18.15, 21.73, 25.31, 28.89, 32.47], wide_m: 0.9,
      z: [7.4, 8.4], color: '#47765c', out_m: 0.7}
   - {kind: panel, at: [0.25, 3.83, 7.41, 10.99, 14.57, 18.15, 21.73, 25.31, 28.89, 32.47], wide_m: 1.5,
@@ -80,8 +80,8 @@ fronts:
   - {kind: panel, z: [5.5, 6.0], color: '#7e3526', out_m: 0.3}
   - {kind: panel, z: [6.0, 7.1], color: '#2f7066', out_m: 0.2}
   - {kind: panel, z: [7.1, 7.4], color: '#7e3526', out_m: 0.35}
-  - {kind: panel, z: [7.4, 10.0], color: '#34574a', out_m: 0.25}
-  - {kind: panel, at: [0.25, 3.75, 7.25, 10.76, 14.26], wide_m: 0.45, z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.55}
+  - {kind: panel, z: [7.4, 9.5], color: '#34574a', out_m: 0.25}
+  - {kind: column, at: [0.25, 3.75, 7.25, 10.76, 14.26], wide_m: 0.45, z: [1.1, 7.4], color: '#8e3b2b', out_m: 0.36}
   - {kind: panel, at: [0.25, 3.75, 7.25, 10.76, 14.26], wide_m: 0.9, z: [7.4, 8.4], color: '#47765c', out_m: 0.7}
   - {kind: panel, at: [0.25, 3.75, 7.25, 10.76, 14.26], wide_m: 1.5, z: [8.4, 9.2], color: '#3f6b66', out_m: 0.95}
   - {kind: panel, at: [2.0, 5.5, 9.0, 12.51], wide_m: 0.7, z: [7.4, 8.8], color: '#47765c', out_m: 0.6}

@@ -50,6 +50,10 @@ fronts:
 guesses:
 - "spacing and depth of the sunshade slats, and the sides the photos do not show left bare"
 without_plan:
+  # UH's outline is the wall (the lidar's roof runs on 1 m past it), so the walls are not set back;
+  # `cornice` draws the roof frame
+  eave_m: 0.0
+  windows: none
   # 1260_01: the long side shows dark teal windows on both levels, in three bays between the piers;
   # 1260_02 the same on the other (north) side, judged
   fronts:

@@ -12,9 +12,9 @@ window_ratio: 0.3
 shading: none
 ground_floor: solid
 confidence: medium
-notes: 'Beige concrete auditorium with blank walls and an entry canopy. Floor plans show 2 floors. Corridors:
-  enclosed (photos 1166_01, 1166_02, 1166_03 show a closed auditorium hall; the open-sided canopy is
-  the entrance porch, not a corridor.)'
+notes: 'Beige concrete auditorium with blank walls and an entry canopy. Floor plans show 2 floors. Corridors: enclosed
+  (photos 1166_01, 1166_02, 1166_03 show a closed auditorium hall; the open-sided canopy is the entrance porch,
+  not a corridor.) Without plans the walls are drawn from 1166_01 to _03.'
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1166_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
@@ -23,3 +23,72 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1166_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1166_03.jpg
 corridors: enclosed
+guesses:
+- the west side, which no photo shows
+- the places of the side doors and medallion along their walls
+without_plan:
+  wall: '#bcb8ae'
+  trim: '#bdb096'
+  windows: none
+  ground_floor: solid
+  shading: none
+  signs:
+  - text: MAE ZENKE ORVIS MUSIC AUDITORIUM
+    line:
+    - 622367.5
+    - 2355380.8
+    - 622362.0
+    - 2355380.8
+    z: 3.5
+    high_m: 0.24
+    color: '#3f332c'
+    out_m: 0.03
+    deep_m: 0.02
+  fronts:
+    # 1166_02 (south): grey ribbed siding over a pale base with tan piers, a beige parapet, the side door
+    # under its small hood, the board fence.
+    - line: [622352.9, 2355344.7, 622368.6, 2355344.3]
+      parts:
+      - {kind: panel, s: [0.00, 15.71], z: [3.9, 7.9], out_m: 0.12, deep_m: 0.12, color: '#a3a29d', texture: ribbed}
+      - {kind: panel, s: [-0.10, 15.81], z: [7.9, 9.5], out_m: 0.2, deep_m: 0.2, color: '#c5b8a2'}
+      - {kind: panel, at: [1.96, 3.93, 5.89, 7.85, 9.82, 11.78, 13.74], wide_m: 0.05, z: [7.95, 9.45], out_m: 0.21, deep_m: 0.02, color: '#958a78'}
+      - {kind: panel, s: [0.00, 15.71], z: [3.8, 3.9499999999999997], out_m: 0.16999999999999998, deep_m: 0.16999999999999998, color: '#bdb096'}
+      - {kind: panel, at: [0.30, 4.40, 8.30, 15.41], wide_m: 0.55, z: [0.6, 3.9], out_m: 0.2, deep_m: 0.25, color: '#bdb096'}
+      - {kind: doors, s: [9.60, 11.80], z: [1.2, 3.6], out_m: 0.05, bay_m: 1.1, frame: '#2e2224'}
+      - {kind: panel, s: [8.60, 12.80], z: [3.85, 4.05], out_m: 1.2, deep_m: 1.2, color: '#4a3436'}
+      - {kind: panel, at: [8.80, 12.60], wide_m: 0.1, z: [0.6, 3.9], out_m: 1.15, deep_m: 0.1, color: '#5e3338'}
+      - {kind: steps, s: [9.00, 12.20], z: [0.5, 1.2], out_m: 2.0, deep_m: 0.9, count: 3, color: '#8f8a80'}
+      - {kind: panel, s: [1.00, 8.20], z: [0.6, 2.5], out_m: 1.6, deep_m: 0.12, color: '#98968f', texture: ribbed}
+    # 1166_01 (north): the entrance canopy and the free wall with the name
+    - line: [622369.5, 2355374.2, 622353.3, 2355374.2]
+      parts:
+      - {kind: panel, s: [0.50, 15.70], z: [5.0, 7.9], out_m: 0.1, deep_m: 0.1, color: '#aaa79f'}
+      - {kind: panel, s: [-0.10, 16.30], z: [7.9, 9.5], out_m: 0.2, deep_m: 0.2, color: '#c5b8a2'}
+      - {kind: panel, at: [2.02, 4.05, 6.07, 8.10, 10.12, 12.15, 14.17], wide_m: 0.05, z: [7.95, 9.45], out_m: 0.21, deep_m: 0.02, color: '#958a78'}
+      - {kind: panel, at: [0.30, 15.90], wide_m: 0.6, z: [2.0, 7.9], out_m: 0.25, deep_m: 0.3, color: '#bdb096'}
+      - {kind: doors, s: [6.00, 10.40], z: [2.0, 4.5], out_m: 0.12, bay_m: 1.1, frame: '#3a2e2c'}
+      - {kind: roof, s: [2.5, 17.20], z: [5.6, 5.6], out_m: 5.2, soffit: '#b9b09c', color: '#5f5752'}
+      - {kind: panel, at: [3.40, 15.20], wide_m: 0.5, z: [2.0, 5.4], out_m: 5.0, deep_m: 0.5, color: '#bdb096'}
+      - {kind: panel, s: [1.00, 8.60], z: [2.0, 4.2], out_m: 6.6, deep_m: 0.35, color: '#b3afa5'}
+    # 1166_03: the courtyard side: the covered walk on maroon posts, doors up their steps, the round medallion
+    - line: [622368.6, 2355344.3, 622369.5, 2355373.8]
+      parts:
+      - {kind: panel, s: [0.00, 29.51], z: [4.3, 7.9], out_m: 0.12, deep_m: 0.12, color: '#a3a29d', texture: ribbed}
+      - {kind: panel, s: [-0.10, 29.61], z: [7.9, 9.5], out_m: 0.2, deep_m: 0.2, color: '#c5b8a2'}
+      - {kind: panel, at: [3.69, 7.38, 11.07, 14.76, 18.45, 22.14, 25.82], wide_m: 0.05, z: [7.95, 9.45], out_m: 0.21, deep_m: 0.02, color: '#958a78'}
+      - {kind: panel, s: [0.00, 29.51], z: [4.2, 4.35], out_m: 0.16999999999999998, deep_m: 0.16999999999999998, color: '#bdb096'}
+      - {kind: panel, at: [0.30, 7.50, 15.00, 23.01, 29.21], wide_m: 0.55, z: [1.0, 4.3], out_m: 0.2, deep_m: 0.25, color: '#bdb096'}
+      - {kind: walk_roof, s: [3.00, 22.51], z: [3.0, 3.18], out_m: 3.6, every_m: 3.5, color: '#5e3338'}
+      - {kind: doors, s: [8.60, 10.00], z: [1.7, 3.9], out_m: 0.05, bay_m: 0.7, frame: '#4a3830'}
+      - {kind: doors, s: [13.00, 14.40], z: [1.7, 3.9], out_m: 0.05, bay_m: 0.7, frame: '#4a3830'}
+      - {kind: steps, s: [8.00, 10.60], z: [1.0, 1.7], out_m: 2.0, deep_m: 0.9, count: 4, color: '#8f8a80'}
+      - {kind: steps, s: [12.40, 15.00], z: [1.0, 1.7], out_m: 2.0, deep_m: 0.9, count: 4, color: '#8f8a80'}
+      - {kind: arch, at: [26.31], wide_m: 1.3, z: [2.8, 4.1], out_m: 0.2, deep_m: 0.05, bar_m: 0.12, fill: blind, color: '#4d463f'}
+    # no photo of the west side: the same siding and piers as the other long side
+    - line: [622353.3, 2355374.1, 622352.6, 2355345.0]
+      parts:
+      - {kind: panel, s: [0.00, 29.11], z: [4.6, 7.9], out_m: 0.1, deep_m: 0.1, color: '#a3a29d', texture: ribbed}
+      - {kind: panel, s: [-0.10, 29.21], z: [7.9, 9.5], out_m: 0.18, deep_m: 0.18, color: '#c5b8a2'}
+      - {kind: panel, at: [3.64, 7.28, 10.92, 14.55, 18.19, 21.83, 25.47], wide_m: 0.05, z: [7.95, 9.45], out_m: 0.19, deep_m: 0.02, color: '#958a78'}
+      - {kind: panel, s: [0.00, 29.11], z: [4.5, 4.6499999999999995], out_m: 0.15000000000000002, deep_m: 0.15000000000000002, color: '#bdb096'}
+      - {kind: panel, at: [0.40, 7.30, 14.60, 21.90, 28.71], wide_m: 0.55, z: [1.3, 4.6], out_m: 0.2, deep_m: 0.25, color: '#bdb096'}

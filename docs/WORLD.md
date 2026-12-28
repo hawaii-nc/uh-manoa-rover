@@ -1130,9 +1130,11 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 
 **The picture gives way before the pace does.** `LEVELS` in `viewer/lod.js` has five settings (pixels, shadow size, smoothing, soft shading, how near the detailed shapes begin). `governor` steps down when frames stay over 25 ms for a second and a half and back up when they are quick; `guess` begins lower on a card known to be weak. *Options* on the shared page, and the list on the detailed one, hold it at smooth or sharp.
 
-**The crowd** has a button of its own (`Crowd`, or P on the shared page): people walking, sitting, standing and riding go, and cars, birds and clouds stay. The browser remembers it; `?crowd=0` starts without them.
+**The crowd** has a button of its own (`Crowd`, or P on the shared page): people walking, sitting, standing and riding go, and cars, their drivers, birds and clouds stay. Somebody further than 14 m and outside the picture is not drawn at all (a still draws everybody): that took the people of the first view from 568,000 triangles to 227,000. The browser remembers it; `?crowd=0` starts without them.
 
 **Edges.** Normals were shared round every corner of a wall, which shaded flat walls like pillows. `meshkit.crease` splits them where two faces meet at more than 40 degrees and leaves curves round.
+
+**The shared page's buildings.** A building that has no plan there was counted from its lowest ground and its storeys spread evenly. Student Services showed what that does: five storeys for four, 2.8 m too low, and none of the slab on columns that everybody walks under. Its sheet now takes the levels the lidar steps at. Two dozen more buildings away from the routes got walls from their photographs the same way, and `hips` (Krauss, Korean Studies, Hawaiian Studies) holds for a building made from the lidar alone as well (`hips.on_massing`). Measured over all 63 sloped roofs fitted as planes, one ran on well past the lidar's highest point: Wist Hall, 1.9 m, a wall standing on the roof at the inner corner of its L. It is given as two wings now, the north one with eaves of its own.
 
 **Racks.** UH maps a rack as a point. The model drew five bars turned by chance, and bikes near them turned by chance again. `racks.py` draws the kinds the walk photographs show (the teal hoops, a grid, lockers, a skateboard rack), lines a row up along itself or the nearest edge, and stands each bike in a slot. Sizes, lockers and headings are guesses, on the record.
 

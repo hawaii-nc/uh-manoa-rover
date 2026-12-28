@@ -6,15 +6,15 @@ trim: '#57302c'
 glass: '#2a3038'
 floors: 1
 roof: '#4a4d55'
-windows: grid
-shading: lanai
+windows: none   # `fronts` draws the ones in the photographs
+shading: none
 ground_floor: solid
 solid: true
 corridors: open
 confidence: medium
 notes: 'Single-storey painted CMU with a dark base band, under a deep covered walkway carried on round posts.
-  Corridors: open (photo 1007_01 shows a walkway outside the wall, open to the air, so the glazing sits behind
-  it.)'
+  Corridors: open (photo 1007_01 shows a walkway outside the wall, open to the air, with single black-framed
+  windows in the wall behind it; `fronts` draws those, and more like them on the other sides, 1007_02 to 04.)'
 # the black painted foot of the walls, about 0.65 m (1007_01, against its barred windows)
 base: {to_m: 0.65, color: '#1c1d22'}
 # the slim black posts at the outer edge of the covered walk on the south-west side (1007_01, 1007_02)
@@ -23,7 +23,67 @@ fronts:
   line: [622752.8, 2354945.8, 622763.0, 2354933.3]
   parts:
   - {kind: panel, at: [0.4, 5.4, 10.5, 15.6], wide_m: 0.15, z: [-0.2, 3.1], color: '#1b1e26', out_m: -0.05}
+- keep: true
+  line: [622773.5, 2354954.2, 622768.7, 2354959.7]
+  parts:
+  - {kind: glass, s: [0.68, 2.97], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [0.63, 3.02], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [4.32, 6.62], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [4.27, 6.67], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+- keep: true
+  line: [622768.7, 2354959.7, 622754.1, 2354947.0]
+  parts:
+  - {kind: glass, s: [1.26, 3.56], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [1.21, 3.61], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [6.09, 8.39], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [6.04, 8.44], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [10.91, 13.21], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [10.86, 13.26], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [15.74, 18.04], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [15.69, 18.09], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+- keep: true
+  line: [622754.1, 2354947.0, 622764.9, 2354934.7]
+  parts:
+  - {kind: glass, s: [0.9, 3.2], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [0.85, 3.25], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [5.0, 7.3], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [4.95, 7.35], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [9.1, 11.4], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [9.05, 11.45], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [13.2, 15.5], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [13.15, 15.55], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: doors, s: [14.6, 15.6], z: [0, 2.1], rows: 1, bay_m: 1.0, frame: '#5d2f2b', out_m: 0.04}
+- keep: true
+  line: [622763.2, 2354933.2, 622767.1, 2354928.7]
+  parts:
+  - {kind: glass, s: [1.8, 4.1], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [1.75, 4.15], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+- keep: true
+  line: [622774.5, 2354935.2, 622783.3, 2354942.8]
+  parts:
+  - {kind: glass, s: [0.8, 3.1], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [0.75, 3.15], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [4.7, 7.0], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [4.65, 7.05], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [8.6, 10.9], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [8.55, 10.95], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+- keep: true
+  line: [622783.3, 2354942.8, 622778.5, 2354948.3]
+  parts:
+  - {kind: glass, s: [0.68, 2.97], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [0.63, 3.02], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [4.32, 6.62], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [4.27, 6.67], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+- keep: true
+  line: [622779.9, 2354949.5, 622774.8, 2354955.4]
+  parts:
+  - {kind: glass, s: [0.78, 3.08], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [0.73, 3.13], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
+  - {kind: glass, s: [4.62, 6.93], z: [1.0, 2.35], rows: 1, bay_m: 1.15, frame: '#1c1d22', out_m: 0.03}
+  - {kind: panel, s: [4.57, 6.98], z: [0.92, 1.0], color: '#ded8c6', out_m: 0.1}
 guesses:
+- how many windows each wall has and where (photos show single black-framed ones, about 2.3 m wide, a few metres apart)
+- the place of the door under the covered walk
 - the covered walk's post spacing (about 5 m)
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1007_01.jpg

@@ -1851,7 +1851,7 @@ async function startLiving() {
   const only = q.has('living') ? q.get('living').split(',') : LIVING;
   const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer, camera,
     adopt: (root, receive = true) => { prepare(root, receive, false); return root; },
-    crowd, detail: () => (exact ? 1 : turfReach),
+    crowd, detail: () => (exact ? 1 : turfReach), lens: () => (exact || steady ? null : camera),
     rover: () => ({ x: state.x, y: state.foot, z: state.z, on: state.mode !== 'fly' }) };
   await Promise.all(LIVING.filter((n) => only.includes(n)).map(async (name) => {
     try {

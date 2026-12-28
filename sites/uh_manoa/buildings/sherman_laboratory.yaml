@@ -15,9 +15,122 @@ confidence: medium
 notes: 'Pale precast panels with small punched windows over an open undercroft at ground level. Corridors: enclosed
   (photo 1090_01 shows circulation inside, with the glazing in the outside wall plane.)'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1090_05.jpg
 - https://map.hawaii.edu/images/MA/building_images/1090_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1090_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1090_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1090_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1090.pdf
+without_plan:
+  windows: none
+  ground_floor: solid
+  wall: '#d0cec5'
+  signs:
+  # 1090_01 and 1090_05: the building's name; height and place rough
+  - {text: C. DONALD SHERMAN LABORATORY, line: [622929.81, 2356035.92, 622936.8, 2356036.23], z: 4.8, high_m: 0.22, color: '#4c4a44', out_m: 0.06, deep_m: 0.02}
+  - {text: C. DONALD SHERMAN LABORATORY, line: [622872.02, 2356033.39, 622872.32, 2356026.4], z: 3.6, high_m: 0.22, color: '#4c4a44', out_m: 0.06, deep_m: 0.02}
+  fronts:
+    # 1090_01, _02: the east side: small windows in pairs on both floors, and on the upper floor a deep frame standing
+    # out from the wall with the glazing back inside it.
+    - line: [622938.4, 2356036.3, 622938.8, 2356061.5]
+      parts:
+      - {kind: glass, at: [3.35, 4.65, 8.85, 10.15, 14.35, 15.65], wide_m: 0.95, z: [2.9, 4.0], out_m: 0.05, bay_m: 0.95, rows: 1, frame: '#3e3a34'}
+      - {kind: glass, at: [2.85, 4.15], wide_m: 0.95, z: [6.2, 7.8], out_m: 0.05, bay_m: 0.95, rows: 1, frame: '#3e3a34'}
+      - {kind: panel, s: [7.00, 23.00], z: [4.6, 5.7], out_m: 0.75, color: '#cfcdc4'}
+      - {kind: panel, s: [7.00, 23.00], z: [8.2, 8.95], out_m: 0.75, color: '#cfcdc4'}
+      - {kind: panel, at: [7.40], wide_m: 0.8, z: [5.7, 8.2], out_m: 0.75, color: '#cfcdc4'}
+      - {kind: panel, at: [14.80], wide_m: 2.6, z: [5.7, 8.2], out_m: 0.75, color: '#cfcdc4'}
+      - {kind: panel, at: [22.00], wide_m: 2.0, z: [5.7, 8.2], out_m: 0.75, color: '#cfcdc4'}
+      - {kind: glass, at: [9.4, 11.6, 18.6], wide_m: 1.2, z: [6.3, 8.0], out_m: 0.05, bay_m: 0.6, rows: 1, frame: '#3e3a34'}
+      - {kind: panel, z: [4.55, 4.65], out_m: 0.04, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622938.4, 2356061.5, 622937.7, 2356065.8]
+      parts:
+      - {kind: panel, z: [4.6, 4.66], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.0, 7.06], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622937.7, 2356065.8, 622935.9, 2356071.0]
+      parts:
+      - {kind: panel, z: [4.6, 4.66], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.0, 7.06], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    # 1090_01: the south end of the east wing: the ground floor open behind a column at the corner, the doors in it,
+    # one deep window upstairs and the building's name.
+    - line: [622920.4, 2356035.5, 622938.3, 2356036.3]
+      parts:
+      - {kind: loggia, s: [0.40, 17.52], z: [1.4, 4.4], deep_m: 4.0, color: '#aeaca4'}
+      - {kind: panel, at: [0.35, 17.57], wide_m: 0.55, z: [0, 4.5], out_m: -0.05, deep_m: 0.55, color: '#dddad0'}
+      - {kind: doors, s: [3.00, 9.00], z: [1.4, 3.9], out_m: -3.9, bay_m: 1.0, frame: '#3e3a34'}
+      - {kind: loggia, s: [1.20, 4.60], z: [6.0, 8.3], deep_m: 1.2, color: '#77756e'}
+      - {kind: glass, s: [1.40, 4.40], z: [6.1, 8.1], out_m: -1.15, bay_m: 1.0, rows: 1, frame: '#3e3a34'}
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, s: [4.60, 17.92], z: [7.6, 7.66], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    # 1090_04: its side to the court: blank above with grooved joints, the ground floor set back under it
+    - line: [622919.4, 2356059.2, 622920.4, 2356035.5]
+      parts:
+      - {kind: loggia, s: [11.72, 23.32], z: [1.4, 4.4], deep_m: 2.5, color: '#aeaca4'}
+      - {kind: panel, at: [11.72, 23.37], wide_m: 0.55, z: [0, 4.5], out_m: -0.05, deep_m: 0.55, color: '#dddad0'}
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    # 1090_03: a court end: a deep opening upstairs, the entrance recessed under it behind columns
+    - line: [622872.4, 2356024.4, 622891.2, 2356025.1]
+      parts:
+      - {kind: loggia, s: [0.40, 18.41], z: [1.1, 4.3], deep_m: 3.0, color: '#a9a79f'}
+      - {kind: panel, at: [0.35, 9.41, 18.46], wide_m: 0.55, z: [0, 4.5], out_m: -0.05, deep_m: 0.55, color: '#dddad0'}
+      - {kind: doors, s: [8.00, 11.60], z: [1.1, 3.6], out_m: -2.9, bay_m: 0.9, frame: '#3e3a34'}
+      - {kind: loggia, s: [9.00, 15.00], z: [5.9, 8.4], deep_m: 1.4, color: '#77756e'}
+      - {kind: glass, s: [9.20, 14.80], z: [6.0, 8.3], out_m: -1.35, bay_m: 1.4, rows: 1, frame: '#3e3a34'}
+      - {kind: panel, at: [13.00], wide_m: 0.4, z: [5.9, 8.4], out_m: -0.05, deep_m: 0.4, color: '#cfcdc4'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    # 1090_05: the west side: blank grooved panels over a tan foot, the name near the south end
+    - line: [622871.1, 2356055.2, 622872.4, 2356024.4]
+      parts:
+      - {kind: panel, z: [0, 2.6], out_m: 0.06, color: '#c4aa86'}
+      - {kind: panel, z: [2.6, 2.66], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [5.0, 5.06], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.0, 7.06], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622871.3, 2356074.5, 622871.8, 2356064.0]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622871.8, 2356062.1, 622872.1, 2356055.2]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622932.6, 2356077.1, 622871.3, 2356074.5]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622932.9, 2356070.0, 622932.6, 2356077.1]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622891.2, 2356025.1, 622889.9, 2356056.0]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+    - line: [622890.3, 2356058.0, 622919.4, 2356059.2]
+      parts:
+      - {kind: panel, z: [5.3, 5.36], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [7.1, 7.16], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.7, 8.76], out_m: 0.03, color: '#8d8b84'}
+      - {kind: panel, z: [8.75, 9.6], out_m: 0.18, color: '#d6d4cb'}
+  guesses:
+  - which court end 1090_03 and which side 1090_05 show
+  - the unphotographed walls are drawn blank with the same joints
+  - joint heights and window spacing

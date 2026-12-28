@@ -21,3 +21,147 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1169_04.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1169.pdf
+guesses:
+- which bay of the north side is the entrance and which yard wall has the red strip are read by eye from 1169_01 and 1169_03
+- joints between panels, rail post spacing, the glasshouses' frame spacing
+without_plan:
+  # 1169_01 to 1169_04: tan cast walls under a deep flat parapet, ochre panels, rust-red recesses
+  windows: none
+  wall: '#cbb690'
+  signs:
+  - {line: [622925.5, 2356122.9, 622922.2, 2356122.8], z: 2.75, high_m: 0.16, text: WILLIS T. POPE, color: '#3a3630', board: '#e0ddd2', board_m: [3.2, 0.28], out_m: 0.15}
+  - {line: [622925.5, 2356122.9, 622922.2, 2356122.8], z: 2.5, high_m: 0.13, text: ENVIRONMENTAL LABORATORY, color: '#3a3630', board: '#e0ddd2', board_m: [3.2, 0.24], out_m: 0.15}
+  fronts:
+  # 1169_01, 1169_02: low tan screen walls in front, ribbed louvres in a rust-red recess above them, one deep parapet across
+  - line: [622926.3, 2356122.9, 622921.4, 2356122.7]
+    parts:
+    - {kind: panel, z: [0, 3.45], out_m: 0.05, color: '#cbb690'}
+    - {kind: panel, at: [2.44], wide_m: 0.04, z: [0, 3.45], out_m: 0.07, color: '#96793f'}
+    - {kind: panel, s: [0.35, 4.53], z: [3.45, 5.2], out_m: 0.08, color: '#a9582f'}
+    - {kind: panel, s: [0.5, 4.38], z: [3.95, 5.0], out_m: 0.11, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [0.35, 4.53], z: [3.25, 3.65], out_m: 0.35, color: '#7a4c38'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 0.0, deep_m: 0.45, color: '#cbb690'}
+  - line: [622905.8, 2356122.1, 622898.5, 2356121.8]
+    parts:
+    - {kind: panel, z: [0, 3.45], out_m: 0.05, color: '#cbb690'}
+    - {kind: panel, at: [3.66], wide_m: 0.04, z: [0, 3.45], out_m: 0.07, color: '#96793f'}
+    - {kind: panel, s: [0.35, 6.96], z: [3.45, 5.2], out_m: 0.08, color: '#a9582f'}
+    - {kind: panel, s: [0.5, 6.81], z: [3.95, 5.0], out_m: 0.11, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [0.35, 6.96], z: [3.25, 3.65], out_m: 0.35, color: '#7a4c38'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 0.0, deep_m: 0.45, color: '#cbb690'}
+  - line: [622887.2, 2356121.3, 622879.9, 2356121.0]
+    parts:
+    - {kind: panel, z: [0, 3.45], out_m: 0.05, color: '#cbb690'}
+    - {kind: panel, at: [3.66], wide_m: 0.04, z: [0, 3.45], out_m: 0.07, color: '#96793f'}
+    - {kind: panel, s: [0.35, 6.96], z: [3.45, 5.2], out_m: 0.08, color: '#a9582f'}
+    - {kind: panel, s: [0.5, 6.81], z: [3.95, 5.0], out_m: 0.11, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [0.35, 6.96], z: [3.25, 3.65], out_m: 0.35, color: '#7a4c38'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 0.0, deep_m: 0.45, color: '#cbb690'}
+  - line: [622864.2, 2356120.4, 622859.3, 2356120.2]
+    parts:
+    - {kind: panel, z: [0, 3.45], out_m: 0.05, color: '#cbb690'}
+    - {kind: panel, at: [2.44], wide_m: 0.04, z: [0, 3.45], out_m: 0.07, color: '#96793f'}
+    - {kind: panel, s: [0.35, 4.53], z: [3.45, 5.2], out_m: 0.08, color: '#a9582f'}
+    - {kind: panel, s: [0.5, 4.38], z: [3.95, 5.0], out_m: 0.11, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [0.35, 4.53], z: [3.25, 3.65], out_m: 0.35, color: '#7a4c38'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 0.0, deep_m: 0.45, color: '#cbb690'}
+  # 1169_01: the entrance bay: glazed door, a panelled ochre block, yellow rail, louvred doors at the far end
+  - line: [622921.6, 2356119.7, 622908.5, 2356119.1]
+    parts:
+    - {kind: panel, z: [0, 6.3], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 3.2, deep_m: 0.45, color: '#cbb690'}
+    - {kind: glass, s: [0.60, 1.70], z: [0.2, 3.0], out_m: 0.08, bay_m: 0.55, rows: 2, frame: '#d6d6d2'}
+    - {kind: doors, s: [1.70, 2.80], z: [0.2, 2.4], out_m: 0.1, bay_m: 1.0, frame: '#d6d6d2'}
+    - {kind: glass, s: [1.70, 3.30], z: [2.45, 3.0], out_m: 0.08, bay_m: 0.8, rows: 1, frame: '#d6d6d2'}
+    - {kind: panel, s: [3.40, 10.40], z: [0, 5.5], out_m: 0.7, color: '#b5914f'}
+    - {kind: panel, at: [4.57, 5.74, 6.91, 8.08, 9.25], wide_m: 0.04, z: [0, 5.5], out_m: 0.715, color: '#96793f'}
+    - {kind: panel, s: [3.4, 10.4], z: [2.55, 2.6], out_m: 0.72, color: '#96793f'}
+    - {kind: panel, s: [3.4, 10.4], z: [4.05, 4.1], out_m: 0.72, color: '#96793f'}
+    - {kind: panel, s: [11.4, 12.7], z: [0.2, 2.8], out_m: 0.08, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [3.0, 11.0], z: [0.95, 1.05], out_m: 1.7, deep_m: 0.08, color: '#d8b632'}
+    - {kind: panel, at: [3.04, 5.0, 7.0, 9.0, 10.96], wide_m: 0.08, z: [0, 1.0], out_m: 1.7, deep_m: 0.08, color: '#d8b632'}
+  # the other bays stand back the same way under the parapet
+  - line: [622896.1, 2356119.8, 622889.7, 2356119.6]
+    keep: true
+    parts:
+    - {kind: panel, z: [0, 6.3], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, at: [1.28, 2.56, 3.84, 5.12], wide_m: 0.04, z: [0, 5.2], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 3.2, deep_m: 0.45, color: '#cbb690'}
+  - line: [622875.7, 2356118.9, 622869.6, 2356118.7]
+    keep: true
+    parts:
+    - {kind: panel, z: [0, 6.3], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, at: [1.23, 2.46, 3.69, 4.92], wide_m: 0.04, z: [0, 5.2], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 3.2, deep_m: 0.45, color: '#cbb690'}
+  - line: [622869.6, 2356117.5, 622864.3, 2356117.3]
+    keep: true
+    parts:
+    - {kind: panel, z: [0, 6.3], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, at: [1.32, 2.64, 3.96], wide_m: 0.04, z: [0, 5.2], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 3.1, deep_m: 0.45, color: '#cbb690'}
+  - line: [622880.0, 2356118.0, 622875.7, 2356117.8]
+    keep: true
+    parts:
+    - {kind: panel, z: [0, 6.3], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, at: [1.42, 2.84], wide_m: 0.04, z: [0, 5.2], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.2, 6.9], out_m: 3.2, deep_m: 0.45, color: '#cbb690'}
+  # 1169_02, 1169_04: the ends, blank panels with joints between two cast piers, one small vent
+  - line: [622859.3, 2356120.2, 622860.1, 2356102.5]
+    parts:
+    - {kind: panel, z: [0, 5.1], out_m: 0.02, color: '#c3a466'}
+    - {kind: panel, at: [1.47, 2.95, 4.42, 5.89, 7.36, 8.84, 10.31, 11.78, 13.25, 14.73, 16.20], wide_m: 0.04, z: [0, 5.1], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.1, 6.5], out_m: 0.14, color: '#cbb690'}
+    - {kind: panel, at: [1.6, 16.07], wide_m: 0.7, z: [0, 5.1], out_m: 0.3, color: '#cbb690'}
+    - {kind: panel, s: [3.2, 4.2], z: [0.5, 1.3], out_m: 0.08, color: '#cfc9ba', texture: ribbed}
+  - line: [622927.0, 2356105.3, 622926.3, 2356122.9]
+    parts:
+    - {kind: panel, z: [0, 5.1], out_m: 0.02, color: '#c3a466'}
+    - {kind: panel, at: [1.47, 2.95, 4.42, 5.89, 7.37, 8.84, 10.31, 11.79, 13.26, 14.73, 16.20], wide_m: 0.04, z: [0, 5.1], out_m: 0.035, color: '#96793f'}
+    - {kind: panel, z: [5.1, 6.5], out_m: 0.14, color: '#cbb690'}
+    - {kind: panel, at: [1.6, 16.08], wide_m: 0.7, z: [0, 5.1], out_m: 0.3, color: '#cbb690'}
+    - {kind: panel, s: [3.2, 4.2], z: [0.5, 1.3], out_m: 0.08, color: '#cfc9ba', texture: ribbed}
+  # 1169_03: the yard wall: a rust-red strip with a louvre over a grey door
+  - line: [622864.2, 2356103.4, 622868.5, 2356103.6]
+    parts:
+    - {kind: panel, z: [0, 5.1], out_m: 0.02, color: '#b5914f'}
+    - {kind: panel, z: [5.1, 6.5], out_m: 0.14, color: '#cbb690'}
+    - {kind: panel, s: [1.90, 3.00], z: [0, 6.5], out_m: 0.18, color: '#a9582f'}
+    - {kind: panel, s: [1.95, 2.95], z: [2.9, 4.3], out_m: 0.22, color: '#cfc9ba', texture: ribbed}
+    - {kind: panel, s: [1.95, 2.95], z: [0, 2.2], out_m: 0.22, color: '#8f9296'}
+  # 1169_03: the three glasshouses: a low rendered wall, white frames of glass over it
+  - line: [622864.8, 2356101.8, 622865.6, 2356082.8]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.86], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622865.6, 2356082.8, 622882.7, 2356083.5]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 16.97], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622882.7, 2356083.5, 622881.9, 2356102.5]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.86], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622885.0, 2356102.6, 622885.8, 2356083.6]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.85], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622885.8, 2356083.6, 622902.9, 2356084.3]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 16.99], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622902.9, 2356084.3, 622902.1, 2356103.3]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.86], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622905.2, 2356103.5, 622906.0, 2356084.5]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.86], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622906.0, 2356084.5, 622923.1, 2356085.2]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 16.97], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}
+  - line: [622923.1, 2356085.2, 622922.4, 2356104.2]
+    parts:
+    - {kind: panel, z: [0, 0.9], out_m: 0.05, color: '#d8c9a4'}
+    - {kind: glass, s: [0.15, 18.86], z: [0.9, 2.7], out_m: 0.06, bay_m: 0.8, rows: 2, frame: '#e8e8e4'}

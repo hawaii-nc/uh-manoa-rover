@@ -20,8 +20,128 @@ notes: '1961. Cream classroom block with patterned screen-block panels. Floor pl
   m of walkway through this footprint, all of it under a roof the lidar measures 16.2 m up, which is that
   bay.'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1167_08.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_07.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_06.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_05.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1167_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1167_01.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1167.pdf
 corridors: enclosed
 walkway_under: open
+without_plan:
+  windows: none
+  ground_floor: solid
+  wall: '#e4e0cf'
+  signs:
+  # 1167_02: the name over the doors; height and size rough
+  - {text: WEBSTER HALL, line: [622629.00, 2355850.39, 622631.59, 2355850.50], z: 4.2, high_m: 0.22, color: '#4a4a40', out_m: 0.06, deep_m: 0.02}
+  fronts:
+    # 1167_04, _05, _07: cream piers every 3 m up the whole wall, a ledge over the ground floor, one tall window a bay
+    # in three rows over it and a smaller one at the ground; a thin roof slab past the wall.
+    - line: [622617.8, 2355908.8, 622620.3, 2355847.6]
+      parts:
+      - {kind: glass, at: [1.53, 4.59, 7.66, 10.72, 13.78, 16.84, 19.91, 22.97, 26.03, 29.09, 32.16, 35.22, 38.28, 41.34, 44.41, 47.47, 50.53, 53.59, 56.66, 59.72], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.53, 4.59, 7.66, 10.72, 13.78, 16.84, 19.91, 22.97, 26.03, 29.09, 32.16, 35.22, 38.28, 41.34, 44.41, 47.47, 50.53, 53.59, 56.66, 59.72], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.53, 4.59, 7.66, 10.72, 13.78, 16.84, 19.91, 22.97, 26.03, 29.09, 32.16, 35.22, 38.28, 41.34, 44.41, 47.47, 50.53, 53.59, 56.66, 59.72], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.53, 4.59, 7.66, 10.72, 13.78, 16.84, 19.91, 22.97, 26.03, 29.09, 32.16, 35.22, 38.28, 41.34, 44.41, 47.47, 50.53, 53.59, 56.66, 59.72], wide_m: 1.2, z: [1.9, 3.7], out_m: 0.05, bay_m: 1.2, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 3.06, 6.13, 9.19, 12.25, 15.31, 18.38, 21.44, 24.50, 27.56, 30.63, 33.69, 36.75, 39.81, 42.88, 45.94, 49.00, 52.06, 55.13, 58.19, 61.25], wide_m: 0.32, z: [0, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    - line: [622639.9, 2355861.1, 622638.4, 2355900.3]
+      parts:
+      - {kind: glass, at: [1.51, 4.53, 7.54, 10.56, 13.58, 16.60, 19.61, 22.63, 25.65, 28.67, 31.68, 34.70, 37.72], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.51, 4.53, 7.54, 10.56, 13.58, 16.60, 19.61, 22.63, 25.65, 28.67, 31.68, 34.70, 37.72], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.51, 4.53, 7.54, 10.56, 13.58, 16.60, 19.61, 22.63, 25.65, 28.67, 31.68, 34.70, 37.72], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.51, 4.53, 7.54, 10.56, 13.58, 16.60, 19.61, 22.63, 25.65, 28.67, 31.68, 34.70, 37.72], wide_m: 1.2, z: [1.9, 3.7], out_m: 0.05, bay_m: 1.2, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 3.02, 6.04, 9.05, 12.07, 15.09, 18.11, 21.12, 24.14, 27.16, 30.18, 33.19, 36.21, 39.23], wide_m: 0.32, z: [0, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    - line: [622640.5, 2355848.6, 622640.3, 2355854.4]
+      parts:
+      - {kind: glass, at: [1.45, 4.35], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.35], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.35], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.35], wide_m: 1.2, z: [1.9, 3.7], out_m: 0.05, bay_m: 1.2, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 2.90, 5.80], wide_m: 0.32, z: [0, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    - line: [622643.9, 2355910.1, 622617.9, 2355908.9]
+      parts:
+      - {kind: glass, at: [1.45, 4.34, 7.23, 10.12, 13.01, 15.91, 18.80, 21.69, 24.58], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.34, 7.23, 10.12, 13.01, 15.91, 18.80, 21.69, 24.58], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.34, 7.23, 10.12, 13.01, 15.91, 18.80, 21.69, 24.58], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.45, 4.34, 7.23, 10.12, 13.01, 15.91, 18.80, 21.69, 24.58], wide_m: 1.2, z: [1.9, 3.7], out_m: 0.05, bay_m: 1.2, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 2.89, 5.78, 8.68, 11.57, 14.46, 17.35, 20.24, 23.14, 26.03], wide_m: 0.32, z: [0, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    - line: [622638.8, 2355900.4, 622644.2, 2355900.6]
+      parts:
+      - {kind: glass, at: [1.35, 4.05], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.35, 4.05], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.35, 4.05], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.35, 4.05], wide_m: 1.2, z: [1.9, 3.7], out_m: 0.05, bay_m: 1.2, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 2.70, 5.40], wide_m: 0.32, z: [0, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    # 1167_03, _06, _01: the stair tower at the south-east: a cast pierced screen on three faces, standing on slim
+    # columns, and open landings with solid parapets between it and the block.
+    - line: [622643.4, 2355854.5, 622648.4, 2355854.7]
+      parts:
+      - {kind: loggia, z: [0, 3.9], deep_m: 0}
+      - {kind: panel, z: [3.9, 17.0], out_m: 0.15, texture: pierced, color: '#d8d0b8'}
+      - {kind: panel, z: [3.7, 4.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, z: [16.9, 17.35], out_m: 0.4, color: '#e6e2d2'}
+      - {kind: panel, at: [0.20, 4.80], wide_m: 0.35, z: [0, 17.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, at: [2.50], wide_m: 0.3, z: [0, 3.9], out_m: 0.1, color: '#e6e2d2'}
+    - line: [622648.4, 2355854.7, 622648.1, 2355861.4]
+      parts:
+      - {kind: loggia, z: [0, 3.9], deep_m: 0}
+      - {kind: panel, z: [3.9, 17.0], out_m: 0.15, texture: pierced, color: '#d8d0b8'}
+      - {kind: panel, z: [3.7, 4.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, z: [16.9, 17.35], out_m: 0.4, color: '#e6e2d2'}
+      - {kind: panel, at: [0.20, 6.51], wide_m: 0.35, z: [0, 17.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, at: [3.35], wide_m: 0.3, z: [0, 3.9], out_m: 0.1, color: '#e6e2d2'}
+    - line: [622648.1, 2355861.4, 622643.3, 2355861.2]
+      parts:
+      - {kind: loggia, z: [0, 3.9], deep_m: 0}
+      - {kind: panel, z: [3.9, 17.0], out_m: 0.15, texture: pierced, color: '#d8d0b8'}
+      - {kind: panel, z: [3.7, 4.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, z: [16.9, 17.35], out_m: 0.4, color: '#e6e2d2'}
+      - {kind: panel, at: [0.20, 4.60], wide_m: 0.35, z: [0, 17.1], out_m: 0.3, color: '#e6e2d2'}
+      - {kind: panel, at: [2.40], wide_m: 0.3, z: [0, 3.9], out_m: 0.1, color: '#e6e2d2'}
+    - line: [622640.3, 2355854.4, 622643.4, 2355854.5]
+      parts:
+      - {kind: loggia, z: [5.6, 8.0], rows: 3, every_m: 4.0, deep_m: 2.0, color: '#b4ad98'}
+      - {kind: loggia, z: [1.6, 4.0], deep_m: 2.0, color: '#b4ad98'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    - line: [622643.0, 2355861.2, 622640.0, 2355861.1]
+      parts:
+      - {kind: loggia, z: [5.6, 8.0], rows: 3, every_m: 4.0, deep_m: 2.0, color: '#b4ad98'}
+      - {kind: loggia, z: [1.6, 4.0], deep_m: 2.0, color: '#b4ad98'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+    # 1167_01, _02: the south front: the ground floor set back behind square columns, the doors in it, steps
+    # up, and a flat timber pergola grown over with a vine standing out before it.
+    - line: [622620.7, 2355847.5, 622640.1, 2355848.3]
+      parts:
+      - {kind: loggia, s: [0.4, 19.02], z: [1.8, 4.4], deep_m: 2.6, color: '#d5d0bb'}
+      - {kind: panel, at: [0.00, 2.77, 5.55, 8.32, 11.10, 13.87, 16.64, 19.42], wide_m: 0.45, z: [0, 4.4], out_m: 0.15, deep_m: 0.45, color: '#e6e2d2'}
+      - {kind: doors, s: [8.61, 10.81], z: [1.8, 4.0], out_m: -2.5, bay_m: 1.1, frame: '#6f7468'}
+      - {kind: steps, s: [3.71, 15.71], z: [1.0, 1.8], out_m: 1.6, deep_m: 0.3, count: 4}
+      - {kind: glass, at: [1.39, 4.16, 6.93, 9.71, 12.48, 15.26, 18.03], wide_m: 1.35, z: [5.6, 7.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.39, 4.16, 6.93, 9.71, 12.48, 15.26, 18.03], wide_m: 1.35, z: [9.6, 11.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: glass, at: [1.39, 4.16, 6.93, 9.71, 12.48, 15.26, 18.03], wide_m: 1.35, z: [13.6, 15.5], out_m: 0.05, bay_m: 1.35, rows: 3, frame: '#c9c9c0'}
+      - {kind: panel, at: [0.00, 2.77, 5.55, 8.32, 11.10, 13.87, 16.64, 19.42], wide_m: 0.32, z: [4.4, 17.1], out_m: 0.32, color: '#d9d4c0'}
+      - {kind: panel, z: [4.4, 4.7], out_m: 0.45, color: '#e6e2d2'}
+      - {kind: panel, z: [16.8, 17.25], out_m: 0.6, color: '#e6e2d2'}
+      - {kind: trellis, s: [4.0, 15.42], z: [4.5, 4.7], out_m: 4.5, every_m: 0.6, posts: 4, post_in_m: 0.5, color: '#6d4f3a'}
+      - {kind: panel, s: [3.5, 15.92], z: [4.7, 5.2], out_m: 4.7, deep_m: 1.2, color: '#4f6a38'}
+      - {kind: panel, at: [3.90, 15.52], wide_m: 0.9, z: [1.0, 4.7], out_m: 4.7, deep_m: 0.9, color: '#4f6a38'}
+  guesses:
+  - window sizes within the bay and the column widths
+  - the screen's block pattern is the generator's pierced texture
