@@ -23,6 +23,7 @@ from .style import BEARINGS, Style
 MAX_DOOR_SNAP_M = 10.0   # a mapped door further than this from any wall is ignored
 DEFAULT_ROOF = "#8c8c88"
 SHORT_WALL_M = 0.3
+JOG_M = 1.2             # a wall this short is no longer than the roof grid's cells
 MIN_FACADE_M = 2.4      # shorter wall pieces stay blank
 PARAPET_M = 0.45
 FOUNDATION_M = 2.5      # walls reach below the base so slopes never show a gap
@@ -173,7 +174,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     # one can see through
                     mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
                     low = 0.0 if id(block) in eaves or id(block) in porch \
-                        else massing.height_at(mx, my)
+                        else _roof_beside(massing, p, q, mx, my)
                     if in_apron:
                         low = max(low, fh)
                     if low < block.height - 0.6:
@@ -194,7 +195,7 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 outside = 0.0 if notch or id(block) in eaves or (
                     porch and (id(block) in porch
                                or block.polygon.intersection(porch["over"]).area < 1.0)
-                    and _under(porch["over"], mx, my)) else massing.height_at(mx, my)
+                    and _under(porch["over"], mx, my)) else _roof_beside(massing, p, q, mx, my)
                 if outside >= block.height - 0.6:
                     continue                             # buried in a taller or equal block
                 if under is not None and under.over_court(mx, my, outside):
@@ -284,6 +285,22 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     return out
 
 
+def _roof_beside(massing: Massing, p, q, x: float, y: float) -> float:
+    """The height of this building's own roof just outside the wall p-q, read at (x, y).
+
+    The roof grid is coarse. Beside the jog of a pier its nearest cell is the pier's own roof,
+    and a wall taken for buried in it left a slit one saw through (Marine Sciences, 54 of them).
+    So a short wall is asked against the blocks themselves first."""
+    from shapely.geometry import Point
+
+    if math.dist(p, q) < JOG_M:
+        nx, ny = wall_normal(p, q)
+        at = Point((p[0] + q[0]) / 2 + nx * 0.08, (p[1] + q[1]) / 2 + ny * 0.08)
+        if not any(b.polygon.contains(at) for b in massing.blocks):
+            return 0.0
+    return massing.height_at(x, y)
+
+
 class _Under:
     """The terrace under a building (`undercroft.Undercroft`), as its walls are being drawn.
 
@@ -365,6 +382,7 @@ class _Under:
         from shapely.geometry import Point
 
         from .rails import add_rail
+        from .undercroft import KERB_M, edge_strips, thin_strips
 
         croft, windows = self.croft, 0
         over = shapely.union_all([b.polygon.buffer(0.02) for b in self.massing.blocks
@@ -374,6 +392,15 @@ class _Under:
         if court is not None:
             hall = court.region.buffer(0.02, join_style=2)
             voids = hall if voids is None else voids.union(hall)
+        # A strip no wider than a kerb with only sky over it is the terrace's edge, not a room:
+        # drawn as a wall it hid the tables on Campus Center's deck, where a rail stands.
+        edges = edge_strips(croft.rooms, over)
+        for part in edges:
+            z = max(f.z for f in croft.floors) + KERB_M
+            walls.prism_walls(part, z - KERB_M - 0.45, z)
+            walls.polygon_cap(part, z)
+        edge = shapely.union_all(edges).buffer(0.05)
+        thin = shapely.union_all(thin_strips(croft.rooms)).buffer(0.05)     # too thin for a door
         for f, head in zip(croft.floors, self.heads, strict=True):
             lid = f.region.intersection(over)
             if f.raised and self.steps is not None:
@@ -393,7 +420,8 @@ class _Under:
                 for ring in polygon_rings(room):
                     for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
                         for p, q, faces in _runs_facing(f.region, a, b):
-                            if not faces or math.dist(p, q) < 0.1:
+                            if not faces or math.dist(p, q) < 0.1 or edge.contains(
+                                    Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)):
                                 continue
                             gaps = fronts.holes(style.fronts, p, q, through=True)
                             if gaps:        # the inner face of a parapet, open over it
@@ -406,7 +434,8 @@ class _Under:
                                 windows += innercourt.room_front(
                                     scene, group, p, q, f.z, head, self.inside,
                                     court is not None and court.region.contains(at),
-                                    plain=fronts.covers(style.fronts, p, q))
+                                    plain=fronts.covers(style.fronts, p, q) or thin.contains(
+                                        Point((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)))
                                 continue
                             walls.wall(p, q, f.z - 0.4, head)
                             if math.dist(p, q) >= MIN_FACADE_M:
@@ -445,7 +474,7 @@ class _Under:
             if f.raised:
                 for part in getattr(f.region, "geoms", [f.region]):
                     walls.prism_walls(part, f.z - 0.45, f.z - 0.01)
-        for line, z in croft_edges(croft):
+        for line, z in croft_edges(croft, thin.difference(edge)):
             self.rail_m += add_rail(scene, group, line, z, style.rail or "#4c4f4d")
         self.posts = len(posts)
         if court is not None and self.beams is not None:
@@ -488,15 +517,18 @@ def _runs_facing(region, p, q, step: float = 0.5) -> list:
     return out
 
 
-def croft_edges(croft) -> list:
-    """Where a terrace ends in the open over a drop, as [(line, height)]: a guard rail's line."""
+def croft_edges(croft, walls=None) -> list:
+    """Where a terrace ends in the open over a drop, as [(line, height)]: a guard rail's line.
+    `walls`: thin walls along the edge that go up to the ceiling, where no rail is needed."""
+    from shapely.geometry import Point
+
     falls = croft.falls
     out = []
     for f in croft.floors:
         if not f.raised:
             continue
         for part in getattr(f.region, "geoms", [f.region]):
-            for ring in polygon_rings(part):
+            for ring in polygon_rings(part.simplify(0.08)):     # the survey's own small jogs
                 for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
                     long = math.dist(a, b)
                     if long < 0.4:
@@ -508,7 +540,9 @@ def croft_edges(croft) -> list:
                     run: list = []
                     for u, v in zip(at[:-1], at[1:], strict=True):
                         mx, my = (u[0] + v[0]) / 2, (u[1] + v[1]) / 2
-                        if falls(mx + nx, my + ny, f.z):
+                        shut = walls is not None and walls.contains(
+                            Point(mx + nx * 0.1, my + ny * 0.1))
+                        if not shut and falls(mx + nx, my + ny, f.z):
                             run = [*run, v] if run else [u, v]
                         elif run:
                             out.append(([run[0], run[-1]], f.z))

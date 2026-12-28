@@ -27,6 +27,8 @@ CLEAR_M = 2.6           # the lowest ceiling a floor line may make over open gro
 SAME_LEVEL_M = 2.6      # surveyed ground this near the terrace's level is the terrace
 FALL_M = 0.6            # a drop past this has a rail along it
 STEP_M = 1.0            # an outside ground lower than this is a drop, not a doorway
+EDGE_WIDE_M = 0.6       # a surveyed solid thinner than this in the open is a terrace's edge
+KERB_M = 0.1            # how far that edge stands over the terrace: a named guess
 READ_M = 2.5            # the lidar is read this far round `level_at`
 WALKED = ("walkway", "ramp")
 
@@ -57,15 +59,31 @@ class Undercroft:
         spot = shapely.Point(x, y)
         if self.ground_z is None or any(r.intersects(spot) for r in (*self.rooms, *self.columns)):
             return False
-        if self.stairs is not None and self.stairs.distance(spot) < 0.5:
-            return False
-        return float(self.ground_z(x, y)) < z - FALL_M
+        # beside a flight, only its lower treads are a fall: over its top one one walks down
+        steps = self.stairs is not None and self.stairs.distance(spot) < 0.5
+        return float(self.ground_z(x, y)) < z - FALL_M * (2 if steps else 1)
 
     @property
     def region(self):
         import shapely
 
         return shapely.union_all([f.region for f in self.floors])
+
+
+def thin_strips(rooms) -> list:
+    """The parts of the surveyed solids too thin to be a room: a wall, or a terrace's edge."""
+    out = []
+    for room in rooms:
+        thick = room.buffer(-EDGE_WIDE_M / 2, join_style=2).buffer(EDGE_WIDE_M / 2 + 0.02,
+                                                                   join_style=2)
+        out += _parts(room.difference(thick).buffer(0), 0.2)
+    return out
+
+
+def edge_strips(rooms, over) -> list:
+    """Those of the thin strips that are a terrace's edge in the open, with no floor above them.
+    `over`: what the building covers."""
+    return [p for s in thin_strips(rooms) for p in _parts(s.difference(over), 0.2)]
 
 
 def _parts(geom, least: float = 0.0) -> list:

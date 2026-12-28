@@ -541,7 +541,8 @@ def add_cat(scene: Scene, group: str, x, y, z, yaw, rng) -> None:
 
 def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenario,
              road_segments: list[dict] | None = None, surface=None, library=None,
-             route=None, within=None, pavement=None, alive=None, stall_lines=None) -> dict:
+             route=None, within=None, pavement=None, alive=None, stall_lines=None,
+             indoors=None) -> dict:
     """Fill `scene` with agents for one scenario. Returns counts per class.
 
     ground_z(x, y) -> elevation. `surface(x, y)` -> "grass" | "walkway" | "road" (optional).
@@ -550,6 +551,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     `pavement` is the surveyed road surface: a driven car stands on it with all four wheels. The
     centrelines the cars follow come from another map, which runs some of them over a walkway.
     `stall_lines` are the painted lines between stalls (`parking.py`).
+    `indoors` is the floor of the open halls inside buildings, a polygon: people walk there, but
+    nobody rides or drives.
     `alive` = `{"rigs": [names of people with a skeleton], "clear": free ground or None}`: people
     then go to `scene.motion` with what they do and the walk they are on, instead of being drawn
     in one pose. It is the same crowd either way, person for person. Driven cars go there too;
@@ -587,6 +590,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     def z_at(x, y) -> float:
         return float(ground_z(x, y))
+
+    def in_hall(x, y) -> bool:
+        return indoors is not None and indoors.contains(Point(x, y))
 
     from shapely.geometry import Point
 
@@ -648,11 +654,12 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                                     (*ends[::-1], 1 - t, -side) if turned else (*ends, t, side)))
             # Cumulative shares over one draw, so a scenario's shares mean what they say.
             on_foot = data.get("kind") != "stairs"
+            rolls = on_foot and not in_hall((ax + bx) / 2, (ay + by) / 2)
             roll = rng.random()
             bikes = scenario.wheeled_share * 0.6
             cuts = [scenario.wheelchair_share if on_foot else 0.0, scenario.group_share,
-                    bikes if on_foot else 0.0,
-                    (scenario.wheeled_share - bikes) if on_foot else 0.0]
+                    bikes if rolls else 0.0,
+                    (scenario.wheeled_share - bikes) if rolls else 0.0]
             edge = [sum(cuts[:k + 1]) for k in range(len(cuts))]
             if roll < edge[0]:
                 goes("wheelchair_user", "wheel")
@@ -818,7 +825,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
     # Carts on walkways, chickens on grass, cats near buildings.
     walk_edges = [(u, v) for u, v, d in graph.g.edges(data=True)
-                  if d.get("kind") == "walkway" and inside(*graph.xy(u)) and inside(*graph.xy(v))]
+                  if d.get("kind") == "walkway" and inside(*graph.xy(u)) and inside(*graph.xy(v))
+                  and not in_hall(*np.mean([graph.xy(u), graph.xy(v)], axis=0))]
     for _ in range(min(scenario.carts, len(walk_edges))):
         u, v = walk_edges[rng.integers(len(walk_edges))]
         (ax, ay), (bx, by) = graph.xy(u), graph.xy(v)
@@ -853,7 +861,8 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
 
         still = [m["xyz"][:2] for m in scene.motion]
         walks = Walks(graph, [e.xy for e in model.entrances] if model else [], inside, z_at,
-                      round_people(alive.get("clear"), still))
+                      round_people(alive.get("clear"), still),
+                      in_hall if indoors is not None else None)
         for who, act, x, y, face, start in setting_out:
             way = walks.walk(*start, who, dice)
             live(who, act if way else "stand", x, y, z_at(x, y), face, **(way or {}))

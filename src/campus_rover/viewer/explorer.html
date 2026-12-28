@@ -298,7 +298,8 @@ const SHADOW_NEAR_M = 70;           // rover and walking views: what is actually
 const SHADOW_FAR_M = 420;           // flying over the campus
 Object.assign(sun.shadow.camera, { left: -SHADOW_NEAR_M, right: SHADOW_NEAR_M,
   top: SHADOW_NEAR_M, bottom: -SHADOW_NEAR_M, near: 1, far: 1400 });
-sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.03;
+const SHADOW_GAP_M = 0.04;
+sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target);
 let sunDir = new THREE.Vector3(0.4, 0.8, 0.45).normalize();
 
@@ -427,6 +428,9 @@ function fitShadows(target) {
   const c = sun.shadow.camera;
   Object.assign(c, { left: -half, right: half, top: half, bottom: -half,
                      near: 1, far: half * 6 + 400 });
+  // Shade starts this far behind what casts it. As a share of the light's whole depth it came to
+  // 16 cm, and a bright line of sun ran along the foot of every wall with the sun behind it.
+  sun.shadow.bias = -SHADOW_GAP_M * half / SHADOW_NEAR_M / (c.far - c.near);
   c.updateProjectionMatrix();
 }
 

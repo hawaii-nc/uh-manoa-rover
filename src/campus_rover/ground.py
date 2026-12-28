@@ -20,7 +20,7 @@ import math
 
 import numpy as np
 
-from .meshkit import Scene, hex_to_linear, triangulate_polygon
+from .meshkit import Scene, hex_to_linear, triangulate_polygon, wall_normal
 
 CURB_HEIGHT_M = 0.15     # standard 6-inch curb, where `curbs.py` could not measure one
 STAIR_SKIRT_M = 0.7      # how far each tread's sides reach down, to close the risers
@@ -177,7 +177,9 @@ def add_lips(scene: Scene, features: list, rasters, bbox, step: float = 1.0) -> 
     texture, tint, _ = CLASSES["curb"]
     mesh = scene.mesh("ground", "road", scene.material("ground_lip", tint, roughness=1.0,
                                                        texture=texture))
-    edge = shapely.segmentize(shapely.union_all([r.buffer(0) for r in roads]).boundary, step)
+    paved = shapely.union_all([r.buffer(0) for r in roads])
+    edge = shapely.segmentize(paved.boundary, step)
+    shapely.prepare(paved)
     n = 0
     for line in shapely.get_parts(edge):
         p = shapely.get_coordinates(line)
@@ -189,8 +191,14 @@ def add_lips(scene: Scene, features: list, rasters, bbox, step: float = 1.0) -> 
         beside = np.asarray(rasters.ground_z(p[:, 0], p[:, 1], "beside"), float)
         low, high = np.minimum(road, beside) - 0.02, np.maximum(road, beside)
         for i in np.flatnonzero(bare & (np.abs(road - beside)[1:] > 0.004)):
-            for a, b in ((i, i + 1), (i + 1, i)):        # seen from whichever side is lower
-                mesh.sloped_wall(tuple(p[a]), tuple(p[b]), low[a], high[a], low[b], high[b])
+            # It faces the lower side, and only that one: drawn from both, the two faces share
+            # their corners, whose directions cancel, and the light on them came out black.
+            a, b = i, i + 1
+            nx, ny = wall_normal(p[a], p[b])
+            faces_road = shapely.contains_xy(paved, mid[i][0] + nx * 0.02, mid[i][1] + ny * 0.02)
+            if faces_road != (road[a] + road[b] < beside[a] + beside[b]):
+                a, b = b, a
+            mesh.sloped_wall(tuple(p[a]), tuple(p[b]), low[a], high[a], low[b], high[b])
             n += 1
     return n
 

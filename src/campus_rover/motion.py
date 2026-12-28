@@ -36,6 +36,7 @@ STEP_M = 0.8             # spacing of the points a walk is checked and smoothed 
 ROUND_M = 1.6            # corners are cut by about this much
 KEEP_M = 0.35            # shoulder room to the edge of a path
 OFF_STAIRS = ("cyclist", "skateboarder", "wheelchair_user", "cart")
+RIDDEN = ("cyclist", "skateboarder", "cart")
 GAP_S = (3.0, 14.0)      # between two people through the same door
 
 
@@ -44,9 +45,10 @@ class Walks:
 
     `doors`: mapped entrances `(x, y)`. `inside(x, y)`: is this ground drawn? A path that leaves
     it is an end too, where people come from and go to the rest of the campus. `clear(x, y)`:
-    may one stand here (no wall, tree or column)? Used for how far off the middle people walk."""
+    may one stand here (no wall, tree or column)? Used for how far off the middle people walk.
+    `indoors(x, y)`: is this a hall inside a building? Nobody rides or drives through it."""
 
-    def __init__(self, graph, doors, inside, ground_z, clear=None) -> None:
+    def __init__(self, graph, doors, inside, ground_z, clear=None, indoors=None) -> None:
         self.xy, self.ground_z = graph.xy, lambda x, y: float(ground_z(x, y))
         self.clear = clear or (lambda x, y: True)
         self.g = nx.Graph()
@@ -59,6 +61,9 @@ class Walks:
                                 kind=d.get("kind"), width=d.get("width") or 2.0)
         self.level = self.g.edge_subgraph(
             [(u, v) for u, v, d in self.g.edges(data=True) if d["kind"] != "stairs"])
+        self.outdoors = self.level if indoors is None else self.level.edge_subgraph(
+            [(u, v) for u, v in self.level.edges
+             if not indoors(*np.mean([self.xy(u), self.xy(v)], axis=0))])
         self.ends: dict = {}                    # node -> the door behind it, or None at the edge
         names = list(self.g)
         at = np.array([graph.xy(n) for n in names]) if names else np.zeros((0, 2))
@@ -92,7 +97,7 @@ class Walks:
 
     def walk(self, u, v, t: float, side: float, who: str, rng) -> dict | None:
         """The walk of someone `t` of the way from `u` to `v`, `side` metres left of the line."""
-        g = self.level if who in OFF_STAIRS else self.g
+        g = self.outdoors if who in RIDDEN else self.level if who in OFF_STAIRS else self.g
         if not g.has_edge(u, v):
             return None
         back, on = self._onward(u, v, rng, g), self._onward(v, u, rng, g)

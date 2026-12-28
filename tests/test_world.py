@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from shapely.geometry import box
+from shapely.geometry import Polygon, box
 
 from campus_rover.agents import Scenario, add_car, add_person
 from campus_rover.buildgen import generate_building
@@ -585,6 +585,25 @@ def test_uh_style_sheets_are_valid_and_cite_sources():
         assert style.sources[0].startswith((
             "https://map.hawaii.edu/images/", "https://manoa.hawaii.edu/housing/",
             "https://sah-archipedia.org/")), style.id
+
+
+def test_the_jogs_of_a_pier_are_walls_and_not_slits():
+    # piers 0.4 m deep on a roof grid of 1 m: the cell beside a jog is the pier's own roof
+    pts = [(0, 0)]
+    for x in range(2, 18, 4):
+        pts += [(x, 0), (x, -0.4), (x + 1, -0.4), (x + 1, 0)]
+    outline = Polygon([*pts, (20, 0), (20, 12), (0, 12)])
+    roof = np.full((16, 24), 12.0)
+    massing = Massing(0.0, 12.0, [Block(outline, 12.0)], roof=roof, x0=-2.0, y0=-2.0, res=1.0)
+    scene = Scene()
+    generate_building(scene, "b", massing, Style(id="b", windows="none"))
+    v = np.vstack([np.vstack(m.verts) for (_, _, mat), m in scene.parts.items()
+                   if mat.startswith("wall")])
+    for x in range(2, 18, 4):
+        for side in (x, x + 1):
+            jog = v[(np.abs(v[:, 0] - side) < 0.01) & (np.abs(v[:, 1] + 0.4) < 0.01)]
+            back = v[(np.abs(v[:, 0] - side) < 0.01) & (np.abs(v[:, 1]) < 0.01)]
+            assert len(jog) >= 4 and len(back) >= 4         # its own face and its neighbour's
 
 
 @pytest.mark.parametrize("windows,shading,ground", [

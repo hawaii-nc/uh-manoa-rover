@@ -12,7 +12,13 @@ from campus_rover.lidar import Rasters
 from campus_rover.massing import building_massing
 from campus_rover.meshkit import Scene
 from campus_rover.style import Style
-from campus_rover.undercroft import deck_level, find_undercrofts, on_levels, raise_ground
+from campus_rover.undercroft import (
+    deck_level,
+    edge_strips,
+    find_undercrofts,
+    on_levels,
+    raise_ground,
+)
 
 HALL = box(10, 10, 50, 40)          # the upper floors
 DECK = box(50, 20, 56, 30)          # the same terrace, out past the roof
@@ -130,6 +136,15 @@ def test_the_upper_floors_span_the_terrace(hall):
     assert room[:, 2].min() < LEVEL and room[:, 2].max() == pytest.approx(8.0, abs=0.2)
     column = v[[Point(p[:2]).distance(box(20, 24, 20.6, 24.6)) < 0.01 for p in v]]
     assert column[:, 2].max() == pytest.approx(8.0, abs=0.2)
+
+
+def test_a_thin_strip_in_the_open_is_an_edge_and_not_a_room():
+    room, strip = box(0, 0, 8, 8), box(8, 3, 20, 3.2)
+    solid = room.union(strip)
+    edge, = edge_strips([solid], over=box(0, 0, 10, 8))
+    assert edge.bounds == pytest.approx((10, 3, 20, 3.2), abs=0.01)     # as far as the roof runs
+    assert not edge_strips([solid], over=box(0, 0, 30, 30))             # under a floor: a wall
+    assert not edge_strips([room], over=box(50, 50, 51, 51))
 
 
 def test_an_opening_can_run_up_through_the_next_floor(hall):

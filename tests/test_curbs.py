@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 from campus_rover.align import ground_shift, roof_shift
 from campus_rover.crossings import Crossing
 from campus_rover.curbs import Sides, curb_levels, measure_steps, split_sides, step_at
-from campus_rover.ground import CURB_HEIGHT_M, add_landcover
+from campus_rover.ground import CURB_HEIGHT_M, add_landcover, add_lips
 from campus_rover.lidar import Rasters, fill_holes
 from campus_rover.meshkit import Scene
 
@@ -138,3 +138,21 @@ def test_the_lidar_is_laid_on_the_survey_by_its_ground_and_by_its_roofs():
     assert ground_shift(grids, [lawn], [path])["move_m"] == [0.0, 0.0]
     assert roof_shift(grids, [house])["move_m"] == [0.0, 0.0]
     assert roof_shift(grids, [])["buildings"] == 0
+
+
+@pytest.mark.parametrize("road,beside,facing", [(0.0, 0.15, 1.0), (0.15, 0.0, -1.0)])
+def test_the_face_between_road_and_lawn_is_drawn_once_toward_the_lower_side(road, beside, facing):
+    from types import SimpleNamespace
+
+    level = {"road": road, "beside": beside}
+    rasters = SimpleNamespace(sides=object(),
+                              ground_z=lambda x, y, side: np.full(np.shape(x), level[side]))
+    scene = Scene()
+    lawn = shapely.box(10, 0, 20, 10)
+    add_lips(scene, [(shapely.box(0, 0, 10, 10), "road", None), (lawn, "grass", None)], rasters,
+             (5, 1, 15, 9))
+    v, f = next(iter(scene.parts.values())).arrays()
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    at = v[f].mean(axis=1)
+    shared = np.abs(at[:, 0] - 10) < 0.01               # the road lies west of the lawn
+    assert shared.any() and np.all(np.sign(n[shared, 0]) == -facing)

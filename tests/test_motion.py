@@ -48,6 +48,20 @@ def test_wheels_never_take_the_stairs():
     assert max(ups) > 50                                     # but feet do
 
 
+def test_nobody_rides_through_a_hall_inside_a_building():
+    rng = np.random.default_rng(4)
+    w = motion.Walks(ladder(), [(0.0, 6.0), (240.0, 6.0)], lambda x, y: True, lambda x, y: 0.0,
+                     indoors=lambda x, y: 120 < x < 160)
+    assert w.walk("n3", "n4", 0.5, 0.0, "cart", rng) is None         # not a place to start from
+    for who in motion.RIDDEN:
+        rides = [np.array(w.walk("n1", "n2", 0.5, 0.0, who, rng)["pts"])[:, 0].max()
+                 for _ in range(10)]
+        assert max(rides) < 125
+    feet = [np.array(w.walk("n1", "n2", 0.5, 0.0, who, rng)["pts"])[:, 0].max()
+            for who in ("walking", "wheelchair_user") for _ in range(10)]
+    assert max(feet) > 200
+
+
 def test_people_stay_on_the_path_and_go_round_what_stands_in_it():
     post = (150.0, 1.0)
     w = walks(lambda x, y: math.dist((x, y), post) > 0.6)

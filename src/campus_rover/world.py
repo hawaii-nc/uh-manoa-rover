@@ -1522,11 +1522,13 @@ def build_world(site, scenario=None, route_key: str | None = None,
 
         pavement = road_surface(features, segments) if features else None
         life = living.alive_from(site, asset_dir) if alive else None
+        halls = shapely.union_all([c.region for c in crofts]) if crofts else None
         agent_counts = populate(agents_scene, site, graph, model, rasters.ground_z, agent_box,
                                 scenario,
                                 road_segments=segments, surface=surface_at, library=library,
                                 route=route_line, within=focus, pavement=pavement,
-                                alive=life, stall_lines=stall_lines)
+                                alive=life, stall_lines=stall_lines,
+                                indoors=halls)
         if life:
             ground_of = {}
             for geom, cls, _ in features or []:

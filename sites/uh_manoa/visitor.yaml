@@ -44,10 +44,19 @@ places:
   name: Campus Center
   building: campus_center
   line: Opened in 1973 as an expansion of Hemenway Hall. Its courtyard mural was among the first campus art to represent Indigenous culture and identity.
-  stand: [622528, 2355645]
-  look: [622500, 2355664, 4.5]
+  stand: [622536, 2355632]
+  look: [622512, 2355652, 5]
   eye: 2.4
   sources:
+  - https://manoa.hawaii.edu/studentlife/campus-center-2/
+- id: campus_center_hall
+  name: Inside Campus Center
+  line: Up the green steps, the middle of the building is open to the air. There are places to eat round it and tables to sit at, under rows of flags.
+  stand: [622488.5, 2355657]
+  look: [622478, 2355682, 2.8]
+  eye: 2.0
+  sources:
+  - https://manoa.hawaii.edu/food/places-to-eat/
   - https://manoa.hawaii.edu/studentlife/campus-center-2/
 - id: warrior_recreation_center
   name: Warrior Recreation Center
@@ -147,8 +156,8 @@ places:
   name: Art Building
   building: art_building
   line: A cutout in the west side of this 1975 building, designed by Francis Oda with the art faculty, makes room for a baobab tree planted in 1943.
-  stand: [622600, 2355773]
-  look: [622645, 2355738, 4]
+  stand: [622600, 2355720]
+  look: [622630, 2355725, 5]
   eye: 4
   sources:
   - https://manoa.hawaii.edu/campus-environments/campus-buildings/art-building/
@@ -165,8 +174,8 @@ places:
   name: Kennedy Theatre
   building: kennedy_theatre
   line: I. M. Pei designed this 1962 theater. Renamed days after President Kennedy's assassination, it was the first public building named in his memory.
-  stand: [622921, 2355787]
-  look: [622902, 2355754, 6.5]
+  stand: [622925, 2355800]
+  look: [622914, 2355762, 5.5]
   eye: 3
   sources:
   - https://manoa.hawaii.edu/campus-environments/kennedy-theater/
