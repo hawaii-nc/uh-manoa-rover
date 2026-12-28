@@ -201,6 +201,26 @@ def test_shade_groups_cover_every_face_once():
     assert shade_groups(np.ones(300), faces) == [((1.0, 1.0, 1.0), pytest.approx(np.arange(500)))]
 
 
+def test_a_small_flat_roof_keeps_its_area_when_the_town_is_slimmed():
+    pytest.importorskip("fast_simplification")
+    rng, verts, faces = np.random.default_rng(4), [], []
+    for k in range(60):                         # flat roofs, each cut finer than it needs
+        z = np.full((7, 9), 10.0 + k % 5) + (rng.uniform(-0.2, 0.2, (7, 9)) if k % 3 == 0 else 0)
+        v, f = grid_mesh(z, 40.0 * (k % 10), 40.0 * (k // 10), 2.0, np.ones((6, 8), bool))
+        faces.append(f + sum(map(len, verts)))
+        verts.append(v)
+    v, f = np.vstack(verts), np.vstack(faces)
+
+    def area(v, f):
+        return np.abs(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, 2]).sum() / 2
+
+    v2, f2 = slim(v, f, len(f) // 3, hold_edge=True)
+    assert len(f2) < 0.4 * len(f)
+    assert area(v2, f2) == pytest.approx(area(v, f), rel=0.01)
+    assert v2[:, 2].min() > 9.0                 # the skirts it hung on them are gone again
+    assert area(*slim(v, f, len(f) // 3)) < 0.8 * area(v, f)        # what it did without them
+
+
 def test_the_town_stands_upright_on_its_footprints(tmp_path):
     from campus_rover.style import background_style
     from campus_rover.surroundings import add_town, weld

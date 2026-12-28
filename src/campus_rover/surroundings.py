@@ -99,8 +99,13 @@ def grid_mesh(z, x0: float, y1: float, step: float, keep):
     return (np.c_[x0 + cc * step, y1 - rr * step, flat[used]], faces.reshape(-1, 3))
 
 
-def slim(verts, faces, target: int):
-    """The same surface in about `target` triangles, its sharp edges kept longest."""
+def slim(verts, faces, target: int, hold_edge: bool = False):
+    """The same surface in about `target` triangles, its sharp edges kept longest.
+
+    `hold_edge` is for many small pieces, such as roofs. The simplifier counts how far it moves
+    a surface, and a flat roof can shrink to nothing without its surface moving at all: halved,
+    the campus' own roofs kept 39 % of their area. A skirt hung from every open edge while it
+    works makes the outline cost something too."""
     if len(faces) <= target:
         return verts, faces
     try:
@@ -108,14 +113,36 @@ def slim(verts, faces, target: int):
     except ImportError:                                 # a build without it is only heavier
         return verts, faces
     middle = verts.mean(axis=0)
-    v, f = fast_simplification.simplify((verts - middle).astype(np.float32),
-                                        faces.astype(np.int32), target_count=int(target))
+    v, f, floor = verts - middle, faces, None
+    if hold_edge:
+        v, f, floor = _skirted(v, f)
+        target = target + len(f) - len(faces)
+    v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32),
+                                        target_count=int(target))
+    if floor is not None:
+        f = f[(v[f][:, :, 2] > floor).all(axis=1)]
+        used, f = np.unique(f, return_inverse=True)
+        v, f = v[used], f.reshape(-1, 3)
     v = v.astype(float) + middle
     # Ground and roofs face the sky. Collapsing an edge can turn a sliver over, and one seen
     # from behind is a black hole in the hillside.
     n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     f = np.where((n[:, 2] < 0)[:, None], f[:, ::-1], f)
     return v, f[np.abs(n[:, 2]) > 1e-6]
+
+
+def _skirted(verts, faces, drop: float = 500.0):
+    """The surface with a wall hung from each edge that only one triangle has, and the height
+    below which a corner belongs to those walls."""
+    edges = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
+    _, first, times = np.unique(np.sort(edges, axis=1), axis=0, return_index=True,
+                                return_counts=True)
+    a, b = edges[first[times == 1]].T
+    rim, at = np.unique(np.r_[a, b], return_inverse=True)
+    low = verts[rim] - [0.0, 0.0, drop]
+    c, d = (at + len(verts)).reshape(2, -1)
+    return (np.vstack([verts, low]), np.vstack([faces, np.c_[b, a, c], np.c_[b, c, d]]),
+            float(verts[:, 2].min()) - 0.5 * (drop - np.ptp(verts[:, 2])))
 
 
 def weld(verts, faces, step: float = 0.01):
@@ -336,7 +363,7 @@ def add_town(scene, footprints, lidar, photo: Photo,
             continue
         verts, faces = mesh.arrays()
         if cls == "roof":                       # a pitched roof comes at the lidar's 0.5 m
-            verts, faces = slim(*weld(verts, faces), roof_tris)
+            verts, faces = slim(*weld(verts, faces), roof_tris, hold_edge=True)
             _add(scene, "town", photo, verts, faces)
             count += len(faces)
             continue

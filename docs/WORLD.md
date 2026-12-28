@@ -185,6 +185,11 @@ sources once (about a minute) and `build-world`, `build-explorer` and `build-isa
   cost about 175,000 triangles more than plain shapes. The city's houses keep the plain look.
 - A building the lidar calls a building and no footprint map lists is drawn from the lidar's own
   outline and counted (`surroundings.town.from_lidar_only` in `world.json`).
+- The roofs out there are brought down to 100,000 triangles together. The simplifier counts how
+  far a surface moves, and a flat roof can shrink to nothing without moving: until 2026-12-28
+  whole roofs were missing beyond the detailed corridor (halved, the campus' own roofs kept 39 %
+  of their area). `slim(hold_edge=True)` hangs a skirt from every open edge while it works, which
+  keeps 100 % at a third of the triangles.
 - The two height references differ by a constant, measured where they overlap and recorded as
   `height_reference_shift_m`.
 - Dark earth lies 15 cm under everything the ground is made of (`add_bed`). Surveyed pieces
