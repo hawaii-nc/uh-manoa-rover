@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 
-from campus_rover import streetkit
+from campus_rover import streetkit, walkkit
 from campus_rover.meshkit import Scene
 from campus_rover.physics import collision_for
 from campus_rover.traversal import LEVELS
@@ -20,6 +20,8 @@ HEIGHTS = {"thebus_stop": 2.55, "shuttle_stop": 2.55, "accessible_sign": 2.1, "f
 
 def test_models_are_true_size_on_the_ground_and_labelled():
     for kind, asset in streetkit.models().items():
+        if kind in walkkit.models():    # their sizes are tested in test_walkkit
+            continue
         low = min(p.verts[:, 2].min() for p in asset.prims)
         assert low == pytest.approx(0.0, abs=0.001), kind
         assert asset.triangles < 1500, kind

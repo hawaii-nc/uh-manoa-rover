@@ -53,6 +53,7 @@ belts:
 - [9.6, 10.75, 0.08]
 guesses:
 - the angled block panels of the first and second floor are drawn smooth, not split-faced
+- the shape and place of each black metal piece on the west wall, and of the patches on the boards
 walkway_under: open
 # The X brace of photo 1049_06, under the north side of the south-west wing, in the notch of the west
 # front. Two things agree: the sheet's NW isometric (1049.pdf page 1) draws it under that side, between
@@ -60,6 +61,19 @@ walkway_under: open
 # the photograph. Height off the 3.58 m storey less its beam, bar width off the 0.6 m columns. The
 # isometric draws other braces under the north-west wing; no photograph shows them, so they are not placed.
 fronts:
+# 106_118, 105_106: about ten angular pieces of black metal standing off the rough block wall.
+- line: [622619.04, 2355706.78, 622611.92, 2355699.08]
+  keep: true
+  parts:
+  - {kind: relief, s: [4.5, 7.0], z: [3.0, 7.6], count: 10, wide_m: 0.45, out_m: 0.25,
+      color: '#1d1d1f'}
+# 123_130, 130_123: three rendering boards (sky, white, green) on the mint construction
+# hoarding of street.yaml; temporary, as the hoarding is (December 2026).
+- line: [622670.29, 2355788.44, 622688.31, 2355789.17]
+  keep: true
+  parts:
+  - {kind: boards, s: [2.0, 9.5], z: [1.2, 2.6], count: 3, wide_m: 1.8,
+      colors: ['#8ab4d8', '#e9ebe6', '#6f8f4e']}
 - line: [622627.52, 2355733.86, 622619.39, 2355733.53]
   keep: true
   parts:

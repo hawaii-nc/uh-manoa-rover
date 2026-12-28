@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import palms
+from . import dressing, palms
 from .beds import Beds, tree_reach
 from .buildgen import generate_building
 from .curbs import Sides
@@ -32,11 +32,13 @@ from .furniture import (
     bike_repair_station,
     cafe_set,
     drum_lamp,
+    hall_table,
     picnic_table,
     shoebox_lamp,
     slat_bench,
     slotted_trash_can,
 )
+from .innercourt import hall_seats
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
 from .meshkit import Scene, stable_seed
@@ -563,8 +565,11 @@ def mapped_facts(bid, name, tier, props, poly, dist, style, tags=None, roof=None
 def build_world(site, scenario=None, route_key: str | None = None,
                 progress=lambda msg: None, lite: bool = False,
                 focus_m: float | None = None, campus: bool = False,
-                alive: bool = False) -> World:
-    """Build the world. `lite` makes a lighter copy for sharing: simpler tree crowns and no
+                alive: bool = False, plans: bool = True) -> World:
+    """Build the world. `plans=False` never opens UH's floor plans or anything read off them, for
+    a copy to share: UH asks that they are not passed on (`dressing.py`).
+
+    `lite` makes a lighter copy for sharing: simpler tree crowns and no
     painted ground lines (the same ground, buildings and data). `focus_m` keeps only what lies
     within that many meters of the route: the page host's 64 MiB goes to the ground a rover
     drives on instead of far-away lawns. `campus` builds the whole campus and not only the
@@ -572,6 +577,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
     from shapely.geometry import LineString
 
     cfg = WorldConfig.from_site(site)
+    if not plans:
+        cfg = replace(cfg, use_twin=False, plans=None)
     model = site.load_model()
     if model is None:
         raise ValueError(f"site {site.name!r} has no layers.yaml, so there is nothing to build")
@@ -675,6 +682,8 @@ def build_world(site, scenario=None, route_key: str | None = None,
     covered = None
     planter_polys: list = []
     styles = load_styles(site.root / cfg.styles)
+    if not plans:
+        styles = {k: dressing.plain(s) for k, s in styles.items()}
     unused = unmatched(styles, [b.name for b in model.buildings],
                        [v.get("sheet") or v.get("part_of") for v in reviewed_footprints(site.root)])
     if unused:
@@ -999,12 +1008,17 @@ def build_world(site, scenario=None, route_key: str | None = None,
                 from .openground import faces_from_survey, geom_reader
 
                 faces = faces_from_survey(poly, geom_reader(walk_surface))
+            croft = next((c for c in crofts if c.building == bid), None)
+            if croft is not None:       # what UH maps on the terrace stands in the open
+                model.open_ground += [
+                    [[(x, y) for x, y in ring.coords] for ring in (p.exterior, *p.interiors)]
+                    for f in croft.floors for p in getattr(f.region, "geoms", [f.region])]
             info = generate_building(scene, group, massing, style, door_points=near,
                                      roof_color=roof_grey(poly, rasters, roof_scale),
                                      open_faces=faces,
                                      open_depth=style.open_ground_depth_m,
                                      open_region=walk_surface,
-                                     croft=next((c for c in crofts if c.building == bid), None),
+                                     croft=croft,
                                      ground_z=rasters.ground_z, ground_rooms=ground_rooms)
         buildings_report.append({
             **mapped_facts(bid, name, tier, props, poly, dist, style,
@@ -1321,6 +1335,21 @@ def build_world(site, scenario=None, route_key: str | None = None,
     prop_models["ahu"] = ahu()                       # drawn from UH's photos of all three
     prop_models["bike_repair"] = bike_repair_station()
     table_model, cafe_model, monument_cache = picnic_table(), cafe_set(), {}
+    hall_model, plain_model = hall_table(), cafe_set(umbrella=False)
+    from .streetkit import street_props
+
+    on_street = [p for p in street_props(site.root / "cache" / "layers", bbox)
+                 if inside(p[1], p[2])]
+    parasols = [p[1:3] for p in on_street if p[0] == "parasol"]
+    for croft in crofts:                # the tables of an open hall under its roof
+        for x, y, yaw in hall_seats(croft, styles[croft.building].undercroft, graph):
+            z = croft.z
+            if not inside(x, y, 1.0):
+                continue
+            scene.place(hall_model, "props", x, y, z, yaw)
+            scene.record("prop", "hall_table", x, y, z, yaw, cls="bench", model=hall_model.name,
+                         size_m=[round(float(v), 2) for v in hall_model.size], placed="guess")
+            n_props["hall_table"] = n_props.get("hall_table", 0) + 1
     from .streetkit import drawn_layers, hang_banner
     drawn_here = drawn_layers(site.root / "cache" / "layers")
     for prop in model.props:
@@ -1353,6 +1382,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
         if prop.cls == "bench" and prop.props.get("type") == "table":
             shade = any(p.contains(Point(x, y)) for p in umbrella_areas)
             table, label = (cafe_model, "cafe_set") if shade else (table_model, "picnic_table")
+            if any(math.dist((x, y), at) < 0.8 for at in parasols) or \
+                    any(c.region.buffer(0.5).contains(Point(x, y)) for c in crofts):
+                table, label = plain_model, "cafe_table"
             scene.place(table, "props", x, y, z, (_seed(x, y) % 8) * math.pi / 4)
             scene.record("prop", label, x, y, z, (_seed(x, y) % 8) * math.pi / 4,
                          cls="bench", model=table.name,
@@ -1422,13 +1454,11 @@ def build_world(site, scenario=None, route_key: str | None = None,
     from shapely import STRtree
     from shapely.geometry import Point as At
 
-    from .streetkit import add_street, facing_roads, street_props
+    from .streetkit import add_street, facing_roads
 
     paths = STRtree([g for g, c, _ in paved if c.split(":")[0] in ("walkway", "ramp", "stairs")])
     street = add_street(
-        scene, [p for p in street_props(site.root / "cache" / "layers", bbox)
-                if inside(p[1], p[2])],
-        rasters.ground_z, lambda x, y: inside_any_building(model, (x, y)),
+        scene, on_street, rasters.ground_z, lambda x, y: inside_any_building(model, (x, y)),
         facing_roads(road_lines), paved=paved,
         walked=lambda x, y: len(paths.query(At(x, y), predicate="dwithin", distance=0.4)) > 0)
     no_model.pop("parking_kiosk", None)

@@ -41,6 +41,14 @@ notes: 'Dark-walled low building under a large light-grey ribbed roof. Floor pla
   under the deep shingled eave, open to the air, with the windows and doors set back behind it. UH''s
   footprint follows the eave, so its walls stand back from the outline). Walls are olive-green boards,
   the roof dark shingle.'
+signs:
+# 62_63: white lettering on the glass of the museum's double doors; a bronze plaque left of them
+- {text: John Young, line: [622615.36, 2355551.9, 622615.36, 2355550.9], z: 1.55, high_m: 0.07,
+    color: '#e8e8e4', out_m: 0.07, deep_m: 0.005}
+- {text: Museum of Art, line: [622615.36, 2355551.9, 622615.36, 2355550.9], z: 1.43, high_m: 0.07,
+    color: '#e8e8e4', out_m: 0.07, deep_m: 0.005}
+- {text: '— —', line: [622615.36, 2355552.5, 622615.36, 2355551.9], z: 1.5, high_m: 0.05, color: '#8a6a3c',
+    board: '#4a3822', board_m: [0.6, 0.3], out_m: 0.07, deep_m: 0.005}
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1046B_04.jpg
 - https://map.hawaii.edu/images/MA/building_images/1046B_03.jpg
@@ -49,4 +57,5 @@ sources:
 - https://manoa.hawaii.edu/planning/Public/PDF/1046B.pdf
 - https://map.hawaii.edu/images/MA/building_images/1046B_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1046B_02.jpg
+- owner's walk photograph 62_63
 corridors: open

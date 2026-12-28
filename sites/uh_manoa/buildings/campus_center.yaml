@@ -17,6 +17,22 @@ walkway_under: open
 undercroft:
   level_at: [622515.6, 2355665.6]
   tall_at: [[622496.0, 2355690.5]]
+  # The open hall at the terrace's west end: a grid of white beams with skylights, flags along the
+  # parapets, dark tables with teal chairs (UH's own pages, see `sources`). The five boxes of the
+  # skylights show on the aerial photograph 5.74 m apart, every second field of that grid; the
+  # roof's step the lidar measured is the hall's near side; the walls are UH's survey.
+  beams: {through: [622475.2, 2355666.9], along: [622475.2, 2355666.9, 622483.0, 2355675.6],
+    every_m: 2.87, deep_m: 0.5, wide_m: 0.28, color: '#dcd9d0', lamp: '#fff3d8'}
+  inside: {wall: '#d9d0bb', frame: '#2f2d2a', door: '#7a4f2c', glass: '#23282b', board: '#c9d6c6',
+    stripe: '#d8bd2c', skirting: '#4c4a44'}
+  court:
+    edge: [622488.9, 2355650.0, 622485.9, 2355685.9]
+    parapet_m: 1.0
+    band: '#e2dccb'
+    skylights: [[622475.2, 2355666.9], [622479.2, 2355671.3], [622483.0, 2355675.6],
+      [622479.75, 2355663.2], [622484.2, 2355659.3]]
+    flags_m: 0.42
+    opening: [622484.0, 2355670.0]
 corridors: open
 confidence: medium
 notes: '1973 student union: a pale grey concrete frame, its posts about 8 m apart, filled with dark
@@ -28,9 +44,81 @@ notes: '1973 student union: a pale grey concrete frame, its posts about 8 m apar
   on the north-east side one bay is open two storeys up (1055_04). The terrace''s level is the
   cafe deck''s, 48.9 m before the height shift, read by the lidar where it runs out past the roof;
   the alley at the north-east side reads 48.8. Its rooms and columns are UH''s survey.'
+# The front over the green steps and the cafe deck (1055_01, 1055_02, 88_41, 41_88): bays of 12 m
+# between white piers, one pier in the middle of the steps; panels and glass by turns under a white
+# fascia; open balconies with ribbed white parapets at both ends, two floors of them at the south
+# corner. Bays and heights are measured on 1055_01 and 1055_02 against the surveyed walls.
+# Two murals fill the wedge of wall behind the green steps (41_88, 40_41, UH photo 1055_01): only
+# their main colours are drawn, never the pictures.
 # The ground floor's walls at the north-east corner are ribbed from floor to soffit, with a pair of
 # glass doors in a recess (48_47, 47_41). The walls' places are UH's survey.
 fronts:
+- line: [622515.5, 2355630.0, 622513.6, 2355653.6]
+  parts:
+  - {kind: panel, at: [0.4, 11.85, 23.3], wide_m: 0.8, z: [0, 11.6], out_m: 0.37, deep_m: 0.85, color: '#d4d2ca'}
+  - {kind: panel, z: [7.3, 7.87], out_m: 0.33, deep_m: 0.55, color: '#d4d2ca'}
+  - {kind: panel, z: [10.27, 11.6], out_m: 0.3, color: '#d4d2ca'}
+  - {kind: panel, s: [0.8, 3.3], z: [7.87, 10.27], out_m: 0.2, color: '#9fa596'}
+  - {kind: glass, s: [3.3, 9.05], z: [7.87, 10.27], rows: 1, bay_m: 1.15, frame: '#2b2a28'}
+  - {kind: panel, s: [9.05, 11.45], z: [7.87, 10.27], out_m: 0.2, color: '#9fa596'}
+  - {kind: glass, s: [12.25, 22.9], z: [7.87, 10.27], rows: 1, bay_m: 1.52, frame: '#2b2a28'}
+- line: [622513.6, 2355653.7, 622512.1, 2355677.9]
+  parts:
+  - {kind: panel, at: [12.3, 23.8], wide_m: 0.8, z: [4.2, 11.6], out_m: 0.37, deep_m: 0.85, color: '#d4d2ca'}
+  - {kind: panel, z: [7.3, 7.87], out_m: 0.33, deep_m: 0.55, color: '#d4d2ca'}
+  - {kind: panel, z: [10.27, 11.6], out_m: 0.3, color: '#d4d2ca'}
+  - {kind: panel, s: [0, 3.3], z: [7.87, 10.27], out_m: 0.2, color: '#9fa596'}
+  - {kind: glass, s: [3.3, 9.3], z: [7.87, 10.27], rows: 1, bay_m: 1.2, frame: '#2b2a28'}
+  - {kind: panel, s: [9.3, 11.9], z: [7.87, 10.27], out_m: 0.2, color: '#9fa596'}
+  - {kind: loggia, s: [12.7, 19.6], z: [7.87, 10.27], deep_m: 3.0, color: '#9fa596', soffit: '#cfc9bb'}
+  - {kind: panel, s: [12.7, 19.6], z: [7.87, 8.95], out_m: 0.3, deep_m: 0.18, color: '#d4d2ca', texture: ribbed}
+  - {kind: panel, s: [19.6, 23.4], z: [7.87, 10.27], out_m: 0.2, color: '#9fa596'}
+- line: [622521.4, 2355625.0, 622515.5, 2355630.0]
+  parts:
+  - {kind: panel, s: [0, 0.6], z: [0, 11.6], out_m: 0.4, color: '#d4d2ca'}
+  - {kind: panel, z: [10.2, 11.6], out_m: 0.3, color: '#d4d2ca'}
+  - {kind: loggia, s: [0.6, 7.4], z: [7.87, 10.2], deep_m: 3.0, color: '#9fa596', soffit: '#cfc9bb'}
+  - {kind: panel, s: [0.6, 7.7], z: [7.87, 8.95], out_m: 0.3, deep_m: 0.18, color: '#d4d2ca', texture: ribbed}
+  - {kind: panel, z: [7.3, 7.87], out_m: 0.33, deep_m: 0.55, color: '#d4d2ca'}
+  - {kind: panel, s: [0.6, 7.7], z: [3.6, 5.3], out_m: 0.3, deep_m: 0.18, color: '#d4d2ca'}
+  - {kind: blades, s: [2.4, 6.6], z: [2.5, 3.4], out_m: 0.14, count: 9, color: '#5b5c52'}
+  - {kind: panel, s: [0.9, 1.85], z: [0.1, 2.2], out_m: 0.08, color: '#7a5a4a'}
+  - {kind: panel, s: [4.0, 5.9], z: [0.1, 2.3], out_m: 0.08, color: '#6b4a3c'}
+- line: [622533.1, 2355625.8, 622521.6, 2355625.0]
+  parts:
+  - {kind: panel, z: [0.05, 3.2], out_m: 0.12, color: '#7c8075', texture: ribbed}
+  - {kind: panel, s: [8.2, 9.15], z: [0.1, 2.2], out_m: 0.17, color: '#7a5a4a'}
+  - {kind: panel, z: [3.2, 3.9], out_m: 0.3, color: '#d4d2ca'}
+  - {kind: panel, z: [3.9, 5.7], out_m: 0.15, color: '#9fa596'}
+  - {kind: glass, z: [5.7, 6.8], rows: 1, bay_m: 1.4, frame: '#2b2a28'}
+  - {kind: blades, z: [5.75, 6.75], out_m: 0.24, count: 6, deep_m: 0.1, color: '#35352f'}
+  - {kind: panel, z: [6.8, 7.85], out_m: 0.3, color: '#d4d2ca'}
+  - {kind: panel, z: [7.85, 8.95], out_m: 0.3, deep_m: 0.18, color: '#d4d2ca', texture: ribbed}
+- keep: true                                   # the wall beside the steps
+  line: [622520.8, 2355630.3, 622515.6, 2355629.9]
+  parts:
+  - {kind: cheek, z: [0.95, 5.3], deep_m: 0.32, color: '#d4d2ca'}
+# The shop under the deck: dark frames, doors to the south, a low wall under the panes to the north.
+- line: [622519.0, 2355658.4, 622517.9, 2355672.8]
+  parts:
+  - {kind: panel, at: [0.25, 6.15, 14.2], wide_m: 0.5, z: [0, 3.2], out_m: 0.12, color: '#d4d2ca'}
+  - {kind: doors, s: [0.5, 5.9], z: [0.05, 2.35], bay_m: 0.95, frame: '#1f2021'}
+  - {kind: glass, s: [0.5, 5.9], z: [2.35, 3.2], rows: 1, bay_m: 1.9, frame: '#1f2021'}
+  - {kind: panel, s: [6.4, 13.95], z: [0, 0.6], out_m: 0.12, color: '#bdbbb0'}
+  - {kind: glass, s: [6.4, 13.95], z: [0.6, 3.2], rows: 2, bay_m: 1.25, frame: '#1f2021'}
+  - {kind: panel, z: [3.2, 4.2], out_m: 0.14, color: '#d4d2ca'}
+- line: [622517.9, 2355672.8, 622512.2, 2355677.8]
+  parts:
+  - {kind: glass, s: [0.45, 3.9], z: [0.1, 3.2], rows: 2, bay_m: 1.15, frame: '#1f2021'}
+  - {kind: panel, z: [3.2, 4.2], out_m: 0.14, color: '#d4d2ca'}
+- line: [622508.6, 2355635.1, 622514.2, 2355641.6]
+  parts:
+  - {kind: mural, s: [0.35, 8.2], z: [4.35, 7.35], cells: 380,
+     colors: ['#2f5f52', '#6f8f5a', '#a8663a', '#d8c08a', '#3f7f86', '#8a4a30']}
+- line: [622514.0, 2355642.4, 622507.6, 2355648.0]
+  parts:
+  - {kind: mural, s: [0.35, 8.1], z: [4.35, 7.35], cells: 380,
+     colors: ['#3f7f86', '#4f7a4a', '#a4523a', '#d8ceb4', '#9dbcc6', '#c8803a']}
 - keep: true
   line: [622553.4, 2355608.9, 622551.5, 2355610.5]
   parts:
@@ -51,7 +139,40 @@ fronts:
      frame: '#7a5a42'}
 guesses:
 - which bay has how many slots, past the ones the photographs show
-- the fronts of the rooms on the terrace, and how deep the two-storey bay runs (6 m)
+- which bay of a room on the terrace has a window, a door or a notice board, and how deep the
+  two-storey bay runs (6 m)
+- where each table of the open hall stands, which flag hangs where (plain striped ones only), how
+  deep the walk over the hall is (3 m), and that the small surveyed block in it is its stair opening
+signs:
+# 39_40, 48_40: the ring with the tree, the name under it, on the sage panels
+- {emblem: campus_center, text: CAMPUS CENTER, font_style: serif, line: [622548.53, 2355624.28, 622547.01, 2355625.58],
+    z: 7.2, high_m: 1.35, text_m: 0.2, color: '#eef0ec', out_m: 0.34, deep_m: 0.04}
+# 94_93, 61_54: the ring with the tree, the name under it, on the sage panels
+- {emblem: campus_center, text: CAMPUS CENTER, font_style: serif, line: [622483.75, 2355698.91, 622482.45, 2355697.39],
+    z: 9.4, high_m: 1.35, text_m: 0.2, color: '#eef0ec', out_m: 0.34, deep_m: 0.04}
+# 48_47: the panel over the dining doors; the two shops' names as plain words on plain plates
+- {text: FIRST FLOOR DINING, line: [622549.06, 2355608.30, 622547.54, 2355609.60], z: 2.84, high_m: 0.13, color: '#eef0ec',
+    out_m: 0.37, deep_m: 0.01}
+- {text: TACO BELL, line: [622549.06, 2355608.30, 622548.30, 2355608.95], z: 2.63, high_m: 0.09,
+    color: '#2a2a2c', board: '#e8e8e4', board_m: [0.75, 0.17], out_m: 0.37, deep_m: 0.008}
+- {text: DING TEA, line: [622548.30, 2355608.95, 622547.54, 2355609.60], z: 2.63, high_m: 0.09,
+    color: '#2a2a2c', board: '#e8e8e4', board_m: [0.75, 0.17], out_m: 0.37, deep_m: 0.008}
+# 89_91, 91_89: white and green lettering on the dark glass of the gift shop beside the steps
+- {text: LOCAL GIFTS, line: [622518.36, 2355666.50, 622518.28, 2355667.70], z: 2.0, high_m: 0.14, color: '#eef0ec',
+    board: '#14181a', board_m: [1.25, 0.34], out_m: 0.16, deep_m: 0.008}
+- {text: LIFESTYLE WEAR, line: [622518.24, 2355668.30, 622518.15, 2355669.50], z: 2.0, high_m: 0.11, color: '#eef0ec',
+    board: '#14181a', board_m: [1.45, 0.34], out_m: 0.16, deep_m: 0.008}
+- {text: SHOP, line: [622518.19, 2355669.00, 622518.11, 2355670.20], z: 1.45, high_m: 0.34, color: '#8fbf45',
+    board: '#14181a', board_m: [1.3, 0.75], out_m: 0.16, deep_m: 0.008}
+- {text: THE ZONE, line: [622518.35, 2355666.70, 622518.27, 2355667.90], z: 2.35, high_m: 0.22, color: '#8fbf45',
+    board: '#14181a', board_m: [1.45, 0.48], out_m: 0.16, deep_m: 0.008}
+# 92_93, 93_92: the dark green directory plaque by the corner; its lines cannot be read
+- {text: '— — —', line: [622491.54, 2355695.24, 622490.78, 2355695.88], z: 6.1, high_m: 0.07, color: '#eef0ec',
+    out_m: 0.36, deep_m: 0.008, board: '#2c4a3a', board_m: [0.42, 0.9]}
+- {text: '— — —', line: [622491.54, 2355695.24, 622490.78, 2355695.88], z: 5.9, high_m: 0.07, color: '#eef0ec',
+    out_m: 0.36, deep_m: 0.008}
+- {text: '— — —', line: [622491.54, 2355695.24, 622490.78, 2355695.88], z: 5.7, high_m: 0.07, color: '#eef0ec',
+    out_m: 0.36, deep_m: 0.008}
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1055_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1055_05.jpg
@@ -61,3 +182,4 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - UH Mānoa land cover (walking surface, rooms, columns and steps inside the footprint)
 - owner's walk photographs (47_41, 48_47, 40_41, 41_40)
+- owner's walk photographs (39_40, 48_40, 94_93, 61_54, 89_91, 91_89, 92_93, 93_92), for the signs

@@ -55,6 +55,16 @@ confidence: medium
 notes: '1970. Pale pink-grey textured panels between upright strips of dark windows and pale sheets, a deep band round
   the first floor on flared brown piers, and a roof edge nearly 2 m deep (1160_01, 1160_04). Floor plans show 5
   floors. Corridors: open (Photo 1160_01 shows open balconies along the upper floors.)'
+signs:
+# 23_24: the white notice over the through passage's south end
+- {text: NO MOPED OR BICYCLE, line: [622826.8, 2355615.6, 622828.8, 2355615.68], z: 3.63, high_m: 0.08,
+    color: '#1c1c1c', out_m: 1.2, deep_m: 0.008, board: '#ecebe4', board_m: [1.3, 0.4]}
+- {text: RIDING ON WALKWAYS, line: [622826.8, 2355615.6, 622828.8, 2355615.68], z: 3.49, high_m: 0.08,
+    color: '#1c1c1c', out_m: 1.2, deep_m: 0.008}
+# 25_24, 26_24: a cream plate with a dark frame over the north entrance
+- {text: WATANABE HALL, font_style: serif, line: [622823.07, 2355641.49, 622821.07, 2355641.41],
+    z: 4.05, high_m: 0.15, color: '#2b2822', board: '#e6dcc0', frame: '#3d3426', board_m: [1.6, 0.3],
+    out_m: 0.95, deep_m: 0.012}
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1160_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1160_02.jpg

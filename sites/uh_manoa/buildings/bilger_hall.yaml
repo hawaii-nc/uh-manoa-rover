@@ -348,6 +348,13 @@ fronts:
   keep: true
   parts:
   - {kind: rail, z: [0, 0.95], out_m: 0, every_m: 1.8, count: 2, color: '#24242a'}
+# 136_137: the tall painting that fills the end of the passage, orange, cream and pale green
+# (colours only). About 2.5 by 3.5 m, read at 22 m, and fitted to the end wall the plan draws.
+- line: [622715.1, 2355764.6, 622715.1, 2355766.8]
+  keep: true
+  parts:
+  - {kind: mural, s: [0.0, 2.2], z: [0.9, 4.0], cells: 90,
+      colors: ['#c8813f', '#e8dab2', '#a9bd8e', '#a85a3a', '#e3c58a', '#e8dab2', '#c8813f']}
 tables: umbrella      # green sun umbrellas over the court's tables (139_140)
 guesses:
 - the brown dado is painted to 1.2 m on the passage walls, columns 0.44 m thick
@@ -379,10 +386,13 @@ sources:
 - owner's walk photographs (135_133, 135_134, 135_136, 136_135, 136_137, 136_139, 137_138, 139_140,
   139_161)
 signs:
+# 133_135, 134_135: the building's number at the right of the carved names
+- {text: '2545', line: [622729.7, 2355776.6, 622728.1, 2355776.54], z: 3.8, high_m: 0.17,
+    color: '#3a362f', out_m: 0.02, deep_m: 0.015}
 # 1126_02.jpg: stone portal; dark incised
-- {text: BILGER HALL, line: [622735.09, 2355776.76, 622733.44, 2355776.7], z: 3.8, high_m: 0.17,
+- {text: BILGER HALL, font_style: serif, line: [622735.09, 2355776.76, 622733.44, 2355776.7], z: 3.8, high_m: 0.17,
     color: '#5f5a50', out_m: 0.02, deep_m: 0.015}
 # 1126_02.jpg: faint incised, widely spaced, above BILGER HALL
-- {text: C H E M I S T R Y, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3,
+- {text: CHEMISTRY, font_style: serif, spaced: 0.85, line: [622736.76, 2355776.83, 622731.37, 2355776.61], z: 4.3,
     high_m: 0.34,
     color: '#a29a8a', out_m: 0.02, deep_m: 0.015}

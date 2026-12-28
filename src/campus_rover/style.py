@@ -17,6 +17,8 @@ from pathlib import Path
 
 import yaml
 
+from . import dressing, innercourt, signs
+
 WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
                    "framed",               # a glazed bay set back in a frame of piers and bands
                    "panels"}               # a frame of posts and beams filled with solid panels,
@@ -101,8 +103,11 @@ class Style:
                                        # glazed from post to post instead, as compass bearings
     # The building stands over a terrace people walk on (`undercroft.py`): `{level_at: [E, N],
     # tall_at: [[E, N]]}`, a spot where the lidar sees that terrace in the open, and the
-    # openings that go up through the floor above, both picked off a photograph.
+    # openings that go up through the floor above, both picked off a photograph. `beams`,
+    # `inside` and `court` say what one sees standing on it (`innercourt.py`).
     undercroft: dict | None = None
+    # Fields and `fronts` only a build without UH's floor plans uses (`dressing.py`).
+    without_plan: dict | None = None
     # A sloped screen carried out past the walls at roof level (sun panels, a trellis):
     # out_m, and its height above the ground at the wall and at its outer edge.
     canopy: dict | None = None
@@ -300,8 +305,13 @@ class Style:
               "window_m gives each floor its [sill, head] in metres")
         check(0.0 <= self.sills_m <= 0.4, "sills_m must be 0-0.4 m")
         check(self.wear is None or 0.0 <= self.wear <= 1.0, "wear is 0 to 1")
-        check(all({"text", "line", "z", "high_m"} <= set(s) for s in self.signs),
-              "a sign needs text, line, z and high_m")
+        check(all({"line", "z", "high_m"} <= set(s) and ("text" in s or "emblem" in s)
+                  for s in self.signs), "a sign needs line, z, high_m and a text or an emblem")
+        check(all(s.get("emblem", "uh_seal") in signs.EMBLEMS
+                  and s.get("font_style") in signs.STYLES
+                  and ("board" not in s or len(s.get("board_m", ())) == 2)
+                  for s in self.signs),
+              "a sign's emblem and font_style must be known, a board needs board_m")
         check(self.tables in (None, "umbrella"), "tables must be umbrella or left out")
         check(self.porch is None or (
             {"face", "depth_m"} <= set(self.porch) <= {"face", "depth_m", "post_m", "soffit"}
@@ -317,11 +327,10 @@ class Style:
         check(self.windows != "panels" or bool(self.infill), "panels need an infill colour")
         check(bool(self.slots) and all(0 <= int(n) <= 6 for n in self.slots),
               "slots are counts of 0-6 to a bay")
-        check(self.undercroft is None or (
-            {"level_at"} <= set(self.undercroft) <= {"level_at", "tall_at"}
-            and all(len(p) == 2 for p in [self.undercroft["level_at"],
-                                          *self.undercroft.get("tall_at", [])])),
-              "undercroft needs level_at [E, N] and maybe tall_at, a list of [E, N]")
+        why = innercourt.check(self.undercroft) if self.undercroft is not None else None
+        check(why is None, why or "")
+        why = dressing.check(self)
+        check(why is None, why or "")
         check(self.undercroft is None or self.ground_passage() == "open",
               "undercroft says how the open ground stands, so a photograph has to say that it"
               " is open: set walkway_under: open")

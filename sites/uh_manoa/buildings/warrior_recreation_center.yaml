@@ -90,6 +90,13 @@ notes: >-
   apart, 2.9 m high at their upright north side: their profile is the lidar's, their louvred ends
   the photograph's. Heights on the walls are scaled off the photographs against the lidar's 11.5 m
   and 9.7 m.
+signs:
+# 88_89: white capitals on the dark fascia at the canopy's front
+- {text: WARRIOR RECREATION CENTER, line: [622520.01, 2355673.75, 622524.6, 2355673.93], z: 5.08,
+    high_m: 0.18, color: '#eef0ec', board: '#4b5056', board_m: [4.7, 0.34], out_m: 0.06, deep_m: 0.03}
+# 105_100: the pale ring and tree on the cream east wall, its name under it
+- {emblem: warrior_rec, text: WARRIOR RECREATION CENTER, line: [622558.36, 2355677.30, 622558.29, 2355679.30],
+    z: 8.4, high_m: 1.6, text_m: 0.2, color: '#a9aba6', out_m: 0.04, deep_m: 0.03}
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1250_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1250_02.jpg
@@ -99,3 +106,4 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - airborne lidar (roof levels, roof lights, the roof over the terrace, the canopy)
 - owner's walk photographs (89_90, 89_91, 93_92, 88_89)
+- owner's walk photographs (105_100), for the emblem

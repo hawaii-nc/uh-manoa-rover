@@ -48,11 +48,11 @@ clad:
 # the tan fins between the tall dark glass, and the rooms' other walls (13_12, 12_13)
 - {levels: [1], box: [622670, 2355480, 622730, 2355590], color: '#b09a76'}
 signs:
-# the name over the east and west walk-throughs (2_1, 81_82)
+# the name over the east and west walk-throughs (2_1, 81_82): cream plate, bronze frame, serif capitals
 - {text: SAKAMAKI HALL, line: [622718.25, 2355532.0, 622718.05, 2355536.8], z: 4.7, high_m: 0.2,
-   color: '#3b3224', board: '#c9bc98', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
+   font_style: serif, color: '#2b2822', board: '#ddd3b6', frame: '#6a5536', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
 - {text: SAKAMAKI HALL, line: [622679.9, 2355536.8, 622680.1, 2355532.0], z: 4.7, high_m: 0.2,
-   color: '#3b3224', board: '#c9bc98', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
+   font_style: serif, color: '#2b2822', board: '#ddd3b6', frame: '#6a5536', board_m: [2.4, 0.42], out_m: 0.08, deep_m: 0.02}
 fronts:
 # brown glazed tile on the middle of the core's east face, with its joints (3_1, 4_1)
 - keep: true

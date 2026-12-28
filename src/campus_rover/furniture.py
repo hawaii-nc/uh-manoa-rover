@@ -431,9 +431,11 @@ def picnic_table() -> Asset:
                   "from": "UH photos 1016_01, 1163_02"})
 
 
-def cafe_set() -> Asset:
+def cafe_set(umbrella: bool = True) -> Asset:
     """A small metal table with four mesh chairs under a sage-green market umbrella: the sets
-    in Sakamaki Hall's courts (UH Campus Environments, 29 May 2026; UH News, December 2016)."""
+    in Sakamaki Hall's courts (UH Campus Environments, 29 May 2026; UH News, December 2016).
+    Without `umbrella` it is the table of a covered terrace, or one whose parasol is drawn in
+    the colour a walk photograph shows (`walkkit.parasol`)."""
     metal, wood = [], []
     v, f = _tube(0.46, 0.46, 0.71, 0.74, 14)
     metal.append((v, f))
@@ -464,6 +466,10 @@ def cafe_set() -> Asset:
     faces += [(a + len(verts), c + len(verts), b + len(verts)) for a, b, c in faces]
     verts = np.vstack([verts, verts])
     mv, mf = _join(metal)
+    if not umbrella:
+        return Asset("cafe_table", "bench", [Primitive(mv, mf, None, (0.045, 0.045, 0.045))],
+                     {"source": "drawn for this project", "licence": "own work",
+                      "from": "owner's walk photographs 88_49, 41_88"})
     wv, wf = _join(wood)
     return Asset("cafe_set", "bench", [Primitive(mv, mf, None, (0.045, 0.045, 0.045)),
                                        Primitive(wv, wf, None, (0.42, 0.25, 0.12)),
@@ -471,6 +477,27 @@ def cafe_set() -> Asset:
                                                  (0.20, 0.26, 0.17))],
                  {"source": "drawn for this project", "licence": "own work",
                   "from": "UH Campus Environments, Sakamaki Hall courtyard"})
+
+
+def hall_table(chair: tuple = (0.045, 0.156, 0.144)) -> Asset:
+    """A square dark table with four plain chairs, as they stand in the open hall of UH's Campus
+    Center (seen on a photograph of the hall; the sizes are those such furniture has)."""
+    steel, color = [_box((0, 0, 0.735), (0.76, 0.76, 0.03)), _box((0, 0, 0.36), (0.07, 0.07, 0.72)),
+                    _box((0, 0, 0.015), (0.5, 0.5, 0.03))], []
+    for k in range(4):
+        c, s = math.cos(k * math.pi / 2), math.sin(k * math.pi / 2)
+        turn = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])
+        cv, cf = _join([_box((0.66, 0, 0.45), (0.42, 0.42, 0.03)),
+                        _box((0.88, 0, 0.72), (0.03, 0.42, 0.26))])
+        color.append((cv @ turn, cf))
+        lv, lf = _join([_box((x, y, 0.22), (0.025, 0.025, 0.44))
+                        for x in (0.48, 0.86) for y in (-0.19, 0.19)])
+        steel.append((lv @ turn, lf))
+    (sv, sf), (cv, cf) = _join(steel), _join(color)
+    return Asset("hall_table", "bench", [Primitive(sv, sf, None, (0.03, 0.03, 0.032)),
+                                         Primitive(cv, cf, None, chair)],
+                 {"source": "drawn for this project", "licence": "own work",
+                  "from": "a photograph of the Campus Center's hall"})
 
 
 def _stone(center, size, seed: int):

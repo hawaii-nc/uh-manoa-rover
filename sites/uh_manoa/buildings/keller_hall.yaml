@@ -46,7 +46,9 @@ fronts:
   - {kind: doors, s: [3.2, 4.3], z: [0, 2.3], bay_m: 1.05, frame: '#d9d9d4'}
   - {kind: panel, at: [1.14, 3.16], wide_m: 0.07, z: [0, 2.3], out_m: 0.95, color: '#d9d9d4'}
   - {kind: panel, z: [2.3, 2.95], color: '#dcd8cb', out_m: 0.12}
-  - {kind: glass, z: [2.95, 12.9], rows: 14, bay_m: 0.55, frame: '#dfe0dc'}
+  # 147_148: the stained glass above the door, blue, white and red shards (colours only).
+  - {kind: stained, z: [2.95, 12.9], rows: 14, bay_m: 0.55, frame: '#dfe0dc', colors: ['#2b4066',
+      '#4f6f96', '#2b4066', '#75879a', '#c4ccd0', '#4f6f96', '#8e3a33']}
 # 148_147: the south doorway of the passage, in mustard boarding with white upright louvres beside it.
 - line: [622804.4, 2355773.1, 622813.5, 2355773.5]
   keep: true
@@ -55,6 +57,12 @@ fronts:
   - {kind: fins, s: [3.6, 5.9], z: [0.9, 3.1], out_m: 0.22, bay_m: 0.3, color: '#dcdcd8'}
   - {kind: panel, s: [6.4, 9.1], z: [2.7, 3.6], out_m: 0.08, color: '#b4955f', texture: ribbed}
   - {kind: glass, s: [6.5, 9.0], z: [2.3, 2.7], rows: 1, bay_m: 0.8, frame: '#d9d9d4'}
+# 148_147: dark bars painted in three columns on the entry walk up to the south doorway.
+- line: [622804.4, 2355773.1, 622813.5, 2355773.5]
+  keep: true
+  parts:
+  - {kind: strips, s: [6.2, 9.0], z: [0, 0], out_m: 12.3, count: 3, wide_m: 0.2, every_m: 0.45,
+      color: '#35353a'}
 shading: none
 ground_floor: solid
 confidence: medium
@@ -70,8 +78,9 @@ sources:
 - owner's walk photographs (147_148, 148_147)
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1158.pdf
+- owner's walk photograph 147_148
 corridors: open
 signs:
-# 1158_01.jpg: on the panel between doors and stair glass
-- {text: KELLER HALL, line: [622812.34, 2355791.04, 622808.05, 2355790.86], z: 2.62, high_m: 0.28,
-    color: '#55564f', out_m: 0.02, deep_m: 0.015}
+# 147_148, 1158_01: large dark bronze capitals, widely spaced, on the white band over the doors
+- {text: KELLER, line: [622812.34, 2355791.04, 622808.05, 2355790.86], z: 2.75, high_m: 0.36,
+    spaced: 0.5, color: '#4a3a2c', out_m: 0.03, deep_m: 0.05}

@@ -43,6 +43,18 @@ fronts:
   parts:
   - {kind: panel, s: [0.2, 1.3], z: [0, 1.85], out_m: 0.8, color: '#9d2a24'}
   - {kind: panel, s: [1.45, 2.55], z: [0, 1.85], out_m: 0.8, color: '#9d2a24'}
+# 148_149: the same bars on the walk to the door at its south end.
+- line: [622813.1, 2355749.0, 622810.3, 2355749.0]
+  keep: true
+  parts:
+  - {kind: strips, z: [0, 0], out_m: 11.9, count: 3, wide_m: 0.2, every_m: 0.45, color: '#35353a'}
+# 140_141, 142_141: the wide painting high on the west wall, faded rust red, pink and white
+# (colours only, never the painting's design).
+- line: [622794.64, 2355758.65, 622795.63, 2355735.2]
+  keep: true
+  parts:
+  - {kind: mural, s: [0.3, 18.3], z: [4.6, 9.9], out_m: 0.2, cells: 180,
+      colors: ['#a5695a', '#c9a096', '#e8e1d8', '#bba79a', '#e8e1d8', '#ad6c58']}
 signs:
 # 1159_01.jpg: south end, right of the stair
 - {text: PHYSICAL, line: [622810.8, 2355692.08, 622812.2, 2355692.14], z: 3.43, high_m: 0.17, color: '#453f34',

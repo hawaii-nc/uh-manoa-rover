@@ -54,7 +54,10 @@ fronts:
   parts:
   - {kind: doors, z: [0, 2.35], rows: 1, bay_m: 0.8, out_m: 0.06, color: '#6b4a30'}
 signs:
-- {text: HIG, line: [622738.1, 2355611.5, 622738.2, 2355609.3], z: 2.95, high_m: 0.3,
+# 46_32: the small black band under the letters
+- {text: HAWAII INSTITUTE of GEOPHYSICS, line: [622738.1, 2355611.5, 622738.2, 2355609.3], z: 2.77,
+    high_m: 0.038, color: '#ded7bd', board: '#1c1c1c', board_m: [0.94, 0.075], out_m: 0.23, deep_m: 0.008}
+- {text: HIG, line: [622738.1, 2355611.5, 622738.2, 2355609.3], z: 3.0, high_m: 0.3,
    color: '#1c1c1c', board: '#ded7bd', board_m: [1.0, 0.45], out_m: 0.22}
 confidence: medium
 notes: '1963. Galleries on every floor, each edged with a deep white band of concrete and pipes over it, on beams that
@@ -71,4 +74,5 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1165.pdf
 - "owner's walk photographs (16_46, 31_32, 32_36, 32_45, 33_46, 46_32)"
+- owner's walk photograph 46_32
 corridors: open

@@ -17,6 +17,11 @@ already knows:
 - speed_bump: `road`; wheel_stop: `curb`; speed_sign: `bulletin_board`
 - bollard, gate_post: `column`; utility_cabinet: `mailbox`
 - water_barrier, hoarding (a construction fence): `fence`; pipe_rail: `rail`
+- the shapes of `walkkit` (trailers, tent, parasols, banners, planters...): as they say there
+
+A `street.yaml` entry may also say `under_roof` (it stands in a covered way, so inside a
+building's outline) and `replaces_m` (UH's points of the same kind that near are this thing,
+seen, and are left out). A `banner` entry names the lamp post it hangs on and its `design`.
 
 EV chargers are already drawn by `world.add_prop`. ATMs and water refill points are left out.
 """
@@ -32,7 +37,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import furniture
+from . import furniture, walkkit
 from .assets import Asset, Primitive
 from .furniture import _box, _drawn, _join, _prim, _slab, _text, _tube
 from .meshkit import stable_seed
@@ -78,8 +83,9 @@ GUESS = ("street objects: positions are UH's, but their shapes, sizes and colour
          "behind its stall's point; food trucks are drawn as on the chosen weekday; mopeds "
          "fill half the spaces 1.1 m apart in each mapped bay, at 45 degrees, facing and "
          "colour arbitrary; Biki docks hold bikes in 6 of 10; bins at one point stand side by "
-         "side; which shape a CONTAINERTYPE means is a reading of its name; banner art is "
-         "left off")
+         "side; which shape a CONTAINERTYPE means is a reading of its name; the mapped "
+         "banner cloths are plain but where a walk photograph shows the print; the things "
+         "read off the walk photographs are placed to a few metres and sized by eye")
 
 WHITE, DARK, METAL = (0.82, 0.82, 0.80), (0.06, 0.07, 0.08), (0.42, 0.44, 0.46)
 
@@ -328,6 +334,10 @@ def line_model(kind: str, attrs: dict, ground_z: Callable):
             parts += [furniture._rod(a + (0, 0, 0.86), mid, 0.012, 4),
                       furniture._rod(mid, b + (0, 0, 0.86), 0.012, 4)]
         cls, prims = "column", [_prim("#16171a", *parts)]
+    elif kind == "planter_wall":
+        name = f"{kind}_{stable_seed(*line[0], *line[-1])}"
+        pts = [np.array(p) - origin for p in _along(line, ground_z, 2.0)]
+        return walkkit.planter_wall(pts, name), origin
     else:
         raise KeyError(f"{kind} cannot run along a line")
     name = f"{kind}_{stable_seed(*line[0], *line[-1])}"
@@ -349,7 +359,7 @@ def barrier_row(line) -> list[tuple[float, float, float]]:
 def models() -> dict[str, Asset]:
     extra = [*[bollard(s) for s in BOLLARDS], *[water_barrier(c) for c in BARRIER_PAINTS],
              gate_post(), utility_cabinet()]
-    return {**{a.name: a for a in extra},
+    return {**{a.name: a for a in extra}, **walkkit.models(),
             "thebus_stop": stop_sign("thebus_stop", (0.75, 0.50, 0.04)),
             "shuttle_stop": stop_sign("shuttle_stop", (0.03, 0.32, 0.14)),
             "vending_machine": vending_machine(), "parking_kiosk": parking_booth(),
@@ -379,7 +389,11 @@ def street_props(layers_dir, bbox) -> list[tuple]:
                 out.append((kind, float(x), float(y), None, attrs))
     listed = Path(layers_dir).parent.parent / "street.yaml"
     if listed.exists():
-        out += [p for p in photo_props(listed) if x0 <= p[1] <= x1 and y0 <= p[2] <= y1]
+        seen = photo_props(listed)
+        taken = [(k, x, y, a["replaces_m"]) for k, x, y, _, a in seen if "replaces_m" in a]
+        out = [p for p in out if not any(p[0] == k and math.hypot(p[1] - x, p[2] - y) <= r
+                                         for k, x, y, r in taken)]
+        out += [p for p in seen if x0 <= p[1] <= x1 and y0 <= p[2] <= y1]
     return out
 
 
@@ -440,6 +454,21 @@ def hang_banner(scene, attrs: dict, x: float, y: float, z: float, yaw: float,
         scene.place(asset, "props", x, y, z + foot, yaw)
         scene.record("prop", asset.name, x, y, z + foot, yaw, cls=asset.cls, model=asset.name)
     return True
+
+
+def dress_banner(scene, design: str, x: float, y: float, z: float, yaw: float) -> None:
+    """Print `design` on the lamp post at x, y: in place of the plain cloth where UH's survey
+    already hung one there, else new, its foot at `z`."""
+    plain = ("banner", "banner_bracket")
+    for hung in list(scene.instances):
+        if hung.asset in plain and math.hypot(hung.x - x, hung.y - y) < 1.0:
+            x, y, z, yaw = hung.x, hung.y, hung.z, hung.yaw
+            scene.instances.remove(hung)
+    scene.placements[:] = [p for p in scene.placements if not (
+        p["key"] in plain and math.hypot(p["xyz"][0] - x, p["xyz"][1] - y) < 1.0)]
+    cloth = walkkit.banner(design)
+    scene.place(cloth, "props", x, y, z, yaw)
+    scene.record("prop", cloth.name, x, y, z, yaw, cls=cloth.cls, model=cloth.name)
 
 
 def _roads(paved) -> tuple[Callable, Callable]:
@@ -627,6 +656,10 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
     for kind, x, y, heading, attrs in props:
         if kind in ("recycling_bin", "trash_can"):
             continue
+        if kind == "banner":
+            dress_banner(scene, attrs["design"], x, y, float(ground_z(x, y)) + 2.7, heading)
+            note(kind)
+            continue
         if "line" in attrs:
             if kind == "water_barrier":
                 unit = library[f"water_barrier_{attrs['color']}"]
@@ -659,7 +692,7 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
             if walked(x, y):
                 note("skipped_on_a_path")
                 continue
-        if indoors(x, y):
+        if indoors(x, y) and not attrs.get("under_roof"):
             note("skipped_indoors")
             continue
         if kind == "moped_bay":
@@ -698,7 +731,11 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
                 continue
             trucks.append((x, y))
         model = (f"{kind}_{attrs['style']}" if kind == "bollard" else
-                 f"{kind}_{attrs['color']}" if kind == "water_barrier" else kind)
+                 f"{kind}_{attrs['color']}" if kind == "water_barrier" else
+                 f"vending_{attrs['style']}" if kind == "vending_machine" and "style" in attrs else
+                 f"parasol_{attrs['style']}" if kind == "parasol" else
+                 "trailer_navy" if kind == "food_truck"
+                 and "kooks" in str(attrs.get("NAME", "")).lower() else kind)
         put(library[model], model, x, y, yaw, attrs=attrs)
         if kind == "emergency_call_box":
             put(furniture.beacon(), "beacon", x, y, yaw)

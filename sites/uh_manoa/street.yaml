@@ -265,3 +265,299 @@ objects:
   temporary: true
   seen: 2026-12
   sources: ["owner's walk photograph 146_141"]
+# Newspaper boxes (KA LEO), trailers, the marquee by the Campus Center and its drums.
+- kind: news_box
+  at: [622586.4, 2355485.9]
+  bearing: 195
+  sources: ["owner's walk photograph 69_87", "owner's walk photograph 70_69"]
+- kind: news_box
+  at: [622901.5, 2355640.7]
+  bearing: 150
+  under_roof: true
+  sources: ["owner's walk photograph 172_171", "owner's walk photograph 171_172"]
+- kind: trailer_cream
+  at: [622608.0, 2355512.6]
+  bearing: 130
+  sources: ["owner's walk photograph 65_66", "owner's walk photograph 67_66"]
+- kind: event_tent
+  at: [622528.8, 2355647.0]
+  bearing: 0
+  sources: ["owner's walk photograph 41_88", "owner's walk photograph 88_41"]
+- kind: barrel
+  at: [622526.3, 2355638.2]
+  bearing: 0
+  sources: ["owner's walk photograph 41_88"]
+- kind: barrel
+  at: [622526.3, 2355640.4]
+  bearing: 0
+  sources: ["owner's walk photograph 41_88"]
+- kind: barrel
+  at: [622526.3, 2355642.6]
+  bearing: 0
+  sources: ["owner's walk photograph 41_88"]
+- kind: barrel
+  at: [622526.3, 2355644.8]
+  bearing: 0
+  sources: ["owner's walk photograph 41_88"]
+# Parasols stand over the tables UH maps (positions are the layer's; the colour is the photograph's).
+- kind: parasol
+  at: [622533.8, 2355665.3]
+  bearing: 0
+  style: light_green
+  sources: ["owner's walk photograph 88_49", "owner's walk photograph 40_49"]
+- kind: parasol
+  at: [622539.9, 2355665.3]
+  bearing: 0
+  style: light_green
+  sources: ["owner's walk photograph 88_49", "owner's walk photograph 40_49"]
+- kind: parasol
+  at: [622547.0, 2355665.3]
+  bearing: 0
+  style: light_green
+  sources: ["owner's walk photograph 88_49", "owner's walk photograph 40_49"]
+- kind: parasol
+  at: [622553.1, 2355665.3]
+  bearing: 0
+  style: light_green
+  sources: ["owner's walk photograph 88_49", "owner's walk photograph 40_49"]
+- kind: parasol
+  at: [622700.8, 2355562.7]
+  bearing: 0
+  style: grey_green
+  sources: ["owner's walk photograph 12_4", "owner's walk photograph 4_12"]
+- kind: parasol
+  at: [622701.0, 2355559.0]
+  bearing: 0
+  style: grey_green
+  sources: ["owner's walk photograph 12_4", "owner's walk photograph 4_12"]
+- kind: parasol
+  at: [622701.2, 2355552.6]
+  bearing: 0
+  style: grey_green
+  sources: ["owner's walk photograph 12_4", "owner's walk photograph 4_12"]
+- kind: parasol
+  at: [622701.3, 2355549.4]
+  bearing: 0
+  style: grey_green
+  sources: ["owner's walk photograph 12_4", "owner's walk photograph 4_12"]
+- kind: parasol
+  at: [622740.9, 2355756.5]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 139_140", "owner's walk photograph 140_139"]
+- kind: parasol
+  at: [622744.5, 2355756.6]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 139_140", "owner's walk photograph 140_139"]
+- kind: parasol
+  at: [622748.2, 2355756.8]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 139_140", "owner's walk photograph 140_139"]
+- kind: parasol
+  at: [622753.2, 2355751.5]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 139_140", "owner's walk photograph 140_139"]
+- kind: parasol
+  at: [622702.4, 2355519.4]
+  bearing: 0
+  style: olive
+  sources: ["owner's walk photograph 191_203", "owner's walk photograph 203_191"]
+- kind: parasol
+  at: [622702.6, 2355516.2]
+  bearing: 0
+  style: olive
+  sources: ["owner's walk photograph 191_203", "owner's walk photograph 203_191"]
+- kind: parasol
+  at: [622702.8, 2355509.6]
+  bearing: 0
+  style: olive
+  sources: ["owner's walk photograph 191_203", "owner's walk photograph 203_191"]
+- kind: parasol
+  at: [622703.1, 2355506.4]
+  bearing: 0
+  style: olive
+  sources: ["owner's walk photograph 191_203", "owner's walk photograph 203_191"]
+- kind: parasol
+  at: [622691.2, 2355611.9]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 190_34"]
+- kind: parasol
+  at: [622688.5, 2355620.1]
+  bearing: 0
+  style: dark_green
+  sources: ["owner's walk photograph 190_34"]
+# Planters, hydrants, boards, the cash machines and drinks machines of the covered ways.
+- kind: planter_egg
+  at: [622728.1, 2355608.6]
+  bearing: 0
+  sources: ["owner's walk photograph 33_46"]
+- kind: planter_egg
+  at: [622710.7, 2355611.0]
+  bearing: 0
+  sources: ["owner's walk photograph 33_34"]
+- kind: planter_egg
+  at: [622712.2, 2355614.4]
+  bearing: 0
+  sources: ["owner's walk photograph 33_34"]
+- kind: planter_wall
+  line: [[622762.0, 2355671.2], [622764.8, 2355672.8]]
+  sources: ["owner's walk photograph 167_168", "owner's walk photograph 168_167"]
+- kind: planter_wall
+  line: [[622768.0, 2355674.3], [622771.0, 2355675.9]]
+  sources: ["owner's walk photograph 167_168", "owner's walk photograph 168_167"]
+- kind: hydrant
+  at: [622577.3, 2355621.8]
+  bearing: 0
+  sources: ["owner's walk photograph 39_50"]
+- kind: hydrant
+  at: [622695.3, 2355454.2]
+  bearing: 0
+  sources: ["owner's walk photograph 75_77", "owner's walk photograph 76_75"]
+- kind: hydrant
+  at: [622717.9, 2355482.5]
+  bearing: 0
+  sources: ["owner's walk photograph 196_197"]
+- kind: notice_board
+  at: [622676.8, 2355600.0]
+  bearing: 313
+  under_roof: true
+  sources: ["owner's walk photograph 189_84"]
+- kind: notice_board
+  at: [622609.7, 2355636.6]
+  bearing: 350
+  under_roof: true
+  sources: ["owner's walk photograph 37_38"]
+- kind: atm
+  at: [622544.7, 2355624.0]
+  bearing: 220
+  under_roof: true
+  sources: ["owner's walk photograph 47_41", "owner's walk photograph 48_40"]
+- kind: atm
+  at: [622547.3, 2355621.8]
+  bearing: 220
+  under_roof: true
+  sources: ["owner's walk photograph 47_41", "owner's walk photograph 48_40"]
+- kind: vending_machine
+  at: [622548.0, 2355614.3]
+  bearing: 40
+  style: blue
+  under_roof: true
+  replaces_m: 0.4
+  sources: ["owner's walk photograph 48_47"]
+- kind: vending_machine
+  at: [622548.9, 2355613.5]
+  bearing: 40
+  style: red
+  under_roof: true
+  replaces_m: 0.4
+  sources: ["owner's walk photograph 48_47"]
+- kind: vending_machine
+  at: [622810.8, 2355756.1]
+  bearing: 107
+  style: red
+  under_roof: true
+  replaces_m: 1.2
+  sources: ["owner's walk photograph 148_149"]
+- kind: vending_machine
+  at: [622810.8, 2355757.2]
+  bearing: 107
+  style: red
+  under_roof: true
+  replaces_m: 1.2
+  sources: ["owner's walk photograph 148_149"]
+# Lamp-post banners, each on the lamp UH's light-pole survey has nearest; bearing is its ANGLE.
+- kind: banner
+  at: [622584.45, 2355542.85]
+  bearing: 177
+  design: h_white
+  sources: ["owner's walk photograph 87_53"]
+- kind: banner
+  at: [622499.67, 2355729.82]
+  bearing: 271
+  design: h_green
+  sources: ["owner's walk photograph 95_97", "owner's walk photograph 96_117"]
+- kind: banner
+  at: [622601.46, 2355458.95]
+  bearing: 227
+  design: seal_green
+  sources: ["owner's walk photograph 73_70"]
+- kind: banner
+  at: [622570.28, 2355771.97]
+  bearing: 316
+  design: seal_white
+  sources: ["owner's walk photograph 114_115", "owner's walk photograph 115_114"]
+- kind: banner
+  at: [622762.27, 2355560.72]
+  bearing: 273
+  design: sea_grant
+  sources: ["owner's walk photograph 14_9", "owner's walk photograph 19_20"]
+- kind: banner
+  at: [622791.01, 2355591.05]
+  bearing: 0
+  design: sea_grant
+  sources: ["owner's walk photograph 19_20", "owner's walk photograph 20_19"]
+# The welcome banner over the hedge inside the Dole Street gate, and the picture boards on the
+# mint hoarding (construction, December 2026).
+- kind: welcome_banner
+  at: [622590.0, 2355469.6]
+  bearing: 170
+  sources: ["owner's walk photograph 73_70"]
+- kind: build_panels
+  at: [622671.8, 2355788.3]
+  bearing: 180
+  temporary: true
+  seen: 2026-12
+  sources: ["owner's walk photograph 123_130", "owner's walk photograph 130_123"]
+# The cafe deck beside the green steps: a dark green parasol over each of the tables UH maps on it.
+- kind: parasol
+  at: [622514.2, 2355673.8]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622515.8, 2355664.1]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622515.4, 2355666.3]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622515.0, 2355669.0]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622514.6, 2355671.8]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622512.3, 2355668.1]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622512.7, 2355665.1]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]
+- kind: parasol
+  at: [622511.9, 2355670.2]
+  bearing: 0
+  under_roof: true
+  style: dark_green
+  sources: ["owner's walk photograph 41_88", "UH photo 1055_02"]

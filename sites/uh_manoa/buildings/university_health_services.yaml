@@ -63,8 +63,16 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1190_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1190_03.jpg
 - owner's walk photographs (171_172, 172_171, 173_172)
+- owner's walk photographs 169_170, 170_169 (the west lettering)
 corridors: enclosed
 signs:
+# 169_170, 170_169: the name in three lines beside the west doorway
+- {text: UNIVERSITY, line: [622885.27, 2355648.65, 622885.22, 2355646.65], z: 2.95, high_m: 0.2,
+    color: '#1c2230', out_m: 0.1, deep_m: 0.02}
+- {text: HEALTH, line: [622885.27, 2355648.65, 622885.22, 2355646.65], z: 2.52, high_m: 0.2,
+    color: '#1c2230', out_m: 0.1, deep_m: 0.02}
+- {text: SERVICES, line: [622885.27, 2355648.65, 622885.22, 2355646.65], z: 2.09, high_m: 0.2,
+    color: '#1c2230', out_m: 0.1, deep_m: 0.02}
 # 1190_01.jpg: on the long blank wall south of the screen; which wall is inferred
 - {text: UNIVERSITY, line: [622903.35, 2355615.5, 622903.2, 2355620.0], z: 2.5, high_m: 0.26,
     color: '#1c2230', out_m: 0.12, deep_m: 0.015}

@@ -1,7 +1,10 @@
 """Lettering on walls (signs.py), on synthetic walls."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
+import yaml
 
 from campus_rover import signs
 from campus_rover.meshkit import Scene
@@ -76,3 +79,45 @@ def test_board_and_triangle_budget():
     verts, _ = board.arrays()
     assert np.ptp(verts, axis=0) == pytest.approx((2.2, 0.06, 0.35))
     assert verts[:, 1].max() == pytest.approx(5.0)           # from the wall outward
+
+
+@pytest.mark.parametrize("name", sorted(signs.EMBLEMS))
+def test_emblem_is_its_size_and_cheap(name):
+    scene = Scene()
+    spec = {k: v for k, v in SPEC.items() if k != "text"}
+    assert signs.build(scene, "buildings/x", 0.0, [{**spec, "emblem": name, "high_m": 1.4}]) == 1
+    verts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
+    assert np.ptp(verts[:, 2]) == pytest.approx(1.4, abs=0.03)
+    assert np.ptp(verts[:, 0]) == pytest.approx(1.4, abs=0.03)
+    assert scene.stats()["triangles"] < (3000 if name == "marine_sciences" else 900)
+
+
+def test_words_under_an_emblem():
+    scene = Scene()
+    signs.build(scene, "buildings/x", 0.0, [{**SPEC, "text": "CAMPUS", "emblem": "campus_center",
+                                             "high_m": 1.0}])
+    verts = np.vstack([m.arrays()[0] for m in scene.parts.values()])
+    assert verts[:, 2].max() == pytest.approx(3.5, abs=0.01)
+    assert verts[:, 2].min() < 3.0 - 0.6
+
+
+def test_spaced_vertical_serif_and_frame():
+    plain, spaced = signs.outlines("HI"), signs.outlines("HI", None, 0.5)
+    width = [max(p.bounds[2] for p in s) - min(p.bounds[0] for p in s) for s in (plain, spaced)]
+    assert width[1] > width[0] + 0.45
+    serif, = signs.outlines("I", "serif")
+    assert len(serif.exterior.coords) > len(signs.outlines("I")[0].exterior.coords)
+    verts, _ = _letters(text="LL", vertical=True)
+    assert np.ptp(verts[:, 2]) > 1.0 > np.ptp(verts[:, 0])
+    scene = Scene()
+    signs.build(scene, "buildings/x", 0.0,
+                [{**SPEC, "board": "#000000", "board_m": [2.0, 0.8], "frame": "#806040"}])
+    frame, = [m for k, m in scene.parts.items() if k[2].startswith("sign_board_806040")]
+    assert np.ptp(frame.arrays()[0][:, 0]) == pytest.approx(2.06)
+
+
+@pytest.mark.parametrize("sheet", sorted(Path("sites/uh_manoa/buildings").glob("*.yaml")),
+                         ids=lambda p: p.stem)
+def test_every_sheet_sign_draws(sheet):
+    specs = (yaml.safe_load(sheet.read_text()) or {}).get("signs") or []
+    assert signs.build(Scene(), "buildings/x", 0.0, specs) == len(specs)
