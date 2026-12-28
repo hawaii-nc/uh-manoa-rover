@@ -831,3 +831,27 @@ def test_nothing_pale_lies_behind_the_picture():
 
     page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
     assert "background:#000" in re.search(r"canvas#view \{(.*?)\}", page).group(1)
+
+
+def test_a_low_sun_loses_blue_before_green_and_a_high_one_keeps_its_colour(tmp_path):
+    """The two lines that redden the sun, lifted out of the page and run at three heights."""
+    import shutil
+    import subprocess
+
+    import campus_rover
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("no node to run the page's sun")
+    page = (pathlib.Path(campus_rover.__file__).parent / "viewer" / "explorer.html").read_text()
+    start = page.index("  const past = Math.max(0, 1 / (Math.sin(e)")
+    lines = page[start:page.index("\n", page.index("sun.color.b *=", start))]
+    (tmp_path / "sun.js").write_text(
+        "console.log(JSON.stringify([0.04, 0.17, 1.2].map((e) => {"
+        " const sun = { color: { r: 1, g: 1, b: 1 } };\n" + lines
+        + "\nreturn [sun.color.g, sun.color.b]; })))")
+    out = subprocess.run([node, str(tmp_path / "sun.js")], check=True, capture_output=True)
+    dusk, low, noon = json.loads(out.stdout)
+    assert noon == [1, 1]                                   # over 30 degrees nothing changes
+    assert low[0] > low[1] and dusk[0] > dusk[1]            # blue goes first
+    assert dusk[0] < low[0] < 1 and 0.1 < dusk[1] < low[1]  # more so lower down, never to nothing

@@ -604,6 +604,11 @@ function setTime(hour) {
   const through = Math.min(1, Math.sin(e) * 1.7);
   sun.intensity = (overcast ? SUN_OVERCAST : SUN_NOON) * through;
   sun.color.setHSL(0.11, 0.55 * (1 - Math.min(1, Math.sin(e) * 2)) + 0.15, 0.93);       // warmer when low
+  // Under 30 degrees the air takes blue out first, then green: `past` is how many more depths of it
+  // than at 30 (Kasten and Young 1989). Without this a sunset was a grey afternoon with long shadows.
+  // Half of what clean air does: the clouds take this colour too, and in full they came out brown.
+  const past = Math.max(0, 1 / (Math.sin(e) + 0.50572 * (e * 180 / Math.PI + 6.07995) ** -1.6364) - 2);
+  sun.color.g *= Math.exp(-0.03 * past); sun.color.b *= Math.exp(-0.085 * past);
   // Under cloud the sky becomes the light source and the sun stops casting; in clear air
   // the fill stays low so a shadow is still a hole.
   hemi.intensity = (overcast ? HEMI_OVERCAST : HEMI_CLEAR) * (0.35 + 0.65 * Math.min(1, Math.sin(e) * 2));
