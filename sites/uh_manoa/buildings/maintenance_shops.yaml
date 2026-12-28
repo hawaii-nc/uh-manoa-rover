@@ -73,3 +73,8 @@ sources:
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1194.pdf
 walkway_under: blocked
+# the sides no front covers were drawn as open dark bays: they are walls (1194_01-03)
+without_plan:
+  ground_floor: solid
+  windows: none
+  shading: none

@@ -18,3 +18,57 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1264D_01.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1264D.pdf
+
+# -- walls from photographs --
+fronts:
+# 1264D_01: small sliding windows in brown frames, high on the north (deck) wall
+- line: [622149.20, 2355618.80, 622127.30, 2355620.50]
+  keep: true
+  parts:
+  - {kind: panel, at: [13.57, 11.87, 10.17, 8.37, 6.57, 1.37], wide_m: 1.25, z: [2.2, 3.3], color: '#5f4a3c', out_m: 0.07}
+  - {kind: panel, at: [13.57, 11.87, 10.17, 8.37, 6.57, 1.37], wide_m: 1.05, z: [2.3, 3.2], color: '#e8e8e4', out_m: 0.09}
+  - {kind: panel, at: [13.57, 11.87, 10.17, 8.37, 6.57, 1.37], wide_m: 0.91, z: [2.37, 3.13], color: '#2e3438', out_m: 0.11}
+  - {kind: panel, at: [13.57, 11.87, 10.17, 8.37, 6.57, 1.37], wide_m: 0.06, z: [2.37, 3.13], color: '#e8e8e4', out_m: 0.13}
+guesses:
+- where along the wall each window and door stands (read in perspective off one photograph)
+- the deck's depth, post and picket spacing, and the wall lights' places
+- the other three walls show no openings (no photograph shows the south wall)
+without_plan:
+  shading: none
+  windows: none
+  cornice: null
+  clad: []
+  belts:
+  - [4.02, 4.28, 0.18]
+  signs:
+  - {text: MAKAWALU PORTABLE 8, line: [622130.69, 2355620.24, 622129.49, 2355620.33], z: 2.75, high_m: 0.08, color: '#eef0ec', board: '#1f6d6a', board_m: [1.0, 0.32], out_m: 0.08, deep_m: 0.01}
+  fronts:
+  # 1264D_01: white doors with brown frames opening on a raised metal deck with slats under it, steps at the walk's end
+  - line: [622149.20, 2355618.80, 622127.30, 2355620.50]
+    keep: true
+    parts:
+    - {kind: panel, s: [20, 21.14], z: [1.15, 3.35], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [20.11, 21.03], z: [1.15, 3.25], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [20.83, 20.93], z: [2.13, 2.25], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [17.2, 18.34], z: [1.15, 3.35], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [17.31, 18.23], z: [1.15, 3.25], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [18.03, 18.13], z: [2.13, 2.25], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [15.4, 16.54], z: [1.15, 3.35], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [15.51, 16.43], z: [1.15, 3.25], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [16.23, 16.33], z: [2.13, 2.25], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [2.8, 3.94], z: [1.15, 3.35], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [2.91, 3.83], z: [1.15, 3.25], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [3.63, 3.73], z: [2.13, 2.25], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, at: [19.67, 4.27], wide_m: 0.22, z: [3, 3.3], color: '#2a2a2c', out_m: 0.16}
+    - {kind: panel, s: [0, 0.16], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [21.81, 21.97], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [10.94, 11.02], z: [1.15, 4.1], color: '#a8987c', out_m: 0.05}
+    - {kind: panel, s: [0.05, 21.92], z: [1.01, 1.15], color: '#9a9a94', out_m: 1.8, deep_m: 1.8}
+    - {kind: panel, s: [0.05, 21.92], z: [0.52, 0.64], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 21.92], z: [0.74, 0.86], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 21.92], z: [0, 0.5], color: '#5a4534', out_m: 1.7, deep_m: 0.05}
+    - {kind: panel, at: [0.11, 2.28, 4.46, 6.63, 8.81, 10.98, 13.16, 15.33, 17.51, 19.68, 21.86], wide_m: 0.09, z: [0.4, 2.17], color: '#cfd2d2', out_m: 1.8, deep_m: 0.09}
+    - {kind: panel, s: [0.05, 21.92], z: [1.25, 1.31], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [0.05, 21.92], z: [2.13, 2.19], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: fins, s: [0.05, 21.92], z: [1.25, 2.15], color: '#cfd2d2', out_m: 1.78, deep_m: 0.02, every_m: 0.16, wide_m: 0.03}
+    - {kind: steps, s: [20.27, 21.87], z: [0.4, 1.15], out_m: 3.4, deep_m: 1.8, count: 5, color: '#a8aaa6'}

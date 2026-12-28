@@ -30,3 +30,77 @@ hood_m: 1.0
 raised_m: 1.0
 rail: '#c9cfc6'
 panel: {color: '#cfcabb', share: 0.6}
+
+# -- walls from photographs --
+guesses:
+- how the doors and windows share the deck wall (the photographs show the rhythm, not each place)
+- stair, post and rail spacing, deck depth (1.8 m), air-conditioner places
+- the end walls are blank
+without_plan:
+  shading: none
+  windows: none
+  ground_floor: solid
+  belts:
+  - [4.45, 4.7, 0.6]
+  fronts:
+  # 1171H_03, 1171H_04: jalousies over louvres and doors along the deck, its boarded parapet, two stairs
+  - line: [622492.70, 2355106.80, 622526.70, 2355085.50]
+    keep: true
+    parts:
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.53, z: [1, 3.3], color: '#d6d2c4', out_m: 0.04}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.41, z: [1.08, 2], color: '#cfcabb', out_m: 0.06}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.41, z: [1.35, 1.38], color: '#d6d2c4', out_m: 0.07}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.41, z: [1.68, 1.71], color: '#d6d2c4', out_m: 0.07}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.41, z: [2.08, 3.2], color: '#3a4248', out_m: 0.06}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 0.06, z: [2.08, 3.2], color: '#d6d2c4', out_m: 0.09}
+    - {kind: panel, at: [0.95, 3.86, 5.37, 8.27, 9.78, 12.69, 14.19, 17.1, 18.61, 21.51, 23.02, 25.93, 27.43, 30.34, 31.85, 34.75, 36.26, 39.17], wide_m: 1.41, z: [2.45, 2.48], color: '#8a9296', out_m: 0.08}
+    - {kind: panel, at: [2.41, 6.82, 11.23, 15.65, 20.06, 24.47, 28.89, 33.3, 37.71], wide_m: 1.05, z: [1, 3.3], color: '#d6d2c4', out_m: 0.05}
+    - {kind: panel, at: [2.41, 6.82, 11.23, 15.65, 20.06, 24.47, 28.89, 33.3, 37.71], wide_m: 0.9, z: [1, 3.2], color: '#8a847a', out_m: 0.07}
+    - {kind: panel, s: [0, 40.12], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 40.12], z: [0.82, 1], color: '#8d7f70', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.45, 4.8, 7.14, 9.49, 11.84, 14.19, 16.54, 18.89, 21.23, 23.58, 25.93, 28.28, 30.63, 32.98, 35.32, 37.67, 40.02], wide_m: 0.16, z: [0, 0.82], color: '#6e665a', out_m: 0.1}
+    - {kind: panel, s: [0, 40.12], z: [0.84, 1], color: '#8d877a', out_m: 1.8, deep_m: 1.8}
+    - {kind: panel, s: [0, 40.12], z: [0.7, 0.86], color: '#6e665a', out_m: 1.8, deep_m: 0.08}
+    - {kind: panel, at: [0.08, 2.43, 4.78, 7.13, 9.48, 11.83, 14.18, 16.53, 18.89, 21.24, 23.59, 25.94, 28.29, 30.64, 32.99, 35.34, 37.69, 40.04], wide_m: 0.14, z: [0, 0.84], color: '#6e665a', out_m: 1.75, deep_m: 0.14}
+    - {kind: panel, s: [0, 9.25], z: [1, 1.98], color: '#c9cfc6', out_m: 1.8, deep_m: 0.07}
+    - {kind: panel, s: [10.75, 30.25], z: [1, 1.98], color: '#c9cfc6', out_m: 1.8, deep_m: 0.07}
+    - {kind: panel, s: [31.75, 40.12], z: [1, 1.98], color: '#c9cfc6', out_m: 1.8, deep_m: 0.07}
+    - {kind: steps, s: [9.3, 10.7], z: [0, 1], out_m: 3.6, deep_m: 1.8, count: 6, color: '#9a9080'}
+    - {kind: panel, at: [9.25], wide_m: 0.1, z: [0.45, 1.45], color: '#c9cfc6', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [9.25], wide_m: 0.1, z: [0, 1], color: '#c9cfc6', out_m: 3.55, deep_m: 0.1}
+    - {kind: panel, at: [10.75], wide_m: 0.1, z: [0.45, 1.45], color: '#c9cfc6', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [10.75], wide_m: 0.1, z: [0, 1], color: '#c9cfc6', out_m: 3.55, deep_m: 0.1}
+    - {kind: steps, s: [30.3, 31.7], z: [0, 1], out_m: 3.6, deep_m: 1.8, count: 6, color: '#9a9080'}
+    - {kind: panel, at: [30.25], wide_m: 0.1, z: [0.45, 1.45], color: '#c9cfc6', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [30.25], wide_m: 0.1, z: [0, 1], color: '#c9cfc6', out_m: 3.55, deep_m: 0.1}
+    - {kind: panel, at: [31.75], wide_m: 0.1, z: [0.45, 1.45], color: '#c9cfc6', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [31.75], wide_m: 0.1, z: [0, 1], color: '#c9cfc6', out_m: 3.55, deep_m: 0.1}
+  # 1171H_01: the road side, small windows under the hung board
+  - line: [622530.00, 2355090.80, 622496.00, 2355112.10]
+    keep: true
+    parts:
+    - {kind: panel, at: [3, 8, 13, 18, 23, 28, 33, 37], wide_m: 1.3, z: [1.7, 2.95], color: '#8d877a', out_m: 0.05}
+    - {kind: panel, at: [3, 8, 13, 18, 23, 28, 33, 37], wide_m: 1.14, z: [1.78, 2.87], color: '#3a4044', out_m: 0.07}
+    - {kind: panel, at: [3, 8, 13, 18, 23, 28, 33, 37], wide_m: 0.05, z: [1.78, 2.87], color: '#d6d2c4', out_m: 0.09}
+    - {kind: panel, at: [3.1, 13.1, 23.1, 33.1], wide_m: 0.7, z: [3, 3.4], color: '#d0d0cc', out_m: 0.45}
+    - {kind: panel, s: [0.1, 40.02], z: [3.3, 4.4], color: '#c9c6ba', out_m: 0.7, deep_m: 0.08}
+    - {kind: panel, at: [0.1, 2.6, 5.09, 7.59, 10.08, 12.58, 15.07, 17.57, 20.06, 22.56, 25.05, 27.55, 30.04, 32.54, 35.03, 37.53, 40.02], wide_m: 0.05, z: [3.3, 4.4], color: '#a8a498', out_m: 0.72, deep_m: 0.1}
+    - {kind: panel, s: [0, 40.12], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 40.12], z: [0.82, 1], color: '#8d7f70', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.45, 4.8, 7.14, 9.49, 11.84, 14.19, 16.54, 18.89, 21.23, 23.58, 25.93, 28.28, 30.63, 32.98, 35.32, 37.67, 40.02], wide_m: 0.16, z: [0, 0.82], color: '#6e665a', out_m: 0.1}
+  # 1171H_02: blank end
+  - line: [622526.70, 2355085.50, 622530.00, 2355090.80]
+    keep: true
+    parts:
+    - {kind: panel, s: [0, 6.24], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 6.24], z: [0.82, 1], color: '#8d7f70', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.11, 4.13, 6.14], wide_m: 0.16, z: [0, 0.82], color: '#6e665a', out_m: 0.1}
+  # 1171H_02: blank end
+  - line: [622496.00, 2355112.10, 622492.70, 2355106.80]
+    keep: true
+    parts:
+    - {kind: panel, s: [0, 6.24], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 6.24], z: [0.82, 1], color: '#8d7f70', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.11, 4.13, 6.14], wide_m: 0.16, z: [0, 0.82], color: '#6e665a', out_m: 0.1}
+    - {kind: panel, s: [1, 1.7], z: [1.1, 2], color: '#b4302a', out_m: 0.1}
+    - {kind: panel, s: [4.2, 5.2], z: [0.5, 1.9], color: '#c6c4ba', out_m: 0.15}

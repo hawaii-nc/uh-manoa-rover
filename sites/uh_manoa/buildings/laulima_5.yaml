@@ -18,3 +18,51 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1264A_01.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1264A.pdf
+
+# -- walls from photographs --
+fronts:
+# 1264A_01: small sliding windows in brown frames, high on the north (deck) wall
+- line: [622122.50, 2355635.50, 622100.50, 2355637.20]
+  keep: true
+  parts:
+  - {kind: panel, at: [1.4, 3.1, 4.8, 6.5, 8.2, 13.6, 15.2, 16.8, 18.4, 20.1], wide_m: 1.25, z: [2.25, 3.35], color: '#5f4a3c', out_m: 0.07}
+  - {kind: panel, at: [1.4, 3.1, 4.8, 6.5, 8.2, 13.6, 15.2, 16.8, 18.4, 20.1], wide_m: 1.05, z: [2.35, 3.25], color: '#e8e8e4', out_m: 0.09}
+  - {kind: panel, at: [1.4, 3.1, 4.8, 6.5, 8.2, 13.6, 15.2, 16.8, 18.4, 20.1], wide_m: 0.91, z: [2.42, 3.18], color: '#2e3438', out_m: 0.11}
+  - {kind: panel, at: [1.4, 3.1, 4.8, 6.5, 8.2, 13.6, 15.2, 16.8, 18.4, 20.1], wide_m: 0.06, z: [2.42, 3.18], color: '#e8e8e4', out_m: 0.13}
+guesses:
+- where along the wall each window and door stands (read in perspective off one photograph)
+- the deck's depth, post and picket spacing, and the wall lights' places
+- the other three walls show no openings (no photograph shows the south wall)
+without_plan:
+  shading: none
+  windows: none
+  cornice: null
+  clad: []
+  belts:
+  - [4.02, 4.28, 0.18]
+  signs:
+  - {text: LAULIMA PORTABLE 5, line: [622120.01, 2355635.69, 622118.81, 2355635.79], z: 2.80, high_m: 0.08, color: '#eef0ec', board: '#1f6d6a', board_m: [1.0, 0.32], out_m: 0.08, deep_m: 0.01}
+  fronts:
+  # 1264A_01: white doors with brown frames opening on a raised metal deck with slats under it, steps at the walk's end
+  - line: [622122.50, 2355635.50, 622100.50, 2355637.20]
+    keep: true
+    parts:
+    - {kind: panel, s: [9.43, 10.57], z: [1.2, 3.4], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [9.54, 10.46], z: [1.2, 3.3], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [10.26, 10.36], z: [2.18, 2.3], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [11.33, 12.47], z: [1.2, 3.4], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [11.44, 12.36], z: [1.2, 3.3], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [12.16, 12.26], z: [2.18, 2.3], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, at: [10.9, 11], wide_m: 0.22, z: [3.05, 3.35], color: '#2a2a2c', out_m: 0.16}
+    - {kind: panel, s: [0, 0.16], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [21.91, 22.07], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [10.99, 11.07], z: [1.2, 4.1], color: '#a8987c', out_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [1.06, 1.2], color: '#9a9a94', out_m: 1.8, deep_m: 1.8}
+    - {kind: panel, s: [0.05, 22.02], z: [0.57, 0.69], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [0.79, 0.91], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [0, 0.55], color: '#5a4534', out_m: 1.7, deep_m: 0.05}
+    - {kind: panel, at: [0.11, 2.29, 4.48, 6.66, 8.85, 11.03, 13.22, 15.4, 17.59, 19.77, 21.96], wide_m: 0.09, z: [0.45, 2.22], color: '#cfd2d2', out_m: 1.8, deep_m: 0.09}
+    - {kind: panel, s: [0.05, 22.02], z: [1.3, 1.36], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [0.05, 22.02], z: [2.18, 2.24], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: fins, s: [0.05, 22.02], z: [1.3, 2.2], color: '#cfd2d2', out_m: 1.78, deep_m: 0.02, every_m: 0.16, wide_m: 0.03}
+    - {kind: steps, s: [0.1, 1.7], z: [0.45, 1.2], out_m: 3.4, deep_m: 1.8, count: 5, color: '#a8aaa6'}

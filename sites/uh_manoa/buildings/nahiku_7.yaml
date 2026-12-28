@@ -28,14 +28,57 @@ rail: '#cfd0cc'
 cornice: {out_m: 0.1, deep_m: 2.0, drop_m: 3.0}
 clad:
 - {levels: [1], box: [622096, 2355611, 622122, 2355613.3], color: '#6b5a48'}
-# small high windows in dark frames along the walkway wall, in the order 1264C_01 shows them; the end walls show
-# none. The photo also shows white doors there: not drawn, no mapped point says where they stand
+
+# -- walls from photographs --
 fronts:
-- line: [622115.21, 2355613.93, 622120.96, 2355613.48]
+# 1264C_01: small sliding windows in brown frames, high on the north (deck) wall
+- line: [622121.40, 2355620.90, 622099.40, 2355622.60]
+  keep: true
   parts:
-  - {kind: panel, z: [1.9, 2.8], at: [0.8, 1.9, 3.6, 4.7], wide_m: 1.0, out_m: 0.07, color: '#6b5a48'}
-  - {kind: panel, z: [2.0, 2.7], at: [0.8, 1.9, 3.6, 4.7], wide_m: 0.86, out_m: 0.09, color: '#e8e8e4'}
-  - {kind: panel, z: [2.07, 2.63], at: [0.8, 1.9, 3.6, 4.7], wide_m: 0.72, out_m: 0.11, color: '#2e3438'}
-  - {kind: panel, z: [2.07, 2.63], at: [0.8, 1.9, 3.6, 4.7], wide_m: 0.06, out_m: 0.13, color: '#e8e8e4'}
+  - {kind: panel, at: [8.4, 10.1, 11.8, 13.6, 15.4, 20.6], wide_m: 1.25, z: [2.05, 3.15], color: '#5f4a3c', out_m: 0.07}
+  - {kind: panel, at: [8.4, 10.1, 11.8, 13.6, 15.4, 20.6], wide_m: 1.05, z: [2.15, 3.05], color: '#e8e8e4', out_m: 0.09}
+  - {kind: panel, at: [8.4, 10.1, 11.8, 13.6, 15.4, 20.6], wide_m: 0.91, z: [2.22, 2.98], color: '#2e3438', out_m: 0.11}
+  - {kind: panel, at: [8.4, 10.1, 11.8, 13.6, 15.4, 20.6], wide_m: 0.06, z: [2.22, 2.98], color: '#e8e8e4', out_m: 0.13}
 guesses:
-- where along the wall each window stands (one photo gives their order, not their places)
+- where along the wall each window and door stands (read in perspective off one photograph)
+- the deck's depth, post and picket spacing, and the wall lights' places
+- the other three walls show no openings (no photograph shows the south wall)
+without_plan:
+  shading: none
+  windows: none
+  cornice: null
+  clad: []
+  belts:
+  - [4.02, 4.28, 0.18]
+  signs:
+  - {text: NAHIKU PORTABLE 7, line: [622119.21, 2355621.07, 622118.01, 2355621.16], z: 2.60, high_m: 0.08, color: '#eef0ec', board: '#1f6d6a', board_m: [1.0, 0.32], out_m: 0.08, deep_m: 0.01}
+  fronts:
+  # 1264C_01: white doors with brown frames opening on a raised metal deck with slats under it, steps at the walk's end
+  - line: [622121.40, 2355620.90, 622099.40, 2355622.60]
+    keep: true
+    parts:
+    - {kind: panel, s: [0.83, 1.97], z: [1, 3.2], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [0.94, 1.86], z: [1, 3.1], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [1.66, 1.76], z: [1.98, 2.1], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [3.63, 4.77], z: [1, 3.2], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [3.74, 4.66], z: [1, 3.1], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [4.46, 4.56], z: [1.98, 2.1], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [5.43, 6.57], z: [1, 3.2], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [5.54, 6.46], z: [1, 3.1], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [6.26, 6.36], z: [1.98, 2.1], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [18.03, 19.17], z: [1, 3.2], color: '#5f4a3c', out_m: 0.07}
+    - {kind: panel, s: [18.14, 19.06], z: [1, 3.1], color: '#e8e8e4', out_m: 0.09}
+    - {kind: panel, s: [18.86, 18.96], z: [1.98, 2.1], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, at: [2.3, 17.7], wide_m: 0.22, z: [2.85, 3.15], color: '#2a2a2c', out_m: 0.16}
+    - {kind: panel, s: [0, 0.16], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [21.91, 22.07], z: [0, 4.1], color: '#5f4a3c', out_m: 0.06}
+    - {kind: panel, s: [10.99, 11.07], z: [1, 4.1], color: '#a8987c', out_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [0.86, 1], color: '#9a9a94', out_m: 1.8, deep_m: 1.8}
+    - {kind: panel, s: [0.05, 22.02], z: [0.37, 0.49], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [0.59, 0.71], color: '#5a4534', out_m: 1.75, deep_m: 0.05}
+    - {kind: panel, s: [0.05, 22.02], z: [0, 0.35], color: '#5a4534', out_m: 1.7, deep_m: 0.05}
+    - {kind: panel, at: [0.11, 2.29, 4.48, 6.66, 8.85, 11.03, 13.22, 15.4, 17.59, 19.77, 21.96], wide_m: 0.09, z: [0.25, 2.02], color: '#cfd2d2', out_m: 1.8, deep_m: 0.09}
+    - {kind: panel, s: [0.05, 22.02], z: [1.1, 1.16], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [0.05, 22.02], z: [1.98, 2.04], color: '#cfd2d2', out_m: 1.8, deep_m: 0.06}
+    - {kind: fins, s: [0.05, 22.02], z: [1.1, 2], color: '#cfd2d2', out_m: 1.78, deep_m: 0.02, every_m: 0.16, wide_m: 0.03}
+    - {kind: steps, s: [0.1, 1.7], z: [0.25, 1], out_m: 3.4, deep_m: 1.8, count: 5, color: '#a8aaa6'}

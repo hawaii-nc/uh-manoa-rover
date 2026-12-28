@@ -6,15 +6,84 @@ wall: '#cbbda4'
 trim: '#8d775a'
 glass: '#2c3634'
 roof: null
-windows: grid
-bay_m: 2.4
-window_ratio: 0.5
+windows: none
+# the lidar: end blocks 13.5 m, wings 10.7 m, entrance tower 16.3 m, the stand stepping down behind
+roof_form: raked
 shading: none
 ground_floor: solid
 confidence: medium
 notes: 'Tan stucco stand with brown-olive uprights and dark green windows at ground, an open concourse above
   behind a solid parapet, seating stepping down to the track. Corridors: open (photo 1254_03 shows
   the upper concourse open to the air behind square columns).'
+fronts:
+  # 1254_01, _03, _04: the wings: brown uprights and dark windows below, a solid parapet, the open concourse behind square columns, a roof slab
+  - line: [622778.9, 2355202.8, 622729.0, 2355257.1]
+    parts:
+    - {kind: panel, s: [10.60, 27.80], z: [0, 3.6], out_m: 0.06, color: '#e2dccb'}
+    - {kind: glass, s: [11.25, 12.45], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [15.45, 16.65], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [19.65, 20.85], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [23.85, 25.05], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: panel, at: [10.80, 12.90, 15.00, 17.10, 19.20, 21.30, 23.40, 25.50, 27.60], wide_m: 0.28, z: [0.5, 3.6], out_m: 0.3, color: '#8d775a'}
+    - {kind: panel, s: [10.60, 27.80], z: [3.0, 3.18], out_m: 0.28, color: '#8d775a'}
+    - {kind: panel, s: [10.60, 27.80], z: [1.05, 1.2], out_m: 0.28, color: '#8d775a'}
+    - {kind: panel, s: [10.60, 27.80], z: [3.6, 5.6], out_m: 0.55, deep_m: 0.6, color: '#cbbda4'}
+    - {kind: loggia, s: [10.799999999999999, 27.6], z: [5.6, 9.4], deep_m: 2.5, color: '#b7ad97'}
+    - {kind: panel, at: [11.00, 19.20, 27.40], wide_m: 0.75, z: [3.6, 9.5], out_m: 0.62, deep_m: 0.65, color: '#b3a184'}
+    - {kind: panel, s: [10.60, 27.80], z: [9.4, 10.7], out_m: 0.9, deep_m: 1.0, color: '#cbbda4'}
+    - {kind: panel, s: [46.10, 63.20], z: [0, 3.6], out_m: 0.06, color: '#e2dccb'}
+    - {kind: glass, s: [46.75, 47.94], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [50.93, 52.11], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [55.10, 56.29], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: glass, s: [59.28, 60.46], z: [1.4, 2.8], out_m: 0.1, bay_m: 0.6, rows: 1, frame: '#263027'}
+    - {kind: panel, at: [46.30, 48.39, 50.48, 52.56, 54.65, 56.74, 58.83, 60.91, 63.00], wide_m: 0.28, z: [0.5, 3.6], out_m: 0.3, color: '#8d775a'}
+    - {kind: panel, s: [46.10, 63.20], z: [3.0, 3.18], out_m: 0.28, color: '#8d775a'}
+    - {kind: panel, s: [46.10, 63.20], z: [1.05, 1.2], out_m: 0.28, color: '#8d775a'}
+    - {kind: panel, s: [46.10, 63.20], z: [3.6, 5.6], out_m: 0.55, deep_m: 0.6, color: '#cbbda4'}
+    - {kind: loggia, s: [46.300000000000004, 63.0], z: [5.6, 9.4], deep_m: 2.5, color: '#b7ad97'}
+    - {kind: panel, at: [46.50, 54.65, 62.80], wide_m: 0.75, z: [3.6, 9.5], out_m: 0.62, deep_m: 0.65, color: '#b3a184'}
+    - {kind: panel, s: [46.10, 63.20], z: [9.4, 10.7], out_m: 0.9, deep_m: 1.0, color: '#cbbda4'}
+  # 1254_01: the entrance tower: green-framed recess with pale uprights, the white canopy with the name, glass doors
+  - line: [622778.9, 2355202.8, 622729.0, 2355257.1]
+    keep: true
+    parts:
+    - {kind: panel, s: [27.80, 46.10], z: [0, 16.3], out_m: 2.15, color: '#bcae94'}
+    - {kind: panel, s: [31.60, 42.40], z: [0.5, 14.9], out_m: 2.22, color: '#52604a'}
+    - {kind: panel, s: [32.30, 41.70], z: [0.5, 14.3], out_m: 2.27, color: '#bcae94'}
+    - {kind: panel, s: [32.80, 35.40], z: [6.6, 14.1], out_m: 2.45, color: '#e8e4d8'}
+    - {kind: panel, s: [38.60, 41.20], z: [6.6, 14.1], out_m: 2.45, color: '#e8e4d8'}
+    - {kind: panel, s: [35.40, 38.60], z: [6.6, 10.4], out_m: 2.34, color: '#8fa493'}
+    - {kind: panel, s: [36.10, 37.90], z: [6.6, 9.3], out_m: 2.38, color: '#6f8a78'}
+    - {kind: panel, s: [31.90, 42.10], z: [4.5, 6.5], out_m: 3.6, deep_m: 1.5, color: '#e8e4d8'}
+    - {kind: panel, s: [32.40, 34.20], z: [0.5, 4.5], out_m: 2.5, color: '#e8e4d8'}
+    - {kind: panel, s: [39.80, 41.60], z: [0.5, 4.5], out_m: 2.5, color: '#e8e4d8'}
+    - {kind: panel, s: [34.20, 39.80], z: [0.5, 4.0], out_m: 2.32, color: '#8a7456'}
+    - {kind: doors, s: [34.6, 39.4], z: [0.5, 3.4], out_m: 2.4, bay_m: 1.2, frame: '#263027'}
+    - {kind: panel, at: [31.90, 42.10], wide_m: 0.45, z: [0.5, 4.5], out_m: 2.75, deep_m: 0.5, color: '#52604a'}
+  # 1254_03: the end pavilions, a tall green-framed louvred light in each
+  - line: [622778.9, 2355202.8, 622729.0, 2355257.1]
+    keep: true
+    parts:
+    - {kind: panel, s: [4.70, 7.70], z: [3.6, 11.6], out_m: 1.96, color: '#52604a'}
+    - {kind: glass, s: [5.05, 7.35], z: [3.9, 11.3], out_m: 2.02, bay_m: 0.75, rows: 8, frame: '#263027'}
+    - {kind: doors, s: [5.4, 7.0], z: [0.5, 3.0], out_m: 1.98, bay_m: 0.8, frame: '#52604a'}
+    - {kind: panel, s: [66.10, 69.10], z: [3.6, 11.6], out_m: 1.96, color: '#52604a'}
+    - {kind: glass, s: [66.45, 68.75], z: [3.9, 11.3], out_m: 2.02, bay_m: 0.75, rows: 8, frame: '#263027'}
+    - {kind: doors, s: [66.8, 68.39999999999999], z: [0.5, 3.0], out_m: 1.98, bay_m: 0.8, frame: '#52604a'}
+    - {kind: panel, s: [0.00, 10.60], z: [13.0, 13.5], out_m: 2.0, color: '#d8ccb4'}
+    - {kind: panel, s: [63.20, 73.80], z: [13.0, 13.5], out_m: 2.0, color: '#d8ccb4'}
+  # 1254_02: the end wall toward the road side: small dark openings
+  - line: [622760.6, 2355186.0, 622778.9, 2355202.8]
+    parts:
+    - {kind: glass, s: [21.60, 23.40], z: [6.2, 10.4], out_m: 0.08, bay_m: 0.6, rows: 4, frame: '#263027'}
+    - {kind: glass, s: [15.80, 18.40], z: [4.4, 6.6], out_m: 0.08, bay_m: 0.65, rows: 1, frame: '#263027'}
+    - {kind: doors, s: [21.8, 23.2], z: [0.5, 2.8], out_m: 0.08, bay_m: 0.7, frame: '#263027'}
+signs:
+- {text: CLARENCE T.C. CHING ATHLETICS COMPLEX, line: [622757.0, 2355226.7, 622750.7, 2355233.5], z: 5.5, high_m: 0.4,
+   color: '#22312a', out_m: 3.65, deep_m: 0.012}
+guesses:
+- the depth of the concourse, the spacing of the uprights and columns, the places of the openings on the end wall
+- the arcs over the door are drawn as two plain panels; no logo
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1254_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1254_02.jpg

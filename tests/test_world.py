@@ -2340,3 +2340,31 @@ def test_a_box_keeps_its_edges_and_a_curve_stays_round():
     source, normals, _ = crease(np.asarray(ball.vertices), np.asarray(ball.faces))
     assert len(source) == len(ball.vertices)
     assert (np.sum(normals * np.asarray(ball.vertices)[source], axis=1) > 0.99).all()
+
+
+def test_a_photograph_can_say_a_roof_is_low_sheds_or_a_raked_stand():
+    from shapely.geometry import box
+
+    from campus_rover.massing import RAKE_M, building_massing
+
+    def grids(roof):
+        bare = np.zeros(roof.shape)
+        return Rasters(0.0, 0.0, 0.5, bare, roof, np.full(roof.shape, np.nan), bare, bare + 1)
+
+    hall = box(5, 5, 25, 17)
+    x = (np.arange(60) + 0.5) * 0.5
+    y = (np.arange(44) + 0.5) * 0.5
+    gx, gy = np.meshgrid(x, y)
+    inside = (gx > 5) & (gx < 25) & (gy > 5) & (gy < 17)
+    shed = np.where(inside, 4.0 + 0.11 * (gy - 5), np.nan)          # too gentle to be a pitch
+    r = grids(shed)
+    assert not building_massing(hall, r).pitched
+    got = building_massing(hall, r, form="planes")
+    assert got.pitched and got.slopes
+    z = max(a * 25 + b * 17 + c for _, (a, b, c) in got.slopes)
+    assert z == pytest.approx(4.0 + 0.11 * 12, abs=0.15)
+
+    stand = np.where(inside, 1.0 + 0.75 * (gy - 5), np.nan)
+    r = grids(stand)
+    rows = sorted({b.height for b in building_massing(hall, r, form="raked").blocks})
+    assert len(rows) > 7 and max(np.diff(rows)) < 1.5 * RAKE_M

@@ -61,9 +61,86 @@ fronts:
   - {kind: panel, z: [7.0, 8.5], color: '#8e908a', out_m: 0.9, texture: ribs_wide}
 guesses:
 - "the depth of the beam and roof band"
+- "which face of the raised block has the louvres, and the spacing and depth of the piers' spread, the louvre blades and the strip windows"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1198B_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1198B_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1198B_03.jpg
 - UH Manoa campus map, Buildings layer (number, name)
 - https://manoa.hawaii.edu/planning/Public/PDF/1198B.pdf
+without_plan:
+  # 1198B_01-03
+  windows: none
+  fronts:
+  # 1198B_02: the low wings: grey upright panels between tan piers that spread into the deep beam, a high strip of small windows
+  - line: [622920.3, 2356025.7, 622900.2, 2356024.9]
+    parts:
+    - {kind: panel, s: [0.00, 20.12], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 19.72], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 20.12], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 6.40, 13.70, 19.80], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.40, 13.70, 19.80], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.40, 13.70, 19.80], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.40, 13.70, 19.80], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  - line: [622899.5, 2356012.2, 622920.8, 2356013.1]
+    parts:
+    - {kind: panel, s: [0.00, 21.32], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 20.92], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 21.32], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 7.20, 14.90, 21.00], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 7.20, 14.90, 21.00], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 7.20, 14.90, 21.00], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 7.20, 14.90, 21.00], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  - line: [622924.4, 2356011.6, 622925.5, 2355984.0]
+    parts:
+    - {kind: panel, s: [0.00, 27.62], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 27.22], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 27.62], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 5.60, 12.90, 20.30, 27.30], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 5.60, 12.90, 20.30, 27.30], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 5.60, 12.90, 20.30, 27.30], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 5.60, 12.90, 20.30, 27.30], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  - line: [622938.2, 2355985.6, 622937.0, 2356013.0]
+    parts:
+    - {kind: panel, s: [0.00, 27.43], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 27.03], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 27.43], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 6.30, 13.70, 21.00, 27.10], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 13.70, 21.00, 27.10], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 13.70, 21.00, 27.10], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 13.70, 21.00, 27.10], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  - line: [622899.0, 2356024.9, 622899.5, 2356012.2]
+    parts:
+    - {kind: panel, s: [0.00, 12.71], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 12.31], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 12.71], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 6.30, 12.30], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 12.30], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 12.30], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.30, 12.30], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  - line: [622925.7, 2355984.0, 622938.2, 2355984.5]
+    parts:
+    - {kind: panel, s: [0.00, 12.51], z: [0, 2.7], out_m: 0.08, color: '#a6a594', texture: ribs_wide}
+    - {kind: glass, s: [0.40, 12.11], z: [2.75, 3.45], out_m: 0.1, bay_m: 1.1, rows: 1, frame: '#59564c'}
+    - {kind: panel, s: [0.00, 12.51], z: [3.5, 4.35], out_m: 0.5, color: '#b2a78d'}
+    - {kind: panel, at: [0.30, 6.25, 12.20], wide_m: 0.55, z: [0, 3.5], out_m: 0.3, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.25, 12.20], wide_m: 1.0, z: [2.6, 2.95], out_m: 0.38, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.25, 12.20], wide_m: 1.45, z: [2.95, 3.25], out_m: 0.45999999999999996, color: '#c3b698'}
+    - {kind: panel, at: [0.30, 6.25, 12.20], wide_m: 1.9, z: [3.25, 3.5], out_m: 0.54, color: '#c3b698'}
+  # 1198B_01: the raised block: tall louvred lights on one face, grey panels, tan corner piers spreading under the ribbed roof band (which face: a guess)
+  - line: [622933.4, 2356025.4, 622924.1, 2356025.0]
+    parts:
+    - {kind: panel, s: [0.00, 9.31], z: [0, 7.0], out_m: 0.06, color: '#a6a594', texture: ribs_wide}
+    - {kind: panel, s: [0.90, 8.41], z: [4.4, 6.8], out_m: 0.1, color: '#2e3438'}
+    - {kind: fins, s: [0.9, 8.41], z: [4.4, 6.8], every_m: 0.45, wide_m: 0.14, out_m: 0.24, deep_m: 0.14, color: '#77796f'}
+    - {kind: panel, at: [0.35, 8.96], wide_m: 0.55, z: [0, 7.0], out_m: 0.35, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 8.96], wide_m: 1.0, z: [6.1, 6.45], out_m: 0.43, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 8.96], wide_m: 1.45, z: [6.45, 6.75], out_m: 0.51, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 8.96], wide_m: 1.9, z: [6.75, 7.0], out_m: 0.59, color: '#c3b698'}
+  - line: [622934.0, 2356016.9, 622933.7, 2356025.1]
+    parts:
+    - {kind: panel, s: [0.00, 8.21], z: [0, 7.0], out_m: 0.06, color: '#a6a594', texture: ribs_wide}
+    - {kind: panel, at: [0.35, 7.86], wide_m: 0.55, z: [0, 7.0], out_m: 0.35, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 7.86], wide_m: 1.0, z: [6.1, 6.45], out_m: 0.43, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 7.86], wide_m: 1.45, z: [6.45, 6.75], out_m: 0.51, color: '#c3b698'}
+    - {kind: panel, at: [0.35, 7.86], wide_m: 1.9, z: [6.75, 7.0], out_m: 0.59, color: '#c3b698'}

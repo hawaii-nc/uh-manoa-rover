@@ -36,6 +36,7 @@ fronts:
      frame: '#5e4a40'}
 guesses:
 - the spacing of the west side's windows, seen only at a slant in 1251_01
+- the places along the walls of the deck, stair, door and windows, and the pitch of the skirt's slats
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1251_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1251_02.jpg
@@ -47,3 +48,59 @@ raised: slats
 railing: bars
 rail: '#a08c7c'
 joints_m: 1.2
+without_plan:
+  # 1251_01-03: upright board siding over a brown skirt that hides the posts of the raised floor
+  windows: none
+  ground_floor: solid
+  shading: none
+  railing: null
+  wall_texture: ribs_wide
+  base: {to_m: 0.85, color: '#94806e'}
+  belts:
+  - [0.85, 1.05, 0.08]
+  fronts:
+  # 1251_01: the deck across the south end, its slatted skirt, rail and the stair at its left; a door behind the rail
+  - line: [622841.9, 2356024.1, 622854.1, 2356024.5]
+    keep: true
+    parts:
+    - {kind: panel, s: [3.40, 12.60], z: [0.82, 1.0], out_m: 2.5, deep_m: 2.5, color: '#8a7466'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.0, 0.82], out_m: 2.4, deep_m: 0.08, color: '#6f5f52'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.06, 0.15], out_m: 2.46, deep_m: 0.05, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.22, 0.31], out_m: 2.46, deep_m: 0.05, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.38, 0.47], out_m: 2.46, deep_m: 0.05, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.54, 0.63], out_m: 2.46, deep_m: 0.05, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [0.7, 0.79], out_m: 2.46, deep_m: 0.05, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [2.01, 2.07], out_m: 2.5, deep_m: 0.06, color: '#a08c7c'}
+    - {kind: panel, s: [3.40, 12.60], z: [1.07, 1.13], out_m: 2.5, deep_m: 0.06, color: '#a08c7c'}
+    - {kind: panel, at: [3.45, 5.27, 7.09, 8.91, 10.73, 12.55], wide_m: 0.06, z: [1.0, 2.07], out_m: 2.5, deep_m: 0.06, color: '#a08c7c'}
+    - {kind: panel, at: [3.50, 3.80, 4.10, 4.40, 4.70, 5.00, 5.30, 5.60, 5.90, 6.20, 6.50, 6.80, 7.10, 7.40, 7.70, 8.00, 8.30, 8.60, 8.90, 9.20, 9.50, 9.80, 10.10, 10.40, 10.70, 11.00, 11.30, 11.60, 11.90, 12.20, 12.50], wide_m: 0.06, z: [1.0, 2.0], out_m: 2.49, deep_m: 0.06, color: '#a08c7c'}
+    - {kind: steps, s: [1.2, 3.3], z: [0, 1.0], out_m: 4.9, deep_m: 2.5, count: 7, color: '#8b908c'}
+    - {kind: doors, s: [6.0, 7.1], z: [1.0, 3.1], out_m: 0.07, bay_m: 1.1, color: '#a8a090', frame: '#5e4a40'}
+    - {kind: panel, s: [1.20, 1.28], z: [1.0, 2.0700000000000003], out_m: 2.5, deep_m: 0.08, color: '#a08c7c'}
+    - {kind: panel, s: [1.20, 1.28], z: [0.55, 1.62], out_m: 3.7, deep_m: 0.08, color: '#a08c7c'}
+    - {kind: panel, s: [1.20, 1.28], z: [0.1, 1.1700000000000002], out_m: 4.85, deep_m: 0.08, color: '#a08c7c'}
+    - {kind: panel, s: [3.25, 3.33], z: [1.0, 2.0700000000000003], out_m: 2.5, deep_m: 0.08, color: '#a08c7c'}
+    - {kind: panel, s: [3.25, 3.33], z: [0.55, 1.62], out_m: 3.7, deep_m: 0.08, color: '#a08c7c'}
+    - {kind: panel, s: [3.25, 3.33], z: [0.1, 1.1700000000000002], out_m: 4.85, deep_m: 0.08, color: '#a08c7c'}
+  # 1251_02, _03: the long low side along the road: a short window by the corner, then paired windows in brown frames
+  - line: [622862.5, 2356028.2, 622861.4, 2356054.0]
+    parts:
+    - {kind: glass, s: [0.90, 2.60], z: [2.35, 3.1], out_m: 0.06, bay_m: 0.85, rows: 1, frame: '#5e4a40'}
+    - {kind: glass, s: [4.25, 5.75], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [7.35, 8.85], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [10.45, 11.95], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [13.55, 15.05], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [16.65, 18.15], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [19.75, 21.25], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+    - {kind: glass, s: [22.85, 24.35], z: [1.9, 3.15], out_m: 0.06, bay_m: 0.75, rows: 2, frame: '#5e4a40'}
+  # 1251_02: two short high windows on that wing's end
+  - line: [622856.4, 2356027.9, 622862.5, 2356028.2]
+    parts:
+    - {kind: glass, s: [0.90, 2.30], z: [2.4, 3.1], out_m: 0.06, bay_m: 0.7, rows: 1, frame: '#5e4a40'}
+    - {kind: glass, s: [3.90, 5.60], z: [2.4, 3.15], out_m: 0.06, bay_m: 0.85, rows: 1, frame: '#5e4a40'}
+  # 1251_02, _03: pale metal rails of the ramp beside the deck
+  - line: [622854.1, 2356024.5, 622854.0, 2356027.8]
+    parts:
+    - {kind: panel, s: [0.20, 3.20], z: [1.39, 1.45], out_m: 1.6, deep_m: 0.06, color: '#c4c4be'}
+    - {kind: panel, s: [0.20, 3.20], z: [0.94, 1.0], out_m: 1.6, deep_m: 0.06, color: '#c4c4be'}
+    - {kind: panel, at: [0.25, 1.22, 2.18, 3.15], wide_m: 0.06, z: [0.45, 1.45], out_m: 1.6, deep_m: 0.06, color: '#c4c4be'}

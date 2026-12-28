@@ -6,33 +6,80 @@ wall: '#e4dcc0'
 trim: '#d0c8ac'
 glass: '#3c3a36'
 roof: '#6f6a72'
-windows: grid
-bay_m: 3.5
-window_ratio: 0.4
 shading: none
-ground_floor: arcade
+ground_floor: solid
 confidence: medium
 notes: 'Cream pavilion with a columned porch and grey hip roof. Corridors: open (photos 1253_01 and 1253_03
   show a deep lanai under the hip roof running along the front and round the corner, open to the air between
-  square columns, with the doors and glazing set back behind it and steps and a rail up to it.)'
-# The cream wall of the west lanai, its wooden double doors and the name (1253_01). It is drawn flush behind the
-# columns, not set back (a limit of the generator); the bays are those of UH's surveyed seat walls.
+  square columns, with the doors and windows set back behind it and steps and a rail up to it.)'
+# 1253_01-03: the walls of the west side stand back under the hip roof, behind the porch's columns
+porch: {face: w, depth_m: 2.5}
+windows: none
 fronts:
-- keep: true
-  line: [622996.1, 2355577.6, 622996.7, 2355563.0]
-  parts:
-  - {kind: panel, s: [0.3, 14.3], z: [0, 3.0], color: '#e4dcc0', out_m: 0.06}
-  - {kind: panel, s: [4.5, 6.2], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
-  - {kind: glass, s: [4.7, 6.0], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
-  - {kind: panel, s: [8.0, 9.7], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
-  - {kind: glass, s: [8.2, 9.5], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
-  - {kind: panel, s: [11.5, 13.2], z: [0, 2.4], color: '#5a2c20', out_m: 0.09}
-  - {kind: glass, s: [11.7, 13.0], z: [0.9, 2.2], bay_m: 0.65, frame: '#5a2c20', out_m: 0.11}
+  # 1253_01, _03: the porch: raised floor, square columns with plain bases and caps, beam, seat walls, steps between low walls
+  - line: [622996.1, 2355577.6, 622996.7, 2355563.0]
+    parts:
+    - {kind: panel, s: [0.00, 14.60], z: [0, 0.55], out_m: 0.0, deep_m: 2.5, color: '#a8a29a'}
+    - {kind: panel, at: [0.30, 3.90, 7.00, 10.60, 14.30], wide_m: 0.42, z: [0, 3.15], out_m: 0.0, deep_m: 0.42, color: '#e4dcc0'}
+    - {kind: panel, at: [0.30, 3.90, 7.00, 10.60, 14.30], wide_m: 0.55, z: [0.55, 0.75], out_m: 0.07, deep_m: 0.56, color: '#d0c8ac'}
+    - {kind: panel, at: [0.30, 3.90, 7.00, 10.60, 14.30], wide_m: 0.55, z: [2.85, 3.0], out_m: 0.07, deep_m: 0.56, color: '#d0c8ac'}
+    - {kind: panel, s: [0.00, 14.60], z: [3.1, 3.6], out_m: 0.0, deep_m: 0.35, color: '#e4dcc0'}
+    - {kind: panel, s: [0.00, 14.61], z: [3.8, 4.1], out_m: 0.12, deep_m: 0.14, color: '#43302a'}
+    - {kind: steps, s: [7.45, 10.15], z: [0, 0.55], out_m: 1.3, deep_m: 0.3, count: 4}
+    - {kind: panel, at: [7.30, 10.30], wide_m: 0.3, z: [0, 0.95], out_m: 1.25, deep_m: 1.3, color: '#bdb7a6'}
+    - {kind: panel, at: [7.30, 10.30], wide_m: 0.06, z: [0.95, 1.75], out_m: 0.1, deep_m: 0.06, color: '#9a9c9a'}
+    - {kind: panel, at: [7.30, 10.30], wide_m: 0.06, z: [0.95, 1.3], out_m: 1.15, deep_m: 0.06, color: '#9a9c9a'}
+    - {kind: panel, at: [3.90], wide_m: 0.1, z: [0, 3.8], out_m: 0.12, deep_m: 0.1, color: '#43302a'}
+    - {kind: panel, s: [0.55, 3.65], z: [0.95, 1.08], out_m: -0.05, deep_m: 0.4, color: '#d0c8ac'}
+    - {kind: panel, at: [0.75, 2.10, 3.45], wide_m: 0.25, z: [0.55, 0.95], out_m: -0.1, deep_m: 0.3, color: '#d0c8ac'}
+    - {kind: panel, s: [4.20, 6.70], z: [0.95, 1.08], out_m: -0.05, deep_m: 0.4, color: '#d0c8ac'}
+    - {kind: panel, at: [4.40, 5.45, 6.50], wide_m: 0.25, z: [0.55, 0.95], out_m: -0.1, deep_m: 0.3, color: '#d0c8ac'}
+    - {kind: panel, s: [10.85, 14.05], z: [0.95, 1.08], out_m: -0.05, deep_m: 0.4, color: '#d0c8ac'}
+    - {kind: panel, at: [11.05, 12.45, 13.85], wide_m: 0.25, z: [0.55, 0.95], out_m: -0.1, deep_m: 0.3, color: '#d0c8ac'}
+  # 1253_01: the wall at the back of the porch, three pairs of dark wooden doors with glass
+  - line: [622998.6, 2355577.5, 622999.2, 2355563.0]
+    parts:
+    - {kind: panel, s: [3.65, 5.55], z: [0.55, 2.95], out_m: 0.04, color: '#d0c8ac'}
+    - {kind: doors, s: [3.80, 5.40], z: [0.55, 2.75], out_m: 0.08, bay_m: 0.8, color: '#5a2c20', frame: '#5a2c20'}
+    - {kind: glass, s: [3.90, 4.50], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+    - {kind: glass, s: [4.70, 5.30], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+    - {kind: panel, s: [5.95, 7.85], z: [0.55, 2.95], out_m: 0.04, color: '#d0c8ac'}
+    - {kind: doors, s: [6.10, 7.70], z: [0.55, 2.75], out_m: 0.08, bay_m: 0.8, color: '#5a2c20', frame: '#5a2c20'}
+    - {kind: glass, s: [6.20, 6.80], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+    - {kind: glass, s: [7.00, 7.60], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+    - {kind: panel, s: [8.35, 10.25], z: [0.55, 2.95], out_m: 0.04, color: '#d0c8ac'}
+    - {kind: doors, s: [8.50, 10.10], z: [0.55, 2.75], out_m: 0.08, bay_m: 0.8, color: '#5a2c20', frame: '#5a2c20'}
+    - {kind: glass, s: [8.60, 9.20], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+    - {kind: glass, s: [9.40, 10.00], z: [1.5, 2.5], out_m: 0.14, bay_m: 0.6, rows: 2, frame: '#5a2c20'}
+  # 1253_03: the porch's end and the small high windows of that side
+  - line: [622996.7, 2355563.0, 623009.1, 2355563.5]
+    parts:
+    - {kind: panel, s: [0.00, 2.50], z: [0, 0.55], out_m: 0.0, deep_m: 0.3, color: '#a8a29a'}
+    - {kind: panel, at: [0.25, 2.40], wide_m: 0.42, z: [0, 3.15], out_m: 0.0, deep_m: 0.42, color: '#e4dcc0'}
+    - {kind: panel, s: [0.00, 2.60], z: [3.1, 3.6], out_m: 0.0, deep_m: 0.35, color: '#e4dcc0'}
+    - {kind: panel, s: [0.00, 12.41], z: [3.8, 4.1], out_m: 0.12, deep_m: 0.14, color: '#43302a'}
+    - {kind: glass, s: [5.25, 5.95], z: [1.9, 2.6], out_m: 0.06, bay_m: 0.7, rows: 1, frame: '#5a2c20'}
+    - {kind: glass, s: [7.45, 8.15], z: [1.9, 2.6], out_m: 0.06, bay_m: 0.7, rows: 1, frame: '#5a2c20'}
+    - {kind: glass, s: [9.65, 10.35], z: [1.9, 2.6], out_m: 0.06, bay_m: 0.7, rows: 1, frame: '#5a2c20'}
+    - {kind: panel, at: [11.80], wide_m: 0.1, z: [0, 3.8], out_m: 0.12, deep_m: 0.1, color: '#43302a'}
+  # 1253_02: two tall narrow windows and a downpipe on the other side
+  - line: [623008.5, 2355578.2, 622996.1, 2355577.6]
+    parts:
+    - {kind: panel, s: [0.00, 12.41], z: [3.8, 4.1], out_m: 0.12, deep_m: 0.14, color: '#43302a'}
+    - {kind: glass, s: [6.30, 6.90], z: [1.35, 2.8], out_m: 0.06, bay_m: 0.6, rows: 2, frame: '#43302a'}
+    - {kind: glass, s: [7.10, 7.70], z: [1.35, 2.8], out_m: 0.06, bay_m: 0.6, rows: 2, frame: '#43302a'}
+    - {kind: panel, at: [3.20], wide_m: 0.1, z: [0, 3.8], out_m: 0.12, deep_m: 0.1, color: '#43302a'}
+    - {kind: panel, at: [12.15], wide_m: 0.42, z: [0, 3.15], out_m: 0.06, deep_m: 0.42, color: '#e4dcc0'}
+    - {kind: panel, s: [9.90, 12.40], z: [0, 0.55], out_m: 0.02, deep_m: 0.3, color: '#a8a29a'}
+  - line: [623009.1, 2355563.5, 623008.5, 2355578.2]
+    parts:
+    - {kind: panel, s: [0.00, 14.71], z: [3.8, 4.1], out_m: 0.12, deep_m: 0.14, color: '#43302a'}
 signs:
-- {text: HALE HALAWAI, line: [622996.0, 2355577.4, 622996.1, 2355574.4], z: 2.1, high_m: 0.19,
-   color: '#2b2a26', out_m: 0.12, deep_m: 0.02}
+- {text: HALE HALAWAI, line: [622998.64, 2355576.7, 622998.72, 2355574.7], z: 2.45, high_m: 0.19,
+   color: '#2b2a26', out_m: 0.1, deep_m: 0.02}
 guesses:
-- the doors' places along the lanai wall
+- the porch's depth, the places of the columns, doors and windows along the walls, and which side is which
+- "the far (east) side is left plain: no photograph shows it"
 sources:
 - https://map.hawaii.edu/images/MA/building_images/1253_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1253_04.jpg

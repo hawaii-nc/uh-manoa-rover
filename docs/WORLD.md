@@ -231,7 +231,10 @@ are in its `fronts`, where UH's outline and the photograph have them.
 `roof_form: levels` says a roof is flat pieces at several heights where the lidar's share of
 slope reads as pitched (a gym's stepped roof lights do), and `blank_faces` names the sides a
 photograph shows with no windows. The terrace's depth is judged against a double door in the
-photograph, and the sheet says so.
+photograph, and the sheet says so. `roof_form: planes` is for sheds that slope less than the share
+asks (the two Frog buildings: 1.1 m over 10 m, which came out as two flat pieces with a crooked
+step between), and `raked` for a stand of seats, a level every 0.9 m instead of five in all
+(the Ching complex).
 
 ## A building lifted over a terrace (`undercroft.py`)
 

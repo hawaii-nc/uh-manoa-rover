@@ -17,6 +17,10 @@ notes: 'Grey-green raised wooden building under a brown roof. Floor plans show 1
   scaled in the cited photo off its doors, steps and railing; louvre panels under the glass; a leaning board under
   the high eave shades the back windows (read off photos of this and the other annexes of the same type).'
 sources:
+- https://map.hawaii.edu/images/MA/building_images/1038C_04.jpg
+- https://map.hawaii.edu/images/MA/building_images/1038C_03.jpg
+- https://map.hawaii.edu/images/MA/building_images/1038C_02.jpg
+- https://map.hawaii.edu/images/MA/building_images/1038C_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1038C_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1038C.pdf
@@ -28,3 +32,76 @@ hood_m: 1.0
 raised_m: 1.0
 rail: '#d9d2bc'
 panel: {color: '#aeb39c', share: 0.6}
+
+# -- walls from photographs --
+guesses:
+- how the doors and windows share the deck wall (the photographs show the rhythm, not each place)
+- stair, post and rail spacing, deck depth (1.8 m), air-conditioner places
+- the end walls are blank
+without_plan:
+  shading: none
+  windows: none
+  ground_floor: solid
+  belts:
+  - [4.28, 4.50, 0.55]
+  fronts:
+  # 1038C: the deck wall: doors between jalousies over louvre panels, raised floor, rail and steps
+  - line: [622219.60, 2355612.30, 622241.10, 2355611.60]
+    keep: true
+    parts:
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.46, z: [1, 3.3], color: '#d6d2c4', out_m: 0.04}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.34, z: [1.08, 2], color: '#aeb39c', out_m: 0.06}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.34, z: [1.35, 1.38], color: '#d6d2c4', out_m: 0.07}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.34, z: [1.68, 1.71], color: '#d6d2c4', out_m: 0.07}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.34, z: [2.08, 3.2], color: '#3a4248', out_m: 0.06}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 0.06, z: [2.08, 3.2], color: '#d6d2c4', out_m: 0.09}
+    - {kind: panel, at: [0.92, 3.7, 5.14, 7.92, 9.37, 12.15, 13.59, 16.37, 17.81, 20.59], wide_m: 1.34, z: [2.45, 2.48], color: '#8a9296', out_m: 0.08}
+    - {kind: panel, at: [2.31, 6.53, 10.76, 14.98, 19.2], wide_m: 1.05, z: [1, 3.3], color: '#d6d2c4', out_m: 0.05}
+    - {kind: panel, at: [2.31, 6.53, 10.76, 14.98, 19.2], wide_m: 0.9, z: [1, 3.2], color: '#a83a30', out_m: 0.07}
+    - {kind: panel, s: [0, 21.51], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 21.51], z: [0.82, 1], color: '#d8d2b8', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.47, 4.84, 7.2, 9.57, 11.94, 14.31, 16.68, 19.04, 21.41], wide_m: 0.16, z: [0, 0.82], color: '#8b8578', out_m: 0.1}
+    - {kind: panel, s: [0, 21.51], z: [0.84, 1], color: '#8d877a', out_m: 1.8, deep_m: 1.8}
+    - {kind: panel, s: [0, 21.51], z: [0.7, 0.86], color: '#8b8578', out_m: 1.8, deep_m: 0.08}
+    - {kind: panel, at: [0.08, 2.45, 4.82, 7.2, 9.57, 11.94, 14.31, 16.69, 19.06, 21.43], wide_m: 0.14, z: [0, 0.84], color: '#8b8578', out_m: 1.75, deep_m: 0.14}
+    - {kind: panel, s: [0, 19.56], z: [1.28, 1.37], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [0, 19.56], z: [1.58, 1.67], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [0, 19.56], z: [1.92, 2.01], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, at: [0.06, 1.68, 3.3, 4.92, 6.54, 8.16, 9.78, 11.4, 13.02, 14.64, 16.26, 17.88, 19.5], wide_m: 0.1, z: [1, 2.04], color: '#d9d2bc', out_m: 1.81, deep_m: 0.09}
+    - {kind: panel, s: [21.06, 21.51], z: [1.28, 1.37], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [21.06, 21.51], z: [1.58, 1.67], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, s: [21.06, 21.51], z: [1.92, 2.01], color: '#d9d2bc', out_m: 1.8, deep_m: 0.06}
+    - {kind: panel, at: [21.12, 21.45], wide_m: 0.1, z: [1, 2.04], color: '#d9d2bc', out_m: 1.81, deep_m: 0.09}
+    - {kind: steps, s: [19.61, 21.01], z: [0, 1], out_m: 3.6, deep_m: 1.8, count: 6, color: '#9a9080'}
+    - {kind: panel, at: [19.56], wide_m: 0.1, z: [0.45, 1.45], color: '#d9d2bc', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [19.56], wide_m: 0.1, z: [0, 1], color: '#d9d2bc', out_m: 3.55, deep_m: 0.1}
+    - {kind: panel, at: [21.06], wide_m: 0.1, z: [0.45, 1.45], color: '#d9d2bc', out_m: 2.7, deep_m: 0.1}
+    - {kind: panel, at: [21.06], wide_m: 0.1, z: [0, 1], color: '#d9d2bc', out_m: 3.55, deep_m: 0.1}
+  # 1038C: the other long wall: jalousies over louvres under a hung board, on posts
+  - line: [622241.30, 2355617.70, 622219.80, 2355618.30]
+    keep: true
+    parts:
+    - {kind: panel, s: [0.15, 21.36], z: [1, 3.3], color: '#d6d2c4', out_m: 0.03}
+    - {kind: panel, s: [0.25, 21.26], z: [1.08, 2.02], color: '#aeb39c', out_m: 0.05}
+    - {kind: panel, s: [0.25, 21.26], z: [1.55, 1.57], color: '#d6d2c4', out_m: 0.06}
+    - {kind: glass, s: [0.25, 21.26], z: [2.08, 3.2], out_m: 0.05, bay_m: 1.17, rows: 3, frame: '#d6d2c4'}
+    - {kind: panel, at: [0.25, 1.42, 2.58, 3.75, 4.92, 6.09, 7.25, 8.42, 9.59, 10.75, 11.92, 13.09, 14.26, 15.42, 16.59, 17.76, 18.92, 20.09, 21.26], wide_m: 0.08, z: [1, 3.3], color: '#d6d2c4', out_m: 0.09}
+    - {kind: panel, at: [4.73, 11.83, 14.2], wide_m: 0.66, z: [2.75, 3.2], color: '#cfd0cc', out_m: 0.45}
+    - {kind: panel, s: [0.2, 21.31], z: [3.25, 4.05], color: '#9c988c', out_m: 0.72, deep_m: 0.06}
+    - {kind: panel, at: [0.2, 1.96, 3.72, 5.48, 7.24, 9, 10.75, 12.51, 14.27, 16.03, 17.79, 19.55, 21.31], wide_m: 0.06, z: [3.25, 4.05], color: '#d6d2c4', out_m: 0.74, deep_m: 0.08}
+    - {kind: panel, s: [0.2, 21.31], z: [3.98, 4.06], color: '#d6d2c4', out_m: 0.72, deep_m: 0.72}
+    - {kind: panel, s: [0, 21.51], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, s: [0, 21.51], z: [0.82, 1], color: '#d8d2b8', out_m: 0.08}
+    - {kind: panel, at: [0.1, 2.47, 4.84, 7.2, 9.57, 11.94, 14.31, 16.67, 19.04, 21.41], wide_m: 0.16, z: [0, 0.82], color: '#8b8578', out_m: 0.1}
+  - line: [622241.10, 2355611.60, 622241.30, 2355617.70]
+    keep: true
+    parts:
+    - {kind: panel, s: [0, 6.1], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, at: [0.1, 2.07, 4.04, 6], wide_m: 0.16, z: [0, 0.82], color: '#8b8578', out_m: 0.1}
+    - {kind: panel, s: [2.3, 3.7], z: [2.6, 3.5], color: '#e8e6e0', out_m: 0.06}
+    - {kind: panel, s: [2.55, 3.1], z: [2.9, 3.25], color: '#5a7a9a', out_m: 0.08}
+  - line: [622219.80, 2355618.30, 622219.60, 2355612.30]
+    keep: true
+    parts:
+    - {kind: panel, s: [0, 6], z: [0, 0.82], color: '#3c372e', out_m: 0.03}
+    - {kind: panel, at: [0.1, 2.03, 3.97, 5.9], wide_m: 0.16, z: [0, 0.82], color: '#8b8578', out_m: 0.1}

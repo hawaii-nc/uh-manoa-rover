@@ -24,3 +24,62 @@ raised: slats
 railing: bars
 rail: '#cfd0cc'
 joints_m: 1.2
+
+# -- walls from photographs --
+guesses:
+- where along the wall each door and window stands (read in perspective off one photograph)
+- deck depth, ramp rail, post and picket spacing
+- the wall behind (no photograph) and the end walls are drawn without openings; the air-conditioner box is left out
+without_plan:
+  shading: none
+  windows: none
+  roof: '#4e443f'
+  base: {to_m: 0.7, color: '#4f4032'}
+  belts:
+  - [4.05, 4.3, 0.18]
+  signs:
+  - {text: KAUNA PORTABLE 4, line: [622040.48, 2355650.69, 622041.68, 2355650.61], z: 2.55, high_m: 0.075, color: '#eef0ec', board: '#1f6d6a', board_m: [1.0, 0.3], out_m: 0.09, deep_m: 0.01}
+  fronts:
+  # 1064D_01: the deck wall, with its raised deck, aluminium rails, steps and ramp
+  - line: [622031.50, 2355651.30, 622050.60, 2355650.00]
+    keep: true
+    parts:
+    - {kind: panel, s: [0, 19.14], z: [0.95, 4.05], color: '#b9a98c', out_m: 0.02, texture: ribbed}
+    - {kind: panel, s: [1.85, 3.35], z: [1.67, 3.05], color: '#26282a', out_m: 0.07}
+    - {kind: panel, s: [1.94, 3.26], z: [1.75, 2.97], color: '#3a4042', out_m: 0.09}
+    - {kind: panel, at: [2.05, 2.27, 2.49, 2.71, 2.93, 3.15], wide_m: 0.01, z: [1.75, 2.97], color: '#8e8c88', out_m: 0.1}
+    - {kind: panel, at: [2.6], wide_m: 0.07, z: [1.75, 2.97], color: '#26282a', out_m: 0.12}
+    - {kind: panel, s: [5.45, 6.95], z: [1.67, 3.05], color: '#26282a', out_m: 0.07}
+    - {kind: panel, s: [5.54, 6.86], z: [1.75, 2.97], color: '#3a4042', out_m: 0.09}
+    - {kind: panel, at: [5.65, 5.87, 6.09, 6.31, 6.53, 6.75], wide_m: 0.01, z: [1.75, 2.97], color: '#8e8c88', out_m: 0.1}
+    - {kind: panel, at: [6.2], wide_m: 0.07, z: [1.75, 2.97], color: '#26282a', out_m: 0.12}
+    - {kind: panel, s: [12.15, 13.65], z: [1.67, 3.05], color: '#26282a', out_m: 0.07}
+    - {kind: panel, s: [12.24, 13.56], z: [1.75, 2.97], color: '#3a4042', out_m: 0.09}
+    - {kind: panel, at: [12.35, 12.57, 12.79, 13.01, 13.23, 13.45], wide_m: 0.01, z: [1.75, 2.97], color: '#8e8c88', out_m: 0.1}
+    - {kind: panel, at: [12.9], wide_m: 0.07, z: [1.75, 2.97], color: '#26282a', out_m: 0.12}
+    - {kind: panel, s: [15.75, 17.25], z: [1.67, 3.05], color: '#26282a', out_m: 0.07}
+    - {kind: panel, s: [15.84, 17.16], z: [1.75, 2.97], color: '#3a4042', out_m: 0.09}
+    - {kind: panel, at: [15.95, 16.17, 16.39, 16.61, 16.83, 17.05], wide_m: 0.01, z: [1.75, 2.97], color: '#8e8c88', out_m: 0.1}
+    - {kind: panel, at: [16.5], wide_m: 0.07, z: [1.75, 2.97], color: '#26282a', out_m: 0.12}
+    - {kind: panel, s: [8.13, 9.27], z: [0.95, 3.15], color: '#6a5a5a', out_m: 0.07}
+    - {kind: panel, s: [8.24, 9.16], z: [0.95, 3.05], color: '#8a747a', out_m: 0.09}
+    - {kind: panel, s: [8.96, 9.06], z: [1.93, 2.05], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [9.93, 11.07], z: [0.95, 3.15], color: '#6a5a5a', out_m: 0.07}
+    - {kind: panel, s: [10.04, 10.96], z: [0.95, 3.05], color: '#8a747a', out_m: 0.09}
+    - {kind: panel, s: [10.76, 10.86], z: [1.93, 2.05], color: '#8a8c8a', out_m: 0.13}
+    - {kind: panel, s: [9.46, 9.74], z: [3.1, 3.3], color: '#2a2a2c', out_m: 0.16}
+    - {kind: panel, s: [9.42, 9.78], z: [1.45, 2.05], color: '#b4302a', out_m: 0.16}
+    - {kind: panel, s: [1, 18.6], z: [0.81, 0.95], color: '#8a7a68', out_m: 2.6, deep_m: 2.6}
+    - {kind: panel, s: [1, 18.6], z: [0.32, 0.44], color: '#5a4534', out_m: 2.55, deep_m: 0.05}
+    - {kind: panel, s: [1, 18.6], z: [0.54, 0.66], color: '#5a4534', out_m: 2.55, deep_m: 0.05}
+    - {kind: panel, s: [1, 18.6], z: [0, 0.3], color: '#5a4534', out_m: 2.5, deep_m: 0.05}
+    - {kind: panel, at: [1.06, 3.25, 5.43, 7.62, 9.8, 11.99, 14.17, 16.36, 18.54], wide_m: 0.09, z: [0.2, 1.97], color: '#cfd2d2', out_m: 2.6, deep_m: 0.09}
+    - {kind: panel, s: [1, 18.6], z: [1.05, 1.11], color: '#cfd2d2', out_m: 2.6, deep_m: 0.06}
+    - {kind: panel, s: [1, 18.6], z: [1.93, 1.99], color: '#cfd2d2', out_m: 2.6, deep_m: 0.06}
+    - {kind: fins, s: [1, 18.6], z: [1.05, 1.95], color: '#cfd2d2', out_m: 2.58, deep_m: 0.02, every_m: 0.16, wide_m: 0.03}
+    - {kind: steps, s: [16.1, 17.9], z: [0.2, 0.95], out_m: 4.2, deep_m: 2.6, count: 5, color: '#a8aaa6'}
+    - {kind: panel, s: [2, 15], z: [0.65, 0.71], color: '#cfd2d2', out_m: 3.8, deep_m: 0.06}
+    - {kind: panel, s: [2, 15], z: [1.15, 1.21], color: '#cfd2d2', out_m: 3.8, deep_m: 0.06}
+    - {kind: panel, s: [2, 15], z: [1.5, 1.56], color: '#cfd2d2', out_m: 3.8, deep_m: 0.06}
+    - {kind: panel, at: [2, 3.86, 5.71, 7.57, 9.43, 11.29, 13.14, 15], wide_m: 0.07, z: [0, 1.56], color: '#cfd2d2', out_m: 3.8, deep_m: 0.07}
+    - {kind: panel, s: [2, 15], z: [0.5, 0.6], color: '#8a7a68', out_m: 3.8, deep_m: 1.2}

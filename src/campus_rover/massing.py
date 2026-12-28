@@ -37,6 +37,8 @@ MIN_SOLID_SHARE = 0.25
 # moves the bar, because a classification is weaker evidence than a measurement.
 # With no statement the bar is PITCH_SHARE["unstated"], which is what it always was.
 PITCH_SHARE = {"unstated": 0.5, "Pitched": 0.35, "Complex": 0.5, "Flat": 0.65}
+ROOF_FORMS = ("levels", "planes", "raked")
+RAKE_M = 0.9                # two rows of a stand's seats, drawn as one step
 OUTLINE_M = 0.9             # a wall this near the mapped outline is that outline's wall
 PITCH_SLOPE = (0.2, 1.6)    # a roof slope in this band is a pitch, not a wall or a terrace
 
@@ -89,15 +91,18 @@ def box_massing(polygon, base_z: float, height: float) -> Massing:
 
 def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float = 14.0,
                      default_height: float = 10.0, roof_type: str = "",
-                     min_solid_share: float = MIN_SOLID_SHARE, levels_only: bool = False
+                     min_solid_share: float = MIN_SOLID_SHARE, form: str | None = None
                      ) -> Massing:
     """Split one footprint into roof levels using the lidar roof and ground grids.
 
     `roof_type` is what the city's 3D layer published for this building, if
     anything: `Flat`, `Pitched` or `Complex`. It moves the bar for calling a roof
     pitched (`PITCH_SHARE`); it never overrides the lidar, which is the measurement.
-    `levels_only` is a photograph's word that the roof is flat pieces at several heights: a
-    gym's stepped roof lights slope as much as a gable does, as far as a share can tell.
+    `form` is a photograph's word on the roof (`ROOF_FORMS`). `levels`: flat pieces at several
+    heights, because a gym's stepped roof lights slope as much as a gable does, as far as a
+    share can tell. `planes`: sheds that slope too little for the share, drawn as the planes
+    the lidar shows, if planes explain it. `raked`: a stand's rows of seats, a level every
+    `RAKE_M`.
     The result records what was said and whether the lidar agreed, so the two can be
     compared instead of one quietly winning.
     """
@@ -172,11 +177,13 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         lo, hi = PITCH_SLOPE
         share = float(np.mean((slope[core] > lo) & (slope[core] < hi)))
         out.pitch_share = round(share, 3)
-        out.pitched = share > bar and not levels_only
+        out.pitched = share > bar and form not in ("levels", "raked")
         # Agreement only means something for the two plain answers. `Complex` says
         # the roof is neither, so it can honestly come out either way.
         if roof_type in ("Pitched", "Flat"):
             out.roof_type_agrees = out.pitched == (roof_type == "Pitched")
+    if form == "planes" and not out.pitched:
+        out.pitched = _all_planes(out, solid, polygon, min_area_m2)
     if out.pitched:
         out.eave = float(np.percentile(roof[solid], 12))
         # The part with a roof on it, not the whole footprint: osm_593 is two wings of
@@ -195,7 +202,11 @@ def building_massing(polygon, rasters, max_levels: int = 5, min_area_m2: float =
         out.height = max(b.height for b in out.blocks)
         return out
 
-    levels = _roof_levels(roof[solid], max_levels)
+    if form == "raked":
+        low, high = np.percentile(roof[solid], (1, 99))
+        levels = list(np.arange(low + RAKE_M / 2, high + RAKE_M / 2, RAKE_M))
+    else:
+        levels = _roof_levels(roof[solid], max_levels)
     label = np.full(roof.shape, -1)
     label[solid] = np.abs(roof[solid][:, None] - np.array(levels)[None, :]).argmin(axis=1)
     label = _absorb_small(label, solid, int(min_area_m2 / res ** 2))
@@ -271,6 +282,14 @@ def cells_shape(rr, cc, x0: float, y0: float, res: float):
     r, a, b = rr[first], cc[first], cc[last] + 1
     return shapely.union_all(shapely.box(x0 + a * res, y0 + r * res,
                                          x0 + b * res, y0 + (r + 1) * res))
+
+
+def _all_planes(m: Massing, solid, polygon, min_area_m2: float) -> bool:
+    """Whether the lidar's roof is whole planes, however little they slope."""
+    parts = _covered(solid, m.x0, m.y0, m.res, polygon, min_area_m2) or [polygon]
+    trial = Massing(m.base_z, m.height, [Block(q, m.height) for q in parts], roof=m.roof,
+                    x0=m.x0, y0=m.y0, res=m.res)
+    return bool(_sloped_sides(trial))
 
 
 def _sloped_sides(m: Massing, off_m: float = 0.4) -> list:

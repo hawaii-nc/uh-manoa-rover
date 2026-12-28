@@ -18,6 +18,7 @@ from pathlib import Path
 import yaml
 
 from . import dressing, innercourt, signs
+from .massing import ROOF_FORMS
 
 WINDOW_PATTERNS = {"grid", "ribbon", "curtain", "slit", "none",
                    "framed",               # a glazed bay set back in a frame of piers and bands
@@ -93,8 +94,8 @@ class Style:
                                        # which its plan cannot say: the shape is the lidar's
     blank_faces: list[str] = field(default_factory=list)   # sides a photograph shows with no
                                        # windows at all, as compass bearings: [s, e]
-    roof_form: str | None = None       # "levels": flat roofs at several heights, from a
-                                       # photograph, where the lidar's share of slope says pitched
+    roof_form: str | None = None       # a photograph's word on a roof the lidar's share of slope
+                                       # misreads: `levels`, `planes`, `raked` (`massing.py`)
     reveal_m: float = 0.0              # height between the grooves cast across a wall
     infill: str | None = None          # `panels`: their colour, cast with upright ribs
     slots: list[int] = field(default_factory=lambda: [1])  # `panels`: slots of glass in one bay
@@ -325,7 +326,7 @@ class Style:
               "porch needs a face (compass) and depth_m 1-12, maybe post_m 2-15 and a soffit")
         check(all(f in BEARINGS for f in self.blank_faces),
               f"blank_faces must be bearings from {sorted(BEARINGS)}")
-        check(self.roof_form in (None, "levels"), "roof_form must be levels or left out")
+        check(self.roof_form in (None, *ROOF_FORMS), f"roof_form must be one of {ROOF_FORMS}")
         check(all(f in BEARINGS for f in self.glass_faces),
               f"glass_faces must be bearings from {sorted(BEARINGS)}")
         check(self.windows != "panels" or bool(self.infill), "panels need an infill colour")

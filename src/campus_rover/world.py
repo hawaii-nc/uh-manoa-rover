@@ -867,13 +867,12 @@ def build_world(site, scenario=None, route_key: str | None = None,
             # classification is even about this building: the check needs the height
             # we just measured, and the only thing the roof type changes is the bar
             # for calling that shape pitched.
-            levels_only = bid in styles and styles[bid].roof_form == "levels"
-            massing = building_massing(poly, roofs, default_height=default_height,
-                                       levels_only=levels_only)
+            form = styles[bid].roof_form if bid in styles else None
+            massing = building_massing(poly, roofs, default_height=default_height, form=form)
             roof_type, why = usable_roof_type(said, massing.height, props.get("YEAR_BUILT"))
             if roof_type:
                 massing = building_massing(poly, roofs, default_height=default_height,
-                                           roof_type=roof_type, levels_only=levels_only)
+                                           roof_type=roof_type, form=form)
             elif why:
                 roof_rejected.append({"id": bid, "name": name,
                                       "roof_type": said.get("roof_type"), "why": why})
