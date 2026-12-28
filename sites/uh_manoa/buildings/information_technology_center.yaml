@@ -65,6 +65,7 @@ fronts:
   - {kind: glass, s: [13.5, 22.5], z: [1.1, 5.0], out_m: 0.06, rows: 1, bay_m: 1.5, color: '#2c3a40'}
   - {kind: panel, s: [25.0, 26.8], z: [1.05, 4.1], out_m: 0.04, color: '#55575a'}
 guesses:
+- the sizes of the cladding panels, and where the rail by the north doorway begins and ends
 - where along the north wall its windows and doorway stand, to 2 m
 - where along the canopy its Y-shaped posts stand (photo 1140_02 shows them, nothing maps them)
 confidence: high
@@ -150,7 +151,7 @@ without_plan:
     - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
     # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
     - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
-    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.9], out_m: 0.22, bay_m: 2.8, color: '#2c3a40'}
   - line: [622781.0, 2355687.5, 622782.1, 2355696.6]
     keep: true
     parts:
@@ -169,7 +170,7 @@ without_plan:
     - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
     # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
     - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
-    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.9], out_m: 0.22, bay_m: 2.8, color: '#2c3a40'}
   - line: [622782.1, 2355696.6, 622782.4, 2355706.7]
     keep: true
     parts:
@@ -188,7 +189,7 @@ without_plan:
     - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
     # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
     - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
-    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.9], out_m: 0.22, bay_m: 2.8, color: '#2c3a40'}
   - line: [622782.4, 2355706.7, 622782.0, 2355717.5]
     keep: true
     parts:
@@ -207,4 +208,40 @@ without_plan:
     - {kind: panel, z: [23.64, 23.90], out_m: 1.3, deep_m: 0.1, color: '#e9e7dd'}
     # 1140_02: the frosted glass canopy on pipe posts round the south-east corner
     - {kind: walk_roof, z: [4.2, 4.35], out_m: 3.8, every_m: 4.5, color: '#c9d6d8', soffit: '#c9d6d8', frame: '#e9e7dd'}
-    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.6], out_m: 0.05, bay_m: 2.8, color: '#2c3a40'}
+    - {kind: glass, s: [0.6, 8.4], z: [0.6, 3.9], out_m: 0.22, bay_m: 2.8, color: '#2c3a40'}
+  # 159_158, 142_158, 158_142: the pale metal cladding is a grid of large panels with thin dark
+  # joints; a black pipe rail runs beside the ramp to the doorway near the west end (159_158)
+  - keep: true
+    line: [622782.0, 2355717.5, 622752.6, 2355716.3]
+    parts:
+    - {kind: panel, z: [2.6, 2.64], out_m: 0.03, color: '#8f918e'}
+    - {kind: panel, z: [4.2, 4.24], out_m: 0.03, color: '#8f918e'}
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+    - {kind: fins, z: [1.05, 7.4], every_m: 2.8, wide_m: 0.04, out_m: 0.03, deep_m: 0.04, color: '#8f918e'}
+  - keep: true
+    line: [622754.1, 2355677.5, 622779.1, 2355678.5]
+    parts:
+    - {kind: panel, z: [2.6, 2.64], out_m: 0.03, color: '#8f918e'}
+    - {kind: panel, z: [4.2, 4.24], out_m: 0.03, color: '#8f918e'}
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+    - {kind: fins, z: [1.05, 7.4], every_m: 2.8, wide_m: 0.04, out_m: 0.03, deep_m: 0.04, color: '#8f918e'}
+  - keep: true
+    line: [622779.1, 2355678.5, 622781.0, 2355687.5]
+    parts:
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+  - keep: true
+    line: [622781.0, 2355687.5, 622782.1, 2355696.6]
+    parts:
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+  - keep: true
+    line: [622782.1, 2355696.6, 622782.4, 2355706.7]
+    parts:
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+  - keep: true
+    line: [622782.4, 2355706.7, 622782.0, 2355717.5]
+    parts:
+    - {kind: panel, z: [5.8, 5.84], out_m: 0.03, color: '#8f918e'}
+  - keep: true
+    line: [622759.5, 2355716.6, 622753.5, 2355716.4]
+    parts:
+    - {kind: rail, z: [0, 1.0], out_m: 1.6, every_m: 1.5, count: 2, color: '#26282a'}

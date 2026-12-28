@@ -41,7 +41,7 @@ from .furniture import (
 from .innercourt import hall_seats
 from .lidar import Rasters, fill_holes
 from .massing import Massing, box_massing, building_massing
-from .meshkit import Scene, stable_seed
+from .meshkit import Scene, crease, stable_seed
 from .monuments import SURVEYED_HEADING, monument_for
 from .overture import ROAD_WIDTH_M
 from .physics import MODEL_COLLISION, collision_for, collision_stats
@@ -436,11 +436,6 @@ PROP_SHAPES = {
                                   (0.7, 0, 0, 0.08, 0.4, 0.4), (-0.7, 0, 0, 0.08, 0.4, 0.4)]),
     "emergency_call_box": ((0.1, 0.25, 0.7), [(0, 0, 0, 0.3, 0.3, 2.7),
                                               (0, 0, 2.7, 0.2, 0.2, 0.25)]),
-    "bike_rack": ((0.55, 0.57, 0.6), [
-        (0, 0, 0.75, 2.2, 0.05, 0.05), (-1.0, 0, 0, 0.05, 0.05, 0.75),
-        (-0.33, 0, 0, 0.05, 0.05, 0.75), (0.33, 0, 0, 0.05, 0.05, 0.75),
-        (1.0, 0, 0, 0.05, 0.05, 0.75)]),
-    "skateboard_rack": ((0.4, 0.42, 0.45), [(0, 0, 0, 1.2, 0.35, 1.0)]),
     "bike_share_dock": ((0.1, 0.55, 0.6), [
         (0, 0, 0, 5.0, 0.5, 0.25), (-2.2, 0, 0, 0.45, 0.35, 1.9)]),
     "ev_charger": ((0.9, 0.9, 0.9), [(0, 0, 0, 0.4, 0.3, 1.5)]),
@@ -453,8 +448,7 @@ PROP_CYLINDERS = {"trash_can": ((0.3, 0.3, 0.32), 0.28, 0.95),
                   "recycling_bin": ((0.1, 0.35, 0.65), 0.28, 0.95)}
 
 
-def add_prop(scene: Scene, cls: str, x, y, z, seed: int) -> bool:
-    yaw = (seed % 8) * math.pi / 4
+def add_prop(scene: Scene, cls: str, x, y, z, yaw: float) -> bool:
     if cls in PROP_CYLINDERS:
         color, radius, height = PROP_CYLINDERS[cls]
         scene.mesh("props", cls, scene.material(f"prop_{cls}", color)).cylinder(
@@ -1336,7 +1330,9 @@ def build_world(site, scenario=None, route_key: str | None = None,
     prop_models["bike_repair"] = bike_repair_station()
     table_model, cafe_model, monument_cache = picnic_table(), cafe_set(), {}
     hall_model, plain_model = hall_table(), cafe_set(umbrella=False)
-    from .streetkit import street_props
+    from .headings import site_facing
+    from .streetkit import mailbox, street_props
+    from .walkkit import notice_board
 
     on_street = [p for p in street_props(site.root / "cache" / "layers", bbox)
                  if inside(p[1], p[2])]
@@ -1352,6 +1348,16 @@ def build_world(site, scenario=None, route_key: str | None = None,
             n_props["hall_table"] = n_props.get("hall_table", 0) + 1
     from .streetkit import drawn_layers, hang_banner
     drawn_here = drawn_layers(site.root / "cache" / "layers")
+    from . import racks
+    rack_stands = racks.site_stands(site, model)    # agents.py puts the bikes by the same
+    looks = site_facing(site, model)                # and the people on the benches by this
+
+    def turned(x, y) -> float:
+        front = looks(x, y)
+        return (_seed(x, y) % 8) * math.pi / 4 if front is None else front
+
+    for kind, made in (("mailbox", mailbox()), ("bulletin_board", notice_board())):
+        prop_models.setdefault(kind, made)
     for prop in model.props:
         if prop.layer in drawn_here:
             continue
@@ -1362,8 +1368,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         if prop.cls == "art_piece":        # a sculpture drawn from UH's photo of it, else nothing
             piece = monument_for(prop.name, monument_cache)
             if piece is not None:
-                yaw = (0.0 if piece.name in SURVEYED_HEADING
-                       else (_seed(x, y) % 8) * math.pi / 4)
+                yaw = 0.0 if piece.name in SURVEYED_HEADING else turned(x, y)
                 scene.place(piece, "props", x, y, z, yaw)
                 scene.record("art", piece.name, x, y, z, yaw,
                              title=prop.name, size_m=[round(float(v), 2) for v in piece.size])
@@ -1385,22 +1390,33 @@ def build_world(site, scenario=None, route_key: str | None = None,
             if any(math.dist((x, y), at) < 0.8 for at in parasols) or \
                     any(c.region.buffer(0.5).contains(Point(x, y)) for c in crofts):
                 table, label = plain_model, "cafe_table"
-            scene.place(table, "props", x, y, z, (_seed(x, y) % 8) * math.pi / 4)
-            scene.record("prop", label, x, y, z, (_seed(x, y) % 8) * math.pi / 4,
+            yaw = turned(x, y) - math.pi / 2
+            scene.place(table, "props", x, y, z, yaw)
+            scene.record("prop", label, x, y, z, yaw, placed_facing="guess",
                          cls="bench", model=table.name,
                          size_m=[round(float(v), 2) for v in table.size])
             n_props[label] = n_props.get(label, 0) + 1
             continue
+        if prop.cls in ("bike_rack", "skateboard_rack"):
+            stand = rack_stands[prop.xy]
+            made = racks.asset(stand.kind, stand.size)
+            z = float(rasters.ground_z(stand.x, stand.y))
+            scene.place(made, "props", stand.x, stand.y, z, stand.yaw)
+            scene.record("prop", prop.cls, stand.x, stand.y, z, stand.yaw, cls=prop.cls,
+                         model=made.name, size_m=[round(float(v), 2) for v in made.size])
+            n_props[prop.cls] = n_props.get(prop.cls, 0) + 1
+            continue
         if prop.cls in prop_models:        # a real model exists for this kind of object
-            scene.place(prop_models[prop.cls], "props", x, y, z,
-                        (_seed(x, y) % 8) * math.pi / 4)
-            scene.record("prop", prop.cls, x, y, z, (_seed(x, y) % 8) * math.pi / 4,
+            # a bench looks along its own +y, everything else along +x
+            yaw = turned(x, y) - (math.pi / 2 if prop.cls == "bench" else 0.0)
+            scene.place(prop_models[prop.cls], "props", x, y, z, yaw)
+            scene.record("prop", prop.cls, x, y, z, yaw, placed_facing="guess",
                          cls=prop.cls, model=prop_models[prop.cls].name,
                          size_m=[round(float(v), 2) for v in prop_models[prop.cls].size])
             n_models[prop.cls] = n_models.get(prop.cls, 0) + 1
             n_props[prop.cls] = n_props.get(prop.cls, 0) + 1
-        elif add_prop(scene, prop.cls, x, y, z, _seed(x, y)):
-            scene.record("prop", prop.cls, x, y, z, (_seed(x, y) % 8) * math.pi / 4, cls=prop.cls)
+        elif add_prop(scene, prop.cls, x, y, z, turned(x, y)):
+            scene.record("prop", prop.cls, x, y, z, turned(x, y), cls=prop.cls)
             n_props[prop.cls] = n_props.get(prop.cls, 0) + 1
         else:
             # UH maps one of these here but nothing in the project knows its shape, and
@@ -1459,7 +1475,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
     paths = STRtree([g for g, c, _ in paved if c.split(":")[0] in ("walkway", "ramp", "stairs")])
     street = add_street(
         scene, on_street, rasters.ground_z, lambda x, y: inside_any_building(model, (x, y)),
-        facing_roads(road_lines), paved=paved,
+        facing_roads(road_lines), paved=paved, front=looks,
         walked=lambda x, y: len(paths.query(At(x, y), predicate="dwithin", distance=0.4)) > 0)
     no_model.pop("parking_kiosk", None)
 
@@ -2055,16 +2071,29 @@ def shrink(data: bytes, max_px: int | None, alpha: bool = False) -> bytes:
 def gltf_normals(pos: np.ndarray, faces: np.ndarray) -> np.ndarray:
     """One normal per vertex, in glTF's Y-up axes, leaving the index buffer alone.
 
-    glTF has no face-varying normals as USD does, so where a surface is meant to break it
-    has to repeat the vertex — which is exactly how every mesh here is already built: a box,
-    a stair tread, a kerb and a scanned leaf card each carry their own corners, so the edge
-    stays sharp without splitting anything, while a tube's shared ring shades smoothly.
-    Welding the corners instead, on position and normal, more than doubled the UH objects
-    file, because a scanned tree is mostly disconnected triangles already."""
+    For what is large and has its edges drawn apart already (the ground) or is all curve (a
+    crown): splitting corners more than doubled the UH objects file, because a scanned tree is
+    mostly disconnected triangles. What is built is shaded by `edged` instead."""
     from .isaac import smooth_normals
 
     n = smooth_normals(np.asarray(pos, dtype=float), faces)[0]
     return np.c_[n[:, 0], n[:, 2], -n[:, 1]].astype(np.float32)
+
+
+# Whose shading is taken as it lies: ground in its own pieces, and leaves.
+SOFT_GROUPS = {"ground", "terrain", "trees", "plants", "turf", "litter", "surroundings"}
+SOFT_CLASSES = {"tree", "canopy", "grass", "planter", "background"}
+
+
+def edged(pos, faces, *more):
+    """A mesh with its edges sharp and its curves round, for glTF, whose vertices have one normal
+    each: (positions, normals in glTF's axes, faces, whatever `more` held for each vertex).
+
+    `Mesh.box` shares its eight corners among six faces. One normal for each of those turned every
+    window frame, bin and vending machine into a pillow."""
+    source, n, faces = crease(pos, faces)
+    return (np.asarray(pos)[source], np.c_[n[:, 0], n[:, 2], -n[:, 1]].astype(np.float32), faces,
+            *[None if m is None else np.asarray(m)[source] for m in more])
 
 
 def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
@@ -2188,9 +2217,13 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         pos, faces, uv, shade = part_arrays(scene, key, tiles, textured)
         if len(faces) == 0:
             continue
+        if key[0].split("/")[0] in SOFT_GROUPS or key[1] in SOFT_CLASSES:
+            normals = gltf_normals(pos, faces)
+        else:
+            pos, normals, faces, uv, shade = edged(pos, faces, uv, shade)
         yup = np.c_[pos[:, 0], pos[:, 2], -pos[:, 1]].astype(np.float32)
         attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
-                      "NORMAL": accessor(gltf_normals(pos, faces), "VEC3", 5126, 34962)}
+                      "NORMAL": accessor(normals, "VEC3", 5126, 34962)}
         if uv is not None:
             if scene.materials[key[2]].get("photo") in scene.photos:
                 uv = np.c_[uv[:, 0], 1.0 - uv[:, 1]]           # glTF counts v from the top
@@ -2218,18 +2251,22 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
         if inst.asset not in asset_mesh:
             prims = []
             for i, p in enumerate(asset.prims):
-                yup = np.c_[p.verts[:, 0], p.verts[:, 2], -p.verts[:, 1]].astype(np.float32)
+                verts, tris, p_uv = p.verts, p.faces, p.uv
+                if p.normals is not None:
+                    normals = np.c_[p.normals[:, 0], p.normals[:, 2],
+                                    -p.normals[:, 1]].astype(np.float32)
+                elif asset.cls in SOFT_CLASSES or p.image is not None:
+                    normals = gltf_normals(verts, tris)
+                else:
+                    verts, normals, tris, p_uv = edged(verts, tris, p_uv)
+                yup = np.c_[verts[:, 0], verts[:, 2], -verts[:, 1]].astype(np.float32)
                 attributes = {"POSITION": accessor(yup, "VEC3", 5126, 34962, bounds=True),
-                              "NORMAL": accessor(
-                                  gltf_normals(p.verts, p.faces) if p.normals is None else
-                                  np.c_[p.normals[:, 0], p.normals[:, 2],
-                                        -p.normals[:, 1]].astype(np.float32),
-                                  "VEC3", 5126, 34962)}
+                              "NORMAL": accessor(normals, "VEC3", 5126, 34962)}
                 pbr = {"baseColorFactor": [*p.color, 1.0], "roughnessFactor": p.roughness,
                        "metallicFactor": p.metallic}
                 extra = {}
-                if p.uv is not None and p.image is not None:
-                    uv = np.c_[p.uv[:, 0], 1.0 - p.uv[:, 1]].astype(np.float32)
+                if p_uv is not None and p.image is not None:
+                    uv = np.c_[p_uv[:, 0], 1.0 - p_uv[:, 1]].astype(np.float32)
                     attributes["TEXCOORD_0"] = accessor(uv, "VEC2", 5126, 34962)
                     key = hashlib.sha1(p.image).hexdigest()      # one copy of a shared texture
                     if key not in shared_tex:
@@ -2245,7 +2282,7 @@ def export_glb(scene: Scene, path: Path, lite: bool = False, only=None,
                 materials.append({"name": f"{asset.name}_{i}", "pbrMetallicRoughness": pbr,
                                   **extra})
                 prims.append({"attributes": attributes, "material": len(materials) - 1,
-                              "indices": accessor(p.faces.astype(np.uint32).ravel(), "SCALAR",
+                              "indices": accessor(tris.astype(np.uint32).ravel(), "SCALAR",
                                                   5125, 34963)})
             meshes.append({"name": f"asset|{asset.cls}|{asset.name}", "primitives": prims})
             asset_mesh[inst.asset] = len(meshes) - 1

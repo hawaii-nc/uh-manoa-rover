@@ -200,6 +200,10 @@ class Style:
     sources: list[str] = field(default_factory=list)
     confidence: str = "low"
     notes: str = ""
+    # A building nobody has looked up (`buildgen._Generic`): "background" (far from the routes:
+    # a generic look), "far" (the same beyond the campus, in fewer triangles) or "unverified"
+    # (near a route: a roof edge, a plinth and floor lines, nothing about its facade).
+    generic: str | None = None
 
     def validate(self) -> None:
         def check(ok: bool, message: str) -> None:
@@ -433,7 +437,8 @@ def background_style(building_id: str, name: str = "", area_m2: float = 500.0,
 
     Only for buildings outside the rover's corridor. It does not use the year
     built or any other hint to imitate a real appearance."""
-    style = Style(id=building_id, name=name, notes="procedural background, not researched")
+    style = Style(id=building_id, name=name, notes="procedural background, not researched",
+                  generic="background")
     if area_m2 < 120 or height_m < 3.6:      # sheds, kiosks, shelters
         style.windows = "none"
     return style
@@ -443,4 +448,4 @@ def unverified_style(building_id: str, name: str = "") -> Style:
     """A building near the route with no evidence of how it looks: its measured
     shape in plain grey, with no invented windows or doors."""
     return Style(id=building_id, name=name, wall="#b4b4b4", trim="#b4b4b4", windows="none",
-                 notes="unverified: shape is measured, appearance is unknown")
+                 generic="unverified", notes="unverified: shape is measured, appearance is unknown")

@@ -149,6 +149,51 @@ _BOX_FACES = np.array([
 ])
 
 
+CREASE_DEG = 40.0         # a sharper edge than this is an edge; a gentler one is a curve
+
+
+def crease(verts, faces, angle_deg: float = CREASE_DEG):
+    """Shading that keeps an edge an edge and a curve a curve: (which vertex each new vertex is
+    a copy of, one normal for each, the faces among the new vertices).
+
+    A corner's normal is the mean of the faces that meet at that place and turn less than
+    `angle_deg` from its own, each by the angle it takes up there. Places are compared, not vertex
+    numbers: a box drawn with eight shared corners gets its edges, and a pole drawn face by face
+    is round."""
+    verts, faces = np.asarray(verts, float), np.asarray(faces, np.int64)
+    if not len(faces):
+        return np.arange(len(verts)), np.tile([0.0, 0.0, 1.0], (len(verts), 1)), faces
+    tri = verts[faces]
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    size = np.linalg.norm(normal, axis=1, keepdims=True)
+    normal = np.divide(normal, size, out=np.zeros_like(normal), where=size > 0)
+    turn = np.empty((len(faces), 3))
+    for k in range(3):
+        a, b = tri[:, (k + 1) % 3] - tri[:, k], tri[:, (k + 2) % 3] - tri[:, k]
+        long = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+        turn[:, k] = np.arccos(np.clip(np.divide((a * b).sum(1), long, out=np.ones(len(a)),
+                                                 where=long > 0), -1.0, 1.0))
+    _, place = np.unique(np.round(verts * 5000).astype(np.int64), axis=0, return_inverse=True)
+    corner_at = place.ravel()[faces].ravel()               # the place of every face corner
+    of = np.repeat(np.arange(len(faces)), 3)
+    order = np.argsort(corner_at, kind="stable")
+    start = np.flatnonzero(np.r_[True, np.diff(corner_at[order]) > 0])
+    many = np.diff(np.r_[start, len(order)])
+    total, limit = np.zeros((len(order), 3)), math.cos(math.radians(angle_deg))
+    for m in np.unique(many):                              # places with as many corners each
+        at = order[start[many == m][:, None] + np.arange(m)]
+        for part in np.array_split(at, max(1, len(at) * m * m // 4_000_000)):
+            n = normal[of[part]]
+            near = np.einsum("pic,pjc->pij", n, n) > limit
+            total[part] = np.einsum("pij,pj,pjc->pic", near, turn.ravel()[part], n)
+    size = np.linalg.norm(total, axis=1, keepdims=True)
+    total = np.where(size > 1e-9, total / np.maximum(size, 1e-9), normal[of])
+    # one vertex for every vertex and way it faces
+    key = np.c_[faces.ravel(), np.round(total * 500).astype(np.int64)]
+    _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    return faces.ravel()[first], total[first], back.reshape(-1, 3)
+
+
 def wall_normal(p, q) -> tuple[float, float]:
     """Unit normal pointing right of the direction p -> q."""
     dx, dy = q[0] - p[0], q[1] - p[1]

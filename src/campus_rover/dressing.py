@@ -21,6 +21,7 @@ out of a build without the plans, and `without_plan` holds what the photographs 
 from __future__ import annotations
 
 from dataclasses import fields, replace
+from types import MappingProxyType
 
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
@@ -56,9 +57,10 @@ def check(style) -> str | None:
     return None
 
 
-def _outline(blocks, least: float) -> list[Polygon]:
-    """The walls under every roof at least so high, without the lidar's small jogs."""
-    tall = [b.polygon.buffer(0.05) for b in blocks if b.height >= least]
+def _outline(blocks, least: float, eaves: dict) -> list[Polygon]:
+    """The walls under every roof at least so high, without the lidar's small jogs.
+    `eaves`: the outline of the walls that stand in under their roof, by block."""
+    tall = [eaves.get(id(b), b.polygon).buffer(0.05) for b in blocks if b.height >= least]
     if not tall:
         return []
     whole = unary_union(tall)
@@ -68,18 +70,19 @@ def _outline(blocks, least: float) -> list[Polygon]:
     return [p for p in trimwork.parts(unary_union([knit, whole]).simplify(0.12)) if p.area > 6.0]
 
 
-def dress(scene, group: str, massing, style, base: float, trim) -> dict:
+def dress(scene, group: str, massing, style, base: float, trim,
+          eaves: dict = MappingProxyType({})) -> dict:
     """Draw it. Returns what was drawn, for the building's report."""
     out: dict = {}
     if style.base:
         skin = scene.mesh(group, "building", scene.color_material(
             "base", style.base["color"], roughness=0.92, texture="plaster", tint=True))
-        for p in _outline(massing.blocks, style.base["to_m"]):
+        for p in _outline(massing.blocks, style.base["to_m"], eaves):
             trimwork.skirt(skin, p, 0.05, base - 1.5, base + style.base["to_m"])
     for za, zb, stands, *color in style.belts:
         skin = trim if not color else scene.mesh(group, "building", scene.color_material(
             "belt", color[0], roughness=0.9))
-        for p in _outline(massing.blocks, zb):
+        for p in _outline(massing.blocks, zb, eaves):
             trimwork.skirt(skin, p, stands, base + za, base + zb)
         out["belts"] = out.get("belts", 0) + 1
     if style.cornice and not massing.pitched:

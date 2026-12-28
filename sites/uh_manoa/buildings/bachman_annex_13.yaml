@@ -33,3 +33,71 @@ hood_m: 1.0
 raised_m: 0.7
 rail: '#cdc5b0'
 panel: {color: '#c9c6b9', share: 0.6}
+without_plan:
+  # 1103E_01..04: cream board hut on posts, a railed deck with stairs along one long side, the
+  # other louvred under boards leaning from the eave.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622486.10, 2355536.00, 622463.40, 2355535.80]
+    parts:
+    - {kind: loggia, s: [0.00, 22.70], z: [0, 0.70], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.37, 4.61, 6.86, 9.10, 11.35, 13.60, 15.84, 18.09, 20.33, 22.58], wide_m: 0.24, z: [-0.2, 0.85], out_m: 0.02, deep_m: 0.24, color: '#cdc5b0'}
+    - {kind: panel, z: [0.70, 0.90], out_m: 0.07, color: '#8d8474'}
+    - {kind: panel, z: [3.75, 4.27], out_m: 0.75, color: '#8d8474'}
+    - {kind: panel, z: [0.90, 2.65], out_m: 0.04, color: '#d2cfc2', texture: ribbed}
+    - {kind: glass, s: [0.30, 2.60], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [2.83, 3.65], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: glass, s: [4.02, 6.32], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [6.54, 7.36], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: glass, s: [7.73, 10.04], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [10.26, 11.08], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: glass, s: [11.45, 13.75], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [13.98, 14.80], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: glass, s: [15.17, 17.47], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [17.69, 18.51], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: glass, s: [18.88, 21.19], z: [2.70, 3.70], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#eae6da'}
+    - {kind: blades, s: [21.41, 22.23], z: [1.05, 2.45], count: 8, every_m: 0.7, out_m: 0.14, color: '#cdc5b0'}
+    - {kind: roof, z: [3.95, 3.00], out_m: 0.95, top: '#8d8474', soffit: '#cdc5b0', color: '#cdc5b0'}
+  - line: [622463.40, 2355529.50, 622486.10, 2355529.70]
+    parts:
+    - {kind: loggia, s: [0.00, 22.70], z: [0, 0.70], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.37, 4.61, 6.86, 9.10, 11.35, 13.60, 15.84, 18.09, 20.33, 22.58], wide_m: 0.24, z: [-0.2, 0.85], out_m: 0.02, deep_m: 0.24, color: '#cdc5b0'}
+    - {kind: panel, z: [0.70, 0.90], out_m: 0.07, color: '#8d8474'}
+    - {kind: panel, z: [0.90, 1.85], out_m: 0.03, color: '#d2cfc2', texture: ribbed}
+    - {kind: panel, z: [3.75, 4.27], out_m: 0.75, color: '#8d8474'}
+    - {kind: doors, s: [0.25, 1.20], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [1.55, 3.25], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: doors, s: [3.98, 4.93], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [5.28, 6.98], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: doors, s: [7.72, 8.67], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [9.02, 10.72], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: doors, s: [11.45, 12.40], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [12.75, 14.45], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: doors, s: [15.18, 16.13], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [16.48, 18.18], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: doors, s: [18.92, 19.87], z: [0.90, 3.00], out_m: 0.05, bay_m: 0.95, color: '#bebbae', frame: '#eae6da'}
+    - {kind: glass, s: [20.22, 21.92], z: [1.90, 3.40], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#eae6da'}
+    - {kind: panel, z: [0.70, 0.90], out_m: 1.45, color: '#cdc5b0'}
+    - {kind: panel, at: [0.10, 1.83, 3.56, 5.29, 7.02, 8.75, 10.49, 12.22, 13.95, 15.68, 17.41, 19.14, 20.87, 22.60], wide_m: 0.14, z: [-0.2, 2.00], out_m: 1.45, deep_m: 0.14, color: '#cdc5b0'}
+    - {kind: panel, z: [1.30, 1.38], out_m: 1.47, deep_m: 0.08, color: '#cdc5b0'}
+    - {kind: panel, z: [1.60, 1.68], out_m: 1.47, deep_m: 0.08, color: '#cdc5b0'}
+    - {kind: panel, z: [1.92, 2.00], out_m: 1.47, deep_m: 0.08, color: '#cdc5b0'}
+    - {kind: steps, s: [0.2, 1.6], z: [-0.2, 0.85], out_m: 3.05, deep_m: 1.45, count: 6, color: '#cdc5b0'}
+  - line: [622486.10, 2355529.70, 622486.10, 2355536.00]
+    parts:
+    - {kind: loggia, s: [1.00, 5.30], z: [0, 0.70], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.14, 4.16, 6.18], wide_m: 0.24, z: [-0.2, 0.85], out_m: 0.02, deep_m: 0.24, color: '#cdc5b0'}
+    - {kind: panel, z: [0.70, 0.90], out_m: 0.07, color: '#8d8474'}
+    - {kind: panel, z: [3.75, 4.27], out_m: 0.75, color: '#8d8474'}
+    - {kind: panel, z: [0.90, 3.75], out_m: 0.04, color: '#d2cfc2', texture: ribbed}
+  - line: [622463.40, 2355535.80, 622463.40, 2355529.50]
+    parts:
+    - {kind: loggia, s: [1.00, 5.30], z: [0, 0.70], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.14, 4.16, 6.18], wide_m: 0.24, z: [-0.2, 0.85], out_m: 0.02, deep_m: 0.24, color: '#cdc5b0'}
+    - {kind: panel, z: [0.70, 0.90], out_m: 0.07, color: '#8d8474'}
+    - {kind: panel, z: [3.75, 4.27], out_m: 0.75, color: '#8d8474'}
+    - {kind: panel, z: [0.90, 3.75], out_m: 0.04, color: '#d2cfc2', texture: ribbed}
+guesses:
+- 'without plans: that the deck is on the s side (read from how the decks in the photographs meet), and the doors and windows along it'

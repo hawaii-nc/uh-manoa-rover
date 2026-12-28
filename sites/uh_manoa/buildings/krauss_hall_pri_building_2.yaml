@@ -31,3 +31,44 @@ base: {to_m: 1.1, color: '#cdcbc2'}  # boarded foot, to about half a door
 # The brown-grey course on top of the boarded foot (1046C_02, 1046C_03).
 belts:
 - [1.08, 1.2, 0.05, '#8d7f6a']
+without_plan:
+  # 1046C_01..04: teal-framed window bands over a boarded foot, cream ends, brown fascia and
+  # downpipes under a deep eave. Which side each photograph shows is inferred (see guesses).
+  eave_m: 0.75
+  base: null
+  belts: []
+  windows: none
+  fronts:
+  - line: [622642.02, 2355514.48, 622660.00, 2355513.95]
+    parts:
+    - {kind: panel, z: [0, 1.08], out_m: 0.04, color: '#cdcbc2', texture: ribbed}
+    - {kind: panel, z: [1.08, 1.2], out_m: 0.07, color: '#8d7f6a'}
+    - {kind: glass, s: [0.3, 17.7], z: [1.25, 2.75], out_m: 0.05, bay_m: 1.15, rows: 2, frame: '#3f6a66'}
+    - {kind: glass, s: [0.3, 17.7], z: [2.8, 3.35], out_m: 0.05, bay_m: 1.15, rows: 1, frame: '#3f6a66', color: '#cfd0c4'}
+    - {kind: panel, s: [0.05, 0.15000000000000002], z: [0, 3.75], out_m: 0.12, color: '#4d3f37'}
+    - {kind: panel, s: [9.0, 9.1], z: [0, 3.75], out_m: 0.12, color: '#4d3f37'}
+  - line: [622642.04, 2355525.04, 622641.72, 2355514.49]
+    parts:
+    - {kind: panel, z: [0, 1.08], out_m: 0.04, color: '#cdcbc2', texture: ribbed}
+    - {kind: panel, z: [1.08, 1.2], out_m: 0.07, color: '#8d7f6a'}
+    - {kind: glass, s: [0.3, 10.3], z: [1.25, 2.75], out_m: 0.05, bay_m: 1.15, rows: 2, frame: '#3f6a66'}
+    - {kind: glass, s: [0.3, 10.3], z: [2.8, 3.35], out_m: 0.05, bay_m: 1.15, rows: 1, frame: '#3f6a66', color: '#cfd0c4'}
+    - {kind: panel, s: [0.05, 0.15000000000000002], z: [0, 3.75], out_m: 0.12, color: '#4d3f37'}
+  - line: [622657.83, 2355525.14, 622642.04, 2355525.54]
+    parts:
+    - {kind: panel, z: [0, 1.08], out_m: 0.04, color: '#cdcbc2', texture: ribbed}
+    - {kind: panel, z: [1.08, 1.2], out_m: 0.07, color: '#8d7f6a'}
+    - {kind: glass, s: [10.6, 15.4], z: [1.25, 2.75], out_m: 0.05, bay_m: 1.15, rows: 2, frame: '#3f6a66'}
+    - {kind: glass, s: [10.6, 15.4], z: [2.8, 3.35], out_m: 0.05, bay_m: 1.15, rows: 1, frame: '#3f6a66', color: '#cfd0c4'}
+    - {kind: panel, s: [4.0, 5.2], z: [1.7, 3.1], out_m: 0.15, color: '#9b9d97'}
+    - {kind: panel, s: [2.6, 3.0], z: [1.5, 1.9], out_m: 0.1, color: '#5a5650'}
+    - {kind: panel, s: [1.0, 1.1], z: [0, 3.75], out_m: 0.12, color: '#4d3f37'}
+    - {kind: panel, s: [9.6, 9.7], z: [0, 3.75], out_m: 0.12, color: '#4d3f37'}
+  - line: [622660.00, 2355513.95, 622660.60, 2355525.50]
+    parts:
+    - {kind: panel, z: [0, 1.08], out_m: 0.04, color: '#cdcbc2', texture: ribbed}
+    - {kind: panel, z: [1.08, 1.2], out_m: 0.07, color: '#8d7f6a'}
+    - {kind: doors, s: [6.0, 7.8], z: [0.15, 2.3], out_m: 0.06, bay_m: 0.9, color: '#3f6a66', frame: '#3f6a66'}
+    - {kind: glass, s: [1.2, 3.6], z: [1.25, 2.6], out_m: 0.05, bay_m: 0.8, rows: 2, frame: '#3f6a66'}
+guesses:
+- 'without plans: which sides carry the window bands, their pane widths, and the door at the east end'

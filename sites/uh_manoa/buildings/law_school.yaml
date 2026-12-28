@@ -50,8 +50,28 @@ without_plan:
   floors: 2
   window_ratio: 0.85
   window_m: {1: [0.7, 3.2], 2: [0.3, 2.3]}
-  cornice: {out_m: 1.7, deep_m: 0.7, drop_m: 0.0}
+  # 1142_01, 1142_02: warm tan-grey concrete; the roof a deep slab whose beam ends show under it
+  wall: '#b8ac96'
+  trim: '#b5aa95'
+  cornice: {out_m: 1.7, deep_m: 0.9, drop_m: 0.0, bracket_m: 3.45}
   fronts:
+  # 1142_02: the upper band is divided into flat panels by narrow joints (north, south, east)
+  - keep: true
+    line: [622570.4, 2355431.3, 622486.5, 2355433.6]
+    parts:
+    - {kind: fins, z: [3.55, 4.1], every_m: 1.73, wide_m: 0.07, out_m: 0.57, deep_m: 0.04, color: '#837a69'}
+    - {kind: fins, z: [4.6, 6.5], every_m: 1.45, wide_m: 0.06, out_m: 0.03, deep_m: 0.05, color: '#4a4136'}
+  - keep: true
+    line: [622570.0, 2355401.6, 622570.7, 2355427.5]
+    parts:
+    - {kind: fins, z: [3.55, 4.1], every_m: 1.73, wide_m: 0.07, out_m: 0.57, deep_m: 0.04, color: '#837a69'}
+    - {kind: fins, z: [4.6, 6.5], every_m: 1.45, wide_m: 0.06, out_m: 0.03, deep_m: 0.05, color: '#4a4136'}
+  # 1142_02: the stone name sign on two short legs in the forecourt at the east end (1142_01 reads
+  # its words); where it stands is scaled by eye
+  - keep: true
+    line: [622573.3, 2355408.6, 622573.3, 2355411.4]
+    parts:
+    - {kind: panel, z: [0.9, 1.4], at: [0.45, 2.35], wide_m: 0.22, out_m: 0.16, deep_m: 0.14, color: '#aeaca4'}
   - keep: true
     line: [622505.8, 2355400.6, 622549.3, 2355399.4]
     parts:
@@ -72,5 +92,12 @@ without_plan:
     line: [622569.7, 2355402.3, 622570.4, 2355427.4]
     parts:
     - {kind: fins, z: [0, 7.8], every_m: 8.3, wide_m: 0.5, out_m: 0.75, deep_m: 0.6, color: '#b6b0a3'}
+signs:
+# 1142_01: the words on the free-standing stone sign by the entrance
+- {text: WILLIAM S RICHARDSON, line: [622573.3, 2355408.6, 622573.3, 2355411.4], z: 2.18, high_m: 0.15,
+    font_style: serif, color: '#4a4842', board: '#b9b7af', board_m: [2.6, 0.82], out_m: 0.18}
+- {text: SCHOOL OF LAW, line: [622573.3, 2355408.6, 622573.3, 2355411.4], z: 1.86, high_m: 0.15,
+    font_style: serif, color: '#4a4842', out_m: 0.18}
 guesses:
+- where exactly the free-standing name sign stands, its size, and the spacing of the joints in the upper band
 - without the plan, the pier spacing on the south, west and east sides

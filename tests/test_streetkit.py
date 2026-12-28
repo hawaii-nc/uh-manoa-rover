@@ -15,6 +15,7 @@ HEIGHTS = {"thebus_stop": 2.55, "shuttle_stop": 2.55, "accessible_sign": 2.1, "f
            "emergency_call_box": 3.36, "speed_sign": 1.97, "speed_bump": 0.06, "wheel_stop": 0.1,
            "bollard_black": 1.0, "bollard_concrete": 1.1, "bollard_yellow": 1.0,
            "bollard_green": 1.0, "gate_post": 2.7, "utility_cabinet": 1.75,
+           "mailbox": 1.25,
            "water_barrier_red": 1.0, "water_barrier_white": 1.0, "water_barrier_orange": 1.0}
 
 

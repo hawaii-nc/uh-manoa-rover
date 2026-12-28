@@ -48,3 +48,30 @@ fronts:
      at: [2, 6, 10, 14, 18, 48, 52, 56, 60, 64, 68, 72, 76, 80]}
   - {kind: panel, z: [12.66, 12.96], wide_m: 0.2, out_m: 1.4, deep_m: 1.4, color: '#cbbd9f',
      at: [2, 6, 10, 14, 18, 48, 52, 56, 60, 64, 68, 72, 76, 80]}
+without_plan:
+  # 1133_02: the low wings are blank red-brown brick with a tall strip of white-framed window at one end;
+  # where the brick stands follows the sheet's photographs
+  windows: ribbon
+  fronts:
+  - line: [622330.4, 2355625.7, 622329.8, 2355599.6]
+    keep: false
+    parts:
+    - {kind: panel, z: [-0.6, 9.4], out_m: 0.05, color: '#96594a', texture: ribbed}
+    - {kind: glass, s: [1.0, 5.0], z: [1.0, 7.6], rows: 3, bay_m: 1.0, out_m: 0.12, frame: '#e6e4dc', color: '#34424a'}
+  - line: [622329.8, 2355599.6, 622351.2, 2355599.0]
+    keep: false
+    parts:
+    - {kind: panel, z: [-0.6, 9.4], out_m: 0.05, color: '#96594a', texture: ribbed}
+  - line: [622351.2, 2355599.0, 622351.3, 2355604.2]
+    keep: false
+    parts:
+    - {kind: panel, z: [-0.6, 9.4], out_m: 0.05, color: '#96594a', texture: ribbed}
+  - line: [622332.0, 2355679.3, 622331.2, 2355651.9]
+    keep: false
+    parts:
+    - {kind: panel, z: [-0.6, 9.4], out_m: 0.05, color: '#96594a', texture: ribbed}
+    - {kind: glass, s: [1.0, 5.0], z: [1.0, 7.6], rows: 3, bay_m: 1.0, out_m: 0.12, frame: '#e6e4dc', color: '#34424a'}
+  - line: [622353.2, 2355680.2, 622338.9, 2355680.6]
+    keep: false
+    parts:
+    - {kind: panel, z: [-0.6, 9.4], out_m: 0.05, color: '#96594a', texture: ribbed}

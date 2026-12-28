@@ -458,12 +458,12 @@ export function makeLod(THREE, renderer) {
   // side of the box that shadows are drawn in.
   function update(camera, reach, settle = false) {
     const focal = renderer.domElement.height / renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
-    const key = `${Math.round(focal)}|${reach}|${camera.aspect.toFixed(2)}`;
-    const turned = camera.getWorldDirection(now).angleTo(looked) > SPARE_DEG * 0.7 * Math.PI / 180;
+    const key = `${Math.round(focal)}|${reach}|${camera.aspect.toFixed(2)}|${lod.detail}`;
+    const turned = lod.turned(camera);
     if (!settle && !turned && key === seen && camera.position.distanceTo(eye) < MOVE_M) return;
     aim(camera);
     seen = key; eye.copy(camera.position);
-    const k = Math.min(1.6, Math.max(0.7, focal / FOCAL_PX));
+    const k = Math.min(1.6, Math.max(0.7, focal / FOCAL_PX)) * lod.detail;
     const dirty = new Set();
     for (const t of tiles) {
       let d = Infinity;
@@ -514,30 +514,61 @@ export function makeLod(THREE, renderer) {
     swapped.length = 0;
   };
 
-  return { add, update, tiles, wide };
+  const lod = { add, update, tiles, wide, detail: 1,
+    turned: (camera) => camera.getWorldDirection(now).angleTo(looked) > SPARE_DEG * 0.7 * Math.PI / 180 };
+  return lod;
 }
 
 // ---------------------------------------------------------------- the frame's own budget
-// Where frames stay slow the picture is drawn with fewer pixels and a smaller shadow map, and
-// gets them back when there is room. Steps and times are assumptions.
-export const SLOW_MS = 40, FAST_MS = 22, SLOW_FOR_S = 2, FAST_FOR_S = 8;
-export const STEPS = [[2, 4096], [1.5, 2048], [1, 2048], [0.75, 1024]];       // [pixel ratio, shadow px]
-export function governor(apply) {
-  let step = 0, slow = 0, fast = 0, mean = 0, was = 0;
-  const left = STEPS.map(() => 0);        // how often each step has proved too slow
-  return function frame(ms) {
+// What a frame is made of, from the best picture to the lightest: the most pixels for each of the
+// screen's, the shadow map's side, how often an edge is smoothed, soft shading or none, how many of
+// the 16 slices of shadow are drawn a frame, whether shadows are drawn anew while nothing but the
+// leaves move, and how far off a shape is still drawn in full (`detail` times the distance).
+// All of it assumed, and moved by how long frames take.
+export const LEVELS = [
+  { ratio: 2, shadow: 4096, samples: 4, ao: true, slices: 4, restless: true, detail: 1 },
+  { ratio: 1.5, shadow: 2048, samples: 4, ao: true, slices: 3, restless: true, detail: 1 },
+  { ratio: 1.15, shadow: 2048, samples: 4, ao: true, slices: 2, restless: false, detail: 0.85 },
+  { ratio: 1, shadow: 2048, samples: 4, ao: false, slices: 2, restless: false, detail: 0.7 },
+  { ratio: 0.75, shadow: 1024, samples: 2, ao: false, slices: 1, restless: false, detail: 0.5 },
+];
+export const SLOW_MS = 25, FAST_MS = 17.6, SLOW_FOR_S = 1.5, FAST_FOR_S = 8, HELPED = 0.92;
+const CAPPED_MS = [30, 37];                      // 30 a second, which is what a saver holds a page to
+
+// The level to begin at. The first seconds decide whether somebody stays, so a card known to be
+// weak is not asked for the best picture first.
+export function guess(gl, density = 1, name = null) {
+  const info = name === null && gl.getExtension('WEBGL_debug_renderer_info');
+  const card = String(name ?? (info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) ?? '');
+  if (/swiftshader|llvmpipe|software|basic render/i.test(card)) return 4;
+  if (/\b(RTX|Radeon (Pro|RX)|GeForce|Quadro|Apple M\d)/i.test(card)) return density > 1.5 ? 1 : 0;
+  if (/mali|adreno|powervr|apple gpu|intel/i.test(card)) return 2;
+  return 1;
+}
+
+// `hold(level)` keeps to one level; `hold(null)` goes by the clock again.
+export function governor(apply, first = 0) {
+  let slow = 0, fast = 0, mean = 0, was = 0, held = false, before = 0, vain = 0;
+  const left = LEVELS.map(() => 0);       // how often each level has proved too slow
+  const go = (to) => { frame.step = to; apply(LEVELS[to]); slow = fast = mean = 0; };
+  function frame(ms) {
     const alone = ms > 500 && was <= 500; was = ms;
-    if (alone) { slow = fast = 0; return step; }          // a hidden tab or a stall, not a frame
+    if (held) return frame.step;
+    if (alone) { slow = fast = 0; return frame.step; }    // a hidden tab or a stall, not a frame
     mean = mean ? mean + (ms - mean) * 0.1 : ms;
     slow = mean > SLOW_MS ? slow + ms / 1000 : 0;
     fast = mean < FAST_MS ? fast + ms / 1000 : 0;
-    // back up, but not to a step that has been too slow twice: that would see-saw
-    const move = slow > SLOW_FOR_S && step < STEPS.length - 1 ? 1
-      : fast > FAST_FOR_S && step > 0 && left[step - 1] < 2 ? -1 : 0;
-    if (move) {
-      if (move > 0) left[step]++;
-      step += move; apply(STEPS[step]); slow = fast = mean = 0;
-    }
-    return step;
-  };
+    if (slow > SLOW_FOR_S && frame.step < LEVELS.length - 1) {
+      // Two levels given up and not a frame faster: something else sets the pace (a battery saver
+      // that shows 30 a second), and the picture may as well be the good one.
+      vain = before && mean > before * HELPED && mean > CAPPED_MS[0] && mean < CAPPED_MS[1] ? vain + 1 : 0;
+      if (vain >= 2) { held = true; go(Math.max(first, frame.step - 2)); return frame.step; }
+      before = mean; left[frame.step]++; go(frame.step + 1);
+    // back up, but not to a level that has been too slow twice: that would see-saw
+    } else if (fast > FAST_FOR_S && frame.step > 0 && left[frame.step - 1] < 2) { before = 0; vain = 0; go(frame.step - 1); }
+    return frame.step;
+  }
+  frame.step = first;
+  frame.hold = (level) => { held = level !== null; before = vain = 0; left.fill(0); go(level ?? first); };
+  return frame;
 }

@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .meshkit import Mesh, Scene, stable_seed
+from .rigs import RIDERS
 
 SKIN = [(0.94, 0.80, 0.69), (0.85, 0.66, 0.50), (0.69, 0.50, 0.36), (0.50, 0.34, 0.24),
         (0.36, 0.24, 0.17)]
@@ -321,12 +322,12 @@ def add_bicycle(scene: Scene, group: str, x, y, z, yaw, rng, rider: bool = True)
 # Parked bicycles: (frame type, frame colour linear, steering turned deg, lean deg, front wheel
 # gone, locked, share of the racks). Which bikes are on campus is not surveyed: a marked guess.
 PARKED_BIKES = (
-    ("road", (0.42, 0.04, 0.03), 14.0, 6.0, False, True, 0.20),
-    ("mountain", (0.03, 0.03, 0.035), -22.0, -4.0, False, False, 0.22),
-    ("step", (0.04, 0.22, 0.24), 30.0, 9.0, False, True, 0.20),
-    ("road", (0.62, 0.63, 0.62), -8.0, -7.0, False, False, 0.17),
-    ("step", (0.62, 0.52, 0.36), -35.0, 3.0, False, False, 0.15),
-    ("mountain", (0.05, 0.11, 0.38), 40.0, -3.0, True, True, 0.06),
+    ("road", (0.42, 0.04, 0.03), 6.0, 1.5, False, True, 0.20),
+    ("mountain", (0.03, 0.03, 0.035), -3.0, -1.0, False, False, 0.22),
+    ("step", (0.04, 0.22, 0.24), 6.0, 2.0, False, True, 0.20),
+    ("road", (0.62, 0.63, 0.62), -5.0, -1.5, False, False, 0.17),
+    ("step", (0.62, 0.52, 0.36), -6.0, 1.0, False, False, 0.15),
+    ("mountain", (0.05, 0.11, 0.38), 3.0, -1.0, True, True, 0.06),
 )
 
 
@@ -339,10 +340,10 @@ def parked_bicycle(n: int):
 
     kind, colour, steer, lean, stripped, locked, _ = PARKED_BIKES[n]
     frame, tire, metal, fork, ftire, fmetal, lock = (Mesh() for _ in range(7))
-    wide = {"road": 0.032, "mountain": 0.066, "step": 0.046}[kind]
+    wide = {"road": 0.028, "mountain": 0.045, "step": 0.038}[kind]
     for d, t, m in ((-0.52, tire, metal), (0.52, ftire, fmetal)):
         if not (stripped and d > 0):
-            wheel(t, d, 0.0, 0.34, 0.0, 0.34, wide, segments=16, band=0.03 + wide / 3,
+            wheel(t, d, 0.0, 0.34, 0.0, 0.34, wide, segments=22, band=0.028 + wide / 3,
                   spokes=18, spoke_mesh=m)
 
     def tube(mesh, a, b, r, dy=0.0):
@@ -581,7 +582,9 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     def live(who, act, x, y, z, yaw, **more) -> None:
         """Someone who is animated: `act` as in docs/LIVING_CAMPUS.md."""
         if alive:
-            rig = alive["rigs"][int(dice.integers(len(alive["rigs"])))] if alive["rigs"] else None
+            cast = [r for r in alive["rigs"] if act not in ("ride", "skate") or r in RIDERS]
+            cast = cast or alive["rigs"]
+            rig = cast[int(dice.integers(len(cast)))] if cast else None
             scene.motion.append({"who": who, "act": act, "rig": rig, "yaw": round(float(yaw), 3),
                                  "xyz": [round(float(v), 3) for v in (x, y, z)], **more})
 
@@ -717,14 +720,18 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
     # since nothing records how busy a bench is. Skip the seats world.py did not build — a
     # mapped seat that falls inside a building footprint has no bench under it here.
     from .campus_model import inside_any_building
+    from .headings import site_facing
 
+    looks = site_facing(site, model)
     for prop in model.props if model else []:
         if prop.cls != "bench" or not inside(*prop.xy):
             continue
         if model is not None and inside_any_building(model, prop.xy):
             continue
         bx, by = prop.xy
-        bench_yaw = (stable_seed(bx, by) % 8) * math.pi / 4   # the facing world.py gave it
+        front = looks(bx, by)                         # the facing world.py gave it
+        bench_yaw = (stable_seed(bx, by) % 8) * math.pi / 4 if front is None else front
+        bench_yaw -= math.pi / 2
         table = prop.props.get("type") == "table"
         # slat bench: seat 0.45 m up, back at local -y, so a sitter faces +y. Picnic table:
         # a bench each side at local y = +/-0.62, 0.44 m up, both facing the table.
@@ -749,22 +756,28 @@ def populate(scene: Scene, site, graph, model, ground_z, bbox, scenario: Scenari
                 counts["person"] += 1
                 seated += 1
 
-    # Parked bikes at bike racks: how many is the dice of the scenario; which bike, which of the
-    # rack's four places and how it was left have their own, so nothing drawn after them moves.
+    # Parked bikes at bike racks: how many is the dice of the scenario; which bike has its own, so
+    # nothing drawn after them moves. Where each stands is the rack's own (`racks.py`), as
+    # world.py built it: lockers and the cage show none.
+    from . import racks
+
     bikes_made: dict = {}
     pick = np.random.default_rng(scenario.seed + 3)
     share = np.array([b[-1] for b in PARKED_BIKES])
+    stands = racks.site_stands(site, model) if model else {}
     for prop in model.props if model else []:
         if prop.cls == "bike_rack" and inside(*prop.xy):
-            base = rng.uniform(0, math.pi)
+            rng.uniform(0, math.pi)                      # the die the rack's heading was
             held = int(rng.integers(1, 5))
+            stand = stands.get(prop.xy)
             for i in sorted(pick.choice(4, held, replace=False)):
                 rng.integers(len(CAR_PAINT))                      # the die a frame's paint was
-                px, py = _local(prop.xy[0], prop.xy[1], base, 0.0, (i - 1.5) * 0.55)
+                if stand is None or i >= len(stand.slots):
+                    continue
+                px, py, face = stand.slots[i]
                 n = int(pick.choice(len(share), p=share / share.sum()))
                 if n not in bikes_made:
                     bikes_made[n] = parked_bicycle(n)
-                face = base + math.pi / 2 + pick.normal(0, 0.07) + math.pi * (pick.random() < 0.4)
                 scene.place(bikes_made[n], "agents/bicycles", px, py, z_at(px, py), face)
                 scene.record("agent", "parked_bicycle", px, py, z_at(px, py), face,
                              cls="bicycle", activity="parked", model=bikes_made[n].name)

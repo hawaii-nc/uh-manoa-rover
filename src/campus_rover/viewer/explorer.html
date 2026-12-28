@@ -142,10 +142,11 @@
     <button id="l-checks" aria-pressed="false" title="Things to check (C)">Check markers</button>
     <button id="l-build" aria-pressed="true">Buildings</button>
     <button id="l-trees" aria-pressed="true">Trees</button>
-    <button id="l-agents" aria-pressed="true">People &amp; cars</button>
+    <button id="l-crowd" aria-pressed="true">Crowd</button><button id="l-agents" aria-pressed="true">All that moves</button>
     <button id="l-shadow" aria-pressed="true" title="Sun shadows (S)">Shadows</button>
   </div>
   <div class="panel">
+    <select id="picture" aria-label="Picture quality" title="Picture: by itself, smoother or sharper"><option value="auto">Picture: auto</option><option value="smooth">Picture: smooth</option><option value="sharp">Picture: sharp</option></select>
     <select id="route" aria-label="Route to play"></select>
     <button id="play" title="Drive the route from the rover's camera">▶ Play</button>
     <button id="sound" aria-pressed="false" hidden title="Wind, steps, voices, cars and birds, made in the browser">Sound</button>
@@ -230,7 +231,10 @@ import { OutputPass } from './vendor/postprocessing/OutputPass.js';
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.get('aa') !== '0', preserveDrawingBuffer: q.has('shot') });   // ?aa=0 for exact label images
+// A page that is looked at is drawn by `frame.js`; a script's stills and a dataset's frames the exact
+// way, whole and one at a time (`?quick=1` to see the page's own way in a still, `?quick=0` for never).
+const quick = q.has('quick') ? q.get('quick') !== '0' : !q.has('shot') && q.get('aa') !== '0' && q.get('ao') !== '0';
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: q.get('aa') !== '0' && !quick, preserveDrawingBuffer: q.has('shot'), powerPreference: 'high-performance' });   // ?aa=0 for exact label images
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 // The curve from light to picture, fitted to the owner's own photographs of the walks: places drawn
@@ -326,6 +330,15 @@ const AO_SCALE = 1.3;
 let aoOn = q.get('ao') !== '0';
 let composer = null, gtao = null;
 
+function softShade(camera, samples) {
+  const pass = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  pass.output = GTAOPass.OUTPUT.Default;
+  // Metres, because the campus is in metres: a 0.5 m radius is a kerb, a trunk, a step.
+  pass.updateGtaoMaterial({ radius: AO_RADIUS_M, distanceExponent: 1.0,
+                            thickness: AO_THICKNESS_M, scale: AO_SCALE, samples,
+                            screenSpaceRadius: false });   // metres, not pixels
+  return pass;
+}
 function buildComposer(camera) {
   composer = new EffectComposer(renderer);
   // The canvas's own smoothing does not reach the composer's targets: without this every
@@ -333,12 +346,7 @@ function buildComposer(camera) {
   if (q.get('aa') !== '0')
     for (const t of [composer.renderTarget1, composer.renderTarget2]) t.samples = 4;
   composer.addPass(new RenderPass(scene, camera));
-  gtao = new GTAOPass(scene, camera, innerWidth, innerHeight);
-  gtao.output = GTAOPass.OUTPUT.Default;
-  // Metres, because the campus is in metres: a 0.5 m radius is a kerb, a trunk, a step.
-  gtao.updateGtaoMaterial({ radius: AO_RADIUS_M, distanceExponent: 1.0,
-                            thickness: AO_THICKNESS_M, scale: AO_SCALE, samples: 16,
-                            screenSpaceRadius: false });   // metres, not pixels
+  gtao = softShade(camera, 16);
   leavesCutOut(gtao, camera);
   composer.addPass(gtao);
   composer.addPass(new OutputPass());         // the composer's targets skip tone mapping
@@ -402,6 +410,7 @@ function leavesCutOut(pass, camera) {
 }
 
 function sizeComposer(size, ratio) {
+  fast?.size(Math.floor(size.x * ratio), Math.floor(size.y * ratio));
   if (!composer) return;
   composer.setPixelRatio(ratio);
   composer.setSize(size.x, size.y);
@@ -410,28 +419,45 @@ function sizeComposer(size, ratio) {
 // `true` when this draw should go through the composer: never for a label pass, where
 // darkening a class id changes the class.
 let aoThisPass = true;
+let fast = null;                    // `frame.js`, once it is there
+let exact = !quick;                 // this picture is a still
 function draw(camera) {
-  if (aoOn && aoThisPass && composer) composer.render();
+  fast?.exactly(exact);
+  if (fast && !exact) fast.draw(camera);
+  else if (aoOn && aoThisPass && composer) composer.render();
   else renderer.render(scene, camera);
 }
 
-const _shadowAt = new THREE.Vector3(NaN, NaN, NaN);
-function fitShadows(target) {
-  const half = state.mode === 'fly' ? SHADOW_FAR_M : state.mode === 'tour' ? Math.max(SHADOW_NEAR_M, Math.min(SHADOW_FAR_M, 25 * Math.ceil((camera.position.y - (groundAt(camera.position.x, camera.position.z)?.y ?? 0)) / 6))) : SHADOW_NEAR_M;
+let _shadowAt = '';
+// The box the sun's shadows are kept in: round `target`, on whole texels, as wide as the view needs.
+// `place` stands a light over it.
+function shadowBox(target) {
+  const up = state.mode === 'tour' ? camera.position.y - (groundAt(camera.position.x, camera.position.z)?.y ?? 0) : 0;
+  const half = state.mode === 'fly' ? SHADOW_FAR_M
+    : Math.max(SHADOW_NEAR_M, Math.min(SHADOW_FAR_M, 25 * Math.ceil(up / 6)));
   const texel = (2 * half) / sun.shadow.mapSize.x;
-  const x = Math.round(target.x / texel) * texel, z = Math.round(target.z / texel) * texel;
-  if (_shadowAt.x === x && _shadowAt.z === z && sun.shadow.camera.right === half) return;
-  _shadowAt.set(x, target.y, z);
-  sun.target.position.set(x, target.y, z);
-  sun.target.updateMatrixWorld();
-  sun.position.copy(sun.target.position).addScaledVector(sunDir, half * 3 + 200);
-  const c = sun.shadow.camera;
-  Object.assign(c, { left: -half, right: half, top: half, bottom: -half,
-                     near: 1, far: half * 6 + 400 });
-  // Shade starts this far behind what casts it. As a share of the light's whole depth it came to
-  // 16 cm, and a bright line of sun ran along the foot of every wall with the sun behind it.
-  sun.shadow.bias = -SHADOW_GAP_M * half / SHADOW_NEAR_M / (c.far - c.near);
-  c.updateProjectionMatrix();
+  const x = Math.round(target.x / texel) * texel, y = target.y, z = Math.round(target.z / texel) * texel;
+  const dir = sunDir.clone();
+  return { x, y, z, half, dir: dir.toArray(), place(light) {
+    light.target.position.set(x, y, z);
+    light.target.updateMatrixWorld();
+    light.position.copy(light.target.position).addScaledVector(dir, half * 3 + 200);
+    const c = light.shadow.camera;
+    Object.assign(c, { left: -half, right: half, top: half, bottom: -half,
+                       near: 1, far: half * 6 + 400 });
+    // Shade starts this far behind what casts it. As a share of the light's whole depth it came to
+    // 16 cm, and a bright line of sun ran along the foot of every wall with the sun behind it.
+    light.shadow.bias = -SHADOW_GAP_M * half / SHADOW_NEAR_M / (c.far - c.near);
+    c.updateProjectionMatrix();
+  } };
+}
+function fitShadows(target) {
+  if (!exact) return;                 // `frame.js` moves the box when it has drawn what is in it
+  const box = shadowBox(target);
+  const at = [box.x, box.z, box.half, ...box.dir].join();
+  if (_shadowAt === at) return;
+  _shadowAt = at;
+  box.place(sun);
 }
 
 // A physically based sky, with the sun where it really is over Honolulu at the chosen time.
@@ -492,6 +518,9 @@ function meterScene() {
   renderer.render(scene, camera);
   renderer.readRenderTargetPixels(meterTarget, 0, 0, METER_W, METER_H, meterPixels);
   renderer.setRenderTarget(was);
+  return brightness();
+}
+function brightness() {                     // of the thumbnail in `meterPixels`
   const lights = [];
   let logSum = 0, n = 0;
   for (let i = 0; i < meterPixels.length; i += 4) {
@@ -507,9 +536,9 @@ function meterScene() {
 
 // `rate` 1 jumps straight to the reading (a still frame); less than 1 lags, the way a real
 // camera's metering lags for a moment when it drives from sun into shade.
-function autoExpose(rate = 1.0) {
+function autoExpose(rate = 1.0, scene = null) {
   if (!metering) return;
-  const reading = METER_NORMAL / Math.max(meterScene(), 0.002);
+  const reading = METER_NORMAL / Math.max(scene ?? meterScene(), 0.002);
   const want = METER_GREY / METER_NORMAL * reading ** METER_POWER * exposureBias;
   // A camera does not let the sunlit tenth of a picture burn out to save the shade: a plaza
   // under trees came out white where the photograph of it is a middle grey.
@@ -797,9 +826,11 @@ const turf = [];
 const isTurf = (o) => /^turf_/.test(o.userData.real ? o.userData.real.name : o.material.name);
 function turfNear(at) {
   const real = state.look === 'real';
-  for (const m of turf) m.visible = real && m.boundingSphere.distanceToPoint(at) < TURF_M;
+  for (const m of turf) m.visible = real && m.boundingSphere.distanceToPoint(at) < TURF_M * turfReach;
 }
 const shareM = (tris, cls) => (cls === 'background' ? 2500 : tris < 800 ? 300 : tris < 2500 ? 150 : 60);
+const Merge = q.get('merge') === '0' ? null : await import('./merge.js').catch(() => null);
+const partName = (o) => { let n = o; while (n && !(n.name || '').includes('|')) n = n.parent; return n ? n.name : ''; };
 // A car is eight parts, each in a plain colour, and each part was a draw of its own: 1,800 of them
 // for the parked cars alone. Parts that are always placed together become one shape with the
 // colours in its corners, in two kinds of surface (shiny and dull).
@@ -812,7 +843,7 @@ function plainParts(root) {
     while (named && !(named.name || '').includes('|')) named = named.parent;
     const [who, cls] = (named ? named.name : '').split('|'), m = o.material;
     if (!/^asset/.test(who || '') || ['tree', 'canopy', 'grass', 'planter', 'background'].includes(cls)) return;
-    if (m.map || m.alphaTest > 0 || m.transparent || m.normalMap || /^banner_/.test(m.name) || (m.emissive && m.emissive.getHex())) return;
+    if (o.userData.dye || m.map || m.alphaTest > 0 || m.transparent || m.normalMap || /^banner_/.test(m.name) || (m.emissive && m.emissive.getHex())) return;
     const kind = `${m.roughness < 0.45 ? 'shiny' : 'dull'}-${m.metalness > 0.5 ? 'metal' : 'plain'}-${m.side}`;
     const key = [cls, kind, ...o.matrixWorld.elements.map((v) => v.toFixed(3))].join('~');
     if (!copies.has(key)) copies.set(key, { kind, name: named.name, parts: [] });
@@ -844,8 +875,15 @@ function plainParts(root) {
     root.add(one);
   }
 }
+// Leaves, glass, lettering and paintings keep materials of their own.
+const OWN_LOOK = /^(glass|banner_|sign|dyed_|still_|mural|poster)/;
 function shareCopies(root) {
   root.updateMatrixWorld(true);
+  if (Merge) {
+    const uses = new Map(); root.traverse((o) => { if (o.isMesh) uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); });
+    Merge.dyeCopies(THREE, root, (who, cls, o) => (cls === 'car' || cls === 'background' || cls === 'bicycle') && !OWN_LOOK.test(o.material.name) && !/^surroundings/.test(partName(o)));
+    Merge.mergeStill(THREE, root, (who, cls, o) => (BUILDINGISH.has(cls) || cls === 'prop' || cls === 'background') && who !== 'asset' && uses.get(o.geometry) === 1 && !OWN_LOOK.test(o.material.name));
+  }
   plainParts(root);
   root.updateMatrixWorld(true);
   const sets = new Map();
@@ -859,14 +897,15 @@ function shareCopies(root) {
     const key = [g.uuid, o.material.uuid, named ? named.name.split('|')[1] : '',
       Math.floor(e[12] / side), Math.floor(e[14] / side)].join('~');
     if (!sets.has(key)) sets.set(key, { name: named ? named.name : '', items: [] });
-    o.userData.tint = named && named.userData.tint;
+    o.userData.tint = o.userData.dye || (named && named.userData.tint);
     sets.get(key).items.push(o);
   });
   for (const { name, items } of sets.values()) {
-    if (items.length < 2) continue;
+    const dyes = items.some((o) => o.userData.dye);
+    if (items.length < 2 && !dyes) continue;
     const m = new THREE.InstancedMesh(items[0].geometry, items[0].material, items.length);
     // Each crown in the colour the aerial photograph shows it (`tint_crowns` in world.py).
-    const dyed = isLeaf(m, name.split('|')[1]) && items.some((o) => o.userData.tint);
+    const dyed = dyes || (isLeaf(m, name.split('|')[1]) && items.some((o) => o.userData.tint));
     items.forEach((o, i) => {
       m.setMatrixAt(i, o.matrixWorld); o.removeFromParent();
       if (dyed) m.setColorAt(i, new THREE.Color(...(o.userData.tint || [1, 1, 1])));
@@ -991,17 +1030,52 @@ const lod = Lod && Lod.makeLod(THREE, renderer);
 const keptWhole = (o, cls) => GROUND.has(cls) || BUILDINGISH.has(cls) || isTurf(o);
 // Not for a script or a label image: there the size of the picture is what was asked for.
 let steady = q.has('shot') || q.get('aa') === '0';
-const govern = Lod && Lod.governor(([ratio, shadow]) => {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, ratio)); renderer.setSize(innerWidth, innerHeight);
+fast = quick ? (await import('./frame.js')).makeFrame(THREE, { renderer, scene, sun, gtao: softShade(camera, 10),
+  aim: () => shadowBox(lookedAt()), blades: turf, near: camera.near }) : null;
+const lookedAt = () => (state.mode === 'fly' ? orbit.target : camera.position);
+// How much is drawn a frame: `auto` starts from what the graphics card says it is and goes by how
+// long frames take; the others hold still (`LEVELS` in lod.js). The choice stays with the browser.
+let turfReach = 1;
+function useLevel(to) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, to.ratio)); renderer.setSize(innerWidth, innerHeight);
+  fast?.use({ samples: to.samples, ao: to.ao && aoOn, slices: to.slices, restless: to.restless });
   sizeComposer(new THREE.Vector2(innerWidth, innerHeight), renderer.getPixelRatio());
-  sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null;
-  _shadowAt.x = NaN;
-});
+  sun.shadow.mapSize.set(to.shadow, to.shadow);
+  if (exact) { sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  _shadowAt = ''; turfReach = to.detail;
+  if (lod) lod.detail = to.detail;
+}
+const govern = Lod && Lod.governor((to) => useLevel(to), steady ? 0 : Lod.guess(renderer.getContext(), devicePixelRatio));
+const picture = { kinds: ['auto', 'smooth', 'sharp'], kind: 'auto', use(kind, keep = true) {
+  if (!govern || !this.kinds.includes(kind)) return;
+  this.kind = kind; govern.hold(kind === 'smooth' ? Lod.LEVELS.length - 2 : kind === 'sharp' ? 0 : null);
+  if (keep) try { localStorage.setItem('uh-explorer-picture', kind); } catch { /* no storage */ }
+} };
+if (govern && !steady) {
+  useLevel(Lod.LEVELS[govern.step]);
+  let kept = q.get('picture'); try { kept ??= localStorage.getItem('uh-explorer-picture'); } catch { /* no storage */ }
+  if (kept) picture.use(kept, false);
+}
+$('picture').value = picture.kind; $('picture').hidden = !govern; $('picture').onchange = () => picture.use($('picture').value);
 // What follows the camera each frame. `settle`: as if it had just got here (stills, datasets).
 function lookOver(settle) {
-  const on = state.mode === 'fly' ? orbit.target : camera.position;
+  const on = lookedAt();
   fitShadows(on); turfNear(camera.position);
-  lod?.update(camera, sun.shadow.camera.right, settle);
+  // A shape changed while its shadow is being drawn in slices would be in two of them or in none.
+  if (settle || exact || !fast || fast.between || lod?.turned(camera)) lod?.update(camera, shadowBox(on).half, settle);
+}
+// Groups the file had round its parts, empty now that copies are shared, and matrices that never
+// change: twenty thousand of them were worked out again for every drawing.
+function atRest(root) {
+  root.updateMatrixWorld(true);
+  const all = []; root.traverse((o) => all.push(o));
+  for (const o of all.reverse()) if (o !== root && !o.children.length && !o.isMesh && !o.isLine && !o.isPoints && !o.isLight && !o.isBone && o.parent) o.removeFromParent();
+  root.traverse((o) => { o.matrixAutoUpdate = false; });
+}
+// A label is one flat colour, whatever each copy is dyed.
+function ownColour(mat) {
+  mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', ''); };
+  mat.customProgramCacheKey = () => 'own-colour';
 }
 // `far` false: what moves has its own near and far shapes.
 function prepare(root, receive = true, far = true) {
@@ -1034,6 +1108,7 @@ function prepare(root, receive = true, far = true) {
       if (o.material.map) { o.layers.enable(CARDS); cards.push(o); }
     }
     o.userData.label = new THREE.MeshBasicMaterial({ color: LABEL[cls] ?? 0x9e9e9e, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
+    if (o.instanceColor) ownColour(o.userData.label);
     const lvl = D.levels.levels[cls] || 'blocked';
     o.userData.trav = graded(cls) && !isTurf(o)
       ? new THREE.ShaderMaterial({ vertexShader: SLOPE_VERT,
@@ -1045,6 +1120,7 @@ function prepare(root, receive = true, far = true) {
                       cC: { value: new THREE.Color(TRAV.conditional).convertSRGBToLinear() },
                       cB: { value: new THREE.Color(TRAV.blocked).convertSRGBToLinear() } } })
       : new THREE.MeshBasicMaterial({ color: TRAV[lvl] ?? TRAV.blocked, side: ['tree', 'canopy'].includes(cls) ? THREE.DoubleSide : THREE.FrontSide });
+    if (o.instanceColor && o.userData.trav.isMeshBasicMaterial) ownColour(o.userData.trav);
     o.castShadow = cls !== 'background'; o.receiveShadow = receive && cls !== 'background';
     meshes.push(o);
     if (isTurf(o)) {
@@ -1746,6 +1822,7 @@ function fold(yes) {
 $('fold').onclick = () => fold(!document.body.classList.contains('folded'));
 function toggle(id) { const b = $(id); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); applyLayers(); }
 for (const id of ['l-route', 'l-checks', 'l-build', 'l-trees', 'l-agents']) $(id).onclick = () => toggle(id);
+$('l-crowd').onclick = () => crowd.use(!crowd.on);
 $('hour').onchange = (e) => setTime(+e.target.value);
 $('wet').onclick = () => { wet = !wet; $('wet').setAttribute('aria-pressed', wet); applyWet(); };
 $('l-shadow').onclick = () => { shadowsOn = !shadowsOn; $('l-shadow').setAttribute('aria-pressed', shadowsOn); sun.castShadow = shadowsOn; renderer.shadowMap.enabled = shadowsOn; for (const m of meshes) if (m.material.needsUpdate !== undefined) m.material.needsUpdate = true; };
@@ -1774,6 +1851,7 @@ async function startLiving() {
   const only = q.has('living') ? q.get('living').split(',') : LIVING;
   const ctx = { THREE, scene: living.group, world, D, groundAt, loadFile, loadGltf, q, renderer, camera,
     adopt: (root, receive = true) => { prepare(root, receive, false); return root; },
+    crowd, detail: () => (exact ? 1 : turfReach),
     rover: () => ({ x: state.x, y: state.foot, z: state.z, on: state.mode !== 'fly' }) };
   await Promise.all(LIVING.filter((n) => only.includes(n)).map(async (name) => {
     try {
@@ -1784,6 +1862,18 @@ async function startLiving() {
   }));
   liveAt(living.t, 0);
   scene.traverse((o) => { if (o.isMesh && o.userData.deform && !cards.includes(o)) { o.layers.enable(CARDS); cards.push(o); } });
+}
+// Everybody on foot, on a bike or a board; cars, birds and the parked bikes stay. The choice stays
+// with the browser, and `?crowd=0` starts without them.
+const crowd = { on: true, use(on, keep = true) {
+  this.on = !!on;
+  $('l-crowd').setAttribute('aria-pressed', this.on);
+  if (living.parts.length) liveAt(living.t, 0);
+  if (keep) try { localStorage.setItem('uh-explorer-crowd', this.on ? '1' : '0'); } catch { /* no storage */ }
+} };
+{
+  let kept = q.get('crowd'); if (!steady) try { kept ??= localStorage.getItem('uh-explorer-crowd'); } catch { /* no storage */ }
+  if (kept === '0') crowd.use(false, false);
 }
 function liveAt(t, dt) { living.t = t; for (const p of living.parts) p.update(t, dt, camera.position); }
 
@@ -1807,14 +1897,18 @@ function frame(now) {
     if (!steady) govern?.(ms);
     mirrorWorld(q.has('shot'));
     // ~0.4 s to settle, about what a phone camera takes to catch up out of a shadow
-    if (now - meterAt > 90) { autoExpose(Math.min(1, (now - meterAt) / 400)); meterAt = now; }
+    if (now - meterAt > 90) {
+      const rate = Math.min(1, (now - meterAt) / 400); meterAt = now;
+      if (!fast) autoExpose(rate); else if (metering && fast.target) fast.meter(meterTarget, meterPixels, () => autoExpose(rate, brightness()));
+    }
   }
+  exact = !quick;
   draw(camera);
   requestAnimationFrame(frame);
 }
 // One picture of the campus at `t` and nothing else: the page stops drawing by itself (for scripts).
 function still(t) {
-  opened = false;
+  opened = false; exact = q.get('quick') !== '1';
   if (t != null) liveAt(t, 0);
   lookOver(true);
   mirrorWorld(true); autoExpose(1); draw(camera);
@@ -1933,7 +2027,7 @@ function makeDatasetApi() {
       renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
       sizeComposer(new THREE.Vector2(w, h), ratio);
       camera.aspect = w / h; camera.updateProjectionMatrix();
-      steady = true;
+      steady = exact = true;
       fitShadows(camera.position); turfNear(camera.position);   // this path never enters the frame loop
       lod?.update(camera, sun.shadow.camera.right, true);
       if (metering) settleExposure();
@@ -1963,6 +2057,7 @@ async function main() {
     const roots = await Promise.all(files.map((f, i) => loadFile(f, (p) => { prog[i] = p; upd(); }).then((r) => { prog[i] = 1; upd(); return r; })));
     roots.forEach((r, i) => {
       if (files[i] === D.files.agents) { agentsRoot = r; prepare(r); scene.add(r); } else { prepare(r); world.add(r); }
+      atRest(r);
     });
   } catch (e) { $('loaderr').textContent = 'Could not load the 3D files: ' + e; told?.(0, 'The campus could not be loaded. Reload the page to try again.'); console.error(e); return; }
   $('loadmsg').textContent = 'Indexing the ground…';
@@ -1977,6 +2072,12 @@ async function main() {
   await startLiving();
   renderTally(); renderList(); renderBuildings(); legend();
   if (!sun.castShadow || !shadowsOn) { $('l-shadow').setAttribute('aria-pressed', shadowsOn); sun.castShadow = shadowsOn; }
+  if (fast) {
+    // what moves has a shadow of its own every frame; the rest are drawn a slice at a time
+    const moves = new Set(); living.group.traverse((o) => moves.add(o));
+    const all = []; scene.traverse((o) => { if (o.isMesh) all.push(o); });
+    fast.sort(all, (o) => moves.has(o));
+  }
   $('loading').style.display = 'none'; opened = true;
   // URL options for scripted screenshots
   if (q.has('net')) { $('net').value = state.net = q.get('net'); recolorNetwork(); legend(); }
@@ -1994,9 +2095,9 @@ async function main() {
   if (page) {
     for (const id of ['l-route', 'l-checks']) $(id).setAttribute('aria-pressed', 'false'); applyLayers();
     visitor = page.start({ THREE, D, $, state, camera, orbit, canvas, setMode, stand, groundAt, buildingAt, setTime, keys, look, setRay, ray, meshes,
-      playRoute: (k) => { $('route').value = k; startPlay(); } });
+      playRoute: (k) => { $('route').value = k; startPlay(); }, crowd, picture: govern ? picture : {} });
   }
-  window.__explorer = { visitor, state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still, lod };
+  window.__explorer = { visitor, state, D, camera, orbit, groundAt, gradeAt, stand, setMode, select, scene, renderer, meshes, buildingAt, keys, walk, hud, living, liveAt, still, lod, fast, picture, govern, lookOver, draw, crowd };
   window.__dataset = makeDatasetApi();
 
   window.__ready = true;

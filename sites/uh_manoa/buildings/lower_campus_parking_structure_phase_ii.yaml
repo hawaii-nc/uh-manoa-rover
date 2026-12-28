@@ -19,3 +19,60 @@ sources:
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1001A.pdf
 corridors: open
+guesses:
+- "column spacing, rail height and the depth of the decks seen from outside"
+without_plan:
+  # 1001A_01 (thumbnail): open decks at every level; columns and rails as Phase I (1001_01), judged
+  windows: none
+  shading: none
+  fronts:
+  - line: [622424.3, 2355382.4, 622421.4, 2355348.5]
+    keep: true
+    parts:
+    - {kind: loggia, z: [1.15, 3.05], rows: 5, every_m: 3.77, deep_m: 2.5, color: '#3b3b38', soffit: '#6c6a65', top: '#6c6a65'}
+    - {kind: panel, z: [1.70, 1.83], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [5.47, 5.60], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [9.24, 9.37], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [13.01, 13.14], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [16.78, 16.91], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [-0.6, 18.1], wide_m: 0.6, out_m: 0.3, deep_m: 0.35, color: '#b6b3ab', at: [0.3, 8.7, 17.0, 25.3, 33.7]}
+  - line: [622421.4, 2355348.5, 622573.4, 2355335.8]
+    keep: true
+    parts:
+    - {kind: loggia, z: [1.15, 3.05], rows: 5, every_m: 3.77, deep_m: 2.5, color: '#3b3b38', soffit: '#6c6a65', top: '#6c6a65'}
+    - {kind: panel, z: [1.70, 1.83], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [5.47, 5.60], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [9.24, 9.37], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [13.01, 13.14], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [16.78, 16.91], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [-0.6, 18.1], wide_m: 0.6, out_m: 0.3, deep_m: 0.35, color: '#b6b3ab', at: [0.3, 9.3, 18.2, 27.1, 36.1, 45.0, 53.9, 62.9, 71.8, 80.7, 89.7, 98.6, 107.5, 116.5, 125.4, 134.3, 143.2, 152.2]}
+  - line: [622573.4, 2355335.8, 622577.3, 2355380.2]
+    keep: true
+    parts:
+    - {kind: loggia, z: [1.15, 3.05], rows: 5, every_m: 3.77, deep_m: 2.5, color: '#3b3b38', soffit: '#6c6a65', top: '#6c6a65'}
+    - {kind: panel, z: [1.70, 1.83], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [5.47, 5.60], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [9.24, 9.37], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [13.01, 13.14], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [16.78, 16.91], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [-0.6, 18.1], wide_m: 0.6, out_m: 0.3, deep_m: 0.35, color: '#b6b3ab', at: [0.3, 9.1, 17.9, 26.7, 35.4, 44.2]}
+  - line: [622577.3, 2355380.2, 622484.9, 2355388.0]
+    keep: true
+    parts:
+    - {kind: loggia, z: [1.15, 3.05], rows: 5, every_m: 3.77, deep_m: 2.5, color: '#3b3b38', soffit: '#6c6a65', top: '#6c6a65'}
+    - {kind: panel, z: [1.70, 1.83], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [5.47, 5.60], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [9.24, 9.37], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [13.01, 13.14], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [16.78, 16.91], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [-0.6, 18.1], wide_m: 0.6, out_m: 0.3, deep_m: 0.35, color: '#b6b3ab', at: [0.3, 9.6, 18.8, 28.0, 37.2, 46.4, 55.6, 64.8, 74.0, 83.2, 92.4]}
+  - line: [622484.6, 2355384.8, 622424.9, 2355389.8]
+    keep: true
+    parts:
+    - {kind: loggia, z: [1.15, 3.05], rows: 5, every_m: 3.77, deep_m: 2.5, color: '#3b3b38', soffit: '#6c6a65', top: '#6c6a65'}
+    - {kind: panel, z: [1.70, 1.83], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [5.47, 5.60], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [9.24, 9.37], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [13.01, 13.14], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [16.78, 16.91], out_m: 0.02, deep_m: 0.06, color: '#7a4a3c'}
+    - {kind: panel, z: [-0.6, 18.1], wide_m: 0.6, out_m: 0.3, deep_m: 0.35, color: '#b6b3ab', at: [0.3, 8.8, 17.3, 25.7, 34.2, 42.6, 51.1, 59.6]}

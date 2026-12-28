@@ -2183,7 +2183,7 @@ def test_a_roof_on_posts_covers_a_terrace_and_the_wall_stands_back():
     massing = Massing(0.0, 8.0, [Block(plate.difference(tower), 5.0), Block(tower, 8.0)],
                       roof=heights, res=0.5)
     style = replace(background_style("rec", "", 600), windows="curtain", ground_floor="solid",
-                    frame="#808080", blank_faces=["n"],
+                    generic=None, frame="#808080", blank_faces=["n"],
                     porch={"face": "s", "depth_m": 4.0, "post_m": 6.0, "soffit": "#a9673f"})
     style.validate()
     scene = Scene()
@@ -2304,7 +2304,8 @@ def test_a_wall_in_a_narrow_notch_is_not_left_out():
     hall = box(0, 0, 20, 12).difference(box(8, -1, 8.4, 1.5))
     massing = Massing(0.0, 9.0, [Block(hall, 9.0)], roof=np.full((24, 40), 9.0), res=0.5)
     scene = Scene()
-    style = replace(background_style("hall", "", 600), windows="none", ground_floor="solid")
+    style = replace(background_style("hall", "", 600), windows="none", ground_floor="solid",
+                    generic=None)
     generate_building(scene, "buildings/b", massing, style)
     walls = np.vstack([m.arrays()[0] for k, m in scene.parts.items() if k[2].startswith("wall")])
     for x in (8.0, 8.4):
@@ -2323,3 +2324,19 @@ def test_a_porch_without_posts_and_a_building_that_takes_the_lidars_shape():
         0.0, 9.0, [Block(box(0, 0, 20, 12), 9.0)], roof=np.full((24, 40), 9.0), res=0.5), style)
     assert not [k for k, m in scene.parts.items() if k[2].startswith("post") and len(m.arrays()[0])]
     assert [k for k in scene.parts if k[2].startswith("soffit")]
+
+
+def test_a_box_keeps_its_edges_and_a_curve_stays_round():
+    """Normals shared round a corner shade a flat wall like a pillow."""
+    import trimesh
+
+    from campus_rover.meshkit import crease
+
+    box = trimesh.creation.box((2.0, 1.0, 3.0))
+    source, normals, faces = crease(np.asarray(box.vertices), np.asarray(box.faces))
+    assert len(source) == 24 and len(faces) == 12
+    assert np.allclose(np.sort(np.abs(normals), axis=1), [0.0, 0.0, 1.0], atol=1e-6)
+    ball = trimesh.creation.icosphere(subdivisions=3)
+    source, normals, _ = crease(np.asarray(ball.vertices), np.asarray(ball.faces))
+    assert len(source) == len(ball.vertices)
+    assert (np.sum(normals * np.asarray(ball.vertices)[source], axis=1) > 0.99).all()

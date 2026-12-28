@@ -360,7 +360,7 @@ export function makeSound(ac, ctx, only) {
 
     if (want('talk')) {
       // a voice stays with its group while that group is among the nearest
-      const list = shown ? near.talk : [];
+      const list = shown && (!ctx.crowd || ctx.crowd.on) ? near.talk : [];
       for (const v of talk) if (v.who && !list.includes(v.who)) v.who = null;
       for (const g of list) if (!talk.some((v) => v.who === g)) { const v = talk.find((u) => !u.who); if (v) v.who = g; }
       for (const v of talk) {

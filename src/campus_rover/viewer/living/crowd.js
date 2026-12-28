@@ -287,9 +287,10 @@ export async function start(ctx) {
     for (const s of sets) s.n = 0;
     nearN = 0;
     steps.length = 0;
-    const rover = ctx.rover();
+    const rover = ctx.rover(), about = !ctx.crowd || ctx.crowd.on, close = NEAR_M * (ctx.detail ? ctx.detail() : 1);
     for (const p of folk) {
       p.out = false;
+      if (!about && p.act !== 'drive') continue;         // the crowd is switched off; the cars keep their drivers
       let yaw, phase;
       if (p.long > 0.5) {
         const trip = p.long / p.speed + p.gap, now = (((p.at / p.speed + t) % trip) + trip) % trip, s = now * p.speed;
@@ -319,7 +320,7 @@ export async function start(ctx) {
       if (p.act === 'walk' && p.stride && far < 12) steps.push({ id: p.id, x: P.x, y: P.y, z: P.z, cycle: phase - (p.frames.strike || 0) });
       if (p.act === 'sit') P.y += (p.seat || 0.44) - p.rig.sit * p.size;
       else if (p.act === 'drive') { P.x -= Math.sin(yaw) * 0.25; P.z -= Math.cos(yaw) * 0.25; P.y += 0.75 - p.rig.sit * p.size; }     // at the wheel, on the left
-      const set = byRig.get(p.rig.name + (far > NEAR_M)), k = set.n++, c = p.frames;
+      const set = byRig.get(p.rig.name + (far > close)), k = set.n++, c = p.frames;
       M.compose(P, Q.setFromAxisAngle(UP, yaw + (turnBy[p.act] || 0)), S.setScalar(p.size)); set.mesh.setMatrixAt(k, M);
       const f = (phase - Math.floor(phase)) * c.n, f0 = Math.floor(f) % c.n;
       set.a.iAnim.setXYZW(k, c.row + f0, c.row + (f0 + 1) % c.n, f - Math.floor(f), p.bag ? 1 : 0);

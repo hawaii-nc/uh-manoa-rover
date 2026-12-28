@@ -39,7 +39,19 @@ import yaml
 
 from . import furniture, walkkit
 from .assets import Asset, Primitive
-from .furniture import _box, _drawn, _join, _prim, _slab, _text, _tube
+from .furniture import (
+    _box,
+    _cbox,
+    _drawn,
+    _hbox,
+    _join,
+    _panel,
+    _prim,
+    _rod,
+    _slab,
+    _text,
+    _tube,
+)
 from .meshkit import stable_seed
 from .vehicles import MOPED_PAINTS, moped
 
@@ -100,42 +112,108 @@ def _asset(name: str, cls: str, *coloured) -> Asset:
 
 
 def stop_sign(name: str, blade: tuple[float, float, float]) -> Asset:
-    """A post with a 0.3 x 0.45 m blade, its bottom 2.1 m up, with a white band."""
+    """A post with a 0.3 x 0.45 m blade, its bottom 2.1 m up, with a white band, bus wording,
+    a red no-smoking panel and a small route tab below (walk photograph 72_73 for TheBus;
+    the shuttle's sign is drawn alike, a guess)."""
+    blade_v = [_cbox((0.18, 0, 2.325), (0.3, 0.03, 0.45), 0.004)]
+    metal = [_tube(0.03, 0.03, 0.0, 2.55, 10), _tube(0.036, 0.036, 2.55 - 0.012, 2.55, 10),
+             _tube(0.075, 0.075, 0.0, 0.02, 10),
+             *[_box((0.03, 0, z), (0.05, 0.05, 0.03)) for z in (2.15, 2.5)]]
+    band, words, red, tab = [], [], [], []
+    word = "SHUTTLE" if name.startswith("shuttle") else "BUS STOP"
+    for s in (-1, 1):
+        face, y = s * math.pi / 2, s * 0.0158
+        band.append(_panel((0.18, y, 2.4), 0.3, 0.09, face))
+        words.append(_text(word, 0.042, (0.18, y * 1.06, 2.4), face))
+        red.append(_panel((0.18, y, 2.21), 0.2, 0.11, face))
+        band.append(_panel((0.18, y * 1.05, 2.21), 0.13, 0.014, face, 0.6))
+        tab.append(_panel((0.18, y, 2.505), 0.22, 0.05, face))
     return _asset(name, "bulletin_board",
-                  (METAL, [_tube(0.03, 0.03, 0.0, 2.55, 8)]),
-                  (blade, [_box((0.18, 0, 2.325), (0.3, 0.03, 0.45))]),
-                  (WHITE, [_box((0.18, 0, 2.38), (0.3, 0.036, 0.09))]))
+                  (METAL, metal), (blade, blade_v), (WHITE, band), (DARK, words),
+                  ((0.55, 0.03, 0.03), red), ((0.03, 0.28, 0.12), tab))
 
 
 def vending_machine() -> Asset:
-    """0.95 m wide, 0.85 m deep, 1.83 m tall; glass front beside a coloured panel."""
+    """0.95 m wide, 0.85 m deep, 1.83 m tall; a glass front with shelves of cans and bottles
+    beside a coloured panel with screen, keys and slots, a delivery flap and feet. Where no
+    photograph shows the machine, this usual snack-and-drink form is a guess."""
+    back = [_cbox((-0.09, 0, 0.945), (0.67, 0.95, 1.77), 0.02)]
+    door = [_hbox((0.335, 0.335, 0.945), (0.18, 0.28, 1.77)),       # the coloured column
+            ]
+    frame = [_hbox((0.335, -0.14, z), (0.18, 0.67, h)) for z, h in ((0.3, 0.48), (1.775, 0.11))]
+    frame += [_hbox((0.335, y, 1.13), (0.18, 0.05, 1.18)) for y in (-0.45, 0.17)]
+    inside = [_panel((0.2465, -0.14, 1.13), 0.57, 1.18)]
+    shelves, items = [], [[], [], []]
+    for row, z in enumerate((0.58, 0.81, 1.04, 1.27, 1.5)):
+        shelves.append(_hbox((0.315, -0.14, z), (0.14, 0.57, 0.018)))
+        for k in range(6):
+            y, high = -0.38 + 0.095 * k, 0.12 + 0.045 * (row % 2)
+            items[(k + row * 2) % 3].append(
+                _rod((0.355, y, z + 0.009), (0.355, y, z + high), 0.03, 6))
+            shelves.append(_panel((0.386, y, z), 0.05, 0.014))
+    black = [_panel((0.4253, 0.335, 1.45), 0.17, 0.11), _panel((0.4253, 0.335, 1.05), 0.1, 0.014),
+             _panel((0.4253, 0.335, 0.92), 0.09, 0.08), _hbox((0.423, -0.14, 0.32), (0.006, 0.5,
+             0.17))]
+    black += [_hbox((x, y, 0.03), (0.07, 0.07, 0.06)) for x in (-0.36, 0.36) for y in (-0.4, 0.4)]
+    keys = [_panel((0.4256, 0.3 + 0.035 * c, 1.32 - 0.04 * r), 0.026, 0.028)
+            for r in range(4) for c in range(3)]
+    keys += [_hbox((0.424, -0.14, 0.35), (0.004, 0.46, 0.08)), _panel((0.4253, -0.14, 1.775),
+             0.55, 0.06)]
     return _asset("vending_machine", "mailbox",
-                  ((0.12, 0.13, 0.15), [_box((-0.01, 0, 0.915), (0.83, 0.95, 1.83))]),
-                  (DARK, [_box((0.415, -0.12, 1.1), (0.02, 0.62, 1.25))]),
-                  ((0.55, 0.12, 0.10), [_box((0.415, 0.32, 1.1), (0.02, 0.22, 1.25))]))
+                  ((0.12, 0.13, 0.15), back + frame), (DARK, inside + black),
+                  ((0.55, 0.12, 0.10), door + items[0]), (METAL, shelves),
+                  (WHITE, keys + items[1]), ((0.05, 0.22, 0.5), items[2]))
 
 
 def parking_booth() -> Asset:
-    """An attendant's booth 1.5 m square and 2.5 m tall, windows all round."""
+    """An attendant's booth 1.5 m square and 2.5 m tall, windows all round with their frames,
+    a sill, a door with its handle, a hatch ledge and a roof with a fascia. No photograph was
+    read for it: the form is a guess."""
+    white = [_cbox((0, 0, 0.53), (1.4, 1.4, 0.94), 0.02),
+             *[_cbox((x, y, 1.6), (0.08, 0.08, 1.2)) for x in (-0.66, 0.66) for y in (-0.66, 0.66)],
+             _cbox((0, 0, 2.3), (1.4, 1.4, 0.2), 0.02), _cbox((0, 0, 2.45), (1.5, 1.5, 0.1), 0.01)]
+    trim = [_box((0, 0, 0.03), (1.44, 1.44, 0.06))]
+    glass, frames = [], []
+    for k in range(4):
+        a = k * math.pi / 2
+        c, s = math.cos(a), math.sin(a)
+
+        def at(out, along, z, c=c, s=s):
+            return (out * c - along * s, out * s + along * c, z)
+
+        glass.append(_panel(at(0.655, 0, 1.6), 1.24, 1.2, a))
+        for z in (1.02, 2.18):
+            frames.append(_panel(at(0.6605, 0, z), 1.24, 0.045, a))
+        frames.append(_panel(at(0.6605, 0.0 if k else 0.1, 1.6), 0.04, 1.2, a))
+        trim.append(_panel(at(0.7012, 0, 0.99), 1.36, 0.05, a))
+    door = [_panel((x, 0.7012, 0.55), 0.02, 0.92, math.pi / 2) for x in (-0.55, 0.15)]
+    door += [_panel((-0.2, 0.7012, 1.0), 0.72, 0.02, math.pi / 2),
+             _panel((-0.2, 0.6615, 1.6), 0.04, 1.2, math.pi / 2)]
+    handle = _box((0.07, 0.725, 0.86), (0.03, 0.05, 0.12))
+    ledge = _box((0.722, 0, 1.0), (0.056, 0.9, 0.035))
     return _asset("parking_booth", "building",
-                  (WHITE, [_box((0, 0, 0.5), (1.4, 1.4, 1.0)),
-                           *[_box((x, y, 1.6), (0.08, 0.08, 1.2))
-                             for x in (-0.66, 0.66) for y in (-0.66, 0.66)],
-                           _box((0, 0, 2.35), (1.5, 1.5, 0.3))]),
-                  (DARK, [_box((0, 0, 1.6), (1.3, 1.3, 1.2))]))
+                  (WHITE, white), ((0.03, 0.06, 0.08), glass), (DARK, frames + door),
+                  (METAL, [*trim, handle, ledge]))
 
 
 def accessible_sign() -> Asset:
-    """A 2.1 m post with a blue 0.3 x 0.45 m plate and a simple white wheelchair figure."""
+    """A 2.1 m post with a blue 0.3 x 0.45 m plate with a white border, a simple white
+    wheelchair figure, two bolts and a small plate below (the small plate is a guess)."""
     wheel = [_box((0.031, 0.08 * math.cos(a), 1.78 + 0.08 * math.sin(a)), (0.004, 0.03, 0.03))
-             for a in np.linspace(0.6, 2 * math.pi - 0.6, 9)]
+             for a in np.linspace(0.6, 2 * math.pi - 0.6, 11)]
+    border = [_panel((0.0308, 0, z), 0.272, 0.01) for z in (1.664, 2.086)]
+    border += [_panel((0.0308, y, 1.875), 0.01, 0.43) for y in (-0.132, 0.132)]
+    small = _box((0.028, 0, 1.56), (0.004, 0.3, 0.14))
+    bolts = [_rod((0.03, 0, z), (0.036, 0, z), 0.01, 6) for z in (2.06, 1.69)]
     return _asset("accessible_sign", "bulletin_board",
-                  (METAL, [_tube(0.025, 0.025, 0.0, 2.08, 8)]),
+                  (METAL, [_tube(0.025, 0.025, 0.0, 2.1, 10), _tube(0.05, 0.05, 0.0, 0.015, 10),
+                           *bolts]),
                   ((0.02, 0.16, 0.55), [_box((0.028, 0, 1.875), (0.004, 0.3, 0.45))]),
                   (WHITE, [_box((0.031, 0.01, 2.02), (0.004, 0.045, 0.045)),   # head
                            _box((0.031, 0.01, 1.91), (0.004, 0.03, 0.13)),     # back
                            _box((0.031, -0.035, 1.84), (0.004, 0.1, 0.03)),    # lap
-                           *wheel]))
+                           small, *border, *wheel]),
+                  (DARK, [_text("VAN", 0.06, (0.0315, 0, 1.56), 0.0)]))
 
 
 def benchmark_disc() -> Asset:
@@ -178,12 +256,28 @@ def food_truck() -> Asset:
     rims = [furniture._rod((x, s * (wide + 0.02), 0.4), (x, s * (wide + 0.045), 0.4), 0.21, 10)
             for x in (-1.75, 2.0) for s in (-1, 1)]
     lamps = [_box((2.96, s * 0.82, 0.93), (0.03, 0.24, 0.16)) for s in (-1, 1)]
+    # mirrors, door seams, handles, wheel arches, bolts and a roof unit: guesses
+    black = [furniture._rod((2.3, s * wide, 1.95), (2.55, s * (wide + 0.2), 1.95), 0.018, 5)
+             for s in (-1, 1)]
+    black += [_box((2.57, s * (wide + 0.22), 1.82), (0.06, 0.12, 0.34)) for s in (-1, 1)]
+    black += [_panel((x, s * (wide + 0.0105), 1.5), 0.02, 2.0, s * math.pi / 2)
+              for s in (-1, 1) for x in (1.3, 2.3)]
+    black += [_box((1.45, s * (wide + 0.02), 1.45), (0.16, 0.03, 0.04)) for s in (-1, 1)]
+    for x in (-1.75, 2.0):
+        arc = [(x + 0.48 * math.cos(a), 0.4 + 0.48 * math.sin(a))
+               for a in np.linspace(0.1, math.pi - 0.1, 7)]
+        black += [furniture._rod((p[0], s * (wide + 0.015), p[1]),
+                                 (q[0], s * (wide + 0.015), q[1]), 0.03, 4)
+                  for s in (-1, 1) for p, q in zip(arc, arc[1:], strict=False)]
+    metal += [furniture._rod((x, s * (wide + 0.04), 0.4), (x, s * (wide + 0.06), 0.4), 0.07, 8)
+              for x in (-1.75, 2.0) for s in (-1, 1)]
+    black += [_box((-2.99, 0, 0.62), (0.02, 0.32, 0.16))]
     tails = [_box((-2.96, s * 0.92, 0.95), (0.03, 0.12, 0.3)) for s in (-1, 1)]
     return _drawn("food_truck", "car",
                   [_prim("#2b78c4", van, rough=0.35), _prim("#eceee8", *white, *awning, *lines),
                    _prim("#1a2228", *glass, rough=0.1), _prim("#101113", *hatch, *board, *vents),
                    _prim("#a9adb0", *metal, *rims, rough=0.4),
-                   _prim("#131313", *tyres, rough=0.9), _prim("#e8eaee", *lamps),
+                   _prim("#131313", *tyres, *black, rough=0.9), _prim("#e8eaee", *lamps),
                    _prim("#8c1010", *tails)], "UH photo 1163_04")
 
 
@@ -211,9 +305,11 @@ def speed_bump() -> Asset:
 
 def wheel_stop() -> Asset:
     """A yellow kerb block at the head of a stall, 1.8 x 0.15 x 0.1 m, running along y (UH
-    photo 1103E_02)."""
+    photo 1103E_02), pinned down by two bolts (a guess)."""
     block = _slab([(-0.075, 0.0), (0.075, 0.0), (0.05, 0.1), (-0.05, 0.1)], 0.9)
-    return _drawn("wheel_stop", "curb", [_prim("#e0b63a", block)], "UH photo 1103E_02")
+    pins = [_box((0, y, 0.099), (0.05, 0.05, 0.002)) for y in (-0.6, 0.6)]
+    return _drawn("wheel_stop", "curb", [_prim("#e0b63a", block), _prim("#3a352a", *pins)],
+                  "UH photo 1103E_02")
 
 
 # Barriers, posts and fences read off the owner's eye-level photographs. Sizes are judged from
@@ -231,40 +327,102 @@ def _cone(radius: float, z0: float, z1: float, seg: int):
 
 
 def bollard(style: str) -> Asset:
-    """A post that stops cars and lets people by; the campus has four looks."""
+    """A post that stops cars and lets people by; the campus has four looks. Base plates and
+    the reflective bands of the black one are guesses."""
     if style == "concrete":     # square, exposed aggregate, a pyramid cap
         v, f = _cone(0.24, 0.92, 1.1, 4)
         turn = np.array([[1, -1, 0], [1, 1, 0], [0, 0, math.sqrt(2)]]) / math.sqrt(2)
-        prims = [_prim("#8f877b", _box((0, 0, 0.46), (0.34, 0.34, 0.92)), (v @ turn.T, f),
-                       rough=0.95)]
+        stones = [_panel((0.1712 * math.cos(a) - u * math.sin(a),
+                          0.1712 * math.sin(a) + u * math.cos(a), z), 0.022, 0.018, a)
+                  for a in np.linspace(0, 2 * math.pi, 4, endpoint=False)
+                  for k in range(14)
+                  for u, z in [(0.28 * ((k * 0.618) % 1.0) - 0.14, 0.05 + 0.82 * k / 14)]]
+        prims = [_prim("#8f877b", furniture._hbox((0, 0, 0.46), (0.34, 0.34, 0.92)),
+                       furniture._hard((v @ turn.T, f)), rough=0.95),
+                 _prim("#5f584e", *stones, rough=0.95)]
     elif style == "black":
-        prims = [_prim("#16171a", _tube(0.045, 0.045, 0.0, 0.95, 10), _cone(0.055, 0.95, 1.0, 10))]
+        prims = [_prim("#16171a", _tube(0.045, 0.045, 0.0, 0.95, 12), _cone(0.055, 0.95, 1.0, 12),
+                       _tube(0.075, 0.075, 0.0, 0.02, 12), _tube(0.056, 0.056, 0.93, 0.95, 12)),
+                 _prim("#c8ccc8", _tube(0.047, 0.047, 0.85, 0.89, 12), rough=0.25)]
     elif style == "yellow":
-        prims = [_prim("#e8c012", _tube(0.06, 0.06, 0.0, 0.97, 10), _cone(0.06, 0.97, 1.0, 10))]
+        prims = [_prim("#e8c012", _tube(0.06, 0.06, 0.0, 0.955, 12),
+                       _tube(0.06, 0.045, 0.955, 0.985, 12), _tube(0.045, 0.012, 0.985, 1.0, 12),
+                       _tube(0.085, 0.085, 0.0, 0.015, 12)),
+                 _prim("#8c8a80", _tube(0.0605, 0.0605, 0.015, 0.09, 12))]     # chipped foot
     elif style == "green":
-        prims = [_prim("#12685a", _tube(0.075, 0.075, 0.0, 1.0, 12)),
-                 _prim("#e4e6e2", _tube(0.078, 0.078, 0.84, 0.89, 12))]
+        prims = [_prim("#12685a", _tube(0.075, 0.075, 0.0, 0.98, 14),
+                       _tube(0.075, 0.05, 0.98, 1.0, 14), _tube(0.095, 0.095, 0.0, 0.02, 14)),
+                 _prim("#e4e6e2", _tube(0.078, 0.078, 0.84, 0.89, 14), rough=0.25)]
     else:
         raise KeyError(style)
     return _drawn(f"bollard_{style}", "column", prims, "owner's walk photographs")
 
 
 def gate_post() -> Asset:
-    """A tall tan stone post with a cap, 2.7 m, as at the Dole Street gateway."""
+    """A tall tan stone post with a stepped cap and a wall lantern, 2.7 m, as at the Dole
+    Street gateway. The mortar joints are guesses."""
+    hbox, cbox = furniture._hbox, furniture._cbox
+    joints = [_panel((0.3405 * math.cos(a), 0.3405 * math.sin(a), z), 0.66, 0.012, a)
+              for a in np.linspace(0, 2 * math.pi, 4, endpoint=False)
+              for z in (0.66, 1.05, 1.44, 1.83, 2.22)]
+    lamp = [hbox((0.37, 0, 1.9), (0.06, 0.05, 0.04)), hbox((0.43, 0, 2.02), (0.16, 0.16, 0.03)),
+            _cone(0.11, 2.035, 2.09, 4), hbox((0.43, 0, 1.79), (0.09, 0.09, 0.025))]
+    lamp[2] = (lamp[2][0] + (0.43, 0, 0), lamp[2][1])
     return _drawn("gate_post", "column", [
-        _prim("#c4a878", _box((0, 0, 1.18), (0.68, 0.68, 2.36)), rough=0.9),
-        _prim("#d6c29a", _box((0, 0, 0.14), (0.82, 0.82, 0.28)),
-              _box((0, 0, 2.44), (0.88, 0.88, 0.16)), _box((0, 0, 2.6), (0.6, 0.6, 0.2)))],
+        _prim("#c4a878", cbox((0, 0, 1.18), (0.68, 0.68, 2.36), 0.02), rough=0.9),
+        _prim("#d6c29a", cbox((0, 0, 0.14), (0.82, 0.82, 0.28), 0.02),
+              cbox((0, 0, 2.39), (0.76, 0.76, 0.06)), cbox((0, 0, 2.46), (0.88, 0.88, 0.1), 0.02),
+              cbox((0, 0, 2.6), (0.6, 0.6, 0.2), 0.05)),
+        _prim("#8a7654", *joints, rough=0.95), _prim("#1c1d1f", *lamp, rough=0.45),
+        _prim("#e8d8a0", hbox((0.43, 0, 1.9), (0.11, 0.11, 0.2)), rough=0.2)],
         "owner's walk photograph 73_70")
 
 
 def utility_cabinet() -> Asset:
-    """A grey street cabinet on a concrete pad."""
+    """A light grey steel cabinet on a raised concrete pad: an overhanging lid, a door with its
+    seam, hinges and lock handle, stickers, and vent slots on the sides (walk photograph
+    73_71; the vents and hinges are guesses)."""
+    hbox, cbox = furniture._hbox, furniture._cbox
+    case = [cbox((0, 0, 0.92), (0.55, 0.75, 1.58), 0.015),
+            cbox((0.005, 0, 1.73), (0.58, 0.79, 0.04), 0.012),
+            *[hbox((0.282, -0.33, z), (0.016, 0.025, 0.12)) for z in (0.4, 0.95, 1.5)]]
+    seam = [_panel((0.2762, y, 0.92), 0.01, 1.46) for y in (-0.34, 0.34)]
+    seam += [_panel((0.2762, 0, z), 0.69, 0.01) for z in (0.19, 1.65)]
+    seam += [_panel((0, s * 0.3762, 0.4 + 0.05 * k), 0.3, 0.015, s * math.pi / 2)
+             for s in (-1, 1) for k in range(5)]
+    metal = [hbox((0.29, 0.27, 0.98), (0.028, 0.035, 0.16)),
+             _rod((0.3, 0.27, 1.03), (0.315, 0.27, 1.03), 0.022, 8)]
+    stickers = [_panel((0.2766, y, z), w, h) for y, z, w, h in
+                ((0.18, 1.45, 0.12, 0.16), (0.19, 1.24, 0.1, 0.1), (-0.06, 1.48, 0.16, 0.07))]
     return _drawn("utility_cabinet", "mailbox", [
-        _prim("#8f9294", _box((0, 0, 0.94), (0.55, 0.75, 1.62)), rough=0.5),
-        _prim("#a8a49c", _box((0, 0, 0.065), (0.7, 0.9, 0.13))),
-        _prim("#3a3c3e", _box((0.277, 0, 0.95), (0.006, 0.015, 1.5)))],
-        "owner's walk photograph 73_71")
+        _prim("#a4a8a8", *case, rough=0.5),
+        _prim("#a8a49c", cbox((0, 0, 0.065), (0.7, 0.9, 0.13), 0.025)),
+        _prim("#3a3c3e", *seam), _prim("#c8ccce", *metal, rough=0.3),
+        _prim("#2c3f6a", *stickers)], "owner's walk photograph 73_71")
+
+
+def mailbox() -> Asset:
+    """A blue street collection box of the usual US form, 0.55 x 0.55 x 1.25 m (the size the
+    builder already gives a mailbox): a round-topped body on four legs, a pull-down hopper
+    door with its handle and a label plate. No logo. No photograph of one on this campus was
+    found: the form is a guess."""
+    hbox = furniture._hbox
+    arc = [(0.26 * math.cos(a), 0.99 + 0.26 * math.sin(a)) for a in np.linspace(0, math.pi, 13)]
+    body = furniture._slab([(-0.26, 0.3), (0.26, 0.3), *arc], 0.262)
+    ribs = [hbox((0.0, s * 0.268, 0.64), (0.5, 0.014, 0.6)) for s in (-1, 1)]
+    hopper = [hbox((0.265, 0, 1.03), (0.018, 0.42, 0.14))]
+    legs = [hbox((x, y, 0.15), (0.06, 0.06, 0.3)) for x in (-0.21, 0.21) for y in (-0.21, 0.21)]
+    pads = [hbox((x, y, 0.008), (0.1, 0.1, 0.016)) for x in (-0.21, 0.21) for y in (-0.21, 0.21)]
+    dark = [_panel((0.2615, 0, 0.93), 0.44, 0.012)]
+    handle = [_rod((0.29, -0.11, 1.08), (0.29, 0.11, 1.08), 0.014, 8),
+              *[_rod((0.265, y, 1.08), (0.29, y, 1.08), 0.01, 6) for y in (-0.1, 0.1)]]
+    label = _panel((0.262, 0, 0.7), 0.3, 0.2)
+    return _drawn("mailbox", "mailbox",
+                  [_prim("#1b3f8c", body, *ribs, *hopper, *legs, *pads, rough=0.4),
+                   _prim("#101418", *dark), _prim("#b8bcc0", *handle, rough=0.35),
+                   _prim("#e8eae6", label),
+                   _prim("#1b3f8c", _text("MAIL", 0.07, (0.264, 0, 0.73), 0.0))],
+                  "a likeness; no photograph")
 
 
 def water_barrier(colour: str) -> Asset:
@@ -358,7 +516,7 @@ def barrier_row(line) -> list[tuple[float, float, float]]:
 
 def models() -> dict[str, Asset]:
     extra = [*[bollard(s) for s in BOLLARDS], *[water_barrier(c) for c in BARRIER_PAINTS],
-             gate_post(), utility_cabinet()]
+             gate_post(), utility_cabinet(), mailbox()]
     return {**{a.name: a for a in extra}, **walkkit.models(),
             "thebus_stop": stop_sign("thebus_stop", (0.75, 0.50, 0.04)),
             "shuttle_stop": stop_sign("shuttle_stop", (0.03, 0.32, 0.14)),
@@ -610,12 +768,14 @@ def _dock(scene, x, y, yaw, attrs, ground_z, indoors) -> int:
 
 
 def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Callable,
-               day: str = "Mon", walked: Callable = lambda x, y: False, paved=()) -> dict:
+               day: str = "Mon", walked: Callable = lambda x, y: False, paved=(),
+               front: Callable = lambda x, y: None) -> dict:
     """Place the models and return counts by kind, what was left out, and the guess line.
 
     `walked(x, y)`: is this a path? UH surveyed the stall, not its sign post, and a post whose
     place is worked out must not come to stand in somebody's way. `paved`: the surveyed ground
-    pieces as (polygon, class, ...), for the moped pads and to report bins on asphalt."""
+    pieces as (polygon, class, ...), for the moped pads and to report bins on asphalt.
+    `front(x, y)`: the way a thing with no heading of its own is turned (`headings.py`)."""
     library = models()
     bins, mopeds = bin_models(), {}
     pad, on_road = _roads(paved)
@@ -637,7 +797,8 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
                      size_m=[round(float(v), 3) for v in asset.size], **kept)
 
     for x, y, here in _bin_spots(props):
-        yaw = facing(x, y)
+        yaw = front(x, y)
+        yaw = facing(x, y) if yaw is None else yaw
         yaw = (stable_seed(x, y) % 8) * math.pi / 4 if yaw is None else yaw
         widths = [float(bins[m].size[1]) + 0.08 for _, m in here]
         at = -sum(widths) / 2
@@ -686,7 +847,8 @@ def add_street(scene, props, ground_z: Callable, indoors: Callable, facing: Call
             yaw = facing(x, y)
         if yaw is None:
             yaw = (row if kind == "food_truck" else 0.0 if kind == "survey_benchmark"
-                   else (stable_seed(x, y) % 8) * math.pi / 4)
+                   else front(x, y))
+            yaw = (stable_seed(x, y) % 8) * math.pi / 4 if yaw is None else yaw
         if kind == "accessible_sign":
             x, y = x - STALL_HALF_M * math.cos(yaw), y - STALL_HALF_M * math.sin(yaw)
             if walked(x, y):

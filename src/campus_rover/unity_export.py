@@ -129,7 +129,7 @@ def build_prototypes(scene: Scene, placements: list[dict]) -> tuple[Scene, dict]
                 ref = {"size_m": [round(float(v), 3) for v in asset.size]}
                 if key == "street_light":
                     ref["height_m"] = round(float(asset.size[2]), 3)
-            elif not add_prop(tmp, items[0].get("cls") or key, 0.0, 0.0, 0.0, seed=0):
+            elif not add_prop(tmp, items[0].get("cls") or key, 0.0, 0.0, 0.0, 0.0):
                 continue
         _regroup(tmp, protos, group)
         info[pid] = {"group": group, "kind": kind, "key": key, "count": len(items), **ref}

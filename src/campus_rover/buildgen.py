@@ -17,7 +17,7 @@ from shapely.geometry import LineString, Point
 
 from . import arcade, dressing, fronts, glazing, innercourt, signs
 from .massing import Massing
-from .meshkit import Scene, hex_to_linear, polygon_rings, wall_normal
+from .meshkit import Scene, hex_to_linear, polygon_rings, stable_seed, wall_normal
 from .style import BEARINGS, Style
 
 MAX_DOOR_SNAP_M = 10.0   # a mapped door further than this from any wall is ignored
@@ -136,6 +136,9 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     piers = [f for front in style.fronts for f in arcade.footprints([front], "pier")]
 
     eaves = _eaves(massing, style)
+    plain = _Generic(scene, group, style, massing, {
+        "wall": skin, "trim": trim, "dark": dark, "glass": glass, "blind": extra["blind"],
+        "roof": roof}) if style.generic else None
     reach: dict = {}
     porch = _porch(scene, group, massing, style, roof, trim, base)
     for block in massing.blocks:
@@ -186,7 +189,9 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
                 # Across a notch narrower than that stands this same block. The wall is not
                 # buried in it: left out, one sees through the building.
-                notch = block.polygon.contains(Point(mx, my))
+                # (Under eaves the wall stands in from the roof's edge: asked of the roof, every
+                # wall more than 0.8 m in was a notch and lost its windows.)
+                notch = outline.contains(Point(mx, my))
                 if notch or any(nx * BEARINGS[f][0] + ny * BEARINGS[f][1] > 0.82
                        for f in style.blank_faces) or fronts.covers(style.fronts, p, q,
                                                                 reach):
@@ -226,6 +231,8 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                     walls.wall(p, q, base - FOUNDATION_M if at_ground else base + outside, top)
                 if flat and cap_z < top:                 # inside face of the parapet
                     walls.wall(q, p, cap_z, top)
+                if plain and at_ground and not open_here:
+                    plain.plinth(p, q, base)
                 if length < MIN_FACADE_M:
                     continue
                 if at_ground and not open_here and length >= 4.0:
@@ -233,6 +240,10 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
                 first = 0 if at_ground and not open_here else \
                     1 if open_here else math.ceil((outside - 0.3) / fh)
                 last = int((block.height + 0.4) // fh)
+                if plain:
+                    n_windows += plain.facade(p, q, length, base, fh, first, last,
+                                              blank=look is not face)
+                    continue
                 n_windows += _facade(p, q, length, base, fh, first, last, look,
                                      glass, trim, dark, extra)
 
@@ -266,8 +277,13 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
         _sloped_roof(massing, style, roof, trim, walls,
                      [eaves.get(id(b), b.polygon) for b in massing.blocks])
     elif massing.pitched and massing.roof is not None:
+        before = len(roof.verts)
         _pitched_roof(roof, massing)
-    dressed = dressing.dress(scene, group, massing, style, base, trim)
+        if plain:
+            _lighten(roof, before, BACKGROUND_ROOF_SHARE)
+    if plain:
+        plain.finish(base, floors)
+    dressed = dressing.dress(scene, group, massing, style, base, trim, eaves)
     doors = _doors(ground_edges, base, door_points, door) + room_doors
     out = {"floors": floors, "floor_height": round(fh, 2), "blocks": len(massing.blocks),
            **({"trim": dressed} if dressed else {}),
@@ -283,6 +299,221 @@ def generate_building(scene: Scene, group: str, massing: Massing, style: Style,
     if apron_why:
         out["open_ground_refused"] = apron_why
     return out
+
+
+BACKGROUND_ROOF_SHARE = 0.22     # of a sloped roof's 1 m raster that an unlooked-up building keeps
+# Multipliers on the one plaster colour (linear light), so that a street of houses is not one
+# house repeated: all muted, none of them read off any particular building.
+BACKGROUND_TINTS = ((1.0, 1.0, 1.0), (1.14, 1.14, 1.13), (0.84, 0.86, 0.9), (1.08, 1.0, 0.86),
+                    (0.86, 0.79, 0.7), (0.9, 0.98, 0.9), (1.06, 0.93, 0.86),
+                    (0.72, 0.73, 0.74))
+
+
+def _lighten(mesh, start: int, share: float) -> None:
+    """The triangles added to `mesh` since its block `start`, in `share` as many."""
+    from .surroundings import slim, weld
+
+    if len(mesh.verts) <= start or mesh.shades is not None:
+        return
+    first = sum(len(v) for v in mesh.verts[:start])
+    verts = np.vstack(mesh.verts[start:])
+    faces = np.vstack(mesh.faces[start:]) - first
+    verts, faces = slim(*weld(verts, faces), max(int(len(faces) * share), 12))
+    del mesh.verts[start:], mesh.faces[start:]
+    mesh.count = first
+    mesh.add(verts, faces)
+
+
+class _Generic:
+    """What a building nobody has looked up gets in place of `_facade` (`Style.generic`).
+
+    Every choice (the window rhythm, the wall's tint, which side has lanais) comes from the
+    building's id alone and stands for no real facade. An "unverified" building, near a route,
+    gets only its plinth, floor lines and roof edge."""
+
+    def __init__(self, scene, group: str, style: Style, massing: Massing, meshes: dict) -> None:
+        self.scene, self.group, self.style, self.massing = scene, group, style, massing
+        self.m = meshes
+        rng = np.random.default_rng(stable_seed("background", style.id))
+        self.rng = rng
+        self.far = style.generic == "far"
+        self.known = style.generic != "unverified"
+        self.bay = float(rng.choice([3.3, 3.8, 4.3, 4.9]))
+        self.wide = float(rng.choice([0.36, 0.44, 0.52, 0.6]))
+        self.sill = float(rng.choice([0.8, 0.95, 1.1]))
+        self.tall = float(rng.choice([1.05, 1.2, 1.4]))
+        self.area = sum(b.polygon.area for b in massing.blocks)
+        high = not massing.pitched and massing.height >= 8.5 and self.area >= 200
+        self.lanai = self.known and high and rng.random() < 0.65
+        self.garage = self.known and self.area >= 450 and massing.height >= 5.5 \
+            and rng.random() < 0.5
+        self.tint = BACKGROUND_TINTS[int(rng.integers(len(BACKGROUND_TINTS)))]
+        self.side = None             # which way the lanais face: the longest wall's side
+        if self.lanai:
+            walls = [(math.dist(p, q), wall_normal(p, q)) for b in massing.blocks
+                     for ring in polygon_rings(b.polygon)
+                     for p, q in zip(ring, ring[1:] + ring[:1], strict=True)]
+            self.side = max(walls)[1]
+        self.start = len(meshes["wall"].verts)
+        self._frame = None
+
+    def facade(self, p, q, length: float, base: float, fh: float, first: int, last: int,
+               blank: bool = False) -> int:
+        ux, uy = (q[0] - p[0]) / length, (q[1] - p[1]) / length
+        nx, ny = wall_normal(p, q)
+
+        def at(s: float, z: float, out: float = 0.0):
+            return (p[0] + ux * s + nx * out, p[1] + uy * s + ny * out, z)
+
+        def strip(mesh, s0, s1, z0, z1, out):
+            mesh.quad(at(s0, z0, out), at(s1, z0, out), at(s1, z1, out), at(s0, z1, out))
+
+        def shelf(z, deep, thick):      # front, top and underside of a slab along the wall
+            trim = self.m["trim"]
+            strip(trim, 0.0, length, z - thick, z, deep)
+            trim.quad(at(0, z, deep), at(length, z, deep), at(length, z), at(0, z))
+            trim.quad(at(0, z - thick), at(length, z - thick), at(length, z - thick, deep),
+                      at(0, z - thick, deep))
+
+        lanai = self.lanai and length >= 7.0 and abs(nx * self.side[0] + ny * self.side[1]) > 0.9
+        windows = self.known and not blank and self.style.windows != "none" and fh >= 2.4
+        bays = max(1, int(length // self.bay))
+        margin = (length - bays * self.bay) / 2
+        wide = min(self.bay * (0.68 if lanai else self.wide), length - 0.6)
+        count = 0
+        for k in range(first, last):
+            z = base + k * fh
+            if k and lanai and not self.far:
+                shelf(z, 1.0, 0.18)
+                strip(self.m["trim"], 0.0, length, z + 0.22, z + 1.05, 1.0)   # rail, a gap under
+            elif k and (not self.known or (last >= 3 and not self.far)):
+                shelf(z + 0.08, 0.09, 0.16)
+            if not windows:
+                continue
+            if k == 0 and self.garage and length >= 5.0:
+                for i in range(0, bays, 2):
+                    s = margin + i * self.bay + 0.3
+                    strip(self.m["dark"], s, s + min(self.bay - 0.5, length - 0.6), z + 0.02,
+                          z + min(2.4, fh - 0.4), 0.02)
+                continue
+            low = z + (0.12 if lanai and k else self.sill)
+            high = min(low + (2.1 if lanai and k else self.tall), z + fh - 0.35)
+            if self.far:                 # too far for single windows: a dark strip a floor
+                self._glass(at, 0.5, length - 0.5, low, high)
+                count += 1
+                continue
+            for i in range(bays):
+                s0 = margin + i * self.bay + (self.bay - wide) / 2
+                s0 = min(max(s0, 0.3), length - wide - 0.3)
+                self._window(at, s0, s0 + wide, low, high)
+                count += 1
+        return count
+
+    def _glass(self, at, s0, s1, z0, z1) -> None:
+        glazing.glaze(at, self.m["glass"], self.m["blind"], s0, s1, z0, z1, 0.02, blinds=False)
+
+    def _window(self, at, s0, s1, z0, z1) -> None:
+        """A pane set back inside a light surround that leans in to it: ten triangles."""
+        if self._frame is None:
+            self._frame = self.scene.mesh(self.group, "window", self.scene.color_material(
+                "frame", "#dedbd2", roughness=0.7))
+        self._glass(at, s0, s1, z0, z1)
+        rim, out, back = 0.09, 0.11, 0.025
+        outer = [at(s0 - rim, z0 - rim, out), at(s1 + rim, z0 - rim, out),
+                 at(s1 + rim, z1 + rim, out), at(s0 - rim, z1 + rim, out)]
+        inner = [at(s0, z0, back), at(s1, z0, back), at(s1, z1, back), at(s0, z1, back)]
+        for i in range(4):
+            j = (i + 1) % 4
+            self._frame.quad(outer[i], outer[j], inner[j], inner[i])
+        self._frame.quad(at(s0 - rim, z0 - rim), at(s1 + rim, z0 - rim),        # under the sill
+                         outer[1], outer[0])
+
+    def plinth(self, p, q, base: float) -> None:
+        if math.dist(p, q) < 3.0 or self.far:
+            return
+        before = len(self.m["wall"].verts)
+        self.m["wall"].wall(p, q, base - 0.3, base + 0.45, offset=0.03)
+        if self.m["wall"].shades is None:
+            self.m["wall"].shades = [np.ones(len(v)) for v in self.m["wall"].verts]
+        self.m["wall"].shades[before] = np.full(4, 0.68)
+
+    def finish(self, base: float, floors: int) -> None:
+        """The roof's edge, what stands on a big flat roof, and the wall's own tint."""
+        massing = self.massing
+        for block in massing.blocks:
+            pitched = massing.pitched
+            top = base + (min(block.height, massing.eave) if pitched else block.height)
+            outline = block.polygon.simplify(0.5)
+            if pitched:
+                self._edge(outline, block, base, top, out=float(self.rng.uniform(0.5, 0.9))
+                           if self.known else 0.5, drop=0.12, thick=0.2, under=True)
+            elif block.polygon.area > 25:
+                self._edge(outline, block, base, top + 0.06, out=0.12, drop=0.0, thick=0.2,
+                           inward=0.2)
+                if self.known and not self.far and block.polygon.area > 300:
+                    self._on_roof(block.polygon, top - PARAPET_M, floors)
+        wall = self.m["wall"]
+        if self.known and self.tint != (1.0, 1.0, 1.0):
+            if wall.shades is None:
+                wall.shades = [np.ones(len(v)) for v in wall.verts]
+            for i in range(self.start, len(wall.verts)):
+                shade = wall.shades[i]
+                if shade.ndim == 1:
+                    shade = np.repeat(shade[:, None], 3, axis=1)
+                wall.shades[i] = shade * self.tint
+            # one mesh, one shape of shade (`far` shares it between buildings)
+            wall.shades = [s if s.ndim == 2 else np.repeat(s[:, None], 3, axis=1)
+                           for s in wall.shades]
+        elif wall.shades is not None and any(s.ndim == 2 for s in wall.shades):
+            wall.shades = [s if s.ndim == 2 else np.repeat(s[:, None], 3, axis=1)
+                           for s in wall.shades]
+
+    def _edge(self, outline, block, base, z, out, drop, thick, under=False, inward=0.0) -> None:
+        """An eave (with its underside) or a parapet's cap round `outline`, mitred."""
+        for ring in polygon_rings(outline):
+            normals = [wall_normal(p, q) for p, q in zip(ring, ring[1:] + ring[:1], strict=True)]
+
+            def corner(i, d, ring=ring, normals=normals):
+                a, b = normals[i - 1], normals[i % len(ring)]
+                k = d / max(1.0 + a[0] * b[0] + a[1] * b[1], 0.5)
+                p = ring[i % len(ring)]
+                return p[0] + (a[0] + b[0]) * k, p[1] + (a[1] + b[1]) * k
+
+            for i, (p, q) in enumerate(zip(ring, ring[1:] + ring[:1], strict=True)):
+                if math.dist(p, q) < 0.05:
+                    continue
+                nx, ny = normals[i]
+                mx, my = (p[0] + q[0]) / 2 + nx * 0.8, (p[1] + q[1]) / 2 + ny * 0.8
+                if len(self.massing.blocks) > 1 and not block.polygon.contains(Point(mx, my)) \
+                        and _roof_beside(self.massing, p, q, mx, my) >= block.height - 0.6:
+                    continue                    # against a taller part: no edge there
+                a, b = corner(i, out), corner(i + 1, out)
+                c, d = corner(i, -inward), corner(i + 1, -inward)
+                lid = self.m["roof" if under else "trim"]
+                lid.quad((*a, z - drop), (*b, z - drop), (*d, z), (*c, z))
+                self.m["trim"].quad((*a, z - drop - thick), (*b, z - drop - thick),
+                                    (*b, z - drop), (*a, z - drop))
+                if under:
+                    self.m["trim"].quad((*c, z - drop - thick), (*d, z - drop - thick),
+                                        (*b, z - drop - thick), (*a, z - drop - thick))
+
+    def _on_roof(self, polygon, z: float, floors: int) -> None:
+        """Air conditioning, and a stair head on a building of three floors: marked guesses."""
+        room = polygon.buffer(-3.0)
+        if room.is_empty:
+            return
+        x0, y0, x1, y1 = room.bounds
+        ring = polygon_rings(polygon)[0]
+        p, q = max(zip(ring, ring[1:] + ring[:1], strict=True), key=lambda e: math.dist(*e))
+        yaw = math.atan2(q[1] - p[1], q[0] - p[0])
+        wanted = [(3.2, 2.6, 2.6)] * (floors >= 3) + [(2.2, 1.5, 1.1)] * int(min(polygon.area
+                                                                               // 350, 3))
+        for size in wanted:
+            for _ in range(6):
+                x, y = self.rng.uniform(x0, x1), self.rng.uniform(y0, y1)
+                if room.contains(Point(x, y)):
+                    self.m["trim"].box((x, y, z), size, yaw)
+                    break
 
 
 def _roof_beside(massing: Massing, p, q, x: float, y: float) -> float:
@@ -749,7 +980,8 @@ def _columns(mesh, p, q, length: float, base: float, fh: float, style: Style,
         if style.round_piers:
             mesh.cylinder(foot, 0.6 * size, fh + FOUNDATION_M, segments=16, cap=False)
         else:
-            mesh.box(foot, (size, size, fh + FOUNDATION_M))
+            mesh.box(foot, (size, size, fh + FOUNDATION_M),
+                     math.atan2(q[1] - p[1], q[0] - p[0]))      # square to its own wall
 
 
 EAVE_THICK_M = 0.35     # the edge of a flat overhanging roof: an assumption, no photo sizes it

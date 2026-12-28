@@ -16,3 +16,55 @@ notes: Tan raised wooden building under a brown roof.
 sources:
 - https://map.hawaii.edu/images/MA/building_images/thumbnails/1152E_01_thumb.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
+without_plan:
+  # 1152E_01: tan upright-board house on short posts, white-framed windows, a dark door up railed
+  # steps, an air conditioner on the ground.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622523.97, 2355313.02, 622532.82, 2355321.19]
+    parts:
+    - {kind: loggia, s: [0.3, 11.74], z: [0, 0.8], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.15, 2.50, 4.85, 7.20, 9.55, 11.89], wide_m: 0.2, z: [-0.2, 0.92], out_m: 0.02, deep_m: 0.2, color: '#8a7458'}
+    - {kind: panel, z: [0.8, 0.98], out_m: 0.06, color: '#8a7458'}
+    - {kind: panel, z: [0.95, 3.5], out_m: 0.03, color: '#a8987a', texture: ribbed}
+    - {kind: panel, z: [3.45, 3.7], out_m: 0.45, color: '#7a6248'}
+    - {kind: glass, s: [0.70, 1.80], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.55, rows: 4, frame: '#eeeade'}
+    - {kind: glass, s: [3.20, 4.60], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.70, rows: 4, frame: '#eeeade'}
+    - {kind: glass, s: [5.20, 6.60], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.70, rows: 4, frame: '#eeeade'}
+    - {kind: doors, s: [8.0, 9.0], z: [0.8, 2.85], out_m: 0.06, bay_m: 1.0, color: '#4a3226', frame: '#d8d2c2'}
+    - {kind: steps, s: [7.7, 9.3], z: [-0.2, 0.8], out_m: 2.0, deep_m: 0.5, count: 5, color: '#b7ae9c'}
+    - {kind: rail, s: [7.6, 7.70], z: [0, 1.75], out_m: 2.0, every_m: 1.0, count: 1, color: '#eeeade'}
+    - {kind: rail, s: [9.35, 9.45], z: [0, 1.75], out_m: 2.0, every_m: 1.0, count: 1, color: '#eeeade'}
+    - {kind: glass, s: [10.20, 11.50], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.65, rows: 4, frame: '#eeeade'}
+    - {kind: panel, s: [1.0, 1.75], z: [0.1, 0.6], out_m: 0.4, color: '#dfe0da'}
+  - line: [622532.82, 2355321.19, 622527.81, 2355326.62]
+    parts:
+    - {kind: loggia, s: [0.3, 7.09], z: [0, 0.8], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.15, 2.51, 4.88, 7.24], wide_m: 0.2, z: [-0.2, 0.92], out_m: 0.02, deep_m: 0.2, color: '#8a7458'}
+    - {kind: panel, z: [0.8, 0.98], out_m: 0.06, color: '#8a7458'}
+    - {kind: panel, z: [0.95, 3.5], out_m: 0.03, color: '#a8987a', texture: ribbed}
+    - {kind: panel, z: [3.45, 3.7], out_m: 0.45, color: '#7a6248'}
+    - {kind: glass, s: [1.50, 2.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+    - {kind: glass, s: [4.50, 5.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+  - line: [622527.79, 2355326.62, 622518.28, 2355317.85]
+    parts:
+    - {kind: loggia, s: [0.3, 12.64], z: [0, 0.8], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.15, 2.68, 5.20, 7.73, 10.26, 12.79], wide_m: 0.2, z: [-0.2, 0.92], out_m: 0.02, deep_m: 0.2, color: '#8a7458'}
+    - {kind: panel, z: [0.8, 0.98], out_m: 0.06, color: '#8a7458'}
+    - {kind: panel, z: [0.95, 3.5], out_m: 0.03, color: '#a8987a', texture: ribbed}
+    - {kind: panel, z: [3.45, 3.7], out_m: 0.45, color: '#7a6248'}
+    - {kind: glass, s: [1.50, 2.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+    - {kind: glass, s: [4.50, 5.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+    - {kind: glass, s: [7.50, 8.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+  - line: [622518.28, 2355317.85, 622522.74, 2355313.02]
+    parts:
+    - {kind: loggia, s: [0.3, 6.27], z: [0, 0.8], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.15, 2.24, 4.33, 6.42], wide_m: 0.2, z: [-0.2, 0.92], out_m: 0.02, deep_m: 0.2, color: '#8a7458'}
+    - {kind: panel, z: [0.8, 0.98], out_m: 0.06, color: '#8a7458'}
+    - {kind: panel, z: [0.95, 3.5], out_m: 0.03, color: '#a8987a', texture: ribbed}
+    - {kind: panel, z: [3.45, 3.7], out_m: 0.45, color: '#7a6248'}
+    - {kind: glass, s: [1.50, 2.70], z: [1.75, 2.75], out_m: 0.05, bay_m: 0.60, rows: 4, frame: '#eeeade'}
+guesses:
+- 'without plans: which side is the front, and the windows of the other sides'

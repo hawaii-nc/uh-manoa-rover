@@ -1121,3 +1121,21 @@ carry PV or are LEED rated; the `ili `aina boundaries; building photos. UH marks
 ## Signs, pictures and small things (2026-12-28)
 
 **Signs** may carry a drawn likeness of a logo (`emblem`), serif letters, spacing and a frame (`signs.py`). **Murals, stained glass and picture panels** are the artwork's main colours as patches, never its design, which is somebody's work (`wallart.py`: kinds `mural`, `stained`). **Street things** read off the owner's 491 walk photographs, such as newspaper boxes, trailers, parasols, a marquee, planters and lamp banners, are `walkkit.py`'s shapes, placed by `sites/uh_manoa/street.yaml` to about 2 m.
+
+## Drawing it fast, and things that stand as people set them (2026-12-28)
+
+**A frame.** The page asked the graphics card for the campus five times over: once for the shadows, once for the picture, once in plain colours for the soft shading in corners, again for the leaves in that, and once more, small, for the light meter. `viewer/frame.js` draws it once. The soft shading works from the depth that the picture leaves behind, at half size; the light meter reads the picture itself; and the shadows of all that stands still are kept and drawn anew a sixteenth at a time as one walks, with only what moves drawn every frame. Blades of grass are drawn after the soft shading, which saw them as holes. A still, a dataset or `?quick=0` takes the old way, whole and exact.
+
+**Fewer draws.** `viewer/merge.js` puts what differs only in colour together, with the colour in its corners or its copy: walls and their trim, the background, parked cars, the trees of the hills. `?merge=0` leaves it out. At the first view of the tour a frame came down from about 3,970 draws and 10.9 million triangles to about 1,260 and 5.1 million. This environment has no graphics card, so what that is in frames a second has not been measured.
+
+**The picture gives way before the pace does.** `LEVELS` in `viewer/lod.js` has five settings (pixels, shadow size, smoothing, soft shading, how near the detailed shapes begin). `governor` steps down when frames stay over 25 ms for a second and a half and back up when they are quick; `guess` begins lower on a card known to be weak. *Options* on the shared page, and the list on the detailed one, hold it at smooth or sharp.
+
+**The crowd** has a button of its own (`Crowd`, or P on the shared page): people walking, sitting, standing and riding go, and cars, birds and clouds stay. The browser remembers it; `?crowd=0` starts without them.
+
+**Edges.** Normals were shared round every corner of a wall, which shaded flat walls like pillows. `meshkit.crease` splits them where two faces meet at more than 40 degrees and leaves curves round.
+
+**Racks.** UH maps a rack as a point. The model drew five bars turned by chance, and bikes near them turned by chance again. `racks.py` draws the kinds the walk photographs show (the teal hoops, a grid, lockers, a skateboard rack), lines a row up along itself or the nearest edge, and stands each bike in a slot. Sizes, lockers and headings are guesses, on the record.
+
+**Which way things face.** `headings.py`: with no heading in a layer or a photograph, a bench, a table, a bin or a machine has its back to a wall within 2.2 m, and otherwise stands along the nearest edge of the walk and looks onto it. Benches in pairs down a walk now face each other. The rule is a marked guess (`placed_facing: guess`); before, it was one of eight directions by chance.
+
+**Buildings nobody has looked up** and that stand more than 120 m from a route have one rhythm of windows, one muted tint, eaves or a parapet cap, all drawn by lot from the building's number and none of it read off that building. Those near a route stay plain grey, with a plinth and floor lines and no windows (`buildgen._Generic`).

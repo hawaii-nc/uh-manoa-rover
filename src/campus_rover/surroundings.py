@@ -26,6 +26,7 @@ import json
 import math
 import re
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -324,6 +325,8 @@ def add_town(scene, footprints, lidar, photo: Photo,
         massing = building_massing(poly, lidar, default_height=6.0)
         if not massing.blocks:                  # open ground under this footprint
             continue
+        if style.generic == "background":        # houses a long way off: eaves, window strips
+            style = replace(style, generic="far")
         generate_building(town, GROUP, massing, style, ground_z=lidar.ground_z,
                           open_faces=style.open_ground_faces, open_depth=style.open_ground_depth_m)
         drawn.append(poly)

@@ -23,3 +23,52 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1124A_03.jpg
 - https://map.hawaii.edu/images/MA/building_images/1124A_04.jpg
 corridors: open
+without_plan:
+  # 1124A_01..04: tan walls under a heavy dark fascia, a porch on timber posts with a notice
+  # case, the open mail room under a cream slab, stone piers on the walk.
+  windows: none
+  fronts:
+  - line: [622403.90, 2355584.50, 622425.50, 2355586.30]
+    parts:
+    - {kind: panel, z: [2.9, 3.55], out_m: 1.9, color: '#4a4038'}
+    - {kind: panel, at: [0.2, 5.4, 10.8, 16.2, 21.4], wide_m: 0.18, z: [0, 2.95], out_m: 1.8, deep_m: 0.18, color: '#6b5344'}
+    - {kind: panel, s: [2.0, 5.2], z: [1.0, 2.4], out_m: 0.05, color: '#3a332c'}
+    - {kind: panel, s: [2.15, 5.05], z: [1.15, 2.25], out_m: 0.07, color: '#d8d6cc'}
+    - {kind: doors, s: [10.0, 11.9], z: [0, 2.3], out_m: 0.05, bay_m: 0.95, color: '#53473b', frame: '#4a4038'}
+    - {kind: glass, s: [13.0, 16.4], z: [1.0, 2.4], out_m: 0.05, bay_m: 0.85, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [17.8, 20.4], z: [1.0, 2.4], out_m: 0.05, bay_m: 0.85, rows: 2, frame: '#4a4038'}
+  - line: [622425.70, 2355583.20, 622444.20, 2355584.70]
+    parts:
+    - {kind: loggia, s: [4.0, 13.5], z: [0, 2.75], deep_m: 2.4, color: '#8f8268', soffit: '#d8d0bc'}
+    - {kind: panel, z: [2.75, 3.6], out_m: 0.6, color: '#d8ceb4'}
+    - {kind: panel, at: [3.85, 13.65], wide_m: 0.4, z: [0, 2.75], out_m: 0.1, color: '#d8ceb4'}
+    - {kind: glass, s: [0.6, 3.2], z: [1.0, 2.3], out_m: 0.05, bay_m: 0.45, rows: 4, frame: '#8a8f92'}
+    - {kind: glass, s: [14.6, 17.6], z: [0.9, 2.3], out_m: 0.05, bay_m: 0.6, rows: 3, frame: '#4a4038'}
+  - line: [622445.20, 2355600.40, 622402.80, 2355597.00]
+    parts:
+    - {kind: panel, z: [2.95, 3.5], out_m: 0.45, color: '#4a4038'}
+    - {kind: glass, s: [2.00, 3.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [7.00, 8.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [12.00, 13.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [17.00, 18.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [22.00, 23.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [27.00, 28.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [32.00, 33.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+    - {kind: glass, s: [37.00, 38.60], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+  - line: [622402.80, 2355597.00, 622403.90, 2355584.50]
+    parts:
+    - {kind: panel, z: [2.95, 3.5], out_m: 0.45, color: '#4a4038'}
+    - {kind: glass, s: [5.47, 7.07], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+  - line: [622443.60, 2355592.20, 622444.20, 2355584.70]
+    parts:
+    - {kind: panel, z: [2.95, 3.5], out_m: 0.45, color: '#4a4038'}
+    - {kind: glass, s: [2.96, 4.56], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+  - line: [622445.80, 2355592.40, 622445.20, 2355600.40]
+    parts:
+    - {kind: panel, z: [2.95, 3.5], out_m: 0.45, color: '#4a4038'}
+    - {kind: glass, s: [3.21, 4.81], z: [1.0, 2.35], out_m: 0.05, bay_m: 0.80, rows: 2, frame: '#4a4038'}
+  - line: [622445.20, 2355585.00, 622445.20, 2355600.00]
+    parts:
+    - {kind: panel, at: [1.5, 8.0, 13.5], wide_m: 0.9, z: [0, 3.3], out_m: 1.9, deep_m: 0.9, color: '#6b5a4c', texture: rock_wall}
+guesses:
+- 'without plans: which side the porch and mail room are on, the windows of the other sides'

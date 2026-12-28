@@ -82,6 +82,14 @@ signs:
     color: '#1c2230', out_m: 0.12, deep_m: 0.015}
 without_plan:
   fronts:
+  # 1190_02: the entrance, two tall glazed bays with thin cream posts under the roof, on the garden
+  # walk's side (which recess is inferred).
+  - line: [622899.2, 2355626.6, 622898.8, 2355633.7]
+    parts:
+    - {kind: glass, s: [0.3, 3.3], z: [0.05, 3.0], out_m: 0.05, bay_m: 0.75, rows: 2, frame: '#d8d3c0'}
+    - {kind: doors, s: [3.8, 5.8], z: [0, 2.3], out_m: 0.06, bay_m: 1.0, color: '#9aa2a4', frame: '#d8d3c0'}
+    - {kind: glass, s: [3.8, 6.8], z: [2.35, 3.0], out_m: 0.05, bay_m: 0.75, rows: 1, frame: '#d8d3c0'}
+    - {kind: panel, at: [0.15, 3.55, 6.95], wide_m: 0.22, z: [0, 3.4], out_m: 0.25, deep_m: 0.22, color: '#d3cdb0'}
   # 1190_01: the screen takes the north end of the footprint's 22.2 m east wall, past the
   # lettered blank stretch; where it starts is read by eye
   - line: [622903.6, 2355608.3, 622902.7, 2355630.5]

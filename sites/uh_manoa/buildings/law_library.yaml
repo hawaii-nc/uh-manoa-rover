@@ -55,12 +55,36 @@ signs:
 - {text: SCHOOL OF LAW LIBRARY, line: [622621.69, 2355395.57, 622627.16, 2355395.09], z: 5.3, high_m: 0.25,
     color: '#4a463e', out_m: 0.02, deep_m: 0.015}
 guesses:
+- "the porch piers' places and the handrails, scaled by eye off 1143_01"
 - "spacing of the piers on the south, east and west walls, taken from the north side"
 without_plan:
   # 1143_02, 1143_03, 1143_04: under the deep roof a long run of dark glass in a brown frame, above
   # the planted bank; 1143_01: the west entrance is glazed from the floor up
+  # 1143_01, 1143_02: warm tan concrete under a deep, heavy roof edge
+  wall: '#b3a68d'
+  trim: '#bcb29c'
+  cornice: {out_m: 1.6, deep_m: 1.0, drop_m: 0.0, bracket_m: 3.0}
   windows: none
   fronts:
+  # 1143_01: the west entrance is a porch under the same roof: the beam with the name on square
+  # piers, the glazed doors set well back; a handrail each side of the entry steps
+  - keep: true
+    line: [622616.6, 2355404.2, 622632.7, 2355404.2]
+    parts:
+    - {kind: roof, z: [5.55, 5.55], out_m: 8.6, soffit: '#a39882'}
+  - keep: true
+    line: [622616.6, 2355395.7, 622632.7, 2355395.1]
+    parts:
+    - {kind: panel, z: [4.55, 5.55], deep_m: 0.45, out_m: 0.0, color: '#bcb29c'}
+    - {kind: panel, z: [-0.4, 4.55], at: [0.35, 11.6, 15.7], wide_m: 0.55, deep_m: 0.5, out_m: 0.0, color: '#b3a68d'}
+  - keep: true
+    line: [622622.3, 2355391.8, 622622.3, 2355395.2]
+    parts:
+    - {kind: rail, z: [0, 0.95], out_m: 0.01, every_m: 1.5, count: 2, bar_m: 1.6}
+  - keep: true
+    line: [622626.4, 2355391.8, 622626.4, 2355395.2]
+    parts:
+    - {kind: rail, z: [0, 0.95], out_m: 0.01, every_m: 1.5, count: 2, bar_m: 1.6}
   - line: [622728.0, 2355415.9, 622626.0, 2355424.6]
     keep: true
     parts:

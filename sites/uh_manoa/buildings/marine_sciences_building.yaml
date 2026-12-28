@@ -42,11 +42,14 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1098_05.jpg
 - UH Mānoa campus map, Buildings layer (year built, description)
 - https://manoa.hawaii.edu/planning/Public/PDF/1098.pdf
-- owner's walk photograph 21_22
+- owner's walk photographs (21_22, 23_21)
 corridors: enclosed
 guesses:
+- without_plan: the doors and windows along the back of the ground floor
 - without_plan: which walls carry the wide glazed bays, and the recess depths
 without_plan:
+  # walk photos 21_22, 23_21: cream walls and doors under the white beam, the second floor's glass
+  # set back; 1098_01, 1098_05: the stacked windows are pairs with a pale mullion
   # 1098_01, 1098_04, 1098_05: ribbed panels and stacked windows between slender piers, glazed bays
   # at the corners, the second floor set back and the ground open (and walk photos 19_22, 21_22)
   floors: 6
@@ -54,193 +57,211 @@ without_plan:
   fronts:
   - line: [622837.39, 2355596.53, 622834.42, 2355596.56]
     parts:
-    - {kind: loggia, s: [0.15, 2.83], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.83], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.83], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.83], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.89, 2.09], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.89, 2.09], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.89, 2.09], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.89, 2.09], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.89, 2.09], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.89, 2.09], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.89, 2.09], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.89, 2.09], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622831.07, 2355595.66, 622827.98, 2355595.43]
     parts:
-    - {kind: loggia, s: [0.15, 2.95], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.95], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.95], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.95], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.95, 2.15], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.95, 2.15], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622827.61, 2355595.72, 622827.83, 2355590.37]
     parts:
-    - {kind: loggia, s: [0.15, 5.21], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 5.21], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 5.21], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 5.21], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.68, 3.68], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.68, 3.68], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.68, 3.68], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.68, 3.68], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.68, 3.68], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.68, 3.68], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.68, 3.68], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.68, 3.68], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622827.83, 2355590.37, 622824.2, 2355590.37]
     parts:
-    - {kind: loggia, s: [0.15, 3.48], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 3.48], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 3.48], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 3.48], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.22, 2.42], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.22, 2.42], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.22, 2.42], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.22, 2.42], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.22, 2.42], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.22, 2.42], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.22, 2.42], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.22, 2.42], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622823.49, 2355590.35, 622820.75, 2355590.08]
     parts:
-    - {kind: loggia, s: [0.15, 2.60], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.60], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.60], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.60], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.77, 1.97], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.77, 1.97], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.77, 1.97], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.77, 1.97], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.77, 1.97], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.77, 1.97], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.77, 1.97], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.77, 1.97], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622818.25, 2355584.8, 622818.51, 2355582.09]
     parts:
-    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.57], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.57], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622818.48, 2355579.05, 622818.83, 2355574.22]
     parts:
-    - {kind: loggia, s: [0.15, 4.69], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.69], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.69], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.69], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.42, 3.42], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.42, 3.42], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.42, 3.42], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.42, 3.42], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.42, 3.42], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.42, 3.42], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.42, 3.42], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.42, 3.42], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622818.8, 2355571.25, 622819.06, 2355568.54]
     parts:
-    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.57], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.57], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622821.8, 2355564.15, 622826.07, 2355564.17]
     parts:
-    - {kind: loggia, s: [0.15, 4.12], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.12], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.12], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.12], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.97], z: [9.54, 12.84], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.97], z: [9.54, 12.84], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.97], z: [8.39, 9.54], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.97], z: [14.11, 17.41], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.97], z: [14.11, 17.41], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.97], z: [12.96, 14.11], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.97], z: [18.68, 21.98], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.97], z: [18.68, 21.98], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.97], z: [17.53, 18.68], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.97], z: [23.25, 26.55], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.97], z: [23.25, 26.55], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.97], z: [22.1, 23.25], out_m: 0.65, color: '#e6e6e0'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622832.12, 2355558.88, 622837.1, 2355559.23]
     parts:
-    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.84], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.84], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622839.38, 2355559.32, 622844.38, 2355559.37]
     parts:
-    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.84], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.84], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622847.35, 2355559.65, 622852.34, 2355559.7]
     parts:
-    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.84], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.84], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.84], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [1.50, 3.50], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [1.50, 3.50], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622857.3, 2355565.59, 622861.5, 2355565.61]
     parts:
-    - {kind: loggia, s: [0.15, 4.04], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.04], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.04], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.04], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.89], z: [9.54, 12.84], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.89], z: [9.54, 12.84], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.89], z: [8.39, 9.54], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.89], z: [14.11, 17.41], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.89], z: [14.11, 17.41], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.89], z: [12.96, 14.11], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.89], z: [18.68, 21.98], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.89], z: [18.68, 21.98], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.89], z: [17.53, 18.68], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 3.89], z: [23.25, 26.55], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 3.89], z: [23.25, 26.55], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 3.89], z: [22.1, 23.25], out_m: 0.65, color: '#e6e6e0'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622864.7, 2355571.07, 622864.44, 2355573.78]
     parts:
-    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.57], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.57], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622864.15, 2355584.62, 622863.89, 2355587.33]
     parts:
-    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.57], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.57], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.57], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.76, 1.96], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.76, 1.96], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622861.15, 2355591.72, 622855.15, 2355591.63]
     parts:
-    - {kind: loggia, s: [0.15, 5.85], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 5.85], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 5.85], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 5.85], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [2.00, 4.00], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [2.00, 4.00], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [2.00, 4.00], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [2.00, 4.00], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [2.00, 4.00], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [2.00, 4.00], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [2.00, 4.00], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [2.00, 4.00], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622854.04, 2355592.21, 622853.85, 2355596.79]
     parts:
-    - {kind: loggia, s: [0.15, 4.43], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 4.43], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 4.43], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 4.43], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 4.28], z: [9.54, 12.84], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 4.28], z: [9.54, 12.84], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 4.28], z: [8.39, 9.54], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 4.28], z: [14.11, 17.41], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 4.28], z: [14.11, 17.41], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 4.28], z: [12.96, 14.11], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 4.28], z: [18.68, 21.98], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 4.28], z: [18.68, 21.98], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 4.28], z: [17.53, 18.68], out_m: 0.65, color: '#e6e6e0'}
-    - {kind: glass, s: [0.3, 4.28], z: [23.25, 26.55], out_m: 0.6, bay_m: 2.0}
+    - {kind: glass, s: [0.3, 4.28], z: [23.25, 26.55], out_m: 0.6, bay_m: 1.0, frame: '#c9c4b6'}
     - {kind: panel, s: [0.3, 4.28], z: [22.1, 23.25], out_m: 0.65, color: '#e6e6e0'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}
   - line: [622853.51, 2355596.47, 622850.41, 2355596.44]
     parts:
-    - {kind: loggia, s: [0.15, 2.95], z: [0, 4.1], deep_m: 3.0, color: '#4f4d48', soffit: '#cfc9bc'}
+    - {kind: loggia, s: [0.15, 2.95], z: [0, 4.1], deep_m: 3.0, color: '#d6cdba', soffit: '#cfc9bc', bay_m: 2.6}
     - {kind: loggia, s: [0.15, 2.95], z: [5.1, 8.5], deep_m: 1.4, color: '#2f3336', soffit: '#cfc9bc'}
+    - {kind: glass, s: [0.15, 2.95], z: [5.9, 8.2], bay_m: 0.95, out_m: -1.33, frame: '#d8d3c6', color: '#343c40'}
     - {kind: panel, z: [4.1, 5.1], out_m: 0.3, color: '#e6e6e0'}
-    - {kind: glass, s: [0.95, 2.15], z: [9.99, 12.84], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [14.56, 17.41], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [19.13, 21.98], bay_m: 2.0, out_m: 0.06}
-    - {kind: glass, s: [0.95, 2.15], z: [23.7, 26.55], bay_m: 2.0, out_m: 0.06}
+    - {kind: glass, s: [0.95, 2.15], z: [9.99, 12.84], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [14.56, 17.41], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [19.13, 21.98], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
+    - {kind: glass, s: [0.95, 2.15], z: [23.7, 26.55], bay_m: 1.0, out_m: 0.06, frame: '#c9c4b6'}
     - {kind: panel, s: [0, 0.35], z: [-0.6, 27.6], out_m: 0.55, color: '#ddd2c1'}

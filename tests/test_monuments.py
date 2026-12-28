@@ -102,3 +102,27 @@ def test_a_sawn_tube_keeps_a_hard_edge():
     ends = [t for t in np.asarray(f) if np.ptp(np.asarray(v)[t][:, 2]) < 1e-9]
     sides = [t for t in np.asarray(f) if np.ptp(np.asarray(v)[t][:, 2]) > 1e-9]
     assert ends and not set(np.ravel(ends)) & set(np.ravel(sides))
+
+
+def test_every_piece_stays_light():
+    for name, build in BUILDERS.items():
+        assert build().triangles < 2500, name
+
+
+def test_a_box_of_a_sculpture_keeps_its_edges():
+    from campus_rover.monuments import box as monument_box
+
+    v, f = monument_box((0, 0, 0), (1, 2, 3))
+    assert len(v) == f.size == 36
+
+
+def test_the_closed_shapes_face_outwards():
+    from campus_rover.monuments import box as monument_box
+    from campus_rover.monuments import loft, ring, slab
+
+    for (v, f), volume in ((monument_box((1, 2, 3), (1, 2, 3)), 6.0),
+                           (slab([(0, 0), (2, 0), (2, 1), (0, 1)], -0.5, 0.5), 2.0),
+                           (loft([ring(0, 1, 1, 64), ring(2, 1, 1, 64)]), 2 * np.pi)):
+        t = v[f]
+        signed = np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() / 6
+        assert signed == pytest.approx(volume, rel=0.01)

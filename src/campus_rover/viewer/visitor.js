@@ -55,7 +55,10 @@ body.visitor > #pad, body.visitor > #help { display:none !important; }
 #v-here span { display:block; font-weight:500; font-size:15px; }
 #v-time { position:fixed; left:50%; bottom:84px; transform:translateX(-50%); z-index:6; background:#fff; border-radius:16px; padding:12px 18px;
   box-shadow:0 6px 28px #0b3a2c59; width:min(380px, calc(100vw - 24px)); }
-#v-time label { display:flex; justify-content:space-between; font-weight:600; } #v-time input { width:100%; accent-color:var(--hot); min-height:36px; }
+#v-time label, #v-time .name { display:flex; justify-content:space-between; font-weight:600; } #v-time input { width:100%; accent-color:var(--hot); min-height:36px; }
+#v-time .set { display:flex; gap:4px; margin:6px 0 4px; padding:4px; border-radius:12px; background:#e8f0ec; }
+#v-time .set button { flex:1 1 0; background:transparent; padding:0 8px; } #v-time .set button[aria-pressed="true"] { background:var(--leaf); }
+#v-time .fine { margin:0 0 4px; font-size:14px; color:var(--soft); } #v-time .small { display:none; }
 #v-stick { position:fixed; right:20px; bottom:98px; z-index:4; width:124px; height:124px; border-radius:50%; background:#ffffff52; border:2px solid #ffffffb8; touch-action:none; }
 #v-stick i { position:absolute; left:37px; top:37px; width:46px; height:46px; border-radius:50%; background:#fff; box-shadow:0 2px 8px #0005; }
 #v-names { position:fixed; inset:0; z-index:2; pointer-events:none; overflow:hidden; }
@@ -63,7 +66,9 @@ body.visitor > #pad, body.visitor > #help { display:none !important; }
 @media (max-width:640px) {
   #v-title .words { padding-top:30vh; } #v-title .go button { flex:1 1 100%; } #v-bar { flex:1 1 100%; }
   #v-dock { left:8px; right:8px; transform:none; justify-content:space-between; gap:0; max-width:none; }
-  #v-dock button { padding:0 9px; font-size:15px; flex:1 1 auto; }
+  #v-dock button { padding:0 7px; font-size:15px; flex:1 1 auto; }
+  #v-dock #d-sound, #v-dock #d-about { display:none; } #v-time .small { display:flex; gap:8px; margin-top:12px; } #v-time .small button { flex:1 1 0; background:#e8f0ec; }
+  #v-time .small button[aria-pressed="true"] { background:var(--leaf); }
   #v-card { bottom:84px; padding:14px 16px 12px; } #v-card h2 { font-size:21px; } #v-card p { font-size:15px; } #v-left { margin:12px -16px -12px; }
   #v-side { top:auto; height:66vh; bottom:80px; }
   body.v-card-up #v-stick { bottom:auto; top:42vh; }
@@ -98,7 +103,7 @@ export function boot(v, $) {
 }
 
 export function start(ctx) {
-  const { THREE, D, $, state, camera, orbit, canvas, setMode, stand, groundAt, buildingAt, setTime, keys, look, playRoute, setRay, ray, meshes, stopKeys } = ctx;
+  const { THREE, D, $, state, camera, orbit, canvas, setMode, stand, groundAt, buildingAt, setTime, keys, look, playRoute, setRay, ray, meshes, crowd, picture } = ctx;
   const v = D.visitor, box = document.querySelector('.v'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
   const text = (tag, words, cls) => { const e = document.createElement(tag); e.textContent = words; if (cls) e.className = cls; return e; };
@@ -108,12 +113,14 @@ export function start(ctx) {
   const ui = document.createElement('div'); ui.className = 'v'; ui.hidden = true;
   ui.innerHTML = `<div id="v-names"></div><div id="v-here"></div><div id="v-card" hidden></div>
     <div id="v-time" hidden><label for="v-hour">Time of day <output id="v-clock"></output></label>
-      <input id="v-hour" type="range" min="6.5" max="18.25" step="0.25" value="9.25"></div>
+      <input id="v-hour" type="range" min="6.5" max="18.25" step="0.25" value="9.25">
+      <div id="v-picture"><p class="name" id="v-pic" style="margin:8px 0 0">Picture</p><div class="set" role="group" aria-labelledby="v-pic"></div><p class="fine"></p></div>
+      <div class="small"><button id="o-sound" hidden>Sound</button><button id="o-about">About this map</button></div></div>
     <aside id="v-side" hidden></aside>
     <div id="v-map" hidden><div class="sheet"><p>Pick a place to go there. The coloured lines are the rover's routes.</p><button class="x" aria-label="Close the map">×</button><canvas tabindex="0"></canvas></div></div>
     <div id="v-stick" hidden aria-hidden="true"><i></i></div>
     <nav id="v-dock" aria-label="Look round"><button id="d-tour">Tour</button><button id="d-walk">Walk</button><button id="d-fly">Fly</button>
-      <button id="d-places">Places</button><button id="d-map">Map</button><button id="d-time">Time</button><button id="d-sound" hidden>Sound</button><button id="d-about">About</button></nav>`;
+      <button id="d-places">Places</button><button id="d-map">Map</button><button id="d-crowd" title="People, on or off (P)">Crowd</button><button id="d-time">Options</button><button id="d-sound" hidden>Sound</button><button id="d-about">About</button></nav>`;
   document.body.append(ui);
 
   // ---- where a place is seen from
@@ -237,7 +244,7 @@ export function start(ctx) {
     } else {
       inner.append(...v.about.map((t) => text('p', t)), text('h3', 'How to move'),
         ...(touch ? ['Drag to look round. The round pad at the right walks.', 'In Fly, one finger turns, two fingers move and zoom. Double-tap the ground to stand there.']
-          : ['Walk: W A S D or the arrow keys, drag to look, Shift to run.', 'Fly: drag to turn, right-drag to move, scroll to zoom. Double-click the ground to stand there.', 'Click a building for its name.']).map((t) => text('p', t)),
+          : ['Walk: W A S D or the arrow keys, drag to look, Shift to run.', 'Fly: drag to turn, right-drag to move, scroll to zoom. Double-click the ground to stand there.', 'Click a building for its name.']).concat('Crowd takes the people off the campus and puts them back. Options has the time of day and, if it runs slowly, a smoother picture.').map((t) => text('p', t)),
         text('h3', 'Made from'), ...v.credits.map((c) => text('p', c, 'from')));
       s.replaceChildren(text('h2', v.title), x, inner);
     }
@@ -317,7 +324,7 @@ export function start(ctx) {
   function sheets() {
     const press = (id, on) => $(id).setAttribute('aria-pressed', !!on);
     press('d-tour', touring); press('d-walk', state.mode === 'person'); press('d-fly', state.mode === 'fly');
-    press('d-places', side === 'places'); press('d-about', side === 'about'); press('d-map', !$('v-map').hidden); press('d-time', !$('v-time').hidden);
+    press('d-places', side === 'places'); press('d-about', side === 'about'); press('d-map', !$('v-map').hidden); press('d-time', !$('v-time').hidden); press('d-crowd', crowd.on);
     stick.hidden = !(touch && state.mode === 'person'); if (stick.hidden) let_go();
   }
   $('d-tour').onclick = () => { if (side) openSide(side); if (touring) walkHere(); else flyTo(Math.max(0, stop), true); };
@@ -326,10 +333,23 @@ export function start(ctx) {
   $('d-places').onclick = () => openSide('places'); $('d-about').onclick = () => openSide('about');
   $('d-map').onclick = () => { if (side) openSide(side); hide('v-time'); $('v-map').hidden = false; drawMap(); sheets(); };
   $('d-time').onclick = () => { $('v-time').hidden = !$('v-time').hidden; if (side) openSide(side); sheets(); };
-  const heard = $('sound');
-  if (heard && !heard.hidden) { $('d-sound').hidden = false; $('d-sound').onclick = () => { heard.click(); $('d-sound').setAttribute('aria-pressed', heard.getAttribute('aria-pressed')); }; }
+  $('d-crowd').onclick = () => { crowd.use(!crowd.on); sheets(); };
+  $('o-about').onclick = () => { hide('v-time'); openSide('about'); };
+  const heard = $('sound'), sounds = [$('d-sound'), $('o-sound')];
+  if (heard && !heard.hidden) for (const b of sounds) {
+    b.hidden = false; b.setAttribute('aria-pressed', heard.getAttribute('aria-pressed'));
+    b.onclick = () => { heard.click(); for (const s of sounds) s.setAttribute('aria-pressed', heard.getAttribute('aria-pressed')); };
+  }
+  const KINDS = { auto: ['Auto', 'Finds what this device can keep up with.'], smooth: ['Smooth', 'Fewer pixels and simpler shadows, for a slower device.'], sharp: ['Sharp', 'Everything on. Wants a good graphics card.'] };
+  if (picture.kinds) {
+    const set = $('v-picture').querySelector('.set'), words = $('v-picture').querySelector('.fine');
+    const mark = () => { [...set.children].forEach((b, i) => b.setAttribute('aria-pressed', picture.kinds[i] === picture.kind)); words.textContent = KINDS[picture.kind][1]; };
+    for (const k of picture.kinds) set.append(button(KINDS[k][0], () => { picture.use(k); mark(); }));
+    mark();
+  } else $('v-picture').hidden = true;
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { $('v-map').hidden = true; hide('v-time'); if (side) openSide(side); sheets(); }
+    if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !/INPUT/.test(document.activeElement?.tagName || '')) $('d-crowd').click();
     if (state.mode === 'tour' && ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) && !/INPUT/.test(document.activeElement?.tagName || '')) walkHere();
   });
   canvas.addEventListener('pointermove', (e) => { if (e.buttons && state.mode === 'tour' && !flight) walkHere(); });

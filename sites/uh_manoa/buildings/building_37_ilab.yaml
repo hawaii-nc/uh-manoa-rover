@@ -23,3 +23,78 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1037_02.jpg
 - https://map.hawaii.edu/images/MA/building_images/1037_03.jpg
 corridors: enclosed
+without_plan:
+  # 1037_01..03: tall dark windows mostly in pairs, two blind panels, the double door under a transom
+  # and its name board on the south front, cream stucco under a wide shingled hip.
+  windows: none
+  eave_m: 0.7
+  fronts:
+  - line: [622609.84, 2355668.01, 622614.71, 2355668.21]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [3.36, 4.66], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+    - {kind: panel, s: [0.4, 1.4], z: [1.3, 3.0], out_m: 0.03, color: '#d2c8a4'}
+    - {kind: panel, s: [2.0, 3.0], z: [1.3, 3.0], out_m: 0.03, color: '#d2c8a4'}
+  - line: [622615.10, 2355667.72, 622619.70, 2355667.91]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.80, 2.10], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [2.60, 3.90], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+  - line: [622619.78, 2355665.93, 622628.33, 2355666.27]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.70, 1.95], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: doors, s: [3.2, 5.5], z: [0.1, 2.45], out_m: 0.06, bay_m: 1.15, color: '#6a5a4a', frame: '#4a3c30'}
+    - {kind: glass, s: [3.2, 5.5], z: [2.9, 3.4], out_m: 0.05, bay_m: 0.75, rows: 1, frame: '#4a3c30'}
+    - {kind: steps, s: [3.0, 5.7], z: [-0.3, 0.1], out_m: 0.8, deep_m: 0.4, count: 2}
+    - {kind: glass, s: [6.80, 8.05], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622628.25, 2355668.25, 622633.22, 2355668.46]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [1.25, 2.55], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [3.05, 4.35], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+  - line: [622633.20, 2355668.96, 622638.07, 2355669.16]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [1.20, 2.50], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.66, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [3.30, 4.40], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.56, rows: 3, frame: '#4a3c30'}
+  - line: [622638.07, 2355669.16, 622637.73, 2355677.71]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [2.00, 3.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [5.00, 6.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622637.73, 2355677.71, 622632.85, 2355677.51]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.70, 1.95], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [2.90, 4.15], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622631.62, 2355677.97, 622624.31, 2355677.67]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.80, 2.05], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [3.00, 4.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [5.20, 6.45], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622622.87, 2355677.61, 622614.82, 2355677.29]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [1.00, 2.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [3.40, 4.65], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [5.80, 7.05], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622614.36, 2355676.76, 622609.49, 2355676.56]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [1.00, 2.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+    - {kind: glass, s: [3.00, 4.25], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622609.72, 2355670.85, 622609.84, 2355668.01]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.80, 2.05], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  - line: [622610.29, 2355673.65, 622610.41, 2355670.88]
+    parts:
+    - {kind: panel, z: [0, 0.3], out_m: 0.02, color: '#c2b793'}
+    - {kind: glass, s: [0.80, 2.05], z: [1.15, 3.05], out_m: 0.05, bay_m: 0.64, rows: 3, frame: '#4a3c30'}
+  signs:
+  - {text: Information Technology Services, line: [622623.0, 2355666.06, 622625.4, 2355666.16], z: 2.68,
+      high_m: 0.11, color: '#3a2e24', board: '#e8e6dc', board_m: [2.3, 0.26], out_m: 0.07, deep_m: 0.01}
+guesses:
+- 'without plans: the windows on the back and the ends'

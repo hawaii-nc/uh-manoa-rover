@@ -20,3 +20,41 @@ sources:
 - https://map.hawaii.edu/images/MA/building_images/1041_01.jpg
 - https://map.hawaii.edu/images/MA/building_images/1041_02.jpg
 corridors: open
+without_plan:
+  # 1041_01..03: cream square piers on red-brown feet under a deep beam and tile hip roof, open on
+  # every side, benches inside.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622259.40, 2355649.80, 622267.00, 2355649.60]
+    parts:
+    - {kind: loggia, s: [0.0, 7.60], z: [0, 3.05], deep_m: 0}
+    - {kind: panel, at: [0.30, 3.80, 7.30], wide_m: 0.6, z: [-0.2, 3.05], out_m: 0.0, deep_m: 0.6, color: '#c9c0ac'}
+    - {kind: panel, at: [0.30, 3.80, 7.30], wide_m: 0.75, z: [-0.2, 0.3], out_m: 0.07, deep_m: 0.75, color: '#a8705a'}
+    - {kind: panel, z: [3.05, 3.5], out_m: 0.25, deep_m: 0.6, color: '#d8d0bc'}
+    - {kind: panel, z: [3.4, 3.5], out_m: -0.05, deep_m: 9.7, color: '#8d8170'}
+  - line: [622267.00, 2355649.60, 622267.20, 2355659.50]
+    parts:
+    - {kind: loggia, s: [0.0, 9.90], z: [0, 3.05], deep_m: 0}
+    - {kind: panel, at: [0.30, 4.95, 9.60], wide_m: 0.6, z: [-0.2, 3.05], out_m: 0.0, deep_m: 0.6, color: '#c9c0ac'}
+    - {kind: panel, at: [0.30, 4.95, 9.60], wide_m: 0.75, z: [-0.2, 0.3], out_m: 0.07, deep_m: 0.75, color: '#a8705a'}
+    - {kind: panel, z: [3.05, 3.5], out_m: 0.25, deep_m: 0.6, color: '#d8d0bc'}
+    - {kind: seat, s: [2.0, 4.2], z: [0.0, 0.45], out_m: -0.9, deep_m: 0.45, color: '#c9c4b6'}
+    - {kind: seat, s: [5.8, 8.0], z: [0.0, 0.45], out_m: -0.9, deep_m: 0.45, color: '#c9c4b6'}
+  - line: [622267.20, 2355659.50, 622259.60, 2355659.70]
+    parts:
+    - {kind: loggia, s: [0.0, 7.60], z: [0, 3.05], deep_m: 0}
+    - {kind: panel, at: [0.30, 3.80, 7.30], wide_m: 0.6, z: [-0.2, 3.05], out_m: 0.0, deep_m: 0.6, color: '#c9c0ac'}
+    - {kind: panel, at: [0.30, 3.80, 7.30], wide_m: 0.75, z: [-0.2, 0.3], out_m: 0.07, deep_m: 0.75, color: '#a8705a'}
+    - {kind: panel, z: [3.05, 3.5], out_m: 0.25, deep_m: 0.6, color: '#d8d0bc'}
+  - line: [622259.60, 2355659.70, 622259.40, 2355649.80]
+    parts:
+    - {kind: loggia, s: [0.0, 9.90], z: [0, 3.05], deep_m: 0}
+    - {kind: panel, at: [0.30, 4.95, 9.60], wide_m: 0.6, z: [-0.2, 3.05], out_m: 0.0, deep_m: 0.6, color: '#c9c0ac'}
+    - {kind: panel, at: [0.30, 4.95, 9.60], wide_m: 0.75, z: [-0.2, 0.3], out_m: 0.07, deep_m: 0.75, color: '#a8705a'}
+    - {kind: panel, z: [3.05, 3.5], out_m: 0.25, deep_m: 0.6, color: '#d8d0bc'}
+    - {kind: seat, s: [2.0, 4.2], z: [0.0, 0.45], out_m: -0.9, deep_m: 0.45, color: '#c9c4b6'}
+    - {kind: seat, s: [5.8, 8.0], z: [0.0, 0.45], out_m: -0.9, deep_m: 0.45, color: '#c9c4b6'}
+guesses:
+- 'without plans: the number of piers to a side and where the benches stand'

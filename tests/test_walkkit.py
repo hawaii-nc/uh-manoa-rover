@@ -48,3 +48,13 @@ def test_listed_things_stand_under_a_roof_and_replace_the_mapped_ones(tmp_path):
     assert counts["vending_machine"] == 1 and counts["skipped_indoors"] == 1
     assert counts["planter_wall"] == 1
     assert "vending_red" in [i.asset for i in scene.instances]
+
+
+def test_machines_and_boards_have_their_parts():
+    """Not blank blocks: several colours, and the machines keep their size."""
+    for asset in (walkkit.atm(), walkkit.notice_board(), walkkit.vending("red"),
+                  walkkit.vending("blue"), walkkit.news_box(), streetkit.vending_machine(),
+                  streetkit.utility_cabinet(), streetkit.parking_booth(), streetkit.mailbox()):
+        assert len(asset.prims) >= 4, asset.name
+    assert walkkit.vending("red").size == pytest.approx((0.867, 0.95, 1.83), abs=0.02)
+    assert walkkit.notice_board().size[2] == pytest.approx(1.95, abs=0.01)

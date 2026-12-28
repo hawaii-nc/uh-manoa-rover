@@ -49,6 +49,10 @@ CLIPS = {
 }
 # The male library has no walk_neutral_04.
 MALE_STEMS = {"walk_c": "walk_neutral_03"}
+# Who is dressed for a bicycle or a skateboard: trousers or shorts and flat shoes. A skirt and heels
+# on a skateboard is what one remembers of a campus.
+RIDERS = frozenset(f"female_adult_{n:02d}" for n in (1, 12, 14, 17)) | frozenset(
+    f"male_adult_{n:02d}" for n in (1, 2, 7, 9, 11, 14, 16, 18))
 MADE = ("ride", "skate", "wheel")
 
 # Rocketbox bone (less "Bip01 ") -> joint name. Fingers, face and eyes go to their parent.

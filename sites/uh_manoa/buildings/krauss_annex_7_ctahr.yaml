@@ -32,3 +32,69 @@ hood_m: 1.0
 raised_m: 1.2
 rail: '#7a5a48'
 panel: {color: '#8fb4d0', share: 0.6, back: '#ddceb0'}
+without_plan:
+  # 1046U_01..03, walk photograph 60_59: cream boarded hut on posts, brown deck and rail on the
+  # south side with stairs at the west end, louvred back under a board leaning from the eave.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622631.87, 2355600.94, 622610.40, 2355600.08]
+    parts:
+    - {kind: loggia, s: [0.00, 21.49], z: [0, 1.20], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.48, 4.84, 7.20, 9.56, 11.92, 14.28, 16.65, 19.01, 21.37], wide_m: 0.24, z: [-0.2, 1.35], out_m: 0.02, deep_m: 0.24, color: '#8a7458'}
+    - {kind: panel, z: [1.20, 1.40], out_m: 0.07, color: '#7a5a40'}
+    - {kind: panel, z: [4.67, 5.19], out_m: 0.75, color: '#7a5a40'}
+    - {kind: panel, z: [1.40, 3.15], out_m: 0.04, color: '#d6ccab', texture: ribbed}
+    - {kind: glass, s: [0.30, 2.48], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [2.69, 3.46], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: glass, s: [3.81, 5.99], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [6.20, 6.98], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: glass, s: [7.33, 9.51], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [9.72, 10.49], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: glass, s: [10.84, 13.02], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [13.23, 14.01], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: glass, s: [14.36, 16.54], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [16.75, 17.52], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: glass, s: [17.87, 20.05], z: [3.20, 4.20], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#d8d6cc'}
+    - {kind: blades, s: [20.26, 21.04], z: [1.55, 2.95], count: 8, every_m: 0.7, out_m: 0.14, color: '#8a7458'}
+    - {kind: roof, z: [4.45, 3.50], out_m: 0.95, top: '#7a5a40', soffit: '#8a7458', color: '#8a7458'}
+  - line: [622610.64, 2355593.99, 622632.11, 2355594.85]
+    parts:
+    - {kind: loggia, s: [0.00, 21.49], z: [0, 1.20], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.48, 4.84, 7.20, 9.56, 11.92, 14.28, 16.65, 19.01, 21.37], wide_m: 0.24, z: [-0.2, 1.35], out_m: 0.02, deep_m: 0.24, color: '#8a7458'}
+    - {kind: panel, z: [1.20, 1.40], out_m: 0.07, color: '#7a5a40'}
+    - {kind: panel, z: [1.40, 2.35], out_m: 0.03, color: '#d6ccab', texture: ribbed}
+    - {kind: panel, z: [4.67, 5.19], out_m: 0.75, color: '#7a5a40'}
+    - {kind: doors, s: [0.25, 1.20], z: [1.40, 3.50], out_m: 0.05, bay_m: 0.95, color: '#7d93a6', frame: '#d8d6cc'}
+    - {kind: glass, s: [1.55, 3.25], z: [2.40, 3.90], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#d8d6cc'}
+    - {kind: doors, s: [4.49, 5.44], z: [1.40, 3.50], out_m: 0.05, bay_m: 0.95, color: '#7d93a6', frame: '#d8d6cc'}
+    - {kind: glass, s: [5.79, 7.49], z: [2.40, 3.90], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#d8d6cc'}
+    - {kind: doors, s: [8.72, 9.67], z: [1.40, 3.50], out_m: 0.05, bay_m: 0.95, color: '#7d93a6', frame: '#d8d6cc'}
+    - {kind: glass, s: [10.02, 11.72], z: [2.40, 3.90], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#d8d6cc'}
+    - {kind: doors, s: [12.96, 13.91], z: [1.40, 3.50], out_m: 0.05, bay_m: 0.95, color: '#7d93a6', frame: '#d8d6cc'}
+    - {kind: glass, s: [14.26, 15.96], z: [2.40, 3.90], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#d8d6cc'}
+    - {kind: doors, s: [17.20, 18.15], z: [1.40, 3.50], out_m: 0.05, bay_m: 0.95, color: '#7d93a6', frame: '#d8d6cc'}
+    - {kind: glass, s: [18.50, 20.20], z: [2.40, 3.90], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#d8d6cc'}
+    - {kind: panel, z: [1.20, 1.40], out_m: 1.45, color: '#8a7458'}
+    - {kind: panel, at: [0.10, 1.87, 3.65, 5.42, 7.20, 8.97, 10.74, 12.52, 14.29, 16.07, 17.84, 19.61, 21.39], wide_m: 0.14, z: [-0.2, 2.50], out_m: 1.45, deep_m: 0.14, color: '#8a7458'}
+    - {kind: panel, z: [1.80, 1.88], out_m: 1.47, deep_m: 0.08, color: '#8a7458'}
+    - {kind: panel, z: [2.10, 2.18], out_m: 1.47, deep_m: 0.08, color: '#8a7458'}
+    - {kind: panel, z: [2.42, 2.50], out_m: 1.47, deep_m: 0.08, color: '#8a7458'}
+    - {kind: steps, s: [0.2, 1.6], z: [-0.2, 1.35], out_m: 3.05, deep_m: 1.45, count: 6, color: '#8a7458'}
+  - line: [622632.11, 2355594.85, 622631.87, 2355600.94]
+    parts:
+    - {kind: loggia, s: [1.00, 5.09], z: [0, 1.20], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.07, 4.02, 5.97], wide_m: 0.24, z: [-0.2, 1.35], out_m: 0.02, deep_m: 0.24, color: '#8a7458'}
+    - {kind: panel, z: [1.20, 1.40], out_m: 0.07, color: '#7a5a40'}
+    - {kind: panel, z: [4.67, 5.19], out_m: 0.75, color: '#7a5a40'}
+    - {kind: panel, z: [1.40, 4.67], out_m: 0.04, color: '#e0d8ba', texture: ribbed}
+  - line: [622610.40, 2355600.08, 622610.64, 2355593.99]
+    parts:
+    - {kind: loggia, s: [1.00, 5.09], z: [0, 1.20], deep_m: 1.0, color: '#3a332c', soffit: '#3a332c', top: '#5a5146'}
+    - {kind: panel, at: [0.12, 2.07, 4.02, 5.97], wide_m: 0.24, z: [-0.2, 1.35], out_m: 0.02, deep_m: 0.24, color: '#8a7458'}
+    - {kind: panel, z: [1.20, 1.40], out_m: 0.07, color: '#7a5a40'}
+    - {kind: panel, z: [4.67, 5.19], out_m: 0.75, color: '#7a5a40'}
+    - {kind: panel, z: [1.40, 4.67], out_m: 0.04, color: '#e0d8ba', texture: ribbed}
+guesses:
+- 'without plans: the number of doors and windows on the deck and the spacing of the posts'

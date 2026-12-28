@@ -47,3 +47,59 @@ signs:
     color: '#2f2418', board: '#9a7a4e', board_m: [0.85, 0.34], out_m: 0.04, deep_m: 0.01}
 - {text: CENTER, line: [622650.5, 2355575.7, 622649.5, 2355575.75], z: 2.29, high_m: 0.09,
     color: '#2f2418', out_m: 0.05, deep_m: 0.01}
+without_plan:
+  # 1046T_01..03: cream boarded annex a step off the ground, board railing and doors along the
+  # west side (the sheet's own railing front), brown roof edge.
+  windows: none
+  shading: none
+  ground_floor: solid
+  fronts:
+  - line: [622653.20, 2355554.20, 622653.90, 2355575.60]
+    parts:
+    - {kind: panel, at: [0.12, 2.47, 4.82, 7.18, 9.53, 11.88, 14.23, 16.59, 18.94, 21.29], wide_m: 0.24, z: [-0.2, 0.50], out_m: 0.02, deep_m: 0.24, color: '#a89684'}
+    - {kind: panel, z: [0.35, 0.55], out_m: 0.07, color: '#8a6f60'}
+    - {kind: panel, z: [3.67, 4.19], out_m: 0.75, color: '#8a6f60'}
+    - {kind: panel, z: [0.55, 2.30], out_m: 0.04, color: '#d8d1ba', texture: ribbed}
+    - {kind: glass, s: [0.30, 2.47], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [2.68, 3.45], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: glass, s: [3.80, 5.97], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [6.18, 6.95], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: glass, s: [7.30, 9.47], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [9.69, 10.46], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: glass, s: [10.81, 12.98], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [13.19, 13.96], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: glass, s: [14.31, 16.48], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [16.69, 17.46], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: glass, s: [17.81, 19.98], z: [2.35, 3.35], out_m: 0.05, bay_m: 0.5, rows: 1, frame: '#b9b4a4'}
+    - {kind: blades, s: [20.19, 20.96], z: [0.70, 2.10], count: 8, every_m: 0.7, out_m: 0.14, color: '#a89684'}
+    - {kind: roof, z: [3.60, 2.65], out_m: 0.95, top: '#8a6f60', soffit: '#a89684', color: '#a89684'}
+  - line: [622647.85, 2355575.80, 622647.15, 2355554.40]
+    parts:
+    - {kind: panel, at: [0.12, 2.47, 4.82, 7.18, 9.53, 11.88, 14.23, 16.59, 18.94, 21.29], wide_m: 0.24, z: [-0.2, 0.50], out_m: 0.02, deep_m: 0.24, color: '#a89684'}
+    - {kind: panel, z: [0.35, 0.55], out_m: 0.07, color: '#8a6f60'}
+    - {kind: panel, z: [0.55, 1.50], out_m: 0.03, color: '#d8d1ba', texture: ribbed}
+    - {kind: panel, z: [3.67, 4.19], out_m: 0.75, color: '#8a6f60'}
+    - {kind: doors, s: [0.25, 1.20], z: [0.55, 2.65], out_m: 0.05, bay_m: 0.95, color: '#d0cab6', frame: '#b9b4a4'}
+    - {kind: glass, s: [1.55, 3.25], z: [1.55, 3.05], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#b9b4a4'}
+    - {kind: doors, s: [4.47, 5.42], z: [0.55, 2.65], out_m: 0.05, bay_m: 0.95, color: '#d0cab6', frame: '#b9b4a4'}
+    - {kind: glass, s: [5.77, 7.47], z: [1.55, 3.05], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#b9b4a4'}
+    - {kind: doors, s: [8.69, 9.64], z: [0.55, 2.65], out_m: 0.05, bay_m: 0.95, color: '#d0cab6', frame: '#b9b4a4'}
+    - {kind: glass, s: [9.99, 11.69], z: [1.55, 3.05], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#b9b4a4'}
+    - {kind: doors, s: [12.92, 13.87], z: [0.55, 2.65], out_m: 0.05, bay_m: 0.95, color: '#d0cab6', frame: '#b9b4a4'}
+    - {kind: glass, s: [14.22, 15.92], z: [1.55, 3.05], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#b9b4a4'}
+    - {kind: doors, s: [17.14, 18.09], z: [0.55, 2.65], out_m: 0.05, bay_m: 0.95, color: '#d0cab6', frame: '#b9b4a4'}
+    - {kind: glass, s: [18.44, 20.14], z: [1.55, 3.05], out_m: 0.05, bay_m: 0.85, rows: 5, frame: '#b9b4a4'}
+  - line: [622653.90, 2355575.60, 622647.80, 2355575.80]
+    parts:
+    - {kind: panel, at: [0.12, 2.07, 4.03, 5.98], wide_m: 0.24, z: [-0.2, 0.50], out_m: 0.02, deep_m: 0.24, color: '#a89684'}
+    - {kind: panel, z: [0.35, 0.55], out_m: 0.07, color: '#8a6f60'}
+    - {kind: panel, z: [3.67, 4.19], out_m: 0.75, color: '#8a6f60'}
+    - {kind: panel, z: [0.55, 3.67], out_m: 0.04, color: '#e0d9c2', texture: ribbed}
+  - line: [622647.10, 2355554.40, 622653.20, 2355554.20]
+    parts:
+    - {kind: panel, at: [0.12, 2.07, 4.03, 5.98], wide_m: 0.24, z: [-0.2, 0.50], out_m: 0.02, deep_m: 0.24, color: '#a89684'}
+    - {kind: panel, z: [0.35, 0.55], out_m: 0.07, color: '#8a6f60'}
+    - {kind: panel, z: [3.67, 4.19], out_m: 0.75, color: '#8a6f60'}
+    - {kind: panel, z: [0.55, 3.67], out_m: 0.04, color: '#e0d9c2', texture: ribbed}
+guesses:
+- 'without plans: the number of doors and windows along the sides'

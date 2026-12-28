@@ -138,13 +138,23 @@ def _drawn(name: str, cls: str, prims, photo: str) -> Asset:
 
 
 def drum_lamp(height: float = 5.0) -> Asset:
-    """A pole with a flat drum shade, 5 m tall (scale it to the surveyed height)."""
-    pole = _join([_tube(0.09, 0.09, 0.0, 0.25), _tube(0.065, 0.045, 0.25, height - 0.25)])
-    shade_v, shade_f = _join([_tube(0.38, 0.36, height - 0.3, height - 0.08, 12)])
-    glow_v, glow_f = _tube(0.33, 0.33, height - 0.305, height - 0.30, 12)
-    prims = [Primitive(pole[0], pole[1], None, (0.13, 0.11, 0.10)),
-             Primitive(shade_v, shade_f, None, (0.10, 0.09, 0.09)),
-             Primitive(glow_v, glow_f, None, (0.95, 0.93, 0.80))]
+    """A pole with a flat drum shade, 5 m tall (scale it to the surveyed height): a flange
+    with bolts, a hand-hole plate, a collar, the drum's rim, a shallow cap and the glass
+    under it (UH photos 1016_03, 1016_04). The bolts and hand hole are guesses."""
+    h = height
+    pole = [_tube(0.09, 0.09, 0.0, 0.25, 12), _tube(0.065, 0.045, 0.25, h - 0.3, 12),
+            _tube(0.13, 0.13, 0.0, 0.025, 12), _tube(0.07, 0.07, h - 0.36, h - 0.3, 12),
+            _hbox((0.066, 0, 0.62), (0.012, 0.055, 0.2)),
+            *[_tube(0.014, 0.014, 0.025, 0.045, 6) for _ in range(1)]]
+    for x, y in ((0.1, 0), (-0.1, 0), (0, 0.1), (0, -0.1)):
+        v, f = _tube(0.014, 0.014, 0.025, 0.05, 6)
+        pole.append((v + (x, y, 0), f))
+    shade = [_tube(0.2, 0.38, h - 0.33, h - 0.27, 16), _tube(0.38, 0.38, h - 0.17, h - 0.12, 16),
+             _tube(0.38, 0.16, h - 0.12, h - 0.06, 16), _tube(0.03, 0.02, h - 0.06, h - 0.02, 8)]
+    glow = _tube(0.34, 0.34, h - 0.27, h - 0.17, 16)
+    prims = [Primitive(*_join(pole), None, (0.13, 0.11, 0.10)),
+             Primitive(*_join(shade), None, (0.10, 0.09, 0.09)),
+             Primitive(glow[0], glow[1], None, (0.80, 0.78, 0.66), roughness=0.2)]
     return Asset("lamp_drum", "street_light", prims, {"source": "drawn for this project",
                                                       "licence": "own work",
                                                       "from": "UH photos 1016_03, 1016_04"})
@@ -171,11 +181,15 @@ def shoebox_lamp(height: float = 5.0) -> Asset:
                   square(0.07, 0.26, height - 0.42, height - 0.26),
                   square(0.28, 0.28, height - 0.26, height)])
     base = _tube(0.2, 0.2, 0.0, 0.42, 12)
-    glow = square(0.22, 0.22, height - 0.265, height - 0.258)
+    # a seam round the box and the hand hole: guesses
+    dark = _join([_hbox((0, 0, height - 0.1), (0.564, 0.564, 0.014)),
+                  _hbox((0.072, 0, 0.95), (0.012, 0.06, 0.22))])
+    glow = square(0.23, 0.23, height - 0.29, height - 0.262)
     return Asset("lamp_shoebox", "street_light",
                  [Primitive(pole[0], pole[1], None, white),
                   Primitive(base[0], base[1], None, stub),
-                  Primitive(glow[0], glow[1], None, (0.80, 0.78, 0.70))],
+                  Primitive(glow[0], glow[1], None, (0.80, 0.78, 0.70), roughness=0.2),
+                  Primitive(dark[0], dark[1], None, (0.10, 0.10, 0.10))],
                  {"source": "drawn for this project", "licence": "own work",
                   "from": "UH photos 1162_02, 1162_04, 1163_04"})
 
@@ -186,6 +200,46 @@ def _box(center, size):
     f = [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6), (0, 1, 4), (1, 5, 4), (2, 6, 3), (3, 6, 7),
          (0, 4, 2), (2, 4, 6), (1, 3, 5), (3, 7, 5)]
     return v + np.asarray(center), np.array(f)
+
+
+def _hard(part):
+    """Every triangle with its own corners, so a hard edge is not shaded round."""
+    v, f = part
+    return v[f].reshape(-1, 3), np.arange(len(f) * 3).reshape(-1, 3)
+
+
+def _hbox(center, size):
+    return _hard(_box(center, size))
+
+
+def _cbox(center, size, bevel: float = 0.008):
+    """A box whose upright edges are chamfered, each face with its own corners."""
+    hx, hy, hz = (v / 2 for v in size)
+    b = bevel
+    ring = [(hx - b, -hy), (hx, -hy + b), (hx, hy - b), (hx - b, hy),
+            (-hx + b, hy), (-hx, hy - b), (-hx, -hy + b), (-hx + b, -hy)]
+    verts, faces = [], []
+    for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+        n = len(verts)
+        verts += [(*p, -hz), (*q, -hz), (*q, hz), (*p, hz)]
+        faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+    for z, order in ((hz, 1), (-hz, -1)):
+        n = len(verts)
+        verts += [(*p, z) for p in ring]
+        faces += [(n, n + i, n + i + 1)[::order] for i in range(1, 7)]
+    return np.array(verts) + np.asarray(center), np.array(faces)
+
+
+def _panel(center, width: float, height: float, facing: float = 0.0, tilt: float = 0.0):
+    """One flat rectangle (two triangles) facing `facing` radians, turned `tilt` in its plane."""
+    n = np.array([math.cos(facing), math.sin(facing), 0.0])
+    right = np.cross((0, 0, 1), n)
+    up = np.array([0.0, 0.0, 1.0])
+    r = right * math.cos(tilt) + up * math.sin(tilt)
+    u = up * math.cos(tilt) - right * math.sin(tilt)
+    v = np.array([np.asarray(center, float) + r * a * width / 2 + u * b * height / 2
+                  for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    return v, np.array([(0, 1, 2), (0, 2, 3)])
 
 
 # A recycling mark is a small three-sided loop on the drum's wall (UH photo 1055_03).
@@ -235,31 +289,45 @@ def drum_pair() -> Asset:
 
 def wheeled_cart(recycling: bool = False) -> Asset:
     """A 0.6 x 0.7 x 1.1 m two-wheeled cart (the usual 96 US gallon size): blue for
-    recycling, dark green for refuse, as in UH photo 1068_01. It faces +x."""
+    recycling, dark green for refuse, as in UH photo 1068_01, with a lid lip, moulded ribs,
+    a handle, hubs and a white label (walk photograph 83_84). It faces +x."""
     body = _slab([(-0.24, 0.08), (0.22, 0.08), (0.31, 0.99), (-0.31, 0.99)], 0.28)
     lid = _slab([(-0.33, 0.99), (0.34, 0.99), (0.32, 1.06), (0.05, 1.1), (-0.31, 1.07)], 0.3)
-    handle = [_rod((-0.35, -0.24, 1.02), (-0.35, 0.24, 1.02), 0.018),
+    lip = _hbox((0.0, 0, 0.975), (0.66, 0.59, 0.035))
+    ribs = [_rod((0.228, y, 0.14), (0.303, y, 0.9), 0.012, 4) for y in (-0.19, 0.19)]
+    handle = [_rod((-0.35, -0.24, 1.02), (-0.35, 0.24, 1.02), 0.018, 8),
               *[_rod((-0.3, s * 0.22, 1.0), (-0.35, s * 0.22, 1.02), 0.018) for s in (-1, 1)]]
-    wheels = [_rod((-0.22, s * 0.28, 0.1), (-0.22, s * 0.35, 0.1), 0.1, 12) for s in (-1, 1)]
+    wheels = [_rod((-0.22, s * 0.28, 0.1), (-0.22, s * 0.35, 0.1), 0.1, 14) for s in (-1, 1)]
+    hubs = [_rod((-0.22, s * 0.35, 0.1), (-0.22, s * 0.358, 0.1), 0.04, 8) for s in (-1, 1)]
+    label = _panel((0.287, 0, 0.66), 0.2, 0.2)
     name, cls, colour = (("cart_recycling", "recycling_bin", "#1f5fb8") if recycling
                          else ("cart_refuse", "trash_can", "#2c4a36"))
-    return _drawn(name, cls, [_prim(colour, body, lid, *handle),
-                              _prim("#1c1d1f", *wheels, rough=0.9)], "UH photo 1068_01")
+    return _drawn(name, cls, [_prim(colour, body, lid, lip, *ribs, *handle),
+                              _prim("#1c1d1f", *wheels, rough=0.9),
+                              _prim("#e4e8e4", label, *hubs)],
+                  "UH photo 1068_01, walk photograph 83_84")
 
 
 def dumpster() -> Asset:
     """A black lidded container on casters, about 1.6 x 1.0 x 1.3 m (UH photo 1068_01; the
-    size is read by eye against the carts beside it)."""
+    size is read by eye against the carts beside it). The hinge bar, rim and caster forks
+    are guesses."""
     body = _slab([(-0.45, 0.18), (0.45, 0.18), (0.5, 1.2), (-0.5, 1.2)], 0.76)
     lids = [_slab([(-0.52, 1.2), (0.53, 1.2), (0.5, 1.27), (-0.52, 1.31)], 0.375, s * 0.385)
             for s in (-1, 1)]
-    bars = [_rod((0.0, s * 0.8, 0.95), (0.0, s * 0.74, 0.95), 0.04) for s in (-1, 1)]
-    ribs = [_box((0.485, y, 0.7), (0.03, 0.06, 0.9)) for y in (-0.5, 0.0, 0.5)]
+    bars = [_rod((0.0, s * 0.8, 0.95), (0.0, s * 0.74, 0.95), 0.04, 8) for s in (-1, 1)]
+    ribs = [_hbox((0.485, y, 0.7), (0.03, 0.06, 0.9)) for y in (-0.5, 0.0, 0.5)]
+    rim = [_hbox((x, 0, 1.18), (0.04, 1.54, 0.05)) for x in (-0.5, 0.5)]
+    hinge = [_rod((-0.52, -0.74, 1.3), (-0.52, 0.74, 1.3), 0.018, 8)]
     wheels = [_rod((x, y - 0.03, 0.09), (x, y + 0.03, 0.09), 0.09, 12)
               for x in (-0.33, 0.33) for y in (-0.66, 0.66)]
+    forks = [_hbox((x, y, 0.16), (0.1, 0.09, 0.05)) for x in (-0.33, 0.33) for y in (-0.66, 0.66)]
+    label = _panel((0.488, 0.25, 0.9), 0.24, 0.16)
     return _drawn("dumpster", "trash_can",
-                  [_prim("#24282a", body, *bars, *ribs), _prim("#33393c", *lids),
-                   _prim("#151515", *wheels, rough=0.9)], "UH photo 1068_01")
+                  [_prim("#24282a", body, *bars, *ribs, *rim),
+                   _prim("#33393c", *lids, *hinge, *forks),
+                   _prim("#151515", *wheels, rough=0.9), _prim("#d8d8d0", label)],
+                  "UH photo 1068_01")
 
 
 def recycling_tote() -> Asset:
@@ -350,7 +418,7 @@ BIKI_TEAL = "#3fa9b8"
 def biki_bike() -> Asset:
     """A step-through share bike, 1.75 m long, facing +x."""
     r, rear, front = 0.31, -0.55, 0.55
-    tyres = [_wheel_ring(x, r, r, 0.025, 16, 4) for x in (rear, front)]
+    tyres = [_wheel_ring(x, r, r, 0.021, 22, 5) for x in (rear, front)]
     spokes = [_rod((x, 0, r), (x + 0.28 * math.cos(a), 0, r + 0.28 * math.sin(a)), 0.004, 3)
               for x in (rear, front) for a in np.linspace(0.3, 0.3 + 2 * math.pi, 7)[:-1]]
     teal = [_rod((0.42, 0, 0.78), (0.2, 0, 0.36), 0.035),
@@ -584,22 +652,31 @@ def bike_repair_station() -> Asset:
     UH maps four (layer 9002) and photographs them (TPOI_050, TPOI_051, TPOI_362): a
     1.3 m post on a round base plate, a wider head carrying tools on cables, two short
     arms to hang a bike from, and a separate shorter pump post with a chrome shaft. The
-    green is the same as UH's bike racks in the same photographs.
+    green is the same as UH's bike racks in the same photographs. The number and places of
+    the tools, the gauge and the hose are guesses.
     """
     green, chrome = (0.05, 0.33, 0.30), (0.72, 0.74, 0.76)
-    steel = [_tube(0.17, 0.17, 0.0, 0.03, 12),              # base plate
-             _tube(0.075, 0.075, 0.03, 1.15, 10),           # post
-             _box((0, 0, 1.28), (0.17, 0.13, 0.30))]        # tool head
+    steel = [_tube(0.17, 0.17, 0.0, 0.03, 14),              # base plate
+             _tube(0.075, 0.075, 0.03, 1.15, 12),           # post
+             _cbox((0, 0, 1.28), (0.17, 0.13, 0.30))]       # tool head
     for x in (-0.13, 0.13):                                 # the two short hanging arms
-        steel.append(_box((x, 0, 1.43), (0.13, 0.045, 0.045)))
-        steel.append((_tube(0.038, 0.038, 1.43, 1.49, 8)[0] + np.array([x * 1.35, 0.0, 0.0]),
-                      _tube(0.038, 0.038, 1.43, 1.49, 8)[1]))
-    pump = [_tube(0.13, 0.13, 0.0, 0.025, 12), _tube(0.055, 0.055, 0.025, 0.72, 10)]
-    pump = [(v + np.array([-0.34, 0.0, 0.0]), f) for v, f in pump]
-    shaft, sf = _tube(0.022, 0.022, 0.72, 0.98, 8)
-    sv, sfaces = _join([(shaft + np.array([-0.34, 0.0, 0.0]), sf)])
-    gv, gf = _join(steel + pump)
+        steel.append(_hbox((x, 0, 1.43), (0.13, 0.045, 0.045)))
+        v, f = _tube(0.038, 0.038, 1.43, 1.49, 8)
+        steel.append((v + np.array([x * 1.35, 0.0, 0.0]), f))
+    pump = [_tube(0.13, 0.13, 0.0, 0.025, 14), _tube(0.055, 0.055, 0.025, 0.72, 12)]
+    steel += [(v + np.array([-0.34, 0.0, 0.0]), f) for v, f in pump]
+    shaft = [_rod((-0.34, 0, 0.72), (-0.34, 0, 0.96), 0.022, 8),
+             _rod((-0.34, -0.11, 0.97), (-0.34, 0.11, 0.97), 0.016, 8),   # T handle
+             _rod((-0.34, 0.055, 0.55), (-0.34, 0.085, 0.55), 0.05, 12)]  # gauge
+    black = [_rod((-0.34, 0.05, 0.12), (-0.3, 0.14, 0.5), 0.01, 5),       # hose
+             _rod((-0.3, 0.14, 0.5), (-0.34, 0.07, 0.68), 0.01, 5)]
+    for k, y in enumerate((-0.045, -0.015, 0.015, 0.045)):                # tools on cables
+        side = 0.1 if k % 2 else -0.1
+        low = 0.86 + 0.03 * k
+        black.append(_rod((side * 0.85, y, 1.14), (side, y, low + 0.1), 0.004, 4))
+        shaft.append(_rod((side, y, low + 0.1), (side, y, low), 0.011, 6))
     return Asset("bike_repair_station", "bike_repair", [
-        Primitive(gv, gf, None, green), Primitive(sv, sfaces, None, chrome)],
+        Primitive(*_join(steel), None, green), Primitive(*_join(shaft), None, chrome),
+        Primitive(*_join(black), None, (0.015, 0.015, 0.017))],
         {"source": "drawn for this project", "licence": "own work",
          "from": "UH photos TPOI_050, TPOI_051, TPOI_362"})

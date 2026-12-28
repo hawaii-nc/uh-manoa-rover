@@ -30,6 +30,7 @@ sources:
 corridors: open
 walkway_under: open
 open_ground_faces: [w]
+round_piers: true           # photos 1155_01 and 1155_04
 open_ground_depth_m: 5.5    # to the stairs and ramp UH's survey draws behind the sign wall (1155_01)
 open_ground_bay_m: 7.2      # one column every two window bays (1155_04)
 round_piers: true
@@ -37,3 +38,37 @@ signs:
 # 1155_01, 1155_04: dark letters on the wall at the back of the open ground floor, west side
 - {text: EAST-WEST CENTER, line: [622940.0, 2355490.6, 622940.2, 2355486.0], z: 1.9, high_m: 0.3,
     color: '#2f3133', out_m: 0.06, deep_m: 0.03}
+# 1155_02: the name on the stone by the steps; its place is read by eye
+- {text: JOHN A., line: [622931.4, 2355460.0, 622932.6, 2355460.0], z: 1.42, high_m: 0.13,
+    color: '#33342f', out_m: 0.01}
+- {text: BURNS HALL, line: [622931.4, 2355460.0, 622932.6, 2355460.0], z: 1.18, high_m: 0.13,
+    color: '#33342f', out_m: 0.01}
+without_plan:
+  # 1155_02, 1155_04: the white reads warm cream in sun
+  wall: '#ece4d0'
+  trim: '#ddd5bf'
+  fronts:
+  # 1155_01: the East-West Center's red emblem beside the lettering, and a bench at the back wall
+  - keep: true
+    line: [622939.96, 2355491.5, 622940.01, 2355490.5]
+    parts:
+    - {kind: panel, s: [0.05, 0.95], z: [2.36, 2.46], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.12, 0.88], z: [2.06, 2.15], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.05, 0.95], z: [1.76, 1.86], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.44, 0.56], z: [1.86, 2.36], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.08, 0.2], z: [1.3, 1.68], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.44, 0.56], z: [1.3, 1.68], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.8, 0.92], z: [1.3, 1.68], out_m: 0.06, color: '#a8232b'}
+    - {kind: panel, s: [0.08, 0.92], z: [1.2, 1.3], out_m: 0.06, color: '#a8232b'}
+  - keep: true
+    line: [622940.0, 2355499.0, 622940.1, 2355496.6]
+    parts:
+    - {kind: panel, z: [0.4, 0.52], out_m: 0.55, deep_m: 0.45, color: '#6e6a63'}
+    - {kind: panel, z: [0.0, 0.4], at: [0.35, 2.05], wide_m: 0.3, out_m: 0.5, deep_m: 0.35, color: '#c9c4b8'}
+  # 1155_02: the stone name sign beside the steps up into the open ground floor
+  - keep: true
+    line: [622931.4, 2355460.0, 622932.6, 2355460.0]
+    parts:
+    - {kind: panel, z: [-0.3, 1.75], deep_m: 0.3, out_m: 0.0, color: '#a9a69c'}
+guesses:
+- "the places of the stone name sign and of the bench under Burns Hall"

@@ -36,8 +36,10 @@ COLLISION = {
 PART_RULES = {("tree", "bark"): "none"}
 COLLISION["canopy"] = None
 # Shared models (one prototype, many placements) are single compact objects.
-MODEL_COLLISION = {"bench": "convexHull", "street_light": "convexHull", "trash_can": "convexHull",
-                   "art_piece": "convexHull"}
+MODEL_COLLISION = dict.fromkeys(
+    ("bench", "street_light", "trash_can", "recycling_bin", "art_piece", "bike_rack",
+     "skateboard_rack", "mailbox", "bulletin_board", "emergency_call_box", "ev_charger",
+     "bike_share_dock"), "convexHull")
 
 # Rubber on surface: (static friction range, roughness in mm range, wet multiplier).
 SURFACES = {

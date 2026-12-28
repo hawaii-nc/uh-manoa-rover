@@ -49,3 +49,25 @@ fronts:
   - {kind: roof, s: [6.3, 15.0], z: [3.35, 3.05], out_m: 2.2, color: '#3b4a48'}
 guesses:
 - "spacing and depth of the sunshade slats, and the sides the photos do not show left bare"
+without_plan:
+  # 1260_01: the long side shows dark teal windows on both levels, in three bays between the piers;
+  # 1260_02 the same on the other (north) side, judged
+  fronts:
+  - keep: true
+    line: [622447.5, 2355413.6, 622468.1, 2355413.0]
+    parts:
+    - {kind: glass, s: [1.4, 5.6], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [8.2, 12.4], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [15.0, 19.2], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [1.4, 5.6], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [8.2, 12.4], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [15.0, 19.2], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
+  - keep: true
+    line: [622468.6, 2355431.1, 622447.2, 2355430.9]
+    parts:
+    - {kind: glass, s: [1.4, 5.6], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [8.2, 12.4], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [15.0, 19.2], z: [4.1, 5.9], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [1.4, 5.6], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [8.2, 12.4], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
+    - {kind: glass, s: [15.0, 19.2], z: [0.8, 2.6], rows: 1, bay_m: 1.05, out_m: 0.08}
