@@ -291,3 +291,16 @@ def test_a_crown_takes_its_colour_from_the_photograph():
     flat = type("R", (), {"ground_z": staticmethod(lambda x, y: 0.0)})
     assert tint_crowns(scene, sky, flat) == 30
     assert scene.instances[0].tint == [1.5, 0.67, 1.0] and scene.instances[1].tint == [1, 1, 1]
+
+
+def test_no_sky_is_left_between_the_drawn_ground_and_the_rings():
+    """A focus that reaches past the survey box: the rings start where the drawn ground stops."""
+    from shapely.geometry import LineString, box
+
+    from campus_rover.world import drawn_area
+
+    survey, focus = (0.0, 0.0, 200.0, 100.0), LineString([(40, 30), (160, 30)]).buffer(60)
+    inner = drawn_area(survey, focus)
+    assert focus.bounds[1] < 0 and inner.bounds[1] == 0       # nothing is drawn south of the box
+    assert inner.equals(focus.intersection(box(*survey)))
+    assert drawn_area(survey).equals(box(*survey))

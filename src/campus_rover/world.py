@@ -1507,7 +1507,7 @@ def build_world(site, scenario=None, route_key: str | None = None,
         from .surroundings import add_surroundings
 
         progress("surroundings")
-        within = focus if focus is not None else shapely.box(*bbox)
+        within = drawn_area(bbox, focus)
         around.report = add_surroundings(
             scene, around, within, rasters, wide, aerial,
             shapely.union_all([p.buffer(1.5) for p in roof_outlines.values()])
@@ -1716,6 +1716,16 @@ def plan_of(folder: Path, style: Style) -> tuple[dict | None, bool]:
     by_photo = plan is not None and (style.lidar_shape or (
         style.windows == "framed" and windows_missing(plan, style)))
     return plan, by_photo
+
+
+def drawn_area(bbox, focus=None):
+    """Where the detailed model has ground: the part of `focus` the survey box reaches.
+
+    The rings of ground beyond are cut to this. Cut to the whole focus they left out what lies
+    past the box as well, and from the air there was a wedge of sky beside the tennis courts."""
+    from shapely.geometry import box
+
+    return box(*bbox) if focus is None else focus.intersection(box(*bbox))
 
 
 def footprints_beyond(model, styles: dict, extra, inner, bounds, drawn,
