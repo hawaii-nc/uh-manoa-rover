@@ -1,6 +1,6 @@
 # Funding tracker
 
-Updated 2026-12-30. The build is now Campus Rover v7 (in Nathan's CAD, not this repo): about $1,530 of parts, about $1,800 with Hawaii tax and shipping, with Team RoSE lending the frame rail, RoboClaw and wiring (not confirmed yet). The plan and the funding case are in Nathan's doc "Campus rover v7: build plan and funding case", and the parts list is in his Google Sheet "Campus rover v7 parts list". The Budget in `docs/FUNDING.md` is the older v6.1 build.
+Updated 2026-12-30. The build is now Campus Rover v7 (in Nathan's CAD, not this repo): $1,373.93 of parts to buy, about $1,640 with Hawaii tax and shipping, plus about $160 for a 1 TB recording drive. Team RoSE supplies the frame rail, RoboClaw, wire and most screws. The plan and the funding case are in Nathan's doc "Campus rover v7: build plan and funding case", and the parts list is in his Google Sheet "Campus rover v7 parts list". The Budget in `docs/FUNDING.md` is the older v6.1 build.
 
 Each send waits for Nathan's yes on that specific one.
 
